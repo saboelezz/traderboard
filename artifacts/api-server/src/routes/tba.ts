@@ -3,16 +3,16 @@ import { db, tradesTable, tradeTagsTable, dayNotesTable } from "@workspace/db";
 import { eq, and, gte, lte, sql, desc, asc, inArray } from "drizzle-orm";
 import {
   GetTbaCalendarQueryParams,
-  GetTbaDayDetailParams,
   GetTbaBehaviorQueryParams,
   AddTbaTradeTagParams,
   AddTbaTradeTagBody,
   RemoveTbaTradeTagParams,
-  GetTbaJournalParams,
-  UpsertTbaJournalParams,
   UpsertTbaJournalBody,
   GetTbaBehaviorInsightsQueryParams,
 } from "@workspace/api-zod";
+import { z } from "zod";
+
+const DateParam = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Expected date format YYYY-MM-DD");
 
 const router: IRouter = Router();
 
@@ -97,6 +97,24 @@ router.get("/tba/calendar", async (req, res): Promise<void> => {
     const tagCounts: Record<string, number> = {};
     for (const tag of allTags) tagCounts[tag] = (tagCounts[tag] ?? 0) + 1;
     const topTags = Object.entries(tagCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(e => e[0]);
+
+    // Compute per-day behavior score (0-100)
+    // Factors: win rate, overtrading (>8 trades), post-loss re-entry timing
+    const dayWinRate = ts.length > 0 ? wins.length / ts.length : 0.5;
+    let behaviorScore = 40 + (dayWinRate * 50);
+    if (ts.length > 10) behaviorScore -= 15; // overtrading penalty
+    else if (ts.length > 6) behaviorScore -= 7;
+    // Detect rapid re-entry after loss (revenge-trade proxy)
+    let revengeCount = 0;
+    const sorted = [...ts].sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
+    for (let i = 1; i < sorted.length; i++) {
+      const prevPnl = computeNetPnl(sorted[i - 1]);
+      const gap = sorted[i].timestamp.getTime() - sorted[i - 1].timestamp.getTime();
+      if (prevPnl < 0 && gap < 5 * 60 * 1000) revengeCount++;
+    }
+    behaviorScore -= revengeCount * 8;
+    const behaviorScoreRounded = Math.round(Math.max(8, Math.min(96, behaviorScore)));
+
     return {
       date,
       netPnl,
@@ -105,7 +123,7 @@ router.get("/tba/calendar", async (req, res): Promise<void> => {
       tradeCount: ts.length,
       winCount: wins.length,
       lossCount: losses.length,
-      behaviorScore: null as number | null,
+      behaviorScore: ts.length > 0 ? behaviorScoreRounded : null,
       topTags,
       hasMacroEvent: false,
     };
@@ -136,10 +154,10 @@ router.get("/tba/calendar", async (req, res): Promise<void> => {
 
 // ── GET /tba/day/:date ────────────────────────────────────────────────────────
 router.get("/tba/day/:date", async (req, res): Promise<void> => {
-  const parsed = GetTbaDayDetailParams.safeParse({ date: req.params.date });
+  const parsed = DateParam.safeParse(req.params.date);
   if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
 
-  const { date } = parsed.data;
+  const date = parsed.data;
   const start = parseDate(date);
   const end = new Date(start.getTime() + 86400000);
 
@@ -330,19 +348,44 @@ router.get("/tba/behavior", async (req, res): Promise<void> => {
   // Pattern cards
   const patterns = [];
   if (revengeTradeRate > 0.15) {
-    patterns.push({ id: "revenge", label: "Revenge Trading Detected", value: `${Math.round(revengeTradeRate * 100)}% of losses followed by immediate re-entry`, severity: "critical" });
+    patterns.push({
+      id: "revenge", label: "Revenge Trading", severity: "critical",
+      value: `${Math.round(revengeTradeRate * 100)}% of losses`,
+      description: "After a losing trade, you're re-entering the market too quickly — often within minutes. This is driven by the emotional need to recover losses immediately, and almost always compounds the drawdown.",
+      recommendation: "Install a mandatory 15-minute pause rule after any losing trade. Walk away, re-read your plan, then decide.",
+    });
   }
   if (postLossSizeIncrease > 0.25) {
-    patterns.push({ id: "sizing", label: "Post-Loss Size Increase", value: `You increased position size after ${Math.round(postLossSizeIncrease * 100)}% of losing trades`, severity: "warning" });
+    patterns.push({
+      id: "sizing", label: "Post-Loss Size Escalation", severity: "warning",
+      value: `${Math.round(postLossSizeIncrease * 100)}% of losing trades`,
+      description: "You're increasing your position size after losses — a classic loss-aversion pattern. The unconscious goal is to 'make it back' in one trade, but larger size in an emotionally compromised state dramatically raises risk.",
+      recommendation: "Cap position size to your standard size for the next 3 trades after any loss. Size back up only after a confirmed win.",
+    });
   }
   if (overtradingScore > 60) {
-    patterns.push({ id: "overtrading", label: "High Trade Frequency", value: `${tradesPerDay.toFixed(1)} trades/day average`, severity: "warning" });
+    patterns.push({
+      id: "overtrading", label: "Overtrading Signal", severity: "warning",
+      value: `${tradesPerDay.toFixed(1)} trades/day`,
+      description: "Your trade frequency suggests you're manufacturing setups rather than waiting for them. More trades doesn't mean more edge — selectivity is the skill.",
+      recommendation: "Set a daily trade limit (3–5) and treat it as a hard rule. The best traders often do nothing.",
+    });
   }
   if (winRate > 0.6) {
-    patterns.push({ id: "winrate", label: "Strong Win Rate", value: `${Math.round(winRate * 100)}% of closed trades are profitable`, severity: "positive" });
+    patterns.push({
+      id: "winrate", label: "High Win Rate Discipline", severity: "positive",
+      value: `${Math.round(winRate * 100)}% win rate`,
+      description: "A win rate above 60% sustained over this period indicates you're entering trades with real confirmation bias control. You're letting setups come to you.",
+      recommendation: "Protect this edge. Don't chase wins by widening stops or adding to losers — it will erode this metric quickly.",
+    });
   }
   if (profitFactor > 1.5) {
-    patterns.push({ id: "pf", label: "Healthy Profit Factor", value: `${profitFactor.toFixed(2)}x — winners outpace losers`, severity: "positive" });
+    patterns.push({
+      id: "pf", label: "Favorable Risk/Reward Execution", severity: "positive",
+      value: `${profitFactor.toFixed(2)}x profit factor`,
+      description: "Your winners are meaningfully larger than your losers. This shows you're letting profitable trades run and cutting losses — the hardest combination to maintain psychologically.",
+      recommendation: "Continue journaling the days where you held winners. Pattern-match what conditions make it easier to stay patient.",
+    });
   }
 
   res.json({
@@ -407,12 +450,12 @@ router.delete("/tba/trades/:id/tags/:tag", async (req, res): Promise<void> => {
 
 // ── GET /tba/journal/:date ────────────────────────────────────────────────────
 router.get("/tba/journal/:date", async (req, res): Promise<void> => {
-  const parsed = GetTbaJournalParams.safeParse({ date: req.params.date });
+  const parsed = DateParam.safeParse(req.params.date);
   if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
 
-  const rows = await db.select().from(dayNotesTable).where(eq(dayNotesTable.date, parsed.data.date)).limit(1);
+  const rows = await db.select().from(dayNotesTable).where(eq(dayNotesTable.date, parsed.data)).limit(1);
   if (!rows[0]) {
-    res.json({ date: parsed.data.date, notes: null, emotionalState: null, planFollowed: null, sleepQuality: null, marketContext: null, createdAt: null });
+    res.json({ date: parsed.data, notes: null, emotionalState: null, planFollowed: null, sleepQuality: null, marketContext: null, createdAt: null });
     return;
   }
   const j = rows[0];
@@ -429,12 +472,12 @@ router.get("/tba/journal/:date", async (req, res): Promise<void> => {
 
 // ── PUT /tba/journal/:date ────────────────────────────────────────────────────
 router.put("/tba/journal/:date", async (req, res): Promise<void> => {
-  const paramParsed = UpsertTbaJournalParams.safeParse({ date: req.params.date });
+  const paramParsed = DateParam.safeParse(req.params.date);
   if (!paramParsed.success) { res.status(400).json({ error: paramParsed.error.message }); return; }
   const bodyParsed = UpsertTbaJournalBody.safeParse(req.body);
   if (!bodyParsed.success) { res.status(400).json({ error: bodyParsed.error.message }); return; }
 
-  const { date } = paramParsed.data;
+  const date = paramParsed.data;
   const data = bodyParsed.data;
 
   const existing = await db.select().from(dayNotesTable).where(eq(dayNotesTable.date, date)).limit(1);

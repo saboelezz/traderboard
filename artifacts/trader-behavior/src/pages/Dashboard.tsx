@@ -1,12 +1,35 @@
 import { useState } from "react";
 import { Link } from "wouter";
-import { format, addMonths, subMonths, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, parseISO } from "date-fns";
-import { ChevronLeft, ChevronRight, AlertCircle, TrendingUp, TrendingDown, Target, Zap } from "lucide-react";
+import {
+  format, addMonths, subMonths, startOfMonth, endOfMonth,
+  eachDayOfInterval, isToday, parseISO,
+} from "date-fns";
+import { ChevronLeft, ChevronRight, BrainCircuit, Flame } from "lucide-react";
 import { useGetTbaCalendar, useGetTbaBehaviorInsights } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+
+function behaviorColor(score: number | null | undefined): string {
+  if (score == null) return "bg-muted/20 border-border";
+  if (score >= 75) return "bg-cyan-500/10 border-cyan-500/40";
+  if (score >= 55) return "bg-amber-500/10 border-amber-500/30";
+  return "bg-rose-500/10 border-rose-500/30";
+}
+
+function behaviorTextColor(score: number | null | undefined): string {
+  if (score == null) return "text-muted-foreground";
+  if (score >= 75) return "text-cyan-400";
+  if (score >= 55) return "text-amber-400";
+  return "text-rose-400";
+}
+
+function behaviorLabel(score: number | null | undefined): string {
+  if (score == null) return "";
+  if (score >= 75) return "disciplined";
+  if (score >= 55) return "mixed";
+  return "reactive";
+}
 
 export default function Dashboard() {
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -21,136 +44,101 @@ export default function Dashboard() {
   const monthStart = startOfMonth(currentDate);
   const monthEnd = endOfMonth(currentDate);
   const daysInMonth = eachDayOfInterval({ start: monthStart, end: monthEnd });
+  const startPad = monthStart.getDay();
 
-  const summary = calendarData?.monthSummary;
+  const tradingDays = calendarData?.days.filter(d => d.tradeCount > 0) ?? [];
+  const avgScore = tradingDays.length
+    ? Math.round(tradingDays.reduce((s, d) => s + (d.behaviorScore ?? 50), 0) / tradingDays.length)
+    : null;
+
+  const criticalInsights = insightsData?.insights?.filter(i => i.severity === "critical" || i.severity === "warning") ?? [];
+  const positiveInsights = insightsData?.insights?.filter(i => i.severity === "positive") ?? [];
+  const allCoachInsights = [...criticalInsights, ...positiveInsights].slice(0, 4);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
-          <p className="text-muted-foreground">Your trading performance and behavior analysis.</p>
-        </div>
-        <div className="flex items-center gap-4">
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 bg-card border border-border rounded-lg p-1">
-            <Button variant="ghost" size="icon" onClick={prevMonth} data-testid="btn-prev-month">
+            <Button variant="ghost" size="icon" onClick={prevMonth}>
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <span className="w-32 text-center font-medium" data-testid="text-current-month">
+            <span className="w-32 text-center font-semibold tracking-tight">
               {format(currentDate, "MMMM yyyy")}
             </span>
-            <Button variant="ghost" size="icon" onClick={nextMonth} data-testid="btn-next-month">
+            <Button variant="ghost" size="icon" onClick={nextMonth}>
               <ChevronRight className="h-4 w-4" />
             </Button>
           </div>
+          {avgScore != null && (
+            <div className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-sm font-medium ${behaviorColor(avgScore)}`}>
+              <Flame className={`h-3.5 w-3.5 ${behaviorTextColor(avgScore)}`} />
+              <span className={behaviorTextColor(avgScore)}>
+                avg {avgScore} · {behaviorLabel(avgScore)}
+              </span>
+            </div>
+          )}
         </div>
       </div>
 
-      {isLoadingCalendar ? (
-        <Skeleton className="h-24 w-full" />
-      ) : summary ? (
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
-          <Card>
-            <CardContent className="p-4 flex flex-col items-center justify-center text-center h-full">
-              <p className="text-sm font-medium text-muted-foreground mb-1">Net PnL</p>
-              <p className={`text-xl font-bold ${summary.totalNetPnl >= 0 ? "text-green-500" : "text-red-500"}`} data-testid="text-summary-pnl">
-                ${summary.totalNetPnl.toFixed(2)}
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4 flex flex-col items-center justify-center text-center h-full">
-              <p className="text-sm font-medium text-muted-foreground mb-1">Win Rate</p>
-              <p className="text-xl font-bold" data-testid="text-summary-winrate">{summary.winRate.toFixed(1)}%</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4 flex flex-col items-center justify-center text-center h-full">
-              <p className="text-sm font-medium text-muted-foreground mb-1">Total Trades</p>
-              <p className="text-xl font-bold" data-testid="text-summary-trades">{summary.totalTrades}</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4 flex flex-col items-center justify-center text-center h-full">
-              <p className="text-sm font-medium text-muted-foreground mb-1">Trading Days</p>
-              <p className="text-xl font-bold" data-testid="text-summary-days">{summary.tradingDays}</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4 flex flex-col items-center justify-center text-center h-full">
-              <p className="text-sm font-medium text-muted-foreground mb-1">Best Day</p>
-              <p className="text-xl font-bold text-green-500" data-testid="text-summary-bestday">${summary.bestDay.toFixed(2)}</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4 flex flex-col items-center justify-center text-center h-full">
-              <p className="text-sm font-medium text-muted-foreground mb-1">Worst Day</p>
-              <p className="text-xl font-bold text-red-500" data-testid="text-summary-worstday">${summary.worstDay.toFixed(2)}</p>
-            </CardContent>
-          </Card>
-        </div>
-      ) : null}
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-4">
-          <h2 className="text-xl font-semibold tracking-tight">Calendar</h2>
-          
-          <div className="grid grid-cols-7 gap-2">
+      <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
+        <div className="xl:col-span-3">
+          <div className="grid grid-cols-7 gap-1.5">
             {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(day => (
-              <div key={day} className="text-center text-sm font-medium text-muted-foreground py-2">
+              <div key={day} className="text-center text-xs font-medium text-muted-foreground py-2">
                 {day}
               </div>
             ))}
-            
-            {Array.from({ length: monthStart.getDay() }).map((_, i) => (
-              <div key={`empty-${i}`} className="h-24 sm:h-32 rounded-lg bg-muted/20 border border-transparent" />
+
+            {Array.from({ length: startPad }).map((_, i) => (
+              <div key={`pad-${i}`} className="h-24 lg:h-28 rounded-lg" />
             ))}
 
             {daysInMonth.map(day => {
               const dateStr = format(day, "yyyy-MM-dd");
               const dayData = calendarData?.days.find(d => d.date === dateStr);
-              
+              const hasTrades = dayData && dayData.tradeCount > 0;
+              const score = hasTrades ? dayData.behaviorScore : null;
+
               return (
                 <Link key={dateStr} href={`/day/${dateStr}`}>
-                  <div 
-                    className="h-24 sm:h-32 rounded-lg border border-border bg-card p-2 hover:border-primary/50 hover:bg-muted/50 transition-colors cursor-pointer relative flex flex-col group"
-                    data-testid={`calendar-day-${dateStr}`}
+                  <div
+                    className={`h-24 lg:h-28 rounded-lg border p-2 cursor-pointer transition-all hover:brightness-110 flex flex-col relative ${
+                      hasTrades
+                        ? `${behaviorColor(score)} hover:shadow-md`
+                        : "bg-muted/10 border-border/50 hover:bg-muted/20"
+                    } ${isToday(day) ? "ring-1 ring-primary/60" : ""}`}
                   >
-                    <div className="flex justify-between items-start mb-1">
-                      <span className="text-sm font-medium text-muted-foreground group-hover:text-foreground transition-colors">
+                    <div className="flex justify-between items-start">
+                      <span className={`text-xs font-medium ${isToday(day) ? "text-primary" : "text-muted-foreground"}`}>
                         {format(day, "d")}
                       </span>
-                      {dayData && dayData.tradeCount > 0 && (
-                        <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4">
-                          {dayData.tradeCount}
-                        </Badge>
+                      {hasTrades && dayData && (
+                        <span className="text-[10px] text-muted-foreground">{dayData.tradeCount}t</span>
                       )}
                     </div>
-                    
-                    {dayData && (
-                      <div className="flex flex-col gap-1 flex-1">
-                        <div className={`text-sm font-bold ${dayData.netPnl >= 0 ? 'text-green-500' : 'text-red-500'}`}>
-                          ${Math.abs(dayData.netPnl).toFixed(0)}
-                        </div>
-                        
-                        <div className="flex-1" />
-                        
+
+                    {hasTrades && score != null && (
+                      <div className="flex flex-col flex-1 justify-between mt-1">
+                        <span className={`text-2xl font-bold leading-none ${behaviorTextColor(score)}`}>
+                          {score}
+                        </span>
                         <div className="flex flex-wrap gap-1 mt-auto">
-                          {dayData.behaviorScore !== undefined && dayData.behaviorScore !== null && (
-                            <div 
-                              className={`w-2 h-2 rounded-full ${
-                                dayData.behaviorScore >= 80 ? 'bg-green-500' : 
-                                dayData.behaviorScore >= 50 ? 'bg-yellow-500' : 'bg-red-500'
-                              }`}
-                              title={`Behavior Score: ${dayData.behaviorScore}`}
-                            />
-                          )}
-                          {dayData.topTags?.slice(0, 1).map(tag => (
-                            <span key={tag} className="text-[9px] bg-secondary text-secondary-foreground px-1 rounded truncate max-w-full">
+                          {dayData?.topTags?.slice(0, 2).map(tag => (
+                            <span
+                              key={tag}
+                              className="text-[8px] px-1 py-0.5 rounded bg-background/40 text-muted-foreground truncate max-w-[56px]"
+                            >
                               {tag}
                             </span>
                           ))}
                         </div>
+                      </div>
+                    )}
+
+                    {hasTrades && score == null && (
+                      <div className="flex-1 flex items-center justify-center">
+                        <span className="text-xs text-muted-foreground">{dayData?.tradeCount} trades</span>
                       </div>
                     )}
                   </div>
@@ -158,57 +146,92 @@ export default function Dashboard() {
               );
             })}
           </div>
+
+          <div className="mt-4 flex items-center gap-5 text-xs text-muted-foreground">
+            <span className="flex items-center gap-1.5">
+              <span className="w-3 h-3 rounded bg-cyan-500/30 border border-cyan-500/40 inline-block" />
+              Disciplined (75+)
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="w-3 h-3 rounded bg-amber-500/20 border border-amber-500/30 inline-block" />
+              Mixed (55–74)
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="w-3 h-3 rounded bg-rose-500/10 border border-rose-500/30 inline-block" />
+              Reactive (&lt;55)
+            </span>
+          </div>
         </div>
 
-        <div className="space-y-4">
-          <h2 className="text-xl font-semibold tracking-tight">Insights</h2>
-          
-          <div className="space-y-4">
-            {isLoadingInsights ? (
-              <div className="space-y-4">
-                <Skeleton className="h-32 w-full" />
-                <Skeleton className="h-32 w-full" />
-              </div>
-            ) : insightsData?.insights?.length ? (
-              insightsData.insights.map(insight => (
-                <Card key={insight.id} className="overflow-hidden">
-                  <div className={`h-1 w-full ${
-                    insight.severity === 'critical' ? 'bg-destructive' : 
-                    insight.severity === 'warning' ? 'bg-yellow-500' : 
-                    insight.severity === 'positive' ? 'bg-green-500' : 'bg-blue-500'
-                  }`} />
-                  <CardHeader className="pb-2 pt-4">
-                    <CardTitle className="text-base flex items-center gap-2">
-                      {insight.category === 'pattern' && <Target className="h-4 w-4" />}
-                      {insight.category === 'warning' && <AlertCircle className="h-4 w-4" />}
-                      {insight.category === 'positive' && <TrendingUp className="h-4 w-4" />}
-                      {insight.category === 'opportunity' && <Zap className="h-4 w-4" />}
-                      {insight.title}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="pb-4 text-sm text-muted-foreground">
-                    <p className="mb-2">{insight.description}</p>
-                    {insight.dataPoint && (
-                      <div className="inline-block bg-secondary text-secondary-foreground px-2 py-1 rounded text-xs font-medium mb-2">
-                        {insight.dataPoint}
-                      </div>
-                    )}
-                    {insight.action && (
-                      <p className="text-xs font-medium text-foreground mt-2 border-t border-border pt-2">
-                        Recommendation: {insight.action}
-                      </p>
-                    )}
-                  </CardContent>
-                </Card>
-              ))
-            ) : (
-              <Card>
-                <CardContent className="p-6 text-center text-muted-foreground">
-                  No insights generated yet.
-                </CardContent>
-              </Card>
-            )}
+        <div className="xl:col-span-1 space-y-4">
+          <div className="flex items-center gap-2">
+            <BrainCircuit className="h-4 w-4 text-primary" />
+            <h2 className="text-sm font-semibold text-foreground uppercase tracking-wider">AI Coach</h2>
           </div>
+
+          {isLoadingInsights ? (
+            <div className="space-y-3">
+              <Skeleton className="h-24 w-full" />
+              <Skeleton className="h-24 w-full" />
+            </div>
+          ) : allCoachInsights.length > 0 ? (
+            <div className="space-y-3">
+              {allCoachInsights.map(insight => (
+                <div
+                  key={insight.id}
+                  className={`p-3 rounded-lg border text-sm space-y-1.5 ${
+                    insight.severity === "critical"
+                      ? "bg-rose-500/5 border-rose-500/20"
+                      : insight.severity === "warning"
+                      ? "bg-amber-500/5 border-amber-500/20"
+                      : "bg-cyan-500/5 border-cyan-500/20"
+                  }`}
+                >
+                  <p className={`font-semibold text-xs uppercase tracking-wide ${
+                    insight.severity === "critical" ? "text-rose-400"
+                    : insight.severity === "warning" ? "text-amber-400"
+                    : "text-cyan-400"
+                  }`}>
+                    {insight.title}
+                  </p>
+                  <p className="text-muted-foreground leading-relaxed text-xs">{insight.description}</p>
+                  {insight.action && (
+                    <p className="text-xs text-foreground/80 pt-1 border-t border-border/50">
+                      → {insight.action}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : !isLoadingCalendar && tradingDays.length === 0 ? (
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              No trading data for this month. Add trades and tag them to start getting behavioral coaching.
+            </p>
+          ) : (
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Tag your trades to unlock behavioral coaching insights.
+            </p>
+          )}
+
+          {calendarData?.monthSummary && tradingDays.length > 0 && (
+            <div className="mt-4 pt-4 border-t border-border space-y-2">
+              <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Month Activity</p>
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div className="text-center p-2 rounded bg-muted/20">
+                  <p className="text-lg font-bold">{calendarData.monthSummary.tradingDays}</p>
+                  <p className="text-muted-foreground">days traded</p>
+                </div>
+                <div className="text-center p-2 rounded bg-muted/20">
+                  <p className="text-lg font-bold">{calendarData.monthSummary.totalTrades}</p>
+                  <p className="text-muted-foreground">trades</p>
+                </div>
+                <div className="text-center p-2 rounded bg-muted/20 col-span-2">
+                  <p className="text-lg font-bold">{calendarData.monthSummary.winRate.toFixed(0)}%</p>
+                  <p className="text-muted-foreground">win rate</p>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
