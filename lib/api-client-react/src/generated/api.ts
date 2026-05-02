@@ -22,6 +22,9 @@ import type {
   GetExchangePricesParams,
   GetPortfolioPnlParams,
   GetPositionsParams,
+  GetTbaBehaviorInsightsParams,
+  GetTbaBehaviorParams,
+  GetTbaCalendarParams,
   GetTradesParams,
   HealthStatus,
   ImportResult,
@@ -32,6 +35,15 @@ import type {
   PositionList,
   PriceList,
   Settings,
+  TbaAddTagRequest,
+  TbaBehaviorInsightList,
+  TbaBehaviorReport,
+  TbaCalendar,
+  TbaDayDetail,
+  TbaJournalEntry,
+  TbaSourceHealth,
+  TbaTradeTagsResponse,
+  TbaUpsertJournalRequest,
   Trade,
   TradeList,
   UpdateSettingsRequest,
@@ -1139,3 +1151,802 @@ export const useUpdateSettings = <
 > => {
   return useMutation(getUpdateSettingsMutationOptions(options));
 };
+
+/**
+ * @summary Get trading calendar aggregated by day for a given month
+ */
+export const getGetTbaCalendarUrl = (params: GetTbaCalendarParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/tba/calendar?${stringifiedParams}`
+    : `/api/tba/calendar`;
+};
+
+export const getTbaCalendar = async (
+  params: GetTbaCalendarParams,
+  options?: RequestInit,
+): Promise<TbaCalendar> => {
+  return customFetch<TbaCalendar>(getGetTbaCalendarUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetTbaCalendarQueryKey = (params?: GetTbaCalendarParams) => {
+  return [`/api/tba/calendar`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetTbaCalendarQueryOptions = <
+  TData = Awaited<ReturnType<typeof getTbaCalendar>>,
+  TError = ErrorType<unknown>,
+>(
+  params: GetTbaCalendarParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getTbaCalendar>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetTbaCalendarQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getTbaCalendar>>> = ({
+    signal,
+  }) => getTbaCalendar(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getTbaCalendar>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetTbaCalendarQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getTbaCalendar>>
+>;
+export type GetTbaCalendarQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get trading calendar aggregated by day for a given month
+ */
+
+export function useGetTbaCalendar<
+  TData = Awaited<ReturnType<typeof getTbaCalendar>>,
+  TError = ErrorType<unknown>,
+>(
+  params: GetTbaCalendarParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getTbaCalendar>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetTbaCalendarQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get detailed drill-down for a single trading day
+ */
+export const getGetTbaDayDetailUrl = (date: string) => {
+  return `/api/tba/day/${date}`;
+};
+
+export const getTbaDayDetail = async (
+  date: string,
+  options?: RequestInit,
+): Promise<TbaDayDetail> => {
+  return customFetch<TbaDayDetail>(getGetTbaDayDetailUrl(date), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetTbaDayDetailQueryKey = (date: string) => {
+  return [`/api/tba/day/${date}`] as const;
+};
+
+export const getGetTbaDayDetailQueryOptions = <
+  TData = Awaited<ReturnType<typeof getTbaDayDetail>>,
+  TError = ErrorType<unknown>,
+>(
+  date: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getTbaDayDetail>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetTbaDayDetailQueryKey(date);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getTbaDayDetail>>> = ({
+    signal,
+  }) => getTbaDayDetail(date, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!date,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getTbaDayDetail>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetTbaDayDetailQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getTbaDayDetail>>
+>;
+export type GetTbaDayDetailQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get detailed drill-down for a single trading day
+ */
+
+export function useGetTbaDayDetail<
+  TData = Awaited<ReturnType<typeof getTbaDayDetail>>,
+  TError = ErrorType<unknown>,
+>(
+  date: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getTbaDayDetail>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetTbaDayDetailQueryOptions(date, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get behavior analytics report — tag impact, patterns, scores
+ */
+export const getGetTbaBehaviorUrl = (params?: GetTbaBehaviorParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/tba/behavior?${stringifiedParams}`
+    : `/api/tba/behavior`;
+};
+
+export const getTbaBehavior = async (
+  params?: GetTbaBehaviorParams,
+  options?: RequestInit,
+): Promise<TbaBehaviorReport> => {
+  return customFetch<TbaBehaviorReport>(getGetTbaBehaviorUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetTbaBehaviorQueryKey = (params?: GetTbaBehaviorParams) => {
+  return [`/api/tba/behavior`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetTbaBehaviorQueryOptions = <
+  TData = Awaited<ReturnType<typeof getTbaBehavior>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetTbaBehaviorParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getTbaBehavior>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetTbaBehaviorQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getTbaBehavior>>> = ({
+    signal,
+  }) => getTbaBehavior(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getTbaBehavior>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetTbaBehaviorQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getTbaBehavior>>
+>;
+export type GetTbaBehaviorQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get behavior analytics report — tag impact, patterns, scores
+ */
+
+export function useGetTbaBehavior<
+  TData = Awaited<ReturnType<typeof getTbaBehavior>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetTbaBehaviorParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getTbaBehavior>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetTbaBehaviorQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Add a behavior tag to a trade
+ */
+export const getAddTbaTradeTagUrl = (id: number) => {
+  return `/api/tba/trades/${id}/tags`;
+};
+
+export const addTbaTradeTag = async (
+  id: number,
+  tbaAddTagRequest: TbaAddTagRequest,
+  options?: RequestInit,
+): Promise<TbaTradeTagsResponse> => {
+  return customFetch<TbaTradeTagsResponse>(getAddTbaTradeTagUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(tbaAddTagRequest),
+  });
+};
+
+export const getAddTbaTradeTagMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addTbaTradeTag>>,
+    TError,
+    { id: number; data: BodyType<TbaAddTagRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof addTbaTradeTag>>,
+  TError,
+  { id: number; data: BodyType<TbaAddTagRequest> },
+  TContext
+> => {
+  const mutationKey = ["addTbaTradeTag"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof addTbaTradeTag>>,
+    { id: number; data: BodyType<TbaAddTagRequest> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return addTbaTradeTag(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AddTbaTradeTagMutationResult = NonNullable<
+  Awaited<ReturnType<typeof addTbaTradeTag>>
+>;
+export type AddTbaTradeTagMutationBody = BodyType<TbaAddTagRequest>;
+export type AddTbaTradeTagMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Add a behavior tag to a trade
+ */
+export const useAddTbaTradeTag = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addTbaTradeTag>>,
+    TError,
+    { id: number; data: BodyType<TbaAddTagRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof addTbaTradeTag>>,
+  TError,
+  { id: number; data: BodyType<TbaAddTagRequest> },
+  TContext
+> => {
+  return useMutation(getAddTbaTradeTagMutationOptions(options));
+};
+
+/**
+ * @summary Remove a behavior tag from a trade
+ */
+export const getRemoveTbaTradeTagUrl = (id: number, tag: string) => {
+  return `/api/tba/trades/${id}/tags/${tag}`;
+};
+
+export const removeTbaTradeTag = async (
+  id: number,
+  tag: string,
+  options?: RequestInit,
+): Promise<TbaTradeTagsResponse> => {
+  return customFetch<TbaTradeTagsResponse>(getRemoveTbaTradeTagUrl(id, tag), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getRemoveTbaTradeTagMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof removeTbaTradeTag>>,
+    TError,
+    { id: number; tag: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof removeTbaTradeTag>>,
+  TError,
+  { id: number; tag: string },
+  TContext
+> => {
+  const mutationKey = ["removeTbaTradeTag"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof removeTbaTradeTag>>,
+    { id: number; tag: string }
+  > = (props) => {
+    const { id, tag } = props ?? {};
+
+    return removeTbaTradeTag(id, tag, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RemoveTbaTradeTagMutationResult = NonNullable<
+  Awaited<ReturnType<typeof removeTbaTradeTag>>
+>;
+
+export type RemoveTbaTradeTagMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Remove a behavior tag from a trade
+ */
+export const useRemoveTbaTradeTag = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof removeTbaTradeTag>>,
+    TError,
+    { id: number; tag: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof removeTbaTradeTag>>,
+  TError,
+  { id: number; tag: string },
+  TContext
+> => {
+  return useMutation(getRemoveTbaTradeTagMutationOptions(options));
+};
+
+/**
+ * @summary Get journal/notes for a specific date
+ */
+export const getGetTbaJournalUrl = (date: string) => {
+  return `/api/tba/journal/${date}`;
+};
+
+export const getTbaJournal = async (
+  date: string,
+  options?: RequestInit,
+): Promise<TbaJournalEntry> => {
+  return customFetch<TbaJournalEntry>(getGetTbaJournalUrl(date), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetTbaJournalQueryKey = (date: string) => {
+  return [`/api/tba/journal/${date}`] as const;
+};
+
+export const getGetTbaJournalQueryOptions = <
+  TData = Awaited<ReturnType<typeof getTbaJournal>>,
+  TError = ErrorType<unknown>,
+>(
+  date: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getTbaJournal>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetTbaJournalQueryKey(date);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getTbaJournal>>> = ({
+    signal,
+  }) => getTbaJournal(date, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!date,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getTbaJournal>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetTbaJournalQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getTbaJournal>>
+>;
+export type GetTbaJournalQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get journal/notes for a specific date
+ */
+
+export function useGetTbaJournal<
+  TData = Awaited<ReturnType<typeof getTbaJournal>>,
+  TError = ErrorType<unknown>,
+>(
+  date: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getTbaJournal>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetTbaJournalQueryOptions(date, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Save or update journal for a date
+ */
+export const getUpsertTbaJournalUrl = (date: string) => {
+  return `/api/tba/journal/${date}`;
+};
+
+export const upsertTbaJournal = async (
+  date: string,
+  tbaUpsertJournalRequest: TbaUpsertJournalRequest,
+  options?: RequestInit,
+): Promise<TbaJournalEntry> => {
+  return customFetch<TbaJournalEntry>(getUpsertTbaJournalUrl(date), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(tbaUpsertJournalRequest),
+  });
+};
+
+export const getUpsertTbaJournalMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof upsertTbaJournal>>,
+    TError,
+    { date: string; data: BodyType<TbaUpsertJournalRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof upsertTbaJournal>>,
+  TError,
+  { date: string; data: BodyType<TbaUpsertJournalRequest> },
+  TContext
+> => {
+  const mutationKey = ["upsertTbaJournal"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof upsertTbaJournal>>,
+    { date: string; data: BodyType<TbaUpsertJournalRequest> }
+  > = (props) => {
+    const { date, data } = props ?? {};
+
+    return upsertTbaJournal(date, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpsertTbaJournalMutationResult = NonNullable<
+  Awaited<ReturnType<typeof upsertTbaJournal>>
+>;
+export type UpsertTbaJournalMutationBody = BodyType<TbaUpsertJournalRequest>;
+export type UpsertTbaJournalMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Save or update journal for a date
+ */
+export const useUpsertTbaJournal = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof upsertTbaJournal>>,
+    TError,
+    { date: string; data: BodyType<TbaUpsertJournalRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof upsertTbaJournal>>,
+  TError,
+  { date: string; data: BodyType<TbaUpsertJournalRequest> },
+  TContext
+> => {
+  return useMutation(getUpsertTbaJournalMutationOptions(options));
+};
+
+/**
+ * @summary Get source health status for all data providers
+ */
+export const getGetTbaSourceHealthUrl = () => {
+  return `/api/tba/source/health`;
+};
+
+export const getTbaSourceHealth = async (
+  options?: RequestInit,
+): Promise<TbaSourceHealth> => {
+  return customFetch<TbaSourceHealth>(getGetTbaSourceHealthUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetTbaSourceHealthQueryKey = () => {
+  return [`/api/tba/source/health`] as const;
+};
+
+export const getGetTbaSourceHealthQueryOptions = <
+  TData = Awaited<ReturnType<typeof getTbaSourceHealth>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getTbaSourceHealth>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetTbaSourceHealthQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getTbaSourceHealth>>
+  > = ({ signal }) => getTbaSourceHealth({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getTbaSourceHealth>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetTbaSourceHealthQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getTbaSourceHealth>>
+>;
+export type GetTbaSourceHealthQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get source health status for all data providers
+ */
+
+export function useGetTbaSourceHealth<
+  TData = Awaited<ReturnType<typeof getTbaSourceHealth>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getTbaSourceHealth>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetTbaSourceHealthQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get AI-powered behavior coaching insights
+ */
+export const getGetTbaBehaviorInsightsUrl = (
+  params?: GetTbaBehaviorInsightsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/tba/behavior/insights?${stringifiedParams}`
+    : `/api/tba/behavior/insights`;
+};
+
+export const getTbaBehaviorInsights = async (
+  params?: GetTbaBehaviorInsightsParams,
+  options?: RequestInit,
+): Promise<TbaBehaviorInsightList> => {
+  return customFetch<TbaBehaviorInsightList>(
+    getGetTbaBehaviorInsightsUrl(params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getGetTbaBehaviorInsightsQueryKey = (
+  params?: GetTbaBehaviorInsightsParams,
+) => {
+  return [`/api/tba/behavior/insights`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetTbaBehaviorInsightsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getTbaBehaviorInsights>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetTbaBehaviorInsightsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getTbaBehaviorInsights>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetTbaBehaviorInsightsQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getTbaBehaviorInsights>>
+  > = ({ signal }) =>
+    getTbaBehaviorInsights(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getTbaBehaviorInsights>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetTbaBehaviorInsightsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getTbaBehaviorInsights>>
+>;
+export type GetTbaBehaviorInsightsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get AI-powered behavior coaching insights
+ */
+
+export function useGetTbaBehaviorInsights<
+  TData = Awaited<ReturnType<typeof getTbaBehaviorInsights>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetTbaBehaviorInsightsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getTbaBehaviorInsights>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetTbaBehaviorInsightsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}

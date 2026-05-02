@@ -9,6 +9,7 @@ import settingsRouter from "./settings";
 import riskRouter from "./risk";
 import backtestRouter from "./backtest";
 import diagnosticsRouter from "./diagnostics";
+import tbaRouter from "./tba";
 
 const router: IRouter = Router();
 
@@ -22,5 +23,6 @@ router.use(settingsRouter);
 router.use(riskRouter);
 router.use(backtestRouter);
 router.use(diagnosticsRouter);
+router.use(tbaRouter);
 
 export default router;

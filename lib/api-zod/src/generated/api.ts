@@ -40,7 +40,7 @@ export const getPortfolioPnlQueryDaysDefault = 7;
 
 export const GetPortfolioPnlQueryParams = zod.object({
   days: zod
-    .union([zod.coerce.number().pipe(zod.literal(7)), zod.coerce.number().pipe(zod.literal(30))])
+    .union([zod.literal(7), zod.literal(30)])
     .default(getPortfolioPnlQueryDaysDefault),
   exchange: zod.coerce.string().optional(),
   instrumentType: zod.enum(["spot", "futures", "options"]).optional(),
@@ -292,4 +292,304 @@ export const UpdateSettingsResponse = zod.object({
   alertUnrealizedPnlThreshold: zod.number().nullish(),
   alertFundingCostThreshold: zod.number().nullish(),
   privacyMode: zod.boolean().describe("Hide balance numbers for privacy"),
+});
+
+/**
+ * @summary Get trading calendar aggregated by day for a given month
+ */
+export const GetTbaCalendarQueryParams = zod.object({
+  month: zod.coerce.string(),
+});
+
+export const GetTbaCalendarResponse = zod.object({
+  month: zod.string().describe("YYYY-MM"),
+  days: zod.array(
+    zod.object({
+      date: zod.coerce.date(),
+      netPnl: zod.number(),
+      realizedPnl: zod.number(),
+      fees: zod.number(),
+      tradeCount: zod.number(),
+      winCount: zod.number(),
+      lossCount: zod.number(),
+      behaviorScore: zod
+        .number()
+        .nullish()
+        .describe("0-100 behavior score for the day"),
+      topTags: zod.array(zod.string()),
+      hasMacroEvent: zod.boolean(),
+    }),
+  ),
+  monthSummary: zod.object({
+    totalNetPnl: zod.number(),
+    totalFees: zod.number(),
+    totalTrades: zod.number(),
+    winRate: zod.number(),
+    bestDay: zod.number(),
+    worstDay: zod.number(),
+    tradingDays: zod.number(),
+  }),
+});
+
+/**
+ * @summary Get detailed drill-down for a single trading day
+ */
+export const GetTbaDayDetailParams = zod.object({
+  date: zod.date(),
+});
+
+export const GetTbaDayDetailResponse = zod.object({
+  date: zod.coerce.date(),
+  summary: zod.object({
+    netPnl: zod.number(),
+    realizedPnl: zod.number(),
+    fees: zod.number(),
+    fundingCosts: zod.number(),
+    tradeCount: zod.number(),
+    winCount: zod.number(),
+    lossCount: zod.number(),
+    behaviorScore: zod.number().nullish(),
+  }),
+  trades: zod.array(
+    zod.object({
+      id: zod.number(),
+      timestamp: zod.coerce.date(),
+      exchange: zod.string(),
+      instrumentType: zod.string(),
+      asset: zod.string(),
+      symbol: zod.string(),
+      direction: zod.string(),
+      positionSize: zod.number(),
+      entryPrice: zod.number(),
+      exitPrice: zod.number().nullish(),
+      fees: zod.number(),
+      realizedPnl: zod.number().nullish(),
+      isOpen: zod.boolean(),
+      tags: zod.array(zod.string()),
+      remarks: zod.string().nullish(),
+    }),
+  ),
+  journal: zod
+    .object({
+      date: zod.coerce.date(),
+      notes: zod.string().nullish(),
+      emotionalState: zod
+        .enum(["focused", "distracted", "confident", "anxious", "neutral"])
+        .nullish(),
+      planFollowed: zod.boolean().nullish(),
+      sleepQuality: zod.enum(["good", "average", "poor"]).nullish(),
+      marketContext: zod.string().nullish(),
+      createdAt: zod.coerce.date().nullish(),
+    })
+    .nullish(),
+  aiReview: zod
+    .string()
+    .nullish()
+    .describe("AI-generated day review based on trade data"),
+});
+
+/**
+ * @summary Get behavior analytics report — tag impact, patterns, scores
+ */
+export const getTbaBehaviorQueryPeriodDefault = `month`;
+
+export const GetTbaBehaviorQueryParams = zod.object({
+  period: zod
+    .enum(["week", "month", "quarter", "all"])
+    .default(getTbaBehaviorQueryPeriodDefault),
+});
+
+export const GetTbaBehaviorResponse = zod.object({
+  period: zod.string(),
+  overallScore: zod.number().describe("0-100 overall behavior score"),
+  metrics: zod.object({
+    winRate: zod.number(),
+    profitFactor: zod.number(),
+    expectancy: zod.number(),
+    avgWinner: zod.number(),
+    avgLoser: zod.number(),
+    avgHoldingWinnerHours: zod.number(),
+    avgHoldingLoserHours: zod.number(),
+    tradesPerDay: zod.number(),
+    postLossSizeIncrease: zod
+      .number()
+      .describe("Percentage increase in trade size after a loss"),
+    revengeTradeRate: zod
+      .number()
+      .describe("Percentage of trades that are likely revenge trades"),
+    overtradingScore: zod
+      .number()
+      .describe("0-100 score, higher means more overtrading"),
+  }),
+  tagStats: zod.array(
+    zod.object({
+      tag: zod.string(),
+      tradeCount: zod.number(),
+      totalPnl: zod.number(),
+      avgPnl: zod.number(),
+      winRate: zod.number(),
+      pnlImpact: zod
+        .string()
+        .describe("Descriptive impact label e.g. -$420 this month"),
+    }),
+  ),
+  patterns: zod.array(
+    zod.object({
+      id: zod.string(),
+      label: zod.string(),
+      value: zod.string(),
+      severity: zod.enum(["positive", "warning", "critical", "info"]),
+    }),
+  ),
+  bestPerformingHour: zod
+    .number()
+    .nullish()
+    .describe("UTC hour with best average PnL (0-23)"),
+  worstPerformingHour: zod.number().nullish(),
+});
+
+/**
+ * @summary Add a behavior tag to a trade
+ */
+export const AddTbaTradeTagParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const AddTbaTradeTagBody = zod.object({
+  tag: zod.string(),
+});
+
+export const AddTbaTradeTagResponse = zod.object({
+  tradeId: zod.number(),
+  tags: zod.array(zod.string()),
+});
+
+/**
+ * @summary Remove a behavior tag from a trade
+ */
+export const RemoveTbaTradeTagParams = zod.object({
+  id: zod.coerce.number(),
+  tag: zod.coerce.string(),
+});
+
+export const RemoveTbaTradeTagResponse = zod.object({
+  tradeId: zod.number(),
+  tags: zod.array(zod.string()),
+});
+
+/**
+ * @summary Get journal/notes for a specific date
+ */
+export const GetTbaJournalParams = zod.object({
+  date: zod.date(),
+});
+
+export const GetTbaJournalResponse = zod.object({
+  date: zod.coerce.date(),
+  notes: zod.string().nullish(),
+  emotionalState: zod
+    .enum(["focused", "distracted", "confident", "anxious", "neutral"])
+    .nullish(),
+  planFollowed: zod.boolean().nullish(),
+  sleepQuality: zod.enum(["good", "average", "poor"]).nullish(),
+  marketContext: zod.string().nullish(),
+  createdAt: zod.coerce.date().nullish(),
+});
+
+/**
+ * @summary Save or update journal for a date
+ */
+export const UpsertTbaJournalParams = zod.object({
+  date: zod.date(),
+});
+
+export const UpsertTbaJournalBody = zod.object({
+  notes: zod.string().nullish(),
+  emotionalState: zod
+    .enum(["focused", "distracted", "confident", "anxious", "neutral"])
+    .nullish(),
+  planFollowed: zod.boolean().nullish(),
+  sleepQuality: zod.enum(["good", "average", "poor"]).nullish(),
+  marketContext: zod.string().nullish(),
+});
+
+export const UpsertTbaJournalResponse = zod.object({
+  date: zod.coerce.date(),
+  notes: zod.string().nullish(),
+  emotionalState: zod
+    .enum(["focused", "distracted", "confident", "anxious", "neutral"])
+    .nullish(),
+  planFollowed: zod.boolean().nullish(),
+  sleepQuality: zod.enum(["good", "average", "poor"]).nullish(),
+  marketContext: zod.string().nullish(),
+  createdAt: zod.coerce.date().nullish(),
+});
+
+/**
+ * @summary Get source health status for all data providers
+ */
+export const GetTbaSourceHealthResponse = zod.object({
+  sources: zod.array(
+    zod.object({
+      name: zod.string(),
+      status: zod.enum([
+        "operational",
+        "degraded",
+        "delayed",
+        "stale",
+        "outage",
+        "fallback_active",
+        "unknown",
+      ]),
+      latencyMs: zod.number().nullish(),
+      lastSuccessAt: zod.coerce.date().nullish(),
+      dataDelay: zod
+        .string()
+        .nullish()
+        .describe('Human-readable data delay e.g. \"~5min\"'),
+      note: zod.string().nullish(),
+      isPrimary: zod.boolean(),
+    }),
+  ),
+  checkedAt: zod.coerce.date(),
+  overallStatus: zod.enum(["operational", "degraded", "outage"]),
+});
+
+/**
+ * @summary Get AI-powered behavior coaching insights
+ */
+export const getTbaBehaviorInsightsQueryPeriodDefault = `month`;
+
+export const GetTbaBehaviorInsightsQueryParams = zod.object({
+  period: zod
+    .enum(["week", "month", "all"])
+    .default(getTbaBehaviorInsightsQueryPeriodDefault),
+});
+
+export const GetTbaBehaviorInsightsResponse = zod.object({
+  insights: zod.array(
+    zod.object({
+      id: zod.string(),
+      category: zod.enum([
+        "pattern",
+        "warning",
+        "positive",
+        "opportunity",
+        "coaching",
+      ]),
+      severity: zod.enum(["info", "warning", "critical", "positive"]),
+      title: zod.string(),
+      description: zod.string(),
+      dataPoint: zod
+        .string()
+        .nullish()
+        .describe("Key metric or number supporting this insight"),
+      action: zod
+        .string()
+        .nullish()
+        .describe("Recommended action for the trader"),
+    }),
+  ),
+  generatedAt: zod.coerce.date(),
+  disclaimer: zod.string(),
 });

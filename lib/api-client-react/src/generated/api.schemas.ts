@@ -359,6 +359,280 @@ export interface Settings {
   privacyMode: boolean;
 }
 
+export interface TbaCalendarDay {
+  date: string;
+  netPnl: number;
+  realizedPnl: number;
+  fees: number;
+  tradeCount: number;
+  winCount: number;
+  lossCount: number;
+  /** 0-100 behavior score for the day */
+  behaviorScore?: number | null;
+  topTags: string[];
+  hasMacroEvent: boolean;
+}
+
+export type TbaCalendarMonthSummary = {
+  totalNetPnl: number;
+  totalFees: number;
+  totalTrades: number;
+  winRate: number;
+  bestDay: number;
+  worstDay: number;
+  tradingDays: number;
+};
+
+export interface TbaCalendar {
+  /** YYYY-MM */
+  month: string;
+  days: TbaCalendarDay[];
+  monthSummary: TbaCalendarMonthSummary;
+}
+
+export interface TbaTaggedTrade {
+  id: number;
+  timestamp: string;
+  exchange: string;
+  instrumentType: string;
+  asset: string;
+  symbol: string;
+  direction: string;
+  positionSize: number;
+  entryPrice: number;
+  exitPrice?: number | null;
+  fees: number;
+  realizedPnl?: number | null;
+  isOpen: boolean;
+  tags: string[];
+  remarks?: string | null;
+}
+
+export type TbaDayDetailSummary = {
+  netPnl: number;
+  realizedPnl: number;
+  fees: number;
+  fundingCosts: number;
+  tradeCount: number;
+  winCount: number;
+  lossCount: number;
+  behaviorScore?: number | null;
+};
+
+export type TbaJournalEntryEmotionalState =
+  | (typeof TbaJournalEntryEmotionalState)[keyof typeof TbaJournalEntryEmotionalState]
+  | null;
+
+export const TbaJournalEntryEmotionalState = {
+  focused: "focused",
+  distracted: "distracted",
+  confident: "confident",
+  anxious: "anxious",
+  neutral: "neutral",
+} as const;
+
+export type TbaJournalEntrySleepQuality =
+  | (typeof TbaJournalEntrySleepQuality)[keyof typeof TbaJournalEntrySleepQuality]
+  | null;
+
+export const TbaJournalEntrySleepQuality = {
+  good: "good",
+  average: "average",
+  poor: "poor",
+} as const;
+
+export interface TbaJournalEntry {
+  date: string;
+  notes?: string | null;
+  emotionalState?: TbaJournalEntryEmotionalState;
+  planFollowed?: boolean | null;
+  sleepQuality?: TbaJournalEntrySleepQuality;
+  marketContext?: string | null;
+  createdAt?: string | null;
+}
+
+export interface TbaDayDetail {
+  date: string;
+  summary: TbaDayDetailSummary;
+  trades: TbaTaggedTrade[];
+  journal?: TbaJournalEntry | null;
+  /** AI-generated day review based on trade data */
+  aiReview?: string | null;
+}
+
+export interface TbaBehaviorTagStat {
+  tag: string;
+  tradeCount: number;
+  totalPnl: number;
+  avgPnl: number;
+  winRate: number;
+  /** Descriptive impact label e.g. -$420 this month */
+  pnlImpact: string;
+}
+
+export type TbaBehaviorReportMetrics = {
+  winRate: number;
+  profitFactor: number;
+  expectancy: number;
+  avgWinner: number;
+  avgLoser: number;
+  avgHoldingWinnerHours: number;
+  avgHoldingLoserHours: number;
+  tradesPerDay: number;
+  /** Percentage increase in trade size after a loss */
+  postLossSizeIncrease: number;
+  /** Percentage of trades that are likely revenge trades */
+  revengeTradeRate: number;
+  /** 0-100 score, higher means more overtrading */
+  overtradingScore: number;
+};
+
+export type TbaBehaviorReportPatternsItemSeverity =
+  (typeof TbaBehaviorReportPatternsItemSeverity)[keyof typeof TbaBehaviorReportPatternsItemSeverity];
+
+export const TbaBehaviorReportPatternsItemSeverity = {
+  positive: "positive",
+  warning: "warning",
+  critical: "critical",
+  info: "info",
+} as const;
+
+export type TbaBehaviorReportPatternsItem = {
+  id: string;
+  label: string;
+  value: string;
+  severity: TbaBehaviorReportPatternsItemSeverity;
+};
+
+export interface TbaBehaviorReport {
+  period: string;
+  /** 0-100 overall behavior score */
+  overallScore: number;
+  metrics: TbaBehaviorReportMetrics;
+  tagStats: TbaBehaviorTagStat[];
+  patterns: TbaBehaviorReportPatternsItem[];
+  /** UTC hour with best average PnL (0-23) */
+  bestPerformingHour?: number | null;
+  worstPerformingHour?: number | null;
+}
+
+export interface TbaAddTagRequest {
+  tag: string;
+}
+
+export interface TbaTradeTagsResponse {
+  tradeId: number;
+  tags: string[];
+}
+
+export type TbaUpsertJournalRequestEmotionalState =
+  | (typeof TbaUpsertJournalRequestEmotionalState)[keyof typeof TbaUpsertJournalRequestEmotionalState]
+  | null;
+
+export const TbaUpsertJournalRequestEmotionalState = {
+  focused: "focused",
+  distracted: "distracted",
+  confident: "confident",
+  anxious: "anxious",
+  neutral: "neutral",
+} as const;
+
+export type TbaUpsertJournalRequestSleepQuality =
+  | (typeof TbaUpsertJournalRequestSleepQuality)[keyof typeof TbaUpsertJournalRequestSleepQuality]
+  | null;
+
+export const TbaUpsertJournalRequestSleepQuality = {
+  good: "good",
+  average: "average",
+  poor: "poor",
+} as const;
+
+export interface TbaUpsertJournalRequest {
+  notes?: string | null;
+  emotionalState?: TbaUpsertJournalRequestEmotionalState;
+  planFollowed?: boolean | null;
+  sleepQuality?: TbaUpsertJournalRequestSleepQuality;
+  marketContext?: string | null;
+}
+
+export type TbaSourceStatusStatus =
+  (typeof TbaSourceStatusStatus)[keyof typeof TbaSourceStatusStatus];
+
+export const TbaSourceStatusStatus = {
+  operational: "operational",
+  degraded: "degraded",
+  delayed: "delayed",
+  stale: "stale",
+  outage: "outage",
+  fallback_active: "fallback_active",
+  unknown: "unknown",
+} as const;
+
+export interface TbaSourceStatus {
+  name: string;
+  status: TbaSourceStatusStatus;
+  latencyMs?: number | null;
+  lastSuccessAt?: string | null;
+  /** Human-readable data delay e.g. "~5min" */
+  dataDelay?: string | null;
+  note?: string | null;
+  isPrimary: boolean;
+}
+
+export type TbaSourceHealthOverallStatus =
+  (typeof TbaSourceHealthOverallStatus)[keyof typeof TbaSourceHealthOverallStatus];
+
+export const TbaSourceHealthOverallStatus = {
+  operational: "operational",
+  degraded: "degraded",
+  outage: "outage",
+} as const;
+
+export interface TbaSourceHealth {
+  sources: TbaSourceStatus[];
+  checkedAt: string;
+  overallStatus: TbaSourceHealthOverallStatus;
+}
+
+export type TbaBehaviorInsightCategory =
+  (typeof TbaBehaviorInsightCategory)[keyof typeof TbaBehaviorInsightCategory];
+
+export const TbaBehaviorInsightCategory = {
+  pattern: "pattern",
+  warning: "warning",
+  positive: "positive",
+  opportunity: "opportunity",
+  coaching: "coaching",
+} as const;
+
+export type TbaBehaviorInsightSeverity =
+  (typeof TbaBehaviorInsightSeverity)[keyof typeof TbaBehaviorInsightSeverity];
+
+export const TbaBehaviorInsightSeverity = {
+  info: "info",
+  warning: "warning",
+  critical: "critical",
+  positive: "positive",
+} as const;
+
+export interface TbaBehaviorInsight {
+  id: string;
+  category: TbaBehaviorInsightCategory;
+  severity: TbaBehaviorInsightSeverity;
+  title: string;
+  description: string;
+  /** Key metric or number supporting this insight */
+  dataPoint?: string | null;
+  /** Recommended action for the trader */
+  action?: string | null;
+}
+
+export interface TbaBehaviorInsightList {
+  insights: TbaBehaviorInsight[];
+  generatedAt: string;
+  disclaimer: string;
+}
+
 export type UpdateSettingsRequestLanguage =
   (typeof UpdateSettingsRequestLanguage)[keyof typeof UpdateSettingsRequestLanguage];
 
@@ -449,3 +723,37 @@ export type GetExchangePricesParams = {
    */
   symbols?: string;
 };
+
+export type GetTbaCalendarParams = {
+  /**
+   * Month in YYYY-MM format
+   */
+  month: string;
+};
+
+export type GetTbaBehaviorParams = {
+  period?: GetTbaBehaviorPeriod;
+};
+
+export type GetTbaBehaviorPeriod =
+  (typeof GetTbaBehaviorPeriod)[keyof typeof GetTbaBehaviorPeriod];
+
+export const GetTbaBehaviorPeriod = {
+  week: "week",
+  month: "month",
+  quarter: "quarter",
+  all: "all",
+} as const;
+
+export type GetTbaBehaviorInsightsParams = {
+  period?: GetTbaBehaviorInsightsPeriod;
+};
+
+export type GetTbaBehaviorInsightsPeriod =
+  (typeof GetTbaBehaviorInsightsPeriod)[keyof typeof GetTbaBehaviorInsightsPeriod];
+
+export const GetTbaBehaviorInsightsPeriod = {
+  week: "week",
+  month: "month",
+  all: "all",
+} as const;

@@ -278,6 +278,192 @@ paths:
               schema:
                 $ref: "#/components/schemas/Settings"
 
+  /tba/calendar:
+    get:
+      operationId: getTbaCalendar
+      tags: [tba]
+      summary: Get trading calendar aggregated by day for a given month
+      parameters:
+        - name: month
+          in: query
+          required: true
+          schema:
+            type: string
+            description: Month in YYYY-MM format
+      responses:
+        "200":
+          description: Calendar data for the month
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TbaCalendar"
+
+  /tba/day/{date}:
+    get:
+      operationId: getTbaDayDetail
+      tags: [tba]
+      summary: Get detailed drill-down for a single trading day
+      parameters:
+        - name: date
+          in: path
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Day detail with trades, behavior, and AI review
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TbaDayDetail"
+
+  /tba/behavior:
+    get:
+      operationId: getTbaBehavior
+      tags: [tba]
+      summary: Get behavior analytics report — tag impact, patterns, scores
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: [week, month, quarter, all]
+            default: month
+      responses:
+        "200":
+          description: Behavior analytics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TbaBehaviorReport"
+
+  /tba/trades/{id}/tags:
+    post:
+      operationId: addTbaTradeTag
+      tags: [tba]
+      summary: Add a behavior tag to a trade
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TbaAddTagRequest"
+      responses:
+        "200":
+          description: Updated trade tags
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TbaTradeTagsResponse"
+
+  /tba/trades/{id}/tags/{tag}:
+    delete:
+      operationId: removeTbaTradeTag
+      tags: [tba]
+      summary: Remove a behavior tag from a trade
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: tag
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Updated trade tags
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TbaTradeTagsResponse"
+
+  /tba/journal/{date}:
+    get:
+      operationId: getTbaJournal
+      tags: [tba]
+      summary: Get journal/notes for a specific date
+      parameters:
+        - name: date
+          in: path
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Journal entry for the date
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TbaJournalEntry"
+    put:
+      operationId: upsertTbaJournal
+      tags: [tba]
+      summary: Save or update journal for a date
+      parameters:
+        - name: date
+          in: path
+          required: true
+          schema:
+            type: string
+            format: date
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TbaUpsertJournalRequest"
+      responses:
+        "200":
+          description: Saved journal entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TbaJournalEntry"
+
+  /tba/source/health:
+    get:
+      operationId: getTbaSourceHealth
+      tags: [tba]
+      summary: Get source health status for all data providers
+      responses:
+        "200":
+          description: Source health and freshness
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TbaSourceHealth"
+
+  /tba/behavior/insights:
+    get:
+      operationId: getTbaBehaviorInsights
+      tags: [tba]
+      summary: Get AI-powered behavior coaching insights
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: [week, month, all]
+            default: month
+      responses:
+        "200":
+          description: Behavioral coaching insights
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TbaBehaviorInsightList"
+
 components:
   schemas:
     HealthStatus:
@@ -734,6 +920,378 @@ components:
           type: boolean
           description: Hide balance numbers for privacy
       required: [language, theme, currency, privacyMode]
+
+    TbaCalendarDay:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        netPnl:
+          type: number
+        realizedPnl:
+          type: number
+        fees:
+          type: number
+        tradeCount:
+          type: integer
+        winCount:
+          type: integer
+        lossCount:
+          type: integer
+        behaviorScore:
+          type: number
+          nullable: true
+          description: 0-100 behavior score for the day
+        topTags:
+          type: array
+          items:
+            type: string
+        hasMacroEvent:
+          type: boolean
+      required: [date, netPnl, realizedPnl, fees, tradeCount, winCount, lossCount, hasMacroEvent, topTags]
+
+    TbaCalendar:
+      type: object
+      properties:
+        month:
+          type: string
+          description: YYYY-MM
+        days:
+          type: array
+          items:
+            $ref: "#/components/schemas/TbaCalendarDay"
+        monthSummary:
+          type: object
+          properties:
+            totalNetPnl:
+              type: number
+            totalFees:
+              type: number
+            totalTrades:
+              type: integer
+            winRate:
+              type: number
+            bestDay:
+              type: number
+            worstDay:
+              type: number
+            tradingDays:
+              type: integer
+          required: [totalNetPnl, totalFees, totalTrades, winRate, bestDay, worstDay, tradingDays]
+      required: [month, days, monthSummary]
+
+    TbaTaggedTrade:
+      type: object
+      properties:
+        id:
+          type: integer
+        timestamp:
+          type: string
+          format: date-time
+        exchange:
+          type: string
+        instrumentType:
+          type: string
+        asset:
+          type: string
+        symbol:
+          type: string
+        direction:
+          type: string
+        positionSize:
+          type: number
+        entryPrice:
+          type: number
+        exitPrice:
+          type: number
+          nullable: true
+        fees:
+          type: number
+        realizedPnl:
+          type: number
+          nullable: true
+        isOpen:
+          type: boolean
+        tags:
+          type: array
+          items:
+            type: string
+        remarks:
+          type: string
+          nullable: true
+      required: [id, timestamp, exchange, instrumentType, asset, symbol, direction, positionSize, entryPrice, fees, isOpen, tags]
+
+    TbaDayDetail:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        summary:
+          type: object
+          properties:
+            netPnl:
+              type: number
+            realizedPnl:
+              type: number
+            fees:
+              type: number
+            fundingCosts:
+              type: number
+            tradeCount:
+              type: integer
+            winCount:
+              type: integer
+            lossCount:
+              type: integer
+            behaviorScore:
+              type: number
+              nullable: true
+          required: [netPnl, realizedPnl, fees, fundingCosts, tradeCount, winCount, lossCount]
+        trades:
+          type: array
+          items:
+            $ref: "#/components/schemas/TbaTaggedTrade"
+        journal:
+          $ref: "#/components/schemas/TbaJournalEntry"
+          nullable: true
+        aiReview:
+          type: string
+          nullable: true
+          description: AI-generated day review based on trade data
+      required: [date, summary, trades]
+
+    TbaBehaviorTagStat:
+      type: object
+      properties:
+        tag:
+          type: string
+        tradeCount:
+          type: integer
+        totalPnl:
+          type: number
+        avgPnl:
+          type: number
+        winRate:
+          type: number
+        pnlImpact:
+          type: string
+          description: "Descriptive impact label e.g. -$420 this month"
+      required: [tag, tradeCount, totalPnl, avgPnl, winRate, pnlImpact]
+
+    TbaBehaviorReport:
+      type: object
+      properties:
+        period:
+          type: string
+        overallScore:
+          type: number
+          description: 0-100 overall behavior score
+        metrics:
+          type: object
+          properties:
+            winRate:
+              type: number
+            profitFactor:
+              type: number
+            expectancy:
+              type: number
+            avgWinner:
+              type: number
+            avgLoser:
+              type: number
+            avgHoldingWinnerHours:
+              type: number
+            avgHoldingLoserHours:
+              type: number
+            tradesPerDay:
+              type: number
+            postLossSizeIncrease:
+              type: number
+              description: Percentage increase in trade size after a loss
+            revengeTradeRate:
+              type: number
+              description: Percentage of trades that are likely revenge trades
+            overtradingScore:
+              type: number
+              description: 0-100 score, higher means more overtrading
+          required: [winRate, profitFactor, expectancy, avgWinner, avgLoser, avgHoldingWinnerHours, avgHoldingLoserHours, tradesPerDay, postLossSizeIncrease, revengeTradeRate, overtradingScore]
+        tagStats:
+          type: array
+          items:
+            $ref: "#/components/schemas/TbaBehaviorTagStat"
+        patterns:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              label:
+                type: string
+              value:
+                type: string
+              severity:
+                type: string
+                enum: [positive, warning, critical, info]
+            required: [id, label, value, severity]
+        bestPerformingHour:
+          type: integer
+          nullable: true
+          description: UTC hour with best average PnL (0-23)
+        worstPerformingHour:
+          type: integer
+          nullable: true
+      required: [period, overallScore, metrics, tagStats, patterns]
+
+    TbaAddTagRequest:
+      type: object
+      properties:
+        tag:
+          type: string
+      required: [tag]
+
+    TbaTradeTagsResponse:
+      type: object
+      properties:
+        tradeId:
+          type: integer
+        tags:
+          type: array
+          items:
+            type: string
+      required: [tradeId, tags]
+
+    TbaJournalEntry:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        notes:
+          type: string
+          nullable: true
+        emotionalState:
+          type: string
+          nullable: true
+          enum: [focused, distracted, confident, anxious, neutral]
+        planFollowed:
+          type: boolean
+          nullable: true
+        sleepQuality:
+          type: string
+          nullable: true
+          enum: [good, average, poor]
+        marketContext:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+          nullable: true
+      required: [date]
+
+    TbaUpsertJournalRequest:
+      type: object
+      properties:
+        notes:
+          type: string
+          nullable: true
+        emotionalState:
+          type: string
+          nullable: true
+          enum: [focused, distracted, confident, anxious, neutral]
+        planFollowed:
+          type: boolean
+          nullable: true
+        sleepQuality:
+          type: string
+          nullable: true
+          enum: [good, average, poor]
+        marketContext:
+          type: string
+          nullable: true
+
+    TbaSourceStatus:
+      type: object
+      properties:
+        name:
+          type: string
+        status:
+          type: string
+          enum: [operational, degraded, delayed, stale, outage, fallback_active, unknown]
+        latencyMs:
+          type: integer
+          nullable: true
+        lastSuccessAt:
+          type: string
+          format: date-time
+          nullable: true
+        dataDelay:
+          type: string
+          nullable: true
+          description: Human-readable data delay e.g. "~5min"
+        note:
+          type: string
+          nullable: true
+        isPrimary:
+          type: boolean
+      required: [name, status, isPrimary]
+
+    TbaSourceHealth:
+      type: object
+      properties:
+        sources:
+          type: array
+          items:
+            $ref: "#/components/schemas/TbaSourceStatus"
+        checkedAt:
+          type: string
+          format: date-time
+        overallStatus:
+          type: string
+          enum: [operational, degraded, outage]
+      required: [sources, checkedAt, overallStatus]
+
+    TbaBehaviorInsight:
+      type: object
+      properties:
+        id:
+          type: string
+        category:
+          type: string
+          enum: [pattern, warning, positive, opportunity, coaching]
+        severity:
+          type: string
+          enum: [info, warning, critical, positive]
+        title:
+          type: string
+        description:
+          type: string
+        dataPoint:
+          type: string
+          nullable: true
+          description: Key metric or number supporting this insight
+        action:
+          type: string
+          nullable: true
+          description: Recommended action for the trader
+      required: [id, category, severity, title, description]
+
+    TbaBehaviorInsightList:
+      type: object
+      properties:
+        insights:
+          type: array
+          items:
+            $ref: "#/components/schemas/TbaBehaviorInsight"
+        generatedAt:
+          type: string
+          format: date-time
+        disclaimer:
+          type: string
+      required: [insights, generatedAt, disclaimer]
 
     UpdateSettingsRequest:
       type: object

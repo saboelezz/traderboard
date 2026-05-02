@@ -1,63 +1,73 @@
-# CryptoLedger — Full-Stack Crypto Portfolio & Income Tracker
+# Workspace — Two Products
 
-## Overview
+## Product 1: CryptoLedger (Crypto Portfolio Tracker)
+Preview path: `/` (port 18662)
+
 A comprehensive crypto portfolio tracker with multi-exchange support, multilingual UI, three themes, CSV import, daily PnL tracking, open positions view, behavioral insights, and privacy mode.
+
+## Product 2: Trader Behavior Analytics (TBA)
+Preview path: `/trader-behavior/` (port 21568)
+
+A calendar-first behavior intelligence SaaS for active crypto traders. Surfaces psychological trading patterns, tags trades with behavioral labels, provides AI coaching insights, and tracks source health.
+
+---
 
 ## Architecture
 
 ### Monorepo Structure (pnpm workspaces)
 ```
 artifacts/
-  crypto-tracker/      # React + Vite frontend (port 18662)
-  api-server/          # Express backend (port 8080)
+  crypto-tracker/      # CryptoLedger React + Vite frontend (port 18662)
+  trader-behavior/     # TBA React + Vite frontend (port 21568)
+  api-server/          # Express backend shared by both apps (port 8080)
 lib/
-  api-spec/            # OpenAPI 3.0 spec (openapi.yaml)
-  api-zod/             # Generated Zod validation schemas
-  api-client-react/    # Generated React Query hooks (Orval)
+  api-spec/            # OpenAPI 3.0 spec (openapi.yaml) — source of truth
+  api-zod/             # Generated Zod validation schemas (DO NOT EDIT)
+  api-client-react/    # Generated React Query hooks via Orval (DO NOT EDIT)
   db/                  # Drizzle ORM + PostgreSQL
 ```
 
-### Frontend (artifacts/crypto-tracker)
-- **Framework**: React 18 + Vite + TypeScript
-- **Routing**: Wouter
-- **State**: TanStack Query (React Query)
-- **Styling**: Tailwind CSS v4 + CSS custom properties
-- **Charts**: Recharts
-- **Forms**: React Hook Form
-- **UI**: Radix UI component library (shadcn/ui style)
-
-### Backend (artifacts/api-server)
+### Shared Backend (artifacts/api-server)
 - **Framework**: Express + TypeScript
 - **Validation**: Zod (via generated schemas in lib/api-zod)
 - **Database**: PostgreSQL via Drizzle ORM
-- **External APIs**: Binance, Bybit, OKX public endpoints (no auth required)
+- Routes at `artifacts/api-server/src/routes/`
 
-## Pages
+---
+
+## CryptoLedger Pages
 | Route | Page | Description |
 |-------|------|-------------|
-| `/` | Dashboard | Portfolio stats, PnL bar chart, live price ticker, insights preview |
+| `/` | Dashboard | Portfolio stats, PnL bar chart, live price ticker |
 | `/trades` | Trade Ledger | Filterable table, add/delete trades modal |
 | `/positions` | Open Positions | Spot/Futures/Options cards with unrealized PnL |
-| `/analytics` | Analytics | Daily PnL bars, cumulative line, fees breakdown, trade activity |
+| `/analytics` | Analytics | Daily PnL, cumulative line, fees breakdown |
 | `/insights` | Insights | Algorithmic behavioral insights |
 | `/import` | Import | CSV drag-drop upload or paste |
-| `/api-status` | API Status | Real-time exchange health check (Binance/Bybit/OKX) |
-| `/settings` | Settings | Language, theme, currency, privacy, alerts |
+| `/api-status` | API Status | Exchange health check (Binance/Bybit/OKX) |
+| `/risk` | Risk | Risk metrics and position sizing |
+| `/backtest` | Backtest | Strategy backtesting |
+| `/plans` | Plans | Subscription plans |
+| `/diagnostics` | Diagnostics | System diagnostics |
+| `/settings` | Settings | Language, theme, currency, privacy |
 
-## Features
-- **Multi-exchange**: Binance, Bybit, OKX, Manual
-- **Instrument types**: Spot, Futures, Options (Greeks: Coming Soon)
-- **Multilingual**: English, Spanish, Arabic (with RTL layout for Arabic)
-- **Themes**: Dark (default navy/amber/teal), Light, High Contrast
-- **Privacy mode**: Blurs balance numbers (toggle in sidebar or settings)
-- **CSV import**: Drag-drop or paste CSV with column mapping
-- **Daily PnL**: 7-day / 30-day breakdown with fees and funding costs
-- **Insights**: Win rate, best exchange, behavioral trends (algorithmic)
-- **Options positions**: Marked "Coming Soon" for Greeks/liquidation data
+## Trader Behavior Analytics Pages
+| Route (under /trader-behavior/) | Page | Description |
+|-------|------|-------------|
+| `/` | Dashboard | Calendar heatmap, month summary stats, AI insights panel |
+| `/day/:date` | Day View | Trade-level drill-down with behavior tags, journal, AI review |
+| `/trades` | Trades Ledger | Full ledger with inline tag editing, filters |
+| `/behavior` | Behavior Analytics | Behavior score, pattern cards, tag impact table |
+| `/import` | Import | CSV import for trade history |
+| `/health` | Source Health | Data source status (PostgreSQL, exchange feeds) |
+| `/settings` | Settings | Theme, language (EN/ES/AR), currency |
+
+---
 
 ## Database Schema (PostgreSQL)
 ### `trades` table
-- id, timestamp, exchange, instrumentType, asset, symbol, direction
+- id, timestamp, exchange (binance|bybit|okx|manual), instrumentType (spot|futures|options)
+- asset, symbol, direction (buy|sell|open_long|open_short|close_long|close_short)
 - positionSize, entryPrice, exitPrice (nullable), fees, fundingRate
 - realizedPnl (nullable), isOpen, remarks, expiry, strikePrice, optionType
 
@@ -65,12 +75,23 @@ lib/
 - userId, language, theme, currency, privacyMode
 - alertUnrealizedPnlThreshold, alertFundingCostThreshold
 
+### `trade_tags` table (TBA)
+- id, tradeId (FK → trades.id CASCADE), tag, createdAt
+
+### `day_notes` table (TBA)
+- id, date (unique text YYYY-MM-DD), notes, emotionalState, planFollowed
+- sleepQuality, marketContext, createdAt, updatedAt
+
+---
+
 ## API Endpoints
+
+### CryptoLedger
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | /api/health | Health check |
 | GET | /api/portfolio/summary | Stats (balance, PnL, win rate) |
-| GET | /api/portfolio/pnl | Daily PnL history (days=7\|30) |
+| GET | /api/portfolio/pnl | Daily PnL history |
 | GET | /api/trades | Trade list with filtering/pagination |
 | POST | /api/trades | Create trade |
 | DELETE | /api/trades/:id | Delete trade |
@@ -82,23 +103,36 @@ lib/
 | GET | /api/settings | User settings |
 | PUT | /api/settings | Update settings |
 
-## Generated Code
-- **DO NOT edit** `lib/api-zod/src/generated/api.ts` directly (re-generated from OpenAPI spec)
-- **Exception**: The `days` param coercion fix in `GetPortfolioPnlQueryParams` must be preserved after any re-generation
-- **DO NOT edit** `lib/api-client-react/src/generated/api.ts` directly
+### Trader Behavior Analytics
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | /api/tba/calendar | Calendar aggregation by month (month=YYYY-MM) |
+| GET | /api/tba/day/:date | Day drill-down with trades, journal, AI review |
+| GET | /api/tba/behavior | Behavior analytics report (period=week|month|quarter|all) |
+| POST | /api/tba/trades/:id/tags | Add behavior tag to trade |
+| DELETE | /api/tba/trades/:id/tags/:tag | Remove tag from trade |
+| GET | /api/tba/journal/:date | Get day journal |
+| PUT | /api/tba/journal/:date | Upsert day journal |
+| GET | /api/tba/source/health | Source health status |
+| GET | /api/tba/behavior/insights | AI behavior coaching insights |
+
+---
+
+## Generated Code (DO NOT EDIT DIRECTLY)
+- `lib/api-zod/src/generated/api.ts` — regenerated from `lib/api-spec/openapi.yaml`
+- `lib/api-client-react/src/generated/api.ts` — regenerated from openapi.yaml
+- To regenerate: `pnpm run --filter @workspace/api-spec codegen`
 
 ## Key Files
-- `artifacts/crypto-tracker/src/App.tsx` — routing, providers
-- `artifacts/crypto-tracker/src/lib/settings-context.tsx` — theme/lang/privacy global state
-- `artifacts/crypto-tracker/src/lib/i18n.ts` — EN/ES/AR translations
-- `artifacts/crypto-tracker/src/lib/format.ts` — currency/PnL formatters
-- `artifacts/crypto-tracker/src/components/Layout.tsx` — sidebar + mobile drawer
-- `artifacts/api-server/src/routes/portfolio.ts` — PnL and summary logic
-- `lib/api-spec/openapi.yaml` — source of truth for API contract
+- `lib/api-spec/openapi.yaml` — source of truth for the API contract
+- `artifacts/api-server/src/routes/tba.ts` — all TBA backend routes
+- `artifacts/trader-behavior/src/App.tsx` — TBA routing + providers
+- `artifacts/trader-behavior/src/index.css` — dark charcoal theme, electric cyan primary
+- `artifacts/crypto-tracker/src/lib/i18n.ts` — EN/ES/AR translations for CryptoLedger
 
 ## Environment Variables
 - `DATABASE_URL` — PostgreSQL connection string (Replit-managed)
-- Frontend auto-detects `BASE_URL` from Vite for proper path-based routing
+- Frontend auto-detects `BASE_URL` from Vite for path-based routing
 
 ## Seeded Data
-17 sample trades across Binance/Bybit/OKX with spot/futures/options instruments.
+- 129 sample trades across Binance/Bybit/OKX over 45 days (mid-March to early May 2026)
