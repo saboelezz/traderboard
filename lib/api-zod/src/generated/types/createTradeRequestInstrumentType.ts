@@ -6,10 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type CreateTradeBodyInstrumentType =
-  (typeof CreateTradeBodyInstrumentType)[keyof typeof CreateTradeBodyInstrumentType];
+export type CreateTradeRequestInstrumentType =
+  (typeof CreateTradeRequestInstrumentType)[keyof typeof CreateTradeRequestInstrumentType];
 
-export const CreateTradeBodyInstrumentType = {
+export const CreateTradeRequestInstrumentType = {
   spot: "spot",
   futures: "futures",
   options: "options",

@@ -6,10 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type CreateTradeBodyDirection =
-  (typeof CreateTradeBodyDirection)[keyof typeof CreateTradeBodyDirection];
+export type CreateTradeRequestDirection =
+  (typeof CreateTradeRequestDirection)[keyof typeof CreateTradeRequestDirection];
 
-export const CreateTradeBodyDirection = {
+export const CreateTradeRequestDirection = {
   buy: "buy",
   sell: "sell",
   open_long: "open_long",

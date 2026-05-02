@@ -137,7 +137,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CreateTradeBody"
+              $ref: "#/components/schemas/CreateTradeRequest"
       responses:
         "201":
           description: Created trade
@@ -171,7 +171,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ImportTradesBody"
+              $ref: "#/components/schemas/ImportTradesRequest"
       responses:
         "200":
           description: Import result
@@ -269,7 +269,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/UpdateSettingsBody"
+              $ref: "#/components/schemas/UpdateSettingsRequest"
       responses:
         "200":
           description: Updated settings
@@ -446,7 +446,7 @@ components:
           type: integer
       required: [trades, total, page, limit]
 
-    CreateTradeBody:
+    CreateTradeRequest:
       type: object
       properties:
         timestamp:
@@ -504,7 +504,7 @@ components:
         - entryPrice
         - fees
 
-    ImportTradesBody:
+    ImportTradesRequest:
       type: object
       properties:
         csvData:
@@ -735,7 +735,7 @@ components:
           description: Hide balance numbers for privacy
       required: [language, theme, currency, privacyMode]
 
-    UpdateSettingsBody:
+    UpdateSettingsRequest:
       type: object
       properties:
         language:

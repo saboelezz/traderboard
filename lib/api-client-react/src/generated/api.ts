@@ -17,7 +17,7 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
-  CreateTradeBody,
+  CreateTradeRequest,
   ExchangeStatusList,
   GetExchangePricesParams,
   GetPortfolioPnlParams,
@@ -25,7 +25,7 @@ import type {
   GetTradesParams,
   HealthStatus,
   ImportResult,
-  ImportTradesBody,
+  ImportTradesRequest,
   InsightList,
   PnlHistory,
   PortfolioSummary,
@@ -34,7 +34,7 @@ import type {
   Settings,
   Trade,
   TradeList,
-  UpdateSettingsBody,
+  UpdateSettingsRequest,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -392,14 +392,14 @@ export const getCreateTradeUrl = () => {
 };
 
 export const createTrade = async (
-  createTradeBody: CreateTradeBody,
+  createTradeRequest: CreateTradeRequest,
   options?: RequestInit,
 ): Promise<Trade> => {
   return customFetch<Trade>(getCreateTradeUrl(), {
     ...options,
     method: "POST",
     headers: { "Content-Type": "application/json", ...options?.headers },
-    body: JSON.stringify(createTradeBody),
+    body: JSON.stringify(createTradeRequest),
   });
 };
 
@@ -410,14 +410,14 @@ export const getCreateTradeMutationOptions = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof createTrade>>,
     TError,
-    { data: BodyType<CreateTradeBody> },
+    { data: BodyType<CreateTradeRequest> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
   Awaited<ReturnType<typeof createTrade>>,
   TError,
-  { data: BodyType<CreateTradeBody> },
+  { data: BodyType<CreateTradeRequest> },
   TContext
 > => {
   const mutationKey = ["createTrade"];
@@ -431,7 +431,7 @@ export const getCreateTradeMutationOptions = <
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof createTrade>>,
-    { data: BodyType<CreateTradeBody> }
+    { data: BodyType<CreateTradeRequest> }
   > = (props) => {
     const { data } = props ?? {};
 
@@ -444,7 +444,7 @@ export const getCreateTradeMutationOptions = <
 export type CreateTradeMutationResult = NonNullable<
   Awaited<ReturnType<typeof createTrade>>
 >;
-export type CreateTradeMutationBody = BodyType<CreateTradeBody>;
+export type CreateTradeMutationBody = BodyType<CreateTradeRequest>;
 export type CreateTradeMutationError = ErrorType<unknown>;
 
 /**
@@ -457,14 +457,14 @@ export const useCreateTrade = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof createTrade>>,
     TError,
-    { data: BodyType<CreateTradeBody> },
+    { data: BodyType<CreateTradeRequest> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
   Awaited<ReturnType<typeof createTrade>>,
   TError,
-  { data: BodyType<CreateTradeBody> },
+  { data: BodyType<CreateTradeRequest> },
   TContext
 > => {
   return useMutation(getCreateTradeMutationOptions(options));
@@ -562,14 +562,14 @@ export const getImportTradesUrl = () => {
 };
 
 export const importTrades = async (
-  importTradesBody: ImportTradesBody,
+  importTradesRequest: ImportTradesRequest,
   options?: RequestInit,
 ): Promise<ImportResult> => {
   return customFetch<ImportResult>(getImportTradesUrl(), {
     ...options,
     method: "POST",
     headers: { "Content-Type": "application/json", ...options?.headers },
-    body: JSON.stringify(importTradesBody),
+    body: JSON.stringify(importTradesRequest),
   });
 };
 
@@ -580,14 +580,14 @@ export const getImportTradesMutationOptions = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof importTrades>>,
     TError,
-    { data: BodyType<ImportTradesBody> },
+    { data: BodyType<ImportTradesRequest> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
   Awaited<ReturnType<typeof importTrades>>,
   TError,
-  { data: BodyType<ImportTradesBody> },
+  { data: BodyType<ImportTradesRequest> },
   TContext
 > => {
   const mutationKey = ["importTrades"];
@@ -601,7 +601,7 @@ export const getImportTradesMutationOptions = <
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof importTrades>>,
-    { data: BodyType<ImportTradesBody> }
+    { data: BodyType<ImportTradesRequest> }
   > = (props) => {
     const { data } = props ?? {};
 
@@ -614,7 +614,7 @@ export const getImportTradesMutationOptions = <
 export type ImportTradesMutationResult = NonNullable<
   Awaited<ReturnType<typeof importTrades>>
 >;
-export type ImportTradesMutationBody = BodyType<ImportTradesBody>;
+export type ImportTradesMutationBody = BodyType<ImportTradesRequest>;
 export type ImportTradesMutationError = ErrorType<unknown>;
 
 /**
@@ -627,14 +627,14 @@ export const useImportTrades = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof importTrades>>,
     TError,
-    { data: BodyType<ImportTradesBody> },
+    { data: BodyType<ImportTradesRequest> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
   Awaited<ReturnType<typeof importTrades>>,
   TError,
-  { data: BodyType<ImportTradesBody> },
+  { data: BodyType<ImportTradesRequest> },
   TContext
 > => {
   return useMutation(getImportTradesMutationOptions(options));
@@ -1062,14 +1062,14 @@ export const getUpdateSettingsUrl = () => {
 };
 
 export const updateSettings = async (
-  updateSettingsBody: UpdateSettingsBody,
+  updateSettingsRequest: UpdateSettingsRequest,
   options?: RequestInit,
 ): Promise<Settings> => {
   return customFetch<Settings>(getUpdateSettingsUrl(), {
     ...options,
     method: "PUT",
     headers: { "Content-Type": "application/json", ...options?.headers },
-    body: JSON.stringify(updateSettingsBody),
+    body: JSON.stringify(updateSettingsRequest),
   });
 };
 
@@ -1080,14 +1080,14 @@ export const getUpdateSettingsMutationOptions = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof updateSettings>>,
     TError,
-    { data: BodyType<UpdateSettingsBody> },
+    { data: BodyType<UpdateSettingsRequest> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
   Awaited<ReturnType<typeof updateSettings>>,
   TError,
-  { data: BodyType<UpdateSettingsBody> },
+  { data: BodyType<UpdateSettingsRequest> },
   TContext
 > => {
   const mutationKey = ["updateSettings"];
@@ -1101,7 +1101,7 @@ export const getUpdateSettingsMutationOptions = <
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof updateSettings>>,
-    { data: BodyType<UpdateSettingsBody> }
+    { data: BodyType<UpdateSettingsRequest> }
   > = (props) => {
     const { data } = props ?? {};
 
@@ -1114,7 +1114,7 @@ export const getUpdateSettingsMutationOptions = <
 export type UpdateSettingsMutationResult = NonNullable<
   Awaited<ReturnType<typeof updateSettings>>
 >;
-export type UpdateSettingsMutationBody = BodyType<UpdateSettingsBody>;
+export type UpdateSettingsMutationBody = BodyType<UpdateSettingsRequest>;
 export type UpdateSettingsMutationError = ErrorType<unknown>;
 
 /**
@@ -1127,14 +1127,14 @@ export const useUpdateSettings = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof updateSettings>>,
     TError,
-    { data: BodyType<UpdateSettingsBody> },
+    { data: BodyType<UpdateSettingsRequest> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
   Awaited<ReturnType<typeof updateSettings>>,
   TError,
-  { data: BodyType<UpdateSettingsBody> },
+  { data: BodyType<UpdateSettingsRequest> },
   TContext
 > => {
   return useMutation(getUpdateSettingsMutationOptions(options));

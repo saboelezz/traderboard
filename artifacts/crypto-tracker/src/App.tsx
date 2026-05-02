@@ -2,27 +2,42 @@ import { Switch, Route, Router as WouterRouter } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { SettingsProvider } from "@/lib/settings-context";
+import { Layout } from "@/components/Layout";
+import Dashboard from "@/pages/Dashboard";
+import Trades from "@/pages/Trades";
+import Positions from "@/pages/Positions";
+import Analytics from "@/pages/Analytics";
+import Insights from "@/pages/Insights";
+import Import from "@/pages/Import";
+import ApiStatus from "@/pages/ApiStatus";
+import Settings from "@/pages/Settings";
 import NotFound from "@/pages/not-found";
 
-const queryClient = new QueryClient();
-
-function Home() {
-  return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-gray-50">
-      <div className="text-center">
-        <h1 className="text-2xl font-bold text-gray-900">Replit Agent is building...</h1>
-        <p className="mt-2 text-sm text-gray-600">Your app will appear here once it's ready.</p>
-      </div>
-    </div>
-  );
-}
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 1,
+      staleTime: 30000,
+    },
+  },
+});
 
 function Router() {
   return (
-    <Switch>
-      <Route path="/" component={Home} />
-      <Route component={NotFound} />
-    </Switch>
+    <Layout>
+      <Switch>
+        <Route path="/" component={Dashboard} />
+        <Route path="/trades" component={Trades} />
+        <Route path="/positions" component={Positions} />
+        <Route path="/analytics" component={Analytics} />
+        <Route path="/insights" component={Insights} />
+        <Route path="/import" component={Import} />
+        <Route path="/api-status" component={ApiStatus} />
+        <Route path="/settings" component={Settings} />
+        <Route component={NotFound} />
+      </Switch>
+    </Layout>
   );
 }
 
@@ -31,9 +46,11 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-          <Router />
+          <SettingsProvider>
+            <Router />
+            <Toaster />
+          </SettingsProvider>
         </WouterRouter>
-        <Toaster />
       </TooltipProvider>
     </QueryClientProvider>
   );

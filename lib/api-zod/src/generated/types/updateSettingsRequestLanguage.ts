@@ -6,10 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type UpdateSettingsBodyLanguage =
-  (typeof UpdateSettingsBodyLanguage)[keyof typeof UpdateSettingsBodyLanguage];
+export type UpdateSettingsRequestLanguage =
+  (typeof UpdateSettingsRequestLanguage)[keyof typeof UpdateSettingsRequestLanguage];
 
-export const UpdateSettingsBodyLanguage = {
+export const UpdateSettingsRequestLanguage = {
   en: "en",
   es: "es",
   ar: "ar",

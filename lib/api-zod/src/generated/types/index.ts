@@ -6,11 +6,11 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export * from "./createTradeBody";
-export * from "./createTradeBodyDirection";
-export * from "./createTradeBodyExchange";
-export * from "./createTradeBodyInstrumentType";
-export * from "./createTradeBodyOptionType";
+export * from "./createTradeRequest";
+export * from "./createTradeRequestDirection";
+export * from "./createTradeRequestExchange";
+export * from "./createTradeRequestInstrumentType";
+export * from "./createTradeRequestOptionType";
 export * from "./dailyPnl";
 export * from "./exchangeStatus";
 export * from "./exchangeStatusExchange";
@@ -26,9 +26,9 @@ export * from "./getTradesInstrumentType";
 export * from "./getTradesParams";
 export * from "./healthStatus";
 export * from "./importResult";
-export * from "./importTradesBody";
-export * from "./importTradesBodyExchange";
-export * from "./importTradesBodyInstrumentType";
+export * from "./importTradesRequest";
+export * from "./importTradesRequestExchange";
+export * from "./importTradesRequestInstrumentType";
 export * from "./insight";
 export * from "./insightList";
 export * from "./insightSeverity";
@@ -50,6 +50,6 @@ export * from "./tradeExchange";
 export * from "./tradeInstrumentType";
 export * from "./tradeList";
 export * from "./tradeOptionType";
-export * from "./updateSettingsBody";
-export * from "./updateSettingsBodyLanguage";
-export * from "./updateSettingsBodyTheme";
+export * from "./updateSettingsRequest";
+export * from "./updateSettingsRequestLanguage";
+export * from "./updateSettingsRequestTheme";

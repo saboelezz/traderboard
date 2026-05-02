@@ -6,11 +6,11 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type CreateTradeBodyOptionType =
-  | (typeof CreateTradeBodyOptionType)[keyof typeof CreateTradeBodyOptionType]
+export type CreateTradeRequestOptionType =
+  | (typeof CreateTradeRequestOptionType)[keyof typeof CreateTradeRequestOptionType]
   | null;
 
-export const CreateTradeBodyOptionType = {
+export const CreateTradeRequestOptionType = {
   call: "call",
   put: "put",
 } as const;

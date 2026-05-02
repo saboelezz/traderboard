@@ -6,10 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type UpdateSettingsBodyTheme =
-  (typeof UpdateSettingsBodyTheme)[keyof typeof UpdateSettingsBodyTheme];
+export type UpdateSettingsRequestTheme =
+  (typeof UpdateSettingsRequestTheme)[keyof typeof UpdateSettingsRequestTheme];
 
-export const UpdateSettingsBodyTheme = {
+export const UpdateSettingsRequestTheme = {
   light: "light",
   dark: "dark",
   "high-contrast": "high-contrast",

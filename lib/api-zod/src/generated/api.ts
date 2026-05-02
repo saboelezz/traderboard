@@ -40,7 +40,7 @@ export const getPortfolioPnlQueryDaysDefault = 7;
 
 export const GetPortfolioPnlQueryParams = zod.object({
   days: zod
-    .union([zod.literal(7), zod.literal(30)])
+    .union([zod.coerce.number().pipe(zod.literal(7)), zod.coerce.number().pipe(zod.literal(30))])
     .default(getPortfolioPnlQueryDaysDefault),
   exchange: zod.coerce.string().optional(),
   instrumentType: zod.enum(["spot", "futures", "options"]).optional(),

@@ -115,29 +115,29 @@ export interface TradeList {
   limit: number;
 }
 
-export type CreateTradeBodyExchange =
-  (typeof CreateTradeBodyExchange)[keyof typeof CreateTradeBodyExchange];
+export type CreateTradeRequestExchange =
+  (typeof CreateTradeRequestExchange)[keyof typeof CreateTradeRequestExchange];
 
-export const CreateTradeBodyExchange = {
+export const CreateTradeRequestExchange = {
   binance: "binance",
   bybit: "bybit",
   okx: "okx",
   manual: "manual",
 } as const;
 
-export type CreateTradeBodyInstrumentType =
-  (typeof CreateTradeBodyInstrumentType)[keyof typeof CreateTradeBodyInstrumentType];
+export type CreateTradeRequestInstrumentType =
+  (typeof CreateTradeRequestInstrumentType)[keyof typeof CreateTradeRequestInstrumentType];
 
-export const CreateTradeBodyInstrumentType = {
+export const CreateTradeRequestInstrumentType = {
   spot: "spot",
   futures: "futures",
   options: "options",
 } as const;
 
-export type CreateTradeBodyDirection =
-  (typeof CreateTradeBodyDirection)[keyof typeof CreateTradeBodyDirection];
+export type CreateTradeRequestDirection =
+  (typeof CreateTradeRequestDirection)[keyof typeof CreateTradeRequestDirection];
 
-export const CreateTradeBodyDirection = {
+export const CreateTradeRequestDirection = {
   buy: "buy",
   sell: "sell",
   open_long: "open_long",
@@ -146,22 +146,22 @@ export const CreateTradeBodyDirection = {
   close_short: "close_short",
 } as const;
 
-export type CreateTradeBodyOptionType =
-  | (typeof CreateTradeBodyOptionType)[keyof typeof CreateTradeBodyOptionType]
+export type CreateTradeRequestOptionType =
+  | (typeof CreateTradeRequestOptionType)[keyof typeof CreateTradeRequestOptionType]
   | null;
 
-export const CreateTradeBodyOptionType = {
+export const CreateTradeRequestOptionType = {
   call: "call",
   put: "put",
 } as const;
 
-export interface CreateTradeBody {
+export interface CreateTradeRequest {
   timestamp: string;
-  exchange: CreateTradeBodyExchange;
-  instrumentType: CreateTradeBodyInstrumentType;
+  exchange: CreateTradeRequestExchange;
+  instrumentType: CreateTradeRequestInstrumentType;
   asset: string;
   symbol: string;
-  direction: CreateTradeBodyDirection;
+  direction: CreateTradeRequestDirection;
   positionSize: number;
   entryPrice: number;
   exitPrice?: number | null;
@@ -171,33 +171,33 @@ export interface CreateTradeBody {
   remarks?: string | null;
   expiry?: string | null;
   strikePrice?: number | null;
-  optionType?: CreateTradeBodyOptionType;
+  optionType?: CreateTradeRequestOptionType;
 }
 
-export type ImportTradesBodyExchange =
-  (typeof ImportTradesBodyExchange)[keyof typeof ImportTradesBodyExchange];
+export type ImportTradesRequestExchange =
+  (typeof ImportTradesRequestExchange)[keyof typeof ImportTradesRequestExchange];
 
-export const ImportTradesBodyExchange = {
+export const ImportTradesRequestExchange = {
   binance: "binance",
   bybit: "bybit",
   okx: "okx",
   manual: "manual",
 } as const;
 
-export type ImportTradesBodyInstrumentType =
-  (typeof ImportTradesBodyInstrumentType)[keyof typeof ImportTradesBodyInstrumentType];
+export type ImportTradesRequestInstrumentType =
+  (typeof ImportTradesRequestInstrumentType)[keyof typeof ImportTradesRequestInstrumentType];
 
-export const ImportTradesBodyInstrumentType = {
+export const ImportTradesRequestInstrumentType = {
   spot: "spot",
   futures: "futures",
   options: "options",
 } as const;
 
-export interface ImportTradesBody {
+export interface ImportTradesRequest {
   /** Raw CSV content as a string */
   csvData: string;
-  exchange: ImportTradesBodyExchange;
-  instrumentType: ImportTradesBodyInstrumentType;
+  exchange: ImportTradesRequestExchange;
+  instrumentType: ImportTradesRequestInstrumentType;
 }
 
 export interface ImportResult {
@@ -359,27 +359,27 @@ export interface Settings {
   privacyMode: boolean;
 }
 
-export type UpdateSettingsBodyLanguage =
-  (typeof UpdateSettingsBodyLanguage)[keyof typeof UpdateSettingsBodyLanguage];
+export type UpdateSettingsRequestLanguage =
+  (typeof UpdateSettingsRequestLanguage)[keyof typeof UpdateSettingsRequestLanguage];
 
-export const UpdateSettingsBodyLanguage = {
+export const UpdateSettingsRequestLanguage = {
   en: "en",
   es: "es",
   ar: "ar",
 } as const;
 
-export type UpdateSettingsBodyTheme =
-  (typeof UpdateSettingsBodyTheme)[keyof typeof UpdateSettingsBodyTheme];
+export type UpdateSettingsRequestTheme =
+  (typeof UpdateSettingsRequestTheme)[keyof typeof UpdateSettingsRequestTheme];
 
-export const UpdateSettingsBodyTheme = {
+export const UpdateSettingsRequestTheme = {
   light: "light",
   dark: "dark",
   "high-contrast": "high-contrast",
 } as const;
 
-export interface UpdateSettingsBody {
-  language?: UpdateSettingsBodyLanguage;
-  theme?: UpdateSettingsBodyTheme;
+export interface UpdateSettingsRequest {
+  language?: UpdateSettingsRequestLanguage;
+  theme?: UpdateSettingsRequestTheme;
   currency?: string;
   alertUnrealizedPnlThreshold?: number | null;
   alertFundingCostThreshold?: number | null;
