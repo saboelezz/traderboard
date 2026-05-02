@@ -1,3 +1,4 @@
+import React from "react";
 import { useSettings } from "@/lib/settings-context";
 import { cn } from "@/lib/utils";
 import { CheckCircle, XCircle, Clock, Zap, Star, Building2, AlertTriangle } from "lucide-react";
@@ -14,180 +15,122 @@ const FEATURES: { category: string; items: Feature[] }[] = [
   {
     category: "Data & Connections",
     items: [
-      { label: "Account connections", lite: true, pro: true, enterprise: true, note: "Lite: 2 exchanges, Pro: unlimited" },
+      { label: "Account connections", lite: true, pro: true, enterprise: true, note: "Lite: 2 exchanges" },
       { label: "Manual CSV import", lite: true, pro: true, enterprise: true },
-      { label: "Binance, Bybit, OKX REST API", lite: true, pro: true, enterprise: true },
-      { label: "Real-time price polling (30s)", lite: true, pro: "soon", enterprise: "soon" },
-      { label: "WebSocket streaming (1s updates)", lite: false, pro: "soon", enterprise: "soon" },
+      { label: "Binance, Bybit, OKX REST", lite: true, pro: true, enterprise: true },
+      { label: "Real-time polling (30s)", lite: true, pro: "soon", enterprise: "soon" },
+      { label: "WebSocket streaming (1s)", lite: false, pro: "soon", enterprise: "soon" },
       { label: "Order book depth (L2)", lite: false, pro: "soon", enterprise: "soon" },
-      { label: "Tick-level historical data", lite: false, pro: false, enterprise: "soon" },
-      { label: "Co-location / ultra-low latency", lite: false, pro: false, enterprise: "soon" },
+      { label: "Tick-level data", lite: false, pro: false, enterprise: "soon" },
     ],
   },
   {
     category: "Portfolio & PnL",
     items: [
       { label: "Realized PnL tracking", lite: true, pro: true, enterprise: true },
-      { label: "Unrealized PnL (manual entry)", lite: true, pro: true, enterprise: true },
-      { label: "Multi-exchange unified ledger", lite: true, pro: true, enterprise: true },
+      { label: "Unified multi-exchange ledger", lite: true, pro: true, enterprise: true },
       { label: "7-day / 30-day PnL history", lite: true, pro: true, enterprise: true },
       { label: "Equity curve", lite: true, pro: true, enterprise: true },
       { label: "Reconciliation tools", lite: "partial", pro: true, enterprise: true },
-      { label: "Daily PnL with fees & funding", lite: true, pro: true, enterprise: true },
     ],
   },
   {
     category: "Risk Management",
     items: [
-      { label: "Drawdown metrics", lite: true, pro: true, enterprise: true },
-      { label: "Sharpe ratio (estimated)", lite: true, pro: true, enterprise: true },
+      { label: "Drawdown & Sharpe metrics", lite: true, pro: true, enterprise: true },
       { label: "VaR 95% (historical sim)", lite: true, pro: true, enterprise: true },
       { label: "Concentration risk", lite: true, pro: true, enterprise: true },
-      { label: "Leverage exposure tracking", lite: true, pro: true, enterprise: true },
       { label: "Funding cost monitoring", lite: true, pro: true, enterprise: true },
       { label: "Liquidation heatmaps", lite: false, pro: "soon", enterprise: "soon" },
-      { label: "Margin usage (live)", lite: false, pro: "soon", enterprise: "soon" },
+      { label: "Live margin usage", lite: false, pro: "soon", enterprise: "soon" },
     ],
   },
   {
-    category: "Analytics",
+    category: "Analytics & AI",
     items: [
-      { label: "Win/loss rate & R/R ratio", lite: true, pro: true, enterprise: true },
-      { label: "Fee breakdown by exchange", lite: true, pro: true, enterprise: true },
-      { label: "PnL by instrument type", lite: true, pro: true, enterprise: true },
+      { label: "Win rate & R/R insights", lite: true, pro: true, enterprise: true },
+      { label: "Fee drag alerts", lite: true, pro: true, enterprise: true },
       { label: "Behavioral insights (AI)", lite: "partial", pro: true, enterprise: true },
+      { label: "Carry trade signals", lite: false, pro: true, enterprise: true },
+      { label: "Position sizing AI", lite: false, pro: true, enterprise: true },
       { label: "Footprint charts", lite: false, pro: "soon", enterprise: "soon" },
-      { label: "Order flow delta / CVD", lite: false, pro: "soon", enterprise: "soon" },
-      { label: "Liquidity heatmaps", lite: false, pro: false, enterprise: "soon" },
-      { label: "Large order detection", lite: false, pro: "soon", enterprise: "soon" },
+      { label: "GPT trade summaries", lite: false, pro: "soon", enterprise: "soon" },
     ],
   },
   {
     category: "Backtesting",
     items: [
-      { label: "SMA crossover strategy", lite: false, pro: true, enterprise: true },
-      { label: "RSI mean-reversion strategy", lite: false, pro: true, enterprise: true },
-      { label: "Equity curve & drawdown view", lite: false, pro: true, enterprise: true },
-      { label: "CSV strategy import", lite: false, pro: true, enterprise: true },
+      { label: "SMA / RSI strategies", lite: false, pro: true, enterprise: true },
+      { label: "Equity curve & drawdown", lite: false, pro: true, enterprise: true },
       { label: "Sharpe, MAE, trade log", lite: false, pro: true, enterprise: true },
       { label: "Tick-level backtesting", lite: false, pro: false, enterprise: "soon" },
-      { label: "Custom indicator sandbox", lite: false, pro: false, enterprise: "soon" },
     ],
   },
   {
-    category: "AI & Recommendations",
+    category: "Platform",
     items: [
-      { label: "Win rate & R/R insights", lite: true, pro: true, enterprise: true },
-      { label: "Fee drag alerts", lite: true, pro: true, enterprise: true },
-      { label: "Funding cost alerts", lite: true, pro: true, enterprise: true },
-      { label: "Behavioral pattern detection", lite: "partial", pro: true, enterprise: true },
-      { label: "Carry trade signals", lite: false, pro: true, enterprise: true },
-      { label: "Diversification suggestions", lite: false, pro: true, enterprise: true },
-      { label: "Position sizing AI", lite: false, pro: true, enterprise: true },
-      { label: "GPT-powered trade summaries", lite: false, pro: "soon", enterprise: "soon" },
-    ],
-  },
-  {
-    category: "UX & Platform",
-    items: [
-      { label: "Light / Dark / High-Contrast themes", lite: true, pro: true, enterprise: true },
+      { label: "Light / Dark / High-Contrast", lite: true, pro: true, enterprise: true },
       { label: "English, Spanish, Arabic (RTL)", lite: true, pro: true, enterprise: true },
-      { label: "Privacy mode (blur balances)", lite: true, pro: true, enterprise: true },
+      { label: "Privacy mode", lite: true, pro: true, enterprise: true },
       { label: "Responsive web app", lite: true, pro: true, enterprise: true },
-      { label: "Customizable dashboard widgets", lite: false, pro: "soon", enterprise: "soon" },
-      { label: "Native mobile app (iOS/Android)", lite: false, pro: "soon", enterprise: "soon" },
+      { label: "Native mobile app", lite: false, pro: "soon", enterprise: "soon" },
       { label: "API key encryption (local)", lite: true, pro: true, enterprise: true },
-      { label: "Data export & deletion", lite: true, pro: true, enterprise: true },
     ],
   },
 ];
 
 const TIERS = [
-  {
-    id: "lite",
-    label: "Lite",
-    icon: Zap,
-    price: "Free",
-    period: "forever",
-    color: "text-muted-foreground",
-    borderClass: "border-border",
-    bgClass: "",
-    badgeClass: "bg-muted text-muted-foreground",
-    desc: "Core portfolio tracking, PnL analysis, and risk metrics for individual traders.",
-    highlight: false,
-  },
-  {
-    id: "pro",
-    label: "Pro",
-    icon: Star,
-    price: "$29",
-    period: "/month",
-    color: "text-primary",
-    borderClass: "border-primary/50",
-    bgClass: "bg-primary/5",
-    badgeClass: "bg-primary/15 text-primary",
-    desc: "Full analytics suite, backtesting, AI recommendations, and 1-second data. For serious active traders.",
-    highlight: true,
-  },
-  {
-    id: "enterprise",
-    label: "Enterprise / HFT",
-    icon: Building2,
-    price: "Contact us",
-    period: "",
-    color: "text-muted-foreground",
-    borderClass: "border-border",
-    bgClass: "",
-    badgeClass: "bg-muted text-muted-foreground",
-    desc: "Ultra-low-latency feeds, co-location integrations, and institutional-grade infrastructure.",
-    highlight: false,
-  },
+  { id: "lite",       label: "Lite",            icon: Zap,       price: "Free",     period: "forever",  color: "text-muted-foreground", border: "border-border",      bg: "",              badge: "bg-muted text-muted-foreground",   highlight: false },
+  { id: "pro",        label: "Pro",             icon: Star,      price: "$29",      period: "/month",   color: "text-primary",          border: "border-primary/50",  bg: "bg-primary/5",  badge: "bg-primary/15 text-primary",       highlight: true  },
+  { id: "enterprise", label: "Enterprise",      icon: Building2, price: "Contact",  period: "",         color: "text-muted-foreground", border: "border-border",      bg: "",              badge: "bg-muted text-muted-foreground",   highlight: false },
 ];
 
-function FeatureStatus({ val }: { val: boolean | "partial" | "soon" }) {
-  if (val === true) return <CheckCircle className="w-4 h-4 text-emerald-400 mx-auto" />;
-  if (val === false) return <XCircle className="w-4 h-4 text-muted-foreground/40 mx-auto" />;
-  if (val === "soon") return <Clock className="w-4 h-4 text-amber-400 mx-auto" />;
-  return <div className="w-4 h-4 rounded-full border-2 border-amber-400/50 mx-auto" />;
+function Chip({ val }: { val: boolean | "partial" | "soon" }) {
+  if (val === true)      return <CheckCircle className="w-4 h-4 text-emerald-400 mx-auto" />;
+  if (val === false)     return <XCircle     className="w-4 h-4 text-muted-foreground/35 mx-auto" />;
+  if (val === "soon")    return <Clock       className="w-4 h-4 text-amber-400 mx-auto" />;
+  return <div className="w-3.5 h-3.5 rounded-full border-2 border-amber-400/60 mx-auto" />;
 }
 
 export default function Plans() {
+  const { t } = useSettings();
+
+  const tierDescs: Record<string, string> = {
+    lite: t.plans.liteDesc,
+    pro: t.plans.proDesc,
+    enterprise: t.plans.enterpriseDesc,
+  };
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 md:space-y-8">
       <div>
-        <h1 className="text-2xl font-bold">Pricing Tiers</h1>
-        <p className="text-muted-foreground text-sm mt-1">
-          CryptoLedger is currently free to use. This page shows what each tier includes as the platform grows.
-        </p>
+        <h1 className="text-xl md:text-2xl font-bold">{t.plans.title}</h1>
+        <p className="text-muted-foreground text-sm mt-1">{t.plans.subtitle}</p>
       </div>
 
-      {/* Tier cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      {/* Tier cards — stack on mobile */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {TIERS.map((tier) => {
           const Icon = tier.icon;
           return (
-            <div
-              key={tier.id}
-              className={cn("border rounded-2xl p-6 relative", tier.borderClass, tier.bgClass, tier.highlight && "shadow-lg shadow-primary/10")}
-            >
+            <div key={tier.id} className={cn("border rounded-2xl p-5 relative", tier.border, tier.bg, tier.highlight && "shadow-lg shadow-primary/10")}>
               {tier.highlight && (
                 <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                  <span className="bg-primary text-primary-foreground text-xs font-bold px-3 py-1 rounded-full">Most Popular</span>
+                  <span className="bg-primary text-primary-foreground text-xs font-bold px-3 py-1 rounded-full">{t.plans.mostPopular}</span>
                 </div>
               )}
-              <div className="flex items-center gap-2 mb-3">
+              <div className="flex items-center gap-2 mb-2">
                 <Icon className={cn("w-5 h-5", tier.color)} />
-                <span className={cn("font-bold text-lg", tier.color)}>{tier.label}</span>
+                <span className={cn("font-bold text-base", tier.color)}>{tier.label}</span>
               </div>
-              <div className="mb-3">
-                <span className={cn("text-3xl font-black", tier.color)}>{tier.price}</span>
-                <span className="text-muted-foreground text-sm">{tier.period}</span>
+              <div className="mb-2">
+                <span className={cn("text-2xl font-black", tier.color)}>{tier.price}</span>
+                <span className="text-muted-foreground text-sm">{tier.id === "lite" ? ` ${t.plans.foreverFree}` : tier.period}</span>
               </div>
-              <p className="text-sm text-muted-foreground">{tier.desc}</p>
+              <p className="text-xs text-muted-foreground">{tierDescs[tier.id]}</p>
               {tier.id === "enterprise" && (
-                <div className="mt-3 flex items-center gap-1.5 text-xs text-amber-400">
-                  <Clock className="w-3.5 h-3.5" />
-                  <span>Professional infrastructure required</span>
+                <div className="mt-2 flex items-center gap-1 text-xs text-amber-400">
+                  <Clock className="w-3 h-3" /><span>{t.plans.infraRequired}</span>
                 </div>
               )}
             </div>
@@ -196,26 +139,26 @@ export default function Plans() {
       </div>
 
       {/* Legend */}
-      <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
-        <div className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-emerald-400" /> Available</div>
-        <div className="flex items-center gap-1.5"><XCircle className="w-3.5 h-3.5 text-muted-foreground/40" /> Not included</div>
-        <div className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5 text-amber-400" /> Coming Soon</div>
-        <div className="flex items-center gap-1.5"><div className="w-3.5 h-3.5 rounded-full border-2 border-amber-400/50" /> Partial</div>
+      <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
+        <span className="flex items-center gap-1"><CheckCircle className="w-3.5 h-3.5 text-emerald-400" />{t.plans.available}</span>
+        <span className="flex items-center gap-1"><XCircle className="w-3.5 h-3.5 text-muted-foreground/40" />{t.plans.notIncluded}</span>
+        <span className="flex items-center gap-1"><Clock className="w-3.5 h-3.5 text-amber-400" />{t.plans.comingSoon}</span>
+        <span className="flex items-center gap-1"><div className="w-3.5 h-3.5 rounded-full border-2 border-amber-400/60" />{t.plans.partial}</span>
       </div>
 
-      {/* Feature table */}
-      <div className="bg-card border border-card-border rounded-2xl overflow-hidden">
+      {/* Feature table — hidden on xs, shown on sm+ */}
+      <div className="bg-card border border-card-border rounded-2xl overflow-hidden hidden sm:block">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border bg-muted/30">
-                <th className="text-start px-5 py-4 text-sm font-semibold w-1/2">Feature</th>
+                <th className="text-start px-5 py-3 text-sm font-semibold w-1/2">Feature</th>
                 {TIERS.map((tier) => {
                   const Icon = tier.icon;
                   return (
-                    <th key={tier.id} className="px-4 py-4 text-center w-[16%]">
-                      <div className={cn("flex flex-col items-center gap-1")}>
-                        <Icon className={cn("w-4 h-4", tier.color)} />
+                    <th key={tier.id} className="px-3 py-3 text-center w-[16%]">
+                      <div className="flex flex-col items-center gap-1">
+                        <Icon className={cn("w-3.5 h-3.5", tier.color)} />
                         <span className={cn("text-xs font-bold", tier.color)}>{tier.label}</span>
                       </div>
                     </th>
@@ -225,37 +168,63 @@ export default function Plans() {
             </thead>
             <tbody>
               {FEATURES.map((section) => (
-                <>
-                  <tr key={section.category} className="bg-muted/20">
+                <React.Fragment key={section.category}>
+                  <tr className="bg-muted/20">
                     <td colSpan={4} className="px-5 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{section.category}</td>
                   </tr>
-                  {section.items.map((feature) => (
-                    <tr key={feature.label} className="border-b border-border/50 hover:bg-accent/20 transition-colors">
-                      <td className="px-5 py-3">
-                        <div className="text-sm">{feature.label}</div>
-                        {feature.note && <div className="text-xs text-muted-foreground mt-0.5">{feature.note}</div>}
+                  {section.items.map((f) => (
+                    <tr key={f.label} className="border-b border-border/40 hover:bg-accent/20">
+                      <td className="px-5 py-2.5">
+                        <div className="text-sm">{f.label}</div>
+                        {f.note && <div className="text-xs text-muted-foreground">{f.note}</div>}
                       </td>
-                      <td className="px-4 py-3 text-center"><FeatureStatus val={feature.lite} /></td>
-                      <td className="px-4 py-3 text-center"><FeatureStatus val={feature.pro} /></td>
-                      <td className="px-4 py-3 text-center"><FeatureStatus val={feature.enterprise} /></td>
+                      <td className="px-3 py-2.5 text-center"><Chip val={f.lite} /></td>
+                      <td className="px-3 py-2.5 text-center"><Chip val={f.pro} /></td>
+                      <td className="px-3 py-2.5 text-center"><Chip val={f.enterprise} /></td>
                     </tr>
                   ))}
-                </>
+                </React.Fragment>
               ))}
             </tbody>
           </table>
         </div>
       </div>
 
+      {/* Mobile feature list — shown only on xs */}
+      <div className="sm:hidden space-y-4">
+        {FEATURES.map((section) => (
+          <div key={section.category} className="bg-card border border-card-border rounded-xl overflow-hidden">
+            <div className="px-4 py-2.5 bg-muted/30 border-b border-border">
+              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{section.category}</span>
+            </div>
+            <div className="divide-y divide-border/40">
+              {section.items.map((f) => (
+                <div key={f.label} className="px-4 py-3">
+                  <div className="text-sm font-medium mb-2">{f.label}</div>
+                  <div className="flex items-center gap-4">
+                    {TIERS.map((tier) => (
+                      <div key={tier.id} className="flex flex-col items-center gap-1 min-w-0 flex-1">
+                        <Chip val={f[tier.id as "lite" | "pro" | "enterprise"]} />
+                        <span className={cn("text-[10px] font-semibold", tier.color)}>{tier.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+
       {/* Disclaimers */}
       <div className="space-y-2">
         <div className="flex items-start gap-2 p-3 rounded-xl border border-amber-400/20 bg-amber-400/5 text-xs text-muted-foreground">
           <AlertTriangle className="w-3.5 h-3.5 text-amber-400 flex-shrink-0 mt-0.5" />
-          <span>All AI-driven suggestions are <strong className="text-foreground">educational only</strong> and do not constitute regulated financial advice. Always conduct your own research before trading.</span>
+          <span>{t.plans.aiDisclaimer}</span>
         </div>
         <div className="flex items-start gap-2 p-3 rounded-xl border border-border text-xs text-muted-foreground">
           <CheckCircle className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0 mt-0.5" />
-          <span>Your API keys and trade data are stored locally and <strong className="text-foreground">never transmitted to external servers</strong>. Privacy is a core design principle.</span>
+          <span>{t.plans.privacyNote}</span>
         </div>
       </div>
     </div>
