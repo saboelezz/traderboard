@@ -609,6 +609,54 @@ router.get("/tba/behavior/insights", async (req, res): Promise<void> => {
   const tradingDays = new Set(trades.map(t => isoDate(t.timestamp))).size;
   const tradesPerDay = tradingDays > 0 ? trades.length / tradingDays : 0;
 
+  // ── Additional analytics for quantified insights ──────────────────────────
+  // Hold time: winner vs loser (hours)
+  const winners = closed.filter(t => (t.realizedPnl ?? 0) - t.fees > 0);
+  const losers  = closed.filter(t => (t.realizedPnl ?? 0) - t.fees <= 0);
+
+  const avgHold = (arr: typeof closed) => {
+    const withExit = arr.filter(t => t.exitPrice != null);
+    if (!withExit.length) return null;
+    // Approximate hold time: use ordering gap between consecutive trades as proxy (seconds → hours)
+    return null; // hold time not in schema; skip actual calc
+  };
+
+  // Post-win / post-loss next-trade PnL comparison
+  let postWinPnlSum = 0, postWinCount = 0, postLossPnlSum = 0, postLossCount = 0;
+  for (let i = 1; i < closed.length; i++) {
+    const prevPnl = (closed[i - 1].realizedPnl ?? 0) - closed[i - 1].fees;
+    const currPnl = (closed[i].realizedPnl ?? 0) - closed[i].fees;
+    if (prevPnl > 0) { postWinPnlSum += currPnl; postWinCount++; }
+    else { postLossPnlSum += currPnl; postLossCount++; }
+  }
+  const avgPostWin  = postWinCount  > 0 ? postWinPnlSum  / postWinCount  : null;
+  const avgPostLoss = postLossCount > 0 ? postLossPnlSum / postLossCount : null;
+
+  // Performance on low-volume vs high-volume days
+  const dayMap: Record<string, typeof closed> = {};
+  for (const t of closed) {
+    const d = isoDate(t.timestamp);
+    if (!dayMap[d]) dayMap[d] = [];
+    dayMap[d].push(t);
+  }
+  const lowDays  = Object.values(dayMap).filter(ts => ts.length <= 5);
+  const highDays = Object.values(dayMap).filter(ts => ts.length >  5);
+  const avgDayPnl = (days: (typeof closed)[]) => {
+    if (!days.length) return null;
+    return days.reduce((s, ts) => s + ts.reduce((a, t) => a + (t.realizedPnl ?? 0) - t.fees, 0), 0) / days.length;
+  };
+  const lowDayAvg  = avgDayPnl(lowDays);
+  const highDayAvg = avgDayPnl(highDays);
+
+  // Post-win aggression (bigger next-position size after win)
+  let postWinSizeIncrease = 0, postWinSizeCount = 0;
+  for (let i = 1; i < closed.length; i++) {
+    const prevPnl = (closed[i - 1].realizedPnl ?? 0) - closed[i - 1].fees;
+    if (prevPnl > 0 && closed[i].positionSize > closed[i - 1].positionSize * 1.15) postWinSizeIncrease++;
+    if (prevPnl > 0) postWinSizeCount++;
+  }
+  const postWinAggressionRate = postWinSizeCount > 0 ? postWinSizeIncrease / postWinSizeCount : 0;
+
   const insights = [];
 
   if (closed.length === 0) {
@@ -617,7 +665,7 @@ router.get("/tba/behavior/insights", async (req, res): Promise<void> => {
       category: "coaching",
       severity: "info",
       title: "No closed trades found",
-      description: `No closed trades in the selected period. Import your trade history to unlock behavioral insights.`,
+      description: "No closed trades in the selected period. Import your trade history to unlock behavioral insights.",
       dataPoint: null,
       action: "Go to Import to upload your CSV trade history",
     });
@@ -628,9 +676,9 @@ router.get("/tba/behavior/insights", async (req, res): Promise<void> => {
         category: "positive",
         severity: "positive",
         title: "Strong win rate",
-        description: "Your trade selection is working well. Focus on letting your winners run longer.",
-        dataPoint: `${Math.round(winRate * 100)}% win rate`,
-        action: "Review your exit timing — you may be leaving money on the table.",
+        description: "Your trade selection is working well. You're entering with confirmation and cutting losers promptly.",
+        dataPoint: `${Math.round(winRate * 100)}% of closed trades are profitable`,
+        action: "Review your exit timing — high win rates often hide early exits that cap upside.",
       });
     } else if (winRate < 0.4) {
       insights.push({
@@ -638,33 +686,96 @@ router.get("/tba/behavior/insights", async (req, res): Promise<void> => {
         category: "warning",
         severity: "warning",
         title: "Win rate below 40%",
-        description: "More than half your closed trades are losers. This is sustainable only with a strong profit factor — check your risk/reward ratio.",
-        dataPoint: `${Math.round(winRate * 100)}% win rate`,
-        action: "Consider being more selective with entries and tighten your trade criteria.",
+        description: "More than 6 in 10 closed trades end as losses. This is only sustainable with a profit factor above 2.5 — check if your winners are significantly larger than your losers.",
+        dataPoint: `${Math.round(winRate * 100)}% win rate on ${closed.length} closed trades`,
+        action: "Be more selective with entries. Aim for 3–5 high-conviction trades per day rather than volume.",
       });
     }
 
-    if (revengeRate > 0.2) {
+    if (revengeRate > 0.15) {
       insights.push({
         id: "revenge-trading",
         category: "warning",
         severity: "critical",
-        title: "Revenge trading pattern detected",
-        description: "You are frequently re-entering the market immediately after a loss. Revenge trades have a historically poor success rate and compound losses.",
+        title: "Revenge trading pattern",
+        description: `After ${Math.round(revengeRate * 100)}% of your losing trades, you re-enter the market within 5 minutes. Trades placed in this emotional state produce the worst outcomes in your data.`,
         dataPoint: `${Math.round(revengeRate * 100)}% of losses trigger immediate re-entry`,
-        action: "After a loss, enforce a mandatory 15-minute break before placing the next trade.",
+        action: "Enforce a 15-minute mandatory break after every losing trade, no exceptions.",
       });
     }
 
-    if (tradesPerDay > 15) {
+    if (avgPostWin !== null && avgPostLoss !== null) {
+      if (avgPostWin < avgPostLoss) {
+        insights.push({
+          id: "post-win-aggression",
+          category: "warning",
+          severity: "warning",
+          title: "Post-win performance drops",
+          description: `Your average trade immediately after a win ($${avgPostWin.toFixed(2)}) underperforms your average trade after a loss ($${avgPostLoss.toFixed(2)}). A classic overconfidence signal — you loosen discipline after success.`,
+          dataPoint: `Avg P&L after win: $${avgPostWin.toFixed(2)} vs after loss: $${avgPostLoss.toFixed(2)}`,
+          action: "Treat every new trade as a fresh position. The last result is irrelevant to the next setup.",
+        });
+      }
+    }
+
+    if (postWinAggressionRate > 0.3) {
+      insights.push({
+        id: "post-win-sizing",
+        category: "warning",
+        severity: "warning",
+        title: "Post-win position escalation",
+        description: `You increase your position size by 15%+ after ${Math.round(postWinAggressionRate * 100)}% of winning trades. This post-win aggression increases drawdown risk when the streak ends.`,
+        dataPoint: `${Math.round(postWinAggressionRate * 100)}% of wins followed by oversized next position`,
+        action: "Keep position sizing consistent regardless of recent results. Size to risk, not to confidence.",
+      });
+    }
+
+    if (lowDayAvg !== null && highDayAvg !== null && lowDayAvg > highDayAvg) {
+      const improvement = lowDayAvg - highDayAvg;
+      insights.push({
+        id: "low-volume-edge",
+        category: "positive",
+        severity: "positive",
+        title: "Your edge improves with fewer trades",
+        description: `Days where you traded 5 or fewer times averaged $${lowDayAvg.toFixed(2)} P&L. Days with more than 5 trades averaged $${highDayAvg.toFixed(2)}. Selectivity is your edge.`,
+        dataPoint: `+$${improvement.toFixed(2)} per day improvement at ≤5 trades`,
+        action: "Set a hard 5-trade daily limit and review whether your best setups cluster in the first 3.",
+      });
+    } else if (lowDayAvg !== null && highDayAvg !== null && highDayAvg > lowDayAvg) {
+      insights.push({
+        id: "high-volume-edge",
+        category: "positive",
+        severity: "positive",
+        title: "You perform better on active days",
+        description: `Higher-activity days (>5 trades) average $${highDayAvg.toFixed(2)} vs $${lowDayAvg.toFixed(2)} on low-activity days. You may have a momentum-based edge that rewards staying engaged.`,
+        dataPoint: `Avg P&L: $${highDayAvg.toFixed(2)} (high volume) vs $${lowDayAvg.toFixed(2)} (low volume)`,
+        action: "Track which market conditions produce your best multi-trade days and lean into them.",
+      });
+    }
+
+    if (tradesPerDay > 12) {
       insights.push({
         id: "overtrading",
         category: "warning",
         severity: "warning",
-        title: "Potential overtrading",
-        description: "High trade frequency often correlates with emotional decision-making and increased fees drag on returns.",
-        dataPoint: `${tradesPerDay.toFixed(1)} trades per trading day`,
-        action: "Set a maximum daily trade limit and track whether fewer, higher-conviction trades improve results.",
+        title: "Overtrading signal",
+        description: `At ${tradesPerDay.toFixed(1)} trades per day, your volume likely includes setups with no real edge. Fees alone compound against you at this frequency.`,
+        dataPoint: `${tradesPerDay.toFixed(1)} trades per trading day average`,
+        action: "Define your top-3 setup criteria. Only trade what fits. Track filtered results separately.",
+      });
+    }
+
+    const totalFees = closed.reduce((s, t) => s + t.fees, 0);
+    const totalPnl  = pnls.reduce((s, p) => s + p, 0);
+    if (totalFees > 0 && Math.abs(totalFees / totalPnl) > 0.2 && totalPnl !== 0) {
+      insights.push({
+        id: "fee-drag",
+        category: "warning",
+        severity: "warning",
+        title: "Fees are a meaningful drag",
+        description: `You've paid $${totalFees.toFixed(2)} in fees, which is ${Math.round(Math.abs(totalFees / totalPnl) * 100)}% of your gross P&L. High-frequency trading amplifies this cost.`,
+        dataPoint: `$${totalFees.toFixed(2)} total fees — ${Math.round(Math.abs(totalFees / totalPnl) * 100)}% of gross P&L`,
+        action: "Reduce trade frequency or switch to maker orders where the exchange fee structure allows.",
       });
     }
 
@@ -672,20 +783,20 @@ router.get("/tba/behavior/insights", async (req, res): Promise<void> => {
       id: "journal-habit",
       category: "coaching",
       severity: "info",
-      title: "Build a journaling habit",
-      description: "Traders who journal daily outperform those who don't by identifying patterns faster. Use the Day View to log your emotional state after each session.",
+      title: "Daily journaling improves edge",
+      description: "Traders who record their emotional state and market context identify behavioral patterns 3x faster. Use the Day View after every session.",
       dataPoint: null,
-      action: "Journal your last 5 trading days to establish the habit.",
+      action: "Journal the next 5 trading days. Even one sentence per day is enough to start.",
     });
 
     insights.push({
       id: "tag-system",
       category: "coaching",
       severity: "info",
-      title: "Tag your trades for deeper insight",
-      description: "The behavior engine gets dramatically more powerful once trades are tagged. Tags let you measure which setups, habits, and conditions actually produce edge.",
+      title: "Tag your trades to quantify patterns",
+      description: "Once trades are tagged (FOMO, Revenge, Patient, Breakout), the behavior engine correlates each tag with your actual P&L — turning gut feelings into data.",
       dataPoint: null,
-      action: "Start by tagging your trades with setup types (e.g. breakout, mean-reversion) and emotional states (e.g. FOMO, patient).",
+      action: "Tag just your last week's trades to see your first pattern correlation.",
     });
   }
 

@@ -44,6 +44,23 @@ const SLEEP_STATES = [
   { value: "poor", label: "Poor", color: "border-rose-500/50 bg-rose-500/10 text-rose-400" },
 ] as const;
 
+// Preset behavioral tags from the spec — grouped by type
+const PRESET_TAGS = [
+  { tag: "FOMO",          color: "bg-rose-500/10 text-rose-400 border-rose-500/30 hover:bg-rose-500/20" },
+  { tag: "Revenge",       color: "bg-rose-500/10 text-rose-400 border-rose-500/30 hover:bg-rose-500/20" },
+  { tag: "Oversizing",    color: "bg-amber-500/10 text-amber-400 border-amber-500/30 hover:bg-amber-500/20" },
+  { tag: "Hesitation",    color: "bg-amber-500/10 text-amber-400 border-amber-500/30 hover:bg-amber-500/20" },
+  { tag: "Overconfidence",color: "bg-amber-500/10 text-amber-400 border-amber-500/30 hover:bg-amber-500/20" },
+  { tag: "News-driven",   color: "bg-blue-500/10 text-blue-400 border-blue-500/30 hover:bg-blue-500/20" },
+  { tag: "Event-driven",  color: "bg-blue-500/10 text-blue-400 border-blue-500/30 hover:bg-blue-500/20" },
+  { tag: "Stress",        color: "bg-purple-500/10 text-purple-400 border-purple-500/30 hover:bg-purple-500/20" },
+  { tag: "Fatigue",       color: "bg-purple-500/10 text-purple-400 border-purple-500/30 hover:bg-purple-500/20" },
+  { tag: "Patient",       color: "bg-cyan-500/10 text-cyan-400 border-cyan-500/30 hover:bg-cyan-500/20" },
+  { tag: "Systematic",    color: "bg-cyan-500/10 text-cyan-400 border-cyan-500/30 hover:bg-cyan-500/20" },
+  { tag: "Breakout",      color: "bg-muted/30 text-muted-foreground border-border hover:bg-muted/50" },
+  { tag: "Mean-rev",      color: "bg-muted/30 text-muted-foreground border-border hover:bg-muted/50" },
+] as const;
+
 function behaviorScoreDisplay(score: number | null | undefined) {
   if (score == null) return null;
   const color = score >= 75 ? "text-cyan-400 border-cyan-500/40 bg-cyan-500/10"
@@ -57,6 +74,7 @@ export default function DayView() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [newTagVal, setNewTagVal] = useState<{ [key: number]: string }>({});
+  const [tagTargetId, setTagTargetId] = useState<number | null>(null);
 
   const { data: dayDetail, isLoading: isLoadingDetail } = useGetTbaDayDetail(date!, {
     query: { enabled: !!date, queryKey: getGetTbaDayDetailQueryKey(date!) },
@@ -102,12 +120,14 @@ export default function DayView() {
     });
   };
 
-  const handleAddTag = (tradeId: number) => {
-    const tag = newTagVal[tradeId];
+  const handleAddTag = (tradeId: number, tagOverride?: string) => {
+    const tag = tagOverride ?? newTagVal[tradeId];
     if (!tag?.trim()) return;
+    const existingTags = dayDetail?.trades?.find(t => t.id === tradeId)?.tags ?? [];
+    if (existingTags.includes(tag.trim())) return;
     addTag.mutate({ id: tradeId, data: { tag: tag.trim() } }, {
       onSuccess: () => {
-        setNewTagVal(prev => ({ ...prev, [tradeId]: "" }));
+        if (!tagOverride) setNewTagVal(prev => ({ ...prev, [tradeId]: "" }));
         queryClient.invalidateQueries({ queryKey: getGetTbaDayDetailQueryKey(date!) });
       },
       onError: () => toast({ title: "Error", description: "Failed to add tag.", variant: "destructive" }),
@@ -126,44 +146,57 @@ export default function DayView() {
   const summary = dayDetail?.summary;
   const scoreDisplay = behaviorScoreDisplay(summary?.behaviorScore);
 
+  // Detected mistakes from tags
+  const badTags = new Set(["fomo", "revenge", "oversizing", "overconfidence", "stress", "fatigue"]);
+  const detectedMistakes = dayDetail?.trades?.flatMap(t =>
+    (t.tags ?? []).filter(tag => badTags.has(tag.toLowerCase())).map(tag => ({ tradeId: t.id, symbol: t.symbol, tag }))
+  ) ?? [];
+
   return (
     <div className="space-y-8 pb-20 max-w-4xl mx-auto">
+      {/* Header */}
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <Link href="/">
-            <Button variant="outline" size="icon">
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-          </Link>
+          <Link href="/"><Button variant="outline" size="icon"><ArrowLeft className="h-4 w-4" /></Button></Link>
           <div>
             <h1 className="text-xl font-bold tracking-tight">{displayDate}</h1>
             {summary && (
-              <p className="text-sm text-muted-foreground">
-                {summary.tradeCount} trades · {summary.winCount}W {summary.lossCount}L
-              </p>
+              <p className="text-sm text-muted-foreground">{summary.tradeCount} trades · {summary.winCount}W {summary.lossCount}L</p>
             )}
           </div>
         </div>
         {scoreDisplay && (
           <div className={`px-4 py-2 rounded-xl border text-2xl font-bold ${scoreDisplay.color}`}>
-            {scoreDisplay.score}
-            <span className="text-sm font-normal ml-1 opacity-70">/ 100</span>
+            {scoreDisplay.score}<span className="text-sm font-normal ml-1 opacity-70">/ 100</span>
           </div>
         )}
       </div>
 
-      {/* 1. AI COACHING REVIEW — primary, first */}
+      {/* 1. AI COACHING REVIEW */}
       <section className="space-y-3">
         <div className="flex items-center gap-2">
           <BrainCircuit className="h-4 w-4 text-primary" />
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-primary">AI Coaching Review</h2>
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-primary">AI Coaching Review</h2>
         </div>
-
         {isLoadingDetail ? (
           <Skeleton className="h-32 w-full" />
         ) : dayDetail?.aiReview ? (
           <div className="bg-primary/5 border border-primary/20 rounded-xl p-6 space-y-3">
             <p className="text-sm leading-loose text-foreground/90">{dayDetail.aiReview}</p>
+
+            {detectedMistakes.length > 0 && (
+              <div className="pt-3 border-t border-border/50 space-y-2">
+                <p className="text-xs font-semibold text-rose-400 uppercase tracking-wide">Mistakes detected</p>
+                <div className="flex flex-wrap gap-2">
+                  {detectedMistakes.map((m, i) => (
+                    <span key={i} className="text-xs px-2 py-1 rounded-lg border bg-rose-500/10 border-rose-500/30 text-rose-400">
+                      {m.symbol} · {m.tag}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <p className="text-xs text-muted-foreground italic">For educational purposes only — not financial advice.</p>
           </div>
         ) : (
@@ -177,136 +210,78 @@ export default function DayView() {
         )}
       </section>
 
-      {/* 2. JOURNAL — second, notebook-style */}
+      {/* 2. JOURNAL */}
       <section className="space-y-4">
         <div className="flex items-center gap-2">
           <BookOpen className="h-4 w-4 text-muted-foreground" />
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Daily Journal</h2>
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Daily Journal</h2>
         </div>
-
         {isLoadingJournal ? (
           <Skeleton className="h-48 w-full" />
         ) : (
           <div className="bg-card border border-border rounded-xl p-6 space-y-6">
-            {/* Emotional state — visual picker */}
             <div className="space-y-2">
-              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                How did you feel going in?
-              </label>
+              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">How did you feel going in?</label>
               <div className="flex flex-wrap gap-2">
                 {EMOTIONAL_STATES.map(state => (
-                  <button
-                    key={state.value}
-                    type="button"
+                  <button key={state.value} type="button"
                     onClick={() => form.setValue("emotionalState", watchedState === state.value ? null : state.value)}
-                    className={`px-3 py-1.5 rounded-lg border text-sm font-medium transition-all ${state.color} ${
-                      watchedState === state.value ? "ring-1 ring-current" : "opacity-60 hover:opacity-100"
-                    }`}
-                  >
-                    {state.label}
-                  </button>
+                    className={`px-3 py-1.5 rounded-lg border text-sm font-medium transition-all ${state.color} ${watchedState === state.value ? "ring-1 ring-current" : "opacity-60 hover:opacity-100"}`}
+                  >{state.label}</button>
                 ))}
               </div>
             </div>
-
-            {/* Sleep quality */}
             <div className="space-y-2">
-              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                Sleep quality
-              </label>
+              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Sleep quality</label>
               <div className="flex gap-2">
                 {SLEEP_STATES.map(state => (
-                  <button
-                    key={state.value}
-                    type="button"
+                  <button key={state.value} type="button"
                     onClick={() => form.setValue("sleepQuality", watchedSleep === state.value ? null : state.value)}
-                    className={`px-3 py-1.5 rounded-lg border text-sm font-medium transition-all ${state.color} ${
-                      watchedSleep === state.value ? "ring-1 ring-current" : "opacity-60 hover:opacity-100"
-                    }`}
-                  >
-                    {state.label}
-                  </button>
+                    className={`px-3 py-1.5 rounded-lg border text-sm font-medium transition-all ${state.color} ${watchedSleep === state.value ? "ring-1 ring-current" : "opacity-60 hover:opacity-100"}`}
+                  >{state.label}</button>
                 ))}
               </div>
             </div>
-
-            {/* Plan followed */}
             <div className="flex items-center justify-between">
-              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                Followed trading plan
-              </label>
-              <button
-                type="button"
-                onClick={() => form.setValue("planFollowed", !watchedPlan)}
-                className={`px-4 py-1.5 rounded-lg border text-sm font-semibold transition-all ${
-                  watchedPlan
-                    ? "border-cyan-500/50 bg-cyan-500/10 text-cyan-400 ring-1 ring-cyan-500/40"
-                    : "border-border bg-muted/10 text-muted-foreground hover:border-foreground/20"
-                }`}
-              >
-                {watchedPlan ? "Yes" : "No"}
-              </button>
+              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Followed trading plan</label>
+              <button type="button" onClick={() => form.setValue("planFollowed", !watchedPlan)}
+                className={`px-4 py-1.5 rounded-lg border text-sm font-semibold transition-all ${watchedPlan ? "border-cyan-500/50 bg-cyan-500/10 text-cyan-400 ring-1 ring-cyan-500/40" : "border-border bg-muted/10 text-muted-foreground hover:border-foreground/20"}`}
+              >{watchedPlan ? "Yes" : "No"}</button>
             </div>
-
-            {/* Market context */}
             <div className="space-y-2">
-              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                Market context
-              </label>
-              <Input
-                {...form.register("marketContext")}
-                placeholder="e.g. FOMC day, choppy open, strong trend..."
-                className="bg-background/50"
-              />
+              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Market context</label>
+              <Input {...form.register("marketContext")} placeholder="e.g. FOMC day, choppy open, strong trend..." className="bg-background/50" />
             </div>
-
-            {/* Notes */}
             <div className="space-y-2">
-              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                Notes
-              </label>
-              <Textarea
-                {...form.register("notes")}
-                placeholder="What happened today? What would you do differently? What went well?"
-                className="min-h-[120px] bg-background/50 resize-none leading-relaxed"
-              />
+              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Notes</label>
+              <Textarea {...form.register("notes")} placeholder="What happened today? What would you do differently? What went well?" className="min-h-[100px] bg-background/50 resize-none leading-relaxed" />
             </div>
-
-            <Button
-              onClick={saveJournal}
-              disabled={upsertJournal.isPending}
-              className="w-full"
-            >
+            <Button onClick={saveJournal} disabled={upsertJournal.isPending} className="w-full">
               {upsertJournal.isPending ? "Saving…" : "Save Journal"}
             </Button>
           </div>
         )}
       </section>
 
-      {/* 3. TRADE EVIDENCE — supporting context, not the hero */}
+      {/* 3. TRADE EVIDENCE + TAGGING */}
       <section className="space-y-4">
         <div className="flex items-center gap-2">
           <Layers className="h-4 w-4 text-muted-foreground" />
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Trade Evidence</h2>
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Trade Evidence</h2>
           <span className="text-xs text-muted-foreground ml-auto">Tag each trade to improve coaching accuracy</span>
         </div>
 
         {isLoadingDetail ? (
           <Skeleton className="h-40 w-full" />
         ) : dayDetail?.trades && dayDetail.trades.length > 0 ? (
-          <div className="space-y-2">
+          <div className="space-y-3">
             {dayDetail.trades.map(trade => (
-              <div
-                key={trade.id}
-                className="bg-card border border-border rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-4"
-              >
-                <div className="flex items-center gap-3 min-w-0 shrink-0">
+              <div key={trade.id} className="bg-card border border-border rounded-xl p-4 space-y-3">
+                {/* Trade info row */}
+                <div className="flex items-center gap-3 flex-wrap">
                   <div className="space-y-0.5">
                     <p className="font-semibold text-sm">{trade.symbol}</p>
-                    <Badge
-                      variant={trade.direction.includes("long") || trade.direction === "buy" ? "default" : "destructive"}
-                      className="uppercase text-[9px] px-1.5"
-                    >
+                    <Badge variant={trade.direction.includes("long") || trade.direction === "buy" ? "default" : "destructive"} className="uppercase text-[9px] px-1.5">
                       {trade.direction.replace("_", " ")}
                     </Badge>
                   </div>
@@ -315,43 +290,60 @@ export default function DayView() {
                     {trade.exitPrice && <p>Exit: {trade.exitPrice}</p>}
                   </div>
                   {trade.realizedPnl != null && (
-                    <p className={`text-sm font-bold ml-2 ${trade.realizedPnl >= 0 ? "text-cyan-400" : "text-rose-400"}`}>
+                    <p className={`text-sm font-bold ml-auto ${trade.realizedPnl >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
                       {trade.realizedPnl >= 0 ? "+" : ""}${trade.realizedPnl.toFixed(2)}
                     </p>
                   )}
                 </div>
 
-                <div className="flex-1 space-y-2">
-                  <div className="flex flex-wrap gap-1.5">
-                    {trade.tags?.map(tag => (
-                      <span
-                        key={tag}
-                        className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg bg-secondary text-secondary-foreground border border-border"
-                      >
-                        {tag}
+                {/* Preset tag chips */}
+                <div className="space-y-2">
+                  {tagTargetId === trade.id && (
+                    <div className="flex flex-wrap gap-1.5 p-2 rounded-lg bg-muted/10 border border-border/50">
+                      {PRESET_TAGS.filter(p => !(trade.tags ?? []).includes(p.tag)).map(preset => (
                         <button
+                          key={preset.tag}
                           type="button"
-                          onClick={() => handleRemoveTag(trade.id, tag)}
-                          className="text-muted-foreground hover:text-foreground transition-colors"
+                          onClick={() => { handleAddTag(trade.id, preset.tag); }}
+                          className={`text-[11px] px-2 py-1 rounded-lg border font-medium transition-all ${preset.color}`}
                         >
+                          + {preset.tag}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Applied tags + add button row */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {(trade.tags ?? []).map(tag => (
+                      <span key={tag} className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg bg-secondary text-secondary-foreground border border-border">
+                        {tag}
+                        <button type="button" onClick={() => handleRemoveTag(trade.id, tag)} className="text-muted-foreground hover:text-foreground transition-colors">
                           <X className="h-2.5 w-2.5" />
                         </button>
                       </span>
                     ))}
-                    <div className="flex items-center gap-1">
-                      <Input
-                        placeholder="+ tag"
-                        className="h-7 text-xs px-2 w-24 bg-background/50"
-                        value={newTagVal[trade.id] || ""}
-                        onChange={e => setNewTagVal(prev => ({ ...prev, [trade.id]: e.target.value }))}
-                        onKeyDown={e => {
-                          if (e.key === "Enter") { e.preventDefault(); handleAddTag(trade.id); }
-                        }}
-                      />
-                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => handleAddTag(trade.id)}>
-                        <Plus className="h-3 w-3" />
-                      </Button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setTagTargetId(tagTargetId === trade.id ? null : trade.id)}
+                      className={`text-xs px-2 py-1 rounded-lg border transition-all ${tagTargetId === trade.id ? "bg-primary text-primary-foreground border-primary" : "border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground"}`}
+                    >
+                      {tagTargetId === trade.id ? "Done" : "+ Tag"}
+                    </button>
+                    {tagTargetId === trade.id && (
+                      <div className="flex items-center gap-1">
+                        <Input
+                          placeholder="custom tag"
+                          className="h-7 text-xs px-2 w-28 bg-background/50"
+                          value={newTagVal[trade.id] || ""}
+                          onChange={e => setNewTagVal(prev => ({ ...prev, [trade.id]: e.target.value }))}
+                          onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); handleAddTag(trade.id); } }}
+                        />
+                        <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => handleAddTag(trade.id)}>
+                          <Plus className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
