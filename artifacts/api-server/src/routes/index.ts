@@ -6,6 +6,9 @@ import positionsRouter from "./positions";
 import insightsRouter from "./insights";
 import exchangeRouter from "./exchange";
 import settingsRouter from "./settings";
+import riskRouter from "./risk";
+import backtestRouter from "./backtest";
+import diagnosticsRouter from "./diagnostics";
 
 const router: IRouter = Router();
 
@@ -16,5 +19,8 @@ router.use(positionsRouter);
 router.use(insightsRouter);
 router.use(exchangeRouter);
 router.use(settingsRouter);
+router.use(riskRouter);
+router.use(backtestRouter);
+router.use(diagnosticsRouter);
 
 export default router;

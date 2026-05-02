@@ -14,20 +14,72 @@ import {
   X,
   Eye,
   EyeOff,
+  Shield,
+  FlaskConical,
+  Cpu,
+  Sparkles,
 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 
-const navItems = (t: ReturnType<typeof useSettings>["t"]) => [
+const NAV_MAIN = (t: ReturnType<typeof useSettings>["t"]) => [
   { href: "/", icon: LayoutDashboard, label: t.nav.dashboard },
   { href: "/trades", icon: ArrowLeftRight, label: t.nav.trades },
   { href: "/positions", icon: Layers, label: t.nav.positions },
   { href: "/analytics", icon: BarChart3, label: t.nav.analytics },
+];
+
+const NAV_TOOLS = (t: ReturnType<typeof useSettings>["t"]) => [
+  { href: "/risk", icon: Shield, label: "Risk", badge: "" },
+  { href: "/backtest", icon: FlaskConical, label: "Backtest", badge: "Pro" },
   { href: "/insights", icon: Lightbulb, label: t.nav.insights },
   { href: "/import", icon: Upload, label: t.nav.import },
+];
+
+const NAV_SYSTEM = (t: ReturnType<typeof useSettings>["t"]) => [
   { href: "/api-status", icon: Activity, label: t.nav.apiStatus },
+  { href: "/diagnostics", icon: Cpu, label: "Diagnostics" },
+  { href: "/plans", icon: Sparkles, label: "Plans & Tiers" },
   { href: "/settings", icon: Settings, label: t.nav.settings },
 ];
+
+function NavItem({ href, icon: Icon, label, badge, active, statusDot, onClick }: {
+  href: string; icon: React.ElementType; label: string; badge?: string;
+  active: boolean; statusDot?: string; onClick?: () => void;
+}) {
+  return (
+    <Link href={href}>
+      <button
+        data-testid={`nav-${href.replace("/", "") || "home"}`}
+        onClick={onClick}
+        className={cn(
+          "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all",
+          active
+            ? "bg-primary/15 text-primary"
+            : "text-muted-foreground hover:bg-accent hover:text-foreground"
+        )}
+      >
+        <Icon className="w-4 h-4 flex-shrink-0" />
+        <span className="flex-1 text-start">{label}</span>
+        {badge && (
+          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary/15 text-primary font-semibold leading-none">
+            {badge}
+          </span>
+        )}
+        {statusDot && <span className={cn("w-1.5 h-1.5 rounded-full flex-shrink-0", statusDot)} />}
+      </button>
+    </Link>
+  );
+}
+
+function NavSection({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="px-2 py-2">
+      <div className="px-3 pb-1 text-[10px] font-semibold text-muted-foreground uppercase tracking-widest">{title}</div>
+      <div className="space-y-0.5">{children}</div>
+    </div>
+  );
+}
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
@@ -37,59 +89,66 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   const allOnline = statusData?.statuses.every((s) => s.status === "online");
   const anyOffline = statusData?.statuses.some((s) => s.status === "offline");
+  const statusDot = anyOffline ? "bg-red-400" : allOnline ? "bg-emerald-400" : "bg-amber-400";
+  const statusLabel = anyOffline ? "Some offline" : allOnline ? "All connected" : "Checking...";
 
-  const statusDot = anyOffline
-    ? "bg-red-400"
-    : allOnline
-    ? "bg-emerald-400"
-    : "bg-amber-400";
-
-  const items = navItems(t);
+  function isActive(href: string) {
+    return href === "/" ? location === "/" : location.startsWith(href);
+  }
 
   const SidebarContent = () => (
-    <nav className="flex flex-col h-full">
-      <div className="px-4 py-5 border-b border-border">
+    <nav className="flex flex-col h-full overflow-y-auto">
+      {/* Logo */}
+      <div className="px-4 py-4 border-b border-sidebar-border flex-shrink-0">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-            <span className="text-primary-foreground font-bold text-sm">CL</span>
+          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">
+            <span className="text-primary-foreground font-black text-sm">CL</span>
           </div>
-          <div>
-            <div className="font-bold text-sm text-foreground">CryptoLedger</div>
-            <div className={cn("flex items-center gap-1 text-xs text-muted-foreground")}>
-              <span className={cn("w-1.5 h-1.5 rounded-full", statusDot)} />
-              {anyOffline ? "Some offline" : allOnline ? "All connected" : "Checking..."}
+          <div className="min-w-0">
+            <div className="font-bold text-sm text-foreground leading-tight">CryptoLedger</div>
+            <div className="flex items-center gap-1 text-xs text-muted-foreground">
+              <span className={cn("w-1.5 h-1.5 rounded-full flex-shrink-0", statusDot)} />
+              <span className="truncate">{statusLabel}</span>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="flex-1 py-3 px-2 space-y-0.5 overflow-y-auto">
-        {items.map(({ href, icon: Icon, label }) => {
-          const active = location === href || (href !== "/" && location.startsWith(href));
-          return (
-            <Link key={href} href={href}>
-              <button
-                data-testid={`nav-${href.replace("/", "") || "home"}`}
-                onClick={() => setMobileOpen(false)}
-                className={cn(
-                  "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all",
-                  active
-                    ? "bg-primary/15 text-primary"
-                    : "text-muted-foreground hover:bg-accent hover:text-foreground"
-                )}
-              >
-                <Icon className="w-4 h-4 flex-shrink-0" />
-                <span>{label}</span>
-                {href === "/api-status" && statusData && (
-                  <span className={cn("ms-auto w-1.5 h-1.5 rounded-full", statusDot)} />
-                )}
-              </button>
-            </Link>
-          );
-        })}
+      {/* Nav sections */}
+      <div className="flex-1 pb-2">
+        <NavSection title="Portfolio">
+          {NAV_MAIN(t).map(({ href, icon, label }) => (
+            <NavItem key={href} href={href} icon={icon} label={label} active={isActive(href)} onClick={() => setMobileOpen(false)} />
+          ))}
+        </NavSection>
+
+        <div className="border-t border-sidebar-border my-1" />
+
+        <NavSection title="Tools">
+          {NAV_TOOLS(t).map(({ href, icon, label, badge }) => (
+            <NavItem key={href} href={href} icon={icon} label={label} badge={badge} active={isActive(href)} onClick={() => setMobileOpen(false)} />
+          ))}
+        </NavSection>
+
+        <div className="border-t border-sidebar-border my-1" />
+
+        <NavSection title="System">
+          {NAV_SYSTEM(t).map(({ href, icon, label }) => (
+            <NavItem
+              key={href}
+              href={href}
+              icon={icon}
+              label={label}
+              active={isActive(href)}
+              statusDot={href === "/api-status" ? statusDot : undefined}
+              onClick={() => setMobileOpen(false)}
+            />
+          ))}
+        </NavSection>
       </div>
 
-      <div className="px-2 py-3 border-t border-border">
+      {/* Privacy toggle + tier badge */}
+      <div className="px-2 py-3 border-t border-sidebar-border flex-shrink-0 space-y-1">
         <button
           data-testid="toggle-privacy"
           onClick={() => setPrivacyMode(!privacyMode)}
@@ -98,6 +157,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
           {privacyMode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
           <span>{t.settings.privacy}</span>
         </button>
+        <div className="px-3 py-1.5 flex items-center justify-between">
+          <span className="text-xs text-muted-foreground">Current plan</span>
+          <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground font-semibold">Lite</span>
+        </div>
       </div>
     </nav>
   );
@@ -132,7 +195,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             )}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="pt-14">
+            <div className="pt-14 h-full">
               <SidebarContent />
             </div>
           </aside>

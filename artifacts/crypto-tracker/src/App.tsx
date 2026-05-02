@@ -12,6 +12,10 @@ import Insights from "@/pages/Insights";
 import Import from "@/pages/Import";
 import ApiStatus from "@/pages/ApiStatus";
 import Settings from "@/pages/Settings";
+import Risk from "@/pages/Risk";
+import Backtest from "@/pages/Backtest";
+import Plans from "@/pages/Plans";
+import Diagnostics from "@/pages/Diagnostics";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -35,6 +39,10 @@ function Router() {
         <Route path="/import" component={Import} />
         <Route path="/api-status" component={ApiStatus} />
         <Route path="/settings" component={Settings} />
+        <Route path="/risk" component={Risk} />
+        <Route path="/backtest" component={Backtest} />
+        <Route path="/plans" component={Plans} />
+        <Route path="/diagnostics" component={Diagnostics} />
         <Route component={NotFound} />
       </Switch>
     </Layout>
