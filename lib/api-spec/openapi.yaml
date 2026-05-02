@@ -1,22 +1,33 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Crypto Portfolio Tracker API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: portfolio
+    description: Portfolio summary and analytics
+  - name: trades
+    description: Trade management
+  - name: positions
+    description: Open positions
+  - name: insights
+    description: Behavioral insights and trends
+  - name: exchange
+    description: Exchange data and status
+  - name: settings
+    description: User settings
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +35,249 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /portfolio/summary:
+    get:
+      operationId: getPortfolioSummary
+      tags: [portfolio]
+      summary: Get portfolio summary including total balance and daily PnL
+      responses:
+        "200":
+          description: Portfolio summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortfolioSummary"
+
+  /portfolio/pnl:
+    get:
+      operationId: getPortfolioPnl
+      tags: [portfolio]
+      summary: Get daily realized PnL history
+      parameters:
+        - name: days
+          in: query
+          schema:
+            type: integer
+            enum: [7, 30]
+            default: 7
+        - name: exchange
+          in: query
+          schema:
+            type: string
+        - name: instrumentType
+          in: query
+          schema:
+            type: string
+            enum: [spot, futures, options]
+        - name: asset
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Daily PnL history
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PnlHistory"
+
+  /trades:
+    get:
+      operationId: getTrades
+      tags: [trades]
+      summary: List trades with optional filters
+      parameters:
+        - name: exchange
+          in: query
+          schema:
+            type: string
+        - name: instrumentType
+          in: query
+          schema:
+            type: string
+            enum: [spot, futures, options]
+        - name: asset
+          in: query
+          schema:
+            type: string
+        - name: dateFrom
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: dateTo
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: List of trades
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TradeList"
+    post:
+      operationId: createTrade
+      tags: [trades]
+      summary: Create a new trade manually
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTradeBody"
+      responses:
+        "201":
+          description: Created trade
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Trade"
+
+  /trades/{id}:
+    delete:
+      operationId: deleteTrade
+      tags: [trades]
+      summary: Delete a trade
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /trades/import:
+    post:
+      operationId: importTrades
+      tags: [trades]
+      summary: Import trades from CSV data
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImportTradesBody"
+      responses:
+        "200":
+          description: Import result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+
+  /positions:
+    get:
+      operationId: getPositions
+      tags: [positions]
+      summary: Get open positions (spot, futures, options)
+      parameters:
+        - name: exchange
+          in: query
+          schema:
+            type: string
+        - name: instrumentType
+          in: query
+          schema:
+            type: string
+            enum: [spot, futures, options]
+      responses:
+        "200":
+          description: Open positions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PositionList"
+
+  /insights:
+    get:
+      operationId: getInsights
+      tags: [insights]
+      summary: Get behavioral insights and trend analysis
+      responses:
+        "200":
+          description: Insights and tips
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InsightList"
+
+  /exchange/prices:
+    get:
+      operationId: getExchangePrices
+      tags: [exchange]
+      summary: Get current spot prices for major pairs
+      parameters:
+        - name: symbols
+          in: query
+          schema:
+            type: string
+            description: Comma-separated list of symbols e.g. BTC,ETH,SOL
+      responses:
+        "200":
+          description: Current prices
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PriceList"
+
+  /exchange/status:
+    get:
+      operationId: getExchangeStatus
+      tags: [exchange]
+      summary: Get health status of exchange API connections
+      responses:
+        "200":
+          description: Exchange API statuses
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExchangeStatusList"
+
+  /settings:
+    get:
+      operationId: getSettings
+      tags: [settings]
+      summary: Get user settings
+      responses:
+        "200":
+          description: User settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+    put:
+      operationId: updateSettings
+      tags: [settings]
+      summary: Update user settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSettingsBody"
+      responses:
+        "200":
+          description: Updated settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +285,472 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    PortfolioSummary:
+      type: object
+      properties:
+        totalBalance:
+          type: number
+          description: Total spot balance in USD
+        unrealizedPnl:
+          type: number
+          description: Total unrealized PnL from open positions in USD
+        realizedPnlToday:
+          type: number
+          description: Today's realized PnL in USD
+        realizedPnlWeek:
+          type: number
+          description: This week's realized PnL in USD
+        realizedPnlMonth:
+          type: number
+          description: This month's realized PnL in USD
+        totalFeesPaid:
+          type: number
+          description: Total fees paid in USD
+        openPositionsCount:
+          type: integer
+        totalTradesCount:
+          type: integer
+        winRate:
+          type: number
+          description: Win rate as a percentage 0-100
+        avgWin:
+          type: number
+        avgLoss:
+          type: number
+      required:
+        - totalBalance
+        - unrealizedPnl
+        - realizedPnlToday
+        - realizedPnlWeek
+        - realizedPnlMonth
+        - totalFeesPaid
+        - openPositionsCount
+        - totalTradesCount
+        - winRate
+        - avgWin
+        - avgLoss
+
+    DailyPnl:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        realizedPnl:
+          type: number
+        fees:
+          type: number
+        fundingCosts:
+          type: number
+        netPnl:
+          type: number
+        tradeCount:
+          type: integer
+      required: [date, realizedPnl, fees, fundingCosts, netPnl, tradeCount]
+
+    PnlHistory:
+      type: object
+      properties:
+        days:
+          type: array
+          items:
+            $ref: "#/components/schemas/DailyPnl"
+        totalRealizedPnl:
+          type: number
+        totalFees:
+          type: number
+        totalFundingCosts:
+          type: number
+      required: [days, totalRealizedPnl, totalFees, totalFundingCosts]
+
+    Trade:
+      type: object
+      properties:
+        id:
+          type: integer
+        timestamp:
+          type: string
+          format: date-time
+        exchange:
+          type: string
+          enum: [binance, bybit, okx, manual]
+        instrumentType:
+          type: string
+          enum: [spot, futures, options]
+        asset:
+          type: string
+        symbol:
+          type: string
+        direction:
+          type: string
+          enum: [buy, sell, open_long, open_short, close_long, close_short]
+        positionSize:
+          type: number
+        entryPrice:
+          type: number
+        exitPrice:
+          type: number
+          nullable: true
+        fees:
+          type: number
+        fundingRate:
+          type: number
+          nullable: true
+        realizedPnl:
+          type: number
+          nullable: true
+        remarks:
+          type: string
+          nullable: true
+        isOpen:
+          type: boolean
+        expiry:
+          type: string
+          nullable: true
+          description: Options expiry date
+        strikePrice:
+          type: number
+          nullable: true
+          description: Options strike price
+        optionType:
+          type: string
+          nullable: true
+          enum: [call, put]
+      required:
+        - id
+        - timestamp
+        - exchange
+        - instrumentType
+        - asset
+        - symbol
+        - direction
+        - positionSize
+        - entryPrice
+        - fees
+        - isOpen
+
+    TradeList:
+      type: object
+      properties:
+        trades:
+          type: array
+          items:
+            $ref: "#/components/schemas/Trade"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required: [trades, total, page, limit]
+
+    CreateTradeBody:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        exchange:
+          type: string
+          enum: [binance, bybit, okx, manual]
+        instrumentType:
+          type: string
+          enum: [spot, futures, options]
+        asset:
+          type: string
+        symbol:
+          type: string
+        direction:
+          type: string
+          enum: [buy, sell, open_long, open_short, close_long, close_short]
+        positionSize:
+          type: number
+        entryPrice:
+          type: number
+        exitPrice:
+          type: number
+          nullable: true
+        fees:
+          type: number
+        fundingRate:
+          type: number
+          nullable: true
+        realizedPnl:
+          type: number
+          nullable: true
+        remarks:
+          type: string
+          nullable: true
+        expiry:
+          type: string
+          nullable: true
+        strikePrice:
+          type: number
+          nullable: true
+        optionType:
+          type: string
+          nullable: true
+          enum: [call, put]
+      required:
+        - timestamp
+        - exchange
+        - instrumentType
+        - asset
+        - symbol
+        - direction
+        - positionSize
+        - entryPrice
+        - fees
+
+    ImportTradesBody:
+      type: object
+      properties:
+        csvData:
+          type: string
+          description: Raw CSV content as a string
+        exchange:
+          type: string
+          enum: [binance, bybit, okx, manual]
+        instrumentType:
+          type: string
+          enum: [spot, futures, options]
+      required: [csvData, exchange, instrumentType]
+
+    ImportResult:
+      type: object
+      properties:
+        imported:
+          type: integer
+        failed:
+          type: integer
+        errors:
+          type: array
+          items:
+            type: string
+      required: [imported, failed, errors]
+
+    Position:
+      type: object
+      properties:
+        id:
+          type: integer
+        exchange:
+          type: string
+        instrumentType:
+          type: string
+          enum: [spot, futures, options]
+        asset:
+          type: string
+        symbol:
+          type: string
+        direction:
+          type: string
+        positionSize:
+          type: number
+        entryPrice:
+          type: number
+        currentPrice:
+          type: number
+          nullable: true
+        unrealizedPnl:
+          type: number
+          nullable: true
+        unrealizedPnlPct:
+          type: number
+          nullable: true
+        leverage:
+          type: number
+          nullable: true
+        marginRatio:
+          type: number
+          nullable: true
+        expiry:
+          type: string
+          nullable: true
+        strikePrice:
+          type: number
+          nullable: true
+        optionType:
+          type: string
+          nullable: true
+          enum: [call, put]
+        greeksAvailable:
+          type: boolean
+        timestamp:
+          type: string
+          format: date-time
+      required:
+        - id
+        - exchange
+        - instrumentType
+        - asset
+        - symbol
+        - direction
+        - positionSize
+        - entryPrice
+        - greeksAvailable
+        - timestamp
+
+    PositionList:
+      type: object
+      properties:
+        positions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Position"
+        totalUnrealizedPnl:
+          type: number
+      required: [positions, totalUnrealizedPnl]
+
+    Insight:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [trend, behavior, risk, opportunity]
+        severity:
+          type: string
+          enum: [info, warning, positive]
+        title:
+          type: string
+        description:
+          type: string
+        metric:
+          type: string
+          nullable: true
+        metricValue:
+          type: string
+          nullable: true
+      required: [id, type, severity, title, description]
+
+    InsightList:
+      type: object
+      properties:
+        insights:
+          type: array
+          items:
+            $ref: "#/components/schemas/Insight"
+        generatedAt:
+          type: string
+          format: date-time
+      required: [insights, generatedAt]
+
+    Price:
+      type: object
+      properties:
+        symbol:
+          type: string
+        price:
+          type: number
+        change24h:
+          type: number
+        change24hPct:
+          type: number
+        volume24h:
+          type: number
+        exchange:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+      required: [symbol, price, change24h, change24hPct, volume24h, exchange, updatedAt]
+
+    PriceList:
+      type: object
+      properties:
+        prices:
+          type: array
+          items:
+            $ref: "#/components/schemas/Price"
+      required: [prices]
+
+    ExchangeStatus:
+      type: object
+      properties:
+        exchange:
+          type: string
+          enum: [binance, bybit, okx]
+        status:
+          type: string
+          enum: [online, degraded, offline, unknown]
+        latencyMs:
+          type: integer
+          nullable: true
+        lastChecked:
+          type: string
+          format: date-time
+        spotAvailable:
+          type: boolean
+        futuresAvailable:
+          type: boolean
+        optionsAvailable:
+          type: boolean
+        note:
+          type: string
+          nullable: true
+      required:
+        - exchange
+        - status
+        - lastChecked
+        - spotAvailable
+        - futuresAvailable
+        - optionsAvailable
+
+    ExchangeStatusList:
+      type: object
+      properties:
+        statuses:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExchangeStatus"
+        checkedAt:
+          type: string
+          format: date-time
+      required: [statuses, checkedAt]
+
+    Settings:
+      type: object
+      properties:
+        language:
+          type: string
+          enum: [en, es, ar]
+        theme:
+          type: string
+          enum: [light, dark, high-contrast]
+        currency:
+          type: string
+          default: USD
+        alertUnrealizedPnlThreshold:
+          type: number
+          nullable: true
+        alertFundingCostThreshold:
+          type: number
+          nullable: true
+        privacyMode:
+          type: boolean
+          description: Hide balance numbers for privacy
+      required: [language, theme, currency, privacyMode]
+
+    UpdateSettingsBody:
+      type: object
+      properties:
+        language:
+          type: string
+          enum: [en, es, ar]
+        theme:
+          type: string
+          enum: [light, dark, high-contrast]
+        currency:
+          type: string
+        alertUnrealizedPnlThreshold:
+          type: number
+          nullable: true
+        alertFundingCostThreshold:
+          type: number
+          nullable: true
+        privacyMode:
+          type: boolean
