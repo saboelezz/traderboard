@@ -1,18 +1,30 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 
-export type Lang = "en" | "ar" | "zh" | "ru";
+export type Lang = "en" | "es" | "ar" | "zh" | "ru";
 
 const T = {
   en: {
     appName: "TraderBoard",
     nav: {
-      dashboard: "Dashboard", trades: "Trades", behavior: "Behavior",
+      dashboard: "Dashboard", calendar: "Calendar", heatmaps: "Heatmaps", 
+      trades: "Trades", behavior: "Behavior", risk: "Risk", 
+      pnlBreakdown: "PnL Breakdown", trends: "Trends", reports: "Reports",
+      news: "News", fundamentals: "Fundamentals",
       import: "Import", sourceHealth: "Source Health", settings: "Settings",
       collapse: "Collapse sidebar", expand: "Expand sidebar",
       sidebarMode: "Sidebar", bannerMode: "Top Bar",
+      analytics: "Analytics", trading: "Trading", data: "Data", other: "Other"
     },
-    lang: { en: "English", ar: "العربية", zh: "中文", ru: "Русский" },
+    lang: { en: "English", es: "Español", ar: "العربية", zh: "中文", ru: "Русский" },
     dashboard: {
+      tabs: {
+        overview: "Overview",
+        pnlBreakdown: "PnL Breakdown",
+        behavior: "Behavior",
+        strategy: "Strategy & Assets",
+        trends: "Trends",
+        heatmaps: "Heatmaps"
+      },
       netPnl: "Net PnL", winRate: "Win Rate", behaviorScore: "Behavior Score",
       disciplineSignal: "Discipline Signal", daysTraded: "days traded",
       yearView: "Year", monthView: "Month",
@@ -47,13 +59,25 @@ const T = {
   ar: {
     appName: "ترايدر بورد",
     nav: {
-      dashboard: "لوحة التحكم", trades: "الصفقات", behavior: "السلوك",
+      dashboard: "لوحة التحكم", calendar: "التقويم", heatmaps: "خرائط حرارية",
+      trades: "الصفقات", behavior: "السلوك", risk: "المخاطر",
+      pnlBreakdown: "تحليل ر/خ", trends: "الاتجاهات", reports: "التقارير",
+      news: "الأخبار", fundamentals: "الأساسيات",
       import: "استيراد", sourceHealth: "صحة المصدر", settings: "الإعدادات",
       collapse: "طي الشريط", expand: "توسيع الشريط",
       sidebarMode: "شريط جانبي", bannerMode: "شريط علوي",
+      analytics: "التحليلات", trading: "التداول", data: "البيانات", other: "أخرى"
     },
-    lang: { en: "English", ar: "العربية", zh: "中文", ru: "Русский" },
+    lang: { en: "English", es: "Español", ar: "العربية", zh: "中文", ru: "Русский" },
     dashboard: {
+      tabs: {
+        overview: "نظرة عامة",
+        pnlBreakdown: "تحليل ر/خ",
+        behavior: "السلوك",
+        strategy: "الاستراتيجية والأصول",
+        trends: "الاتجاهات",
+        heatmaps: "خرائط حرارية"
+      },
       netPnl: "صافي ر/خ", winRate: "معدل الفوز", behaviorScore: "درجة السلوك",
       disciplineSignal: "إشارة الانضباط", daysTraded: "أيام تداول",
       yearView: "سنة", monthView: "شهر",
@@ -88,13 +112,25 @@ const T = {
   zh: {
     appName: "交易板",
     nav: {
-      dashboard: "仪表盘", trades: "交易", behavior: "行为分析",
+      dashboard: "仪表盘", calendar: "日历", heatmaps: "热力图",
+      trades: "交易", behavior: "行为分析", risk: "风险",
+      pnlBreakdown: "盈亏分解", trends: "趋势", reports: "报告",
+      news: "新闻", fundamentals: "基本面",
       import: "导入", sourceHealth: "数据源", settings: "设置",
       collapse: "收起侧边栏", expand: "展开侧边栏",
       sidebarMode: "侧边栏", bannerMode: "顶部栏",
+      analytics: "分析", trading: "交易", data: "数据", other: "其他"
     },
-    lang: { en: "English", ar: "العربية", zh: "中文", ru: "Русский" },
+    lang: { en: "English", es: "Español", ar: "العربية", zh: "中文", ru: "Русский" },
     dashboard: {
+      tabs: {
+        overview: "概览",
+        pnlBreakdown: "盈亏分解",
+        behavior: "行为分析",
+        strategy: "策略与资产",
+        trends: "趋势",
+        heatmaps: "热力图"
+      },
       netPnl: "净盈亏", winRate: "胜率", behaviorScore: "行为评分",
       disciplineSignal: "纪律信号", daysTraded: "交易天数",
       yearView: "年", monthView: "月",
@@ -129,13 +165,25 @@ const T = {
   ru: {
     appName: "ТрейдерБорд",
     nav: {
-      dashboard: "Дашборд", trades: "Сделки", behavior: "Поведение",
+      dashboard: "Дашборд", calendar: "Календарь", heatmaps: "Тепловые карты",
+      trades: "Сделки", behavior: "Поведение", risk: "Риск",
+      pnlBreakdown: "Анализ P&L", trends: "Тренды", reports: "Отчеты",
+      news: "Новости", fundamentals: "Фундаментал",
       import: "Импорт", sourceHealth: "Источник данных", settings: "Настройки",
       collapse: "Свернуть панель", expand: "Развернуть панель",
       sidebarMode: "Боковая панель", bannerMode: "Верхняя панель",
+      analytics: "Аналитика", trading: "Трейдинг", data: "Данные", other: "Прочее"
     },
-    lang: { en: "English", ar: "العربية", zh: "中文", ru: "Русский" },
+    lang: { en: "English", es: "Español", ar: "العربية", zh: "中文", ru: "Русский" },
     dashboard: {
+      tabs: {
+        overview: "Обзор",
+        pnlBreakdown: "Анализ P&L",
+        behavior: "Поведение",
+        strategy: "Стратегия и активы",
+        trends: "Тренды",
+        heatmaps: "Тепловые карты"
+      },
       netPnl: "Чистый P&L", winRate: "Винрейт", behaviorScore: "Балл поведения",
       disciplineSignal: "Дисциплина", daysTraded: "торг. дней",
       yearView: "Год", monthView: "Месяц",
@@ -165,6 +213,59 @@ const T = {
     common: {
       loading: "Загрузка…", noData: "Нет данных",
       darkMode: "Тёмная тема", lightMode: "Светлая тема",
+    },
+  },
+  es: {
+    appName: "TraderBoard",
+    nav: {
+      dashboard: "Panel", calendar: "Calendario", heatmaps: "Mapas de calor",
+      trades: "Operaciones", behavior: "Comportamiento", risk: "Riesgo",
+      pnlBreakdown: "Desglose P&L", trends: "Tendencias", reports: "Informes",
+      news: "Noticias", fundamentals: "Fundamentos",
+      import: "Importar", sourceHealth: "Estado de fuente", settings: "Ajustes",
+      collapse: "Contraer barra", expand: "Expandir barra",
+      sidebarMode: "Barra lateral", bannerMode: "Barra superior",
+      analytics: "Analítica", trading: "Trading", data: "Datos", other: "Otros"
+    },
+    lang: { en: "English", es: "Español", ar: "العربية", zh: "中文", ru: "Русский" },
+    dashboard: {
+      tabs: {
+        overview: "Resumen",
+        pnlBreakdown: "Desglose P&L",
+        behavior: "Comportamiento",
+        strategy: "Estrategia y Activos",
+        trends: "Tendencias",
+        heatmaps: "Mapas de calor"
+      },
+      netPnl: "PnL Neto", winRate: "Tasa de acierto", behaviorScore: "Puntuación de conducta",
+      disciplineSignal: "Señal de disciplina", daysTraded: "días operados",
+      yearView: "Año", monthView: "Mes",
+      behaviorToggle: "Conducta", pnlToggle: "P&L",
+      topMistakes: "Principales errores", bestPatterns: "Mejores patrones",
+      onPlan: "Según plan", slipping: "Bajando", offPlan: "Fuera de plan",
+      avgScore: "prom", noTrades: "Sin operaciones este mes.",
+    },
+    behavior: {
+      title: "Motor de Comportamiento",
+      subtitle: "Tu ventaja psicológica: identificada, medida y accionable.",
+      periods: { "7d": "7D", "30d": "30D", "3m": "3M", "1y": "1A", all: "Todo" },
+      report: "Informe de conducta", patterns: "Patrones detectados",
+      tagAttribution: "Atribución de etiquetas", signals: "Señales de disciplina",
+      hourly: "Actividad 24h", holdTime: "Tiempo de retención promedio",
+      peak: "Hora pico", danger: "Zona de peligro",
+      winners: "Ganadores", losers: "Perdedores", hours: "h",
+      tradesLabel: "operaciones", avgPnl: "PnL prom", winRateLabel: "tasa acierto",
+      revenge: "Tasa de venganza", overtrading: "Sobreoperación",
+      profitFactor: "Factor de beneficio", expectancy: "Expectativa",
+      noData: "Sin datos para este periodo.",
+      hourlyNote: "PnL promedio y conteo por hora (UTC)",
+      holdNote: "Duración promedio por resultado",
+      winHold: "Retención ganadores", lossHold: "Retención perdedores",
+      edgeAmplifier: "Amplificador de ventaja", costlyHabit: "Hábito costoso", neutral: "Neutral",
+    },
+    common: {
+      loading: "Cargando...", noData: "Sin datos",
+      darkMode: "Modo Oscuro", lightMode: "Modo Claro",
     },
   },
 } as const;
@@ -199,7 +300,7 @@ const I18nContext = createContext<I18nCtx>({
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(() => {
     const stored = localStorage.getItem("tb_lang") as Lang | null;
-    return stored && ["en", "ar", "zh", "ru"].includes(stored) ? stored : "en";
+    return stored && ["en", "es", "ar", "zh", "ru"].includes(stored) ? stored : "en";
   });
 
   const setLang = (l: Lang) => {

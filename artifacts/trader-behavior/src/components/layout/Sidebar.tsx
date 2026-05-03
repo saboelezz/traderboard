@@ -6,6 +6,7 @@ import {
   Activity, Settings as SettingsIcon, Moon, Sun, Menu, X,
   ChevronLeft, ChevronRight, PanelLeft, LayoutTemplate, Globe,
   ChevronDown, TrendingUp, TrendingDown,
+  Calendar, Grid3X3, ShieldAlert, PieChart, LineChart, FileText, Newspaper, Info,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -19,20 +20,51 @@ interface SidebarProps {
   onToggleCollapsed: () => void;
 }
 
-const NAV_KEYS = [
-  { href: "/",         labelKey: "nav.dashboard",    icon: LayoutDashboard },
-  { href: "/trades",   labelKey: "nav.trades",       icon: ListOrdered },
-  { href: "/behavior", labelKey: "nav.behavior",     icon: BrainCircuit },
-  { href: "/import",   labelKey: "nav.import",       icon: Download },
-  { href: "/health",   labelKey: "nav.sourceHealth", icon: Activity },
-  { href: "/settings", labelKey: "nav.settings",     icon: SettingsIcon },
-] as const;
+const NAV_GROUPS = [
+  {
+    groupLabel: "nav.analytics",
+    items: [
+      { href: "/", labelKey: "nav.dashboard", icon: LayoutDashboard },
+      { href: "/calendar", labelKey: "nav.calendar", icon: Calendar },
+      { href: "/heatmaps", labelKey: "nav.heatmaps", icon: Grid3X3 },
+    ]
+  },
+  {
+    groupLabel: "nav.trading",
+    items: [
+      { href: "/trades", labelKey: "nav.trades", icon: ListOrdered },
+      { href: "/behavior", labelKey: "nav.behavior", icon: BrainCircuit },
+      { href: "/risk", labelKey: "nav.risk", icon: ShieldAlert },
+      { href: "/pnl-breakdown", labelKey: "nav.pnlBreakdown", icon: PieChart },
+      { href: "/trends", labelKey: "nav.trends", icon: LineChart },
+    ]
+  },
+  {
+    groupLabel: "nav.data",
+    items: [
+      { href: "/import", labelKey: "nav.import", icon: Download },
+      { href: "/health", labelKey: "nav.sourceHealth", icon: Activity },
+    ]
+  },
+  {
+    groupLabel: "nav.other",
+    items: [
+      { href: "/reports", labelKey: "nav.reports", icon: FileText },
+      { href: "/news", labelKey: "nav.news", icon: Newspaper },
+      { href: "/fundamentals", labelKey: "nav.fundamentals", icon: Info },
+      { href: "/settings", labelKey: "nav.settings", icon: SettingsIcon },
+    ]
+  }
+];
+
+const NAV_KEYS = NAV_GROUPS.flatMap(g => g.items);
 
 const PRIMARY_NAV  = NAV_KEYS.slice(0, 3);
 const SECONDARY_NAV = NAV_KEYS.slice(3);
 
 const LANGUAGES: { code: Lang; flag: string }[] = [
   { code: "en", flag: "🇬🇧" },
+  { code: "es", flag: "🇪🇸" },
   { code: "ar", flag: "🇸🇦" },
   { code: "zh", flag: "🇨🇳" },
   { code: "ru", flag: "🇷🇺" },
@@ -191,22 +223,29 @@ export function Sidebar({ navMode, collapsed, onToggleNavMode, onToggleCollapsed
             <X className="h-5 w-5" />
           </Button>
         </div>
-        <nav className="flex-1 space-y-0.5">
-          {NAV_KEYS.map(({ href, labelKey, icon: Icon }) => (
-            <Link key={href} href={href}>
-              <div
-                onClick={() => setMobileOpen(false)}
-                className={cn(
-                  "flex items-center gap-3 px-3 py-2 rounded-md cursor-pointer text-sm mb-0.5",
-                  location === href
-                    ? "bg-primary/10 text-primary font-medium"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                )}
-              >
-                <Icon className="h-5 w-5 shrink-0" />
-                <span>{t(labelKey)}</span>
+        <nav className="flex-1 space-y-0.5 overflow-y-auto">
+          {NAV_GROUPS.map((group) => (
+            <div key={group.groupLabel} className="space-y-0.5 mb-4">
+              <div className="px-3 py-1.5 text-[10px] font-bold text-muted-foreground/60 uppercase tracking-wider">
+                {t(group.groupLabel)}
               </div>
-            </Link>
+              {group.items.map(({ href, labelKey, icon: Icon }) => (
+                <Link key={href} href={href}>
+                  <div
+                    onClick={() => setMobileOpen(false)}
+                    className={cn(
+                      "flex items-center gap-3 px-3 py-2 rounded-md cursor-pointer text-sm mb-0.5",
+                      location === href
+                        ? "bg-primary/10 text-primary font-medium"
+                        : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                    )}
+                  >
+                    <Icon className="h-5 w-5 shrink-0" />
+                    <span>{t(labelKey)}</span>
+                  </div>
+                </Link>
+              ))}
+            </div>
           ))}
         </nav>
         <div className="mt-auto pt-4 border-t border-border space-y-0.5">
@@ -375,22 +414,31 @@ export function Sidebar({ navMode, collapsed, onToggleNavMode, onToggleCollapsed
 
         {/* Nav links */}
         <nav className="flex-1 p-2 space-y-0.5 overflow-y-auto">
-          {NAV_KEYS.map(({ href, labelKey, icon: Icon }) => (
-            <Link key={href} href={href}>
-              <div
-                title={collapsed ? t(labelKey) : undefined}
-                className={cn(
-                  "flex items-center gap-3 px-3 py-2 rounded-md transition-colors cursor-pointer mb-0.5 text-sm",
-                  collapsed && "justify-center px-2",
-                  location === href
-                    ? "bg-primary/10 text-primary font-medium"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                )}
-              >
-                <Icon className="h-5 w-5 shrink-0" />
-                {!collapsed && <span>{t(labelKey)}</span>}
-              </div>
-            </Link>
+          {NAV_GROUPS.map((group) => (
+            <div key={group.groupLabel} className="space-y-1 mb-4 last:mb-0">
+              {!collapsed && (
+                <div className="px-3 py-1 text-[10px] font-bold text-muted-foreground/60 uppercase tracking-wider">
+                  {t(group.groupLabel)}
+                </div>
+              )}
+              {group.items.map(({ href, labelKey, icon: Icon }) => (
+                <Link key={href} href={href}>
+                  <div
+                    title={collapsed ? t(labelKey) : undefined}
+                    className={cn(
+                      "flex items-center gap-3 px-3 py-2 rounded-md transition-colors cursor-pointer mb-0.5 text-sm",
+                      collapsed && "justify-center px-2",
+                      location === href
+                        ? "bg-primary/10 text-primary font-medium"
+                        : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                    )}
+                  >
+                    <Icon className="h-5 w-5 shrink-0" />
+                    {!collapsed && <span>{t(labelKey)}</span>}
+                  </div>
+                </Link>
+              ))}
+            </div>
           ))}
         </nav>
 

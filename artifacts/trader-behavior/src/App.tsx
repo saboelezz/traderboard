@@ -6,10 +6,18 @@ import { I18nProvider } from "@/lib/i18n";
 
 import { AppLayout } from "@/components/layout/AppLayout";
 import Dashboard from "@/pages/Dashboard";
+import Calendar from "@/pages/Calendar";
+import Heatmaps from "@/pages/Heatmaps";
 import DayView from "@/pages/DayView";
 import Trades from "@/pages/Trades";
 import Behavior from "@/pages/Behavior";
+import Risk from "@/pages/Risk";
+import PnlBreakdown from "@/pages/PnlBreakdown";
+import Trends from "@/pages/Trends";
 import Import from "@/pages/Import";
+import Reports from "@/pages/Reports";
+import News from "@/pages/News";
+import Fundamentals from "@/pages/Fundamentals";
 import SourceHealth from "@/pages/SourceHealth";
 import Settings from "@/pages/Settings";
 import NotFound from "@/pages/not-found";
@@ -21,10 +29,18 @@ function Router() {
     <AppLayout>
       <Switch>
         <Route path="/" component={Dashboard} />
+        <Route path="/calendar" component={Calendar} />
+        <Route path="/heatmaps" component={Heatmaps} />
         <Route path="/day/:date" component={DayView} />
         <Route path="/trades" component={Trades} />
         <Route path="/behavior" component={Behavior} />
+        <Route path="/risk" component={Risk} />
+        <Route path="/pnl-breakdown" component={PnlBreakdown} />
+        <Route path="/trends" component={Trends} />
         <Route path="/import" component={Import} />
+        <Route path="/reports" component={Reports} />
+        <Route path="/news" component={News} />
+        <Route path="/fundamentals" component={Fundamentals} />
         <Route path="/health" component={SourceHealth} />
         <Route path="/settings" component={Settings} />
         <Route component={NotFound} />
