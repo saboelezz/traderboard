@@ -55,6 +55,105 @@ async function getTagsMap(tradeIds: number[]): Promise<Record<number, string[]>>
   return map;
 }
 
+// ── shared: compute day object from a group of trades ────────────────────────
+function computeDayEntry(
+  date: string,
+  ts: { realizedPnl: number | null; entryPrice: number; exitPrice: number | null; positionSize: number; fees: number; direction: string; timestamp: Date }[],
+  tagsMap: Record<number, string[]>,
+  idsByDate?: Map<string, number[]>,
+) {
+  const wins   = ts.filter(t => computeNetPnl(t) > 0);
+  const netPnl = ts.reduce((s, t) => s + computeNetPnl(t), 0);
+  const fees   = ts.reduce((s, t) => s + t.fees, 0);
+
+  // tags from tagsMap (keyed by trade id — caller maps ids to ts)
+  const allTags: string[] = [];
+  if (idsByDate) {
+    const ids = idsByDate.get(date) ?? [];
+    for (const id of ids) for (const tag of tagsMap[id] ?? []) allTags.push(tag);
+  }
+  const tagCounts: Record<string, number> = {};
+  for (const tag of allTags) tagCounts[tag] = (tagCounts[tag] ?? 0) + 1;
+  const topTags = Object.entries(tagCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(e => e[0]);
+
+  const dayWinRate = ts.length > 0 ? wins.length / ts.length : 0.5;
+  let behaviorScore = 40 + dayWinRate * 50;
+  if (ts.length > 10) behaviorScore -= 15;
+  else if (ts.length > 6) behaviorScore -= 7;
+  const sorted = [...ts].sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
+  let revengeCount = 0;
+  for (let i = 1; i < sorted.length; i++) {
+    const prevPnl = computeNetPnl(sorted[i - 1]);
+    const gap = sorted[i].timestamp.getTime() - sorted[i - 1].timestamp.getTime();
+    if (prevPnl < 0 && gap < 5 * 60 * 1000) revengeCount++;
+  }
+  behaviorScore -= revengeCount * 8;
+  const behaviorScoreRounded = Math.round(Math.max(8, Math.min(96, behaviorScore)));
+
+  return {
+    date,
+    netPnl,
+    realizedPnl: ts.reduce((s, t) => s + (t.realizedPnl ?? 0), 0),
+    fees,
+    tradeCount: ts.length,
+    winCount: wins.length,
+    lossCount: ts.length - wins.length,
+    behaviorScore: ts.length > 0 ? behaviorScoreRounded : null,
+    topTags,
+    hasMacroEvent: false,
+  };
+}
+
+// ── GET /tba/calendar-year?year=YYYY ─────────────────────────────────────────
+router.get("/tba/calendar-year", async (req, res): Promise<void> => {
+  const yearSchema = z.object({ year: z.string().regex(/^\d{4}$/, "Expected year YYYY") });
+  const parsed = yearSchema.safeParse(req.query);
+  if (!parsed.success) { res.status(400).json({ error: "year must be YYYY" }); return; }
+  const year = parseInt(parsed.data.year, 10);
+
+  const start = new Date(Date.UTC(year, 0, 1));
+  const end   = new Date(Date.UTC(year + 1, 0, 1));
+
+  const trades = await db
+    .select()
+    .from(tradesTable)
+    .where(and(gte(tradesTable.timestamp, start), lte(tradesTable.timestamp, end)))
+    .orderBy(asc(tradesTable.timestamp));
+
+  const tradeIds = trades.map(t => t.id);
+  const tagsMap  = await getTagsMap(tradeIds);
+
+  // Group by date
+  const byDate    = new Map<string, typeof trades>();
+  const idsByDate = new Map<string, number[]>();
+  for (const t of trades) {
+    const d = isoDate(t.timestamp);
+    if (!byDate.has(d)) { byDate.set(d, []); idsByDate.set(d, []); }
+    byDate.get(d)!.push(t);
+    idsByDate.get(d)!.push(t.id);
+  }
+
+  const days = Array.from(byDate.entries()).map(([date, ts]) =>
+    computeDayEntry(date, ts, tagsMap, idsByDate),
+  );
+
+  const tradingDays  = days.length;
+  const totalNetPnl  = days.reduce((s, d) => s + d.netPnl, 0);
+  const totalTrades  = days.reduce((s, d) => s + d.tradeCount, 0);
+  const totalWins    = days.reduce((s, d) => s + d.winCount, 0);
+
+  res.json({
+    year: parsed.data.year,
+    days,
+    yearSummary: {
+      totalNetPnl,
+      totalTrades,
+      winRate: totalTrades > 0 ? totalWins / totalTrades : 0,
+      tradingDays,
+    },
+  });
+});
+
 // ── GET /tba/calendar?month=YYYY-MM ──────────────────────────────────────────
 router.get("/tba/calendar", async (req, res): Promise<void> => {
   const parsed = GetTbaCalendarQueryParams.safeParse(req.query);
