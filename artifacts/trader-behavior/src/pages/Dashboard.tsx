@@ -10,7 +10,7 @@ import {
 import {
   ChevronLeft, ChevronRight, BrainCircuit, Flame, AlertCircle,
   TrendingUp, TrendingDown, Minus, BarChart2, Brain, Map as MapIcon, ArrowUpRight,
-  CalendarDays, Activity, Target, Layers, X,
+  CalendarDays, Activity, Target, Layers, X, Columns,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useGetTbaCalendar, useGetTbaBehaviorInsights } from "@workspace/api-client-react";
@@ -695,14 +695,30 @@ function buildPeriodCards(mode: PeriodMode, today: Date): PeriodCard[] {
 type PairRow = {
   symbol: string; market: string; exchange: string;
   tradeCount: number; winCount: number; netPnl: number;
-  totalFees: number; lastTraded: string;
+  grossPnl: number; totalFees: number; lastTraded: string;
 };
+
+type ColKey = "trades" | "winPct" | "grossPnl" | "fees" | "netPnl";
+
+const COL_DEFS: { key: ColKey; label: string; on: boolean }[] = [
+  { key: "trades",   label: "Trades",    on: true },
+  { key: "winPct",   label: "Win %",     on: true },
+  { key: "grossPnl", label: "Gross P&L", on: false },
+  { key: "fees",     label: "Fees",      on: true },
+  { key: "netPnl",   label: "Net PnL",   on: true },
+];
 
 function TradesByPairPanel({ label, dateRange, onClose }: {
   label: string;
   dateRange: { from: string; to: string };
   onClose: () => void;
 }) {
+  const [collapsedMarkets, setCollapsedMarkets] = useState<Set<string>>(new Set());
+  const [visibleCols, setVisibleCols] = useState<Set<ColKey>>(
+    () => new Set(COL_DEFS.filter(c => c.on).map(c => c.key))
+  );
+  const [showColChooser, setShowColChooser] = useState(false);
+
   const { data, isLoading } = useQuery<{ byPair: PairRow[] }>({
     queryKey: ["trades-by-pair", dateRange.from, dateRange.to],
     queryFn: () => fetch(`/api/tba/trades/summary?from=${dateRange.from}&to=${dateRange.to}`).then(r => r.json()),
@@ -717,15 +733,58 @@ function TradesByPairPanel({ label, dateRange, onClose }: {
     markets[m].push(p);
   }
 
+  const toggleMarket = (market: string) =>
+    setCollapsedMarkets(prev => {
+      const next = new Set(prev);
+      next.has(market) ? next.delete(market) : next.add(market);
+      return next;
+    });
+
+  const toggleCol = (col: ColKey) =>
+    setVisibleCols(prev => {
+      const next = new Set(prev);
+      next.has(col) ? next.delete(col) : next.add(col);
+      return next;
+    });
+
   return (
     <div className="mt-4 border border-border rounded-xl overflow-hidden bg-card">
       <div className="flex items-center justify-between px-4 py-2.5 border-b border-border bg-muted/30">
         <p className="text-xs font-semibold text-foreground">
           Trades by Pair — <span className="text-primary">{label}</span>
         </p>
-        <button onClick={onClose} className="h-6 w-6 flex items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
-          <X className="h-3.5 w-3.5" />
-        </button>
+        <div className="flex items-center gap-1">
+          <div className="relative">
+            <button
+              onClick={() => setShowColChooser(v => !v)}
+              className="h-6 px-2 flex items-center gap-1 rounded text-[10px] text-muted-foreground hover:bg-muted hover:text-foreground transition-colors border border-border/50"
+            >
+              <Columns className="h-3 w-3" />
+              Columns
+            </button>
+            {showColChooser && (
+              <div className="absolute end-0 top-8 z-50 bg-card border border-border rounded-lg shadow-xl p-2 min-w-[140px] space-y-0.5">
+                {COL_DEFS.map(col => (
+                  <label key={col.key} className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-muted/50 cursor-pointer text-xs">
+                    <input
+                      type="checkbox"
+                      checked={visibleCols.has(col.key)}
+                      onChange={() => toggleCol(col.key)}
+                      className="rounded accent-primary"
+                    />
+                    {col.label}
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
+          <button
+            onClick={onClose}
+            className="h-6 w-6 flex items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
       </div>
       {isLoading ? (
         <div className="p-4 space-y-2">{[1,2,3].map(i => <Skeleton key={i} className="h-8 w-full" />)}</div>
@@ -733,46 +792,97 @@ function TradesByPairPanel({ label, dateRange, onClose }: {
         <p className="text-sm text-muted-foreground italic p-4">No trades in this period.</p>
       ) : (
         <div className="divide-y divide-border/50">
-          {Object.entries(markets).map(([market, pairs]) => (
-            <div key={market}>
-              <div className="px-4 py-1.5 bg-muted/20 flex items-center gap-2">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{market}</span>
-                <span className="text-[10px] text-muted-foreground/60">{pairs.length} pair{pairs.length !== 1 ? "s" : ""}</span>
-              </div>
-              <table className="w-full text-xs">
-                <thead>
-                  <tr className="border-b border-border/40 bg-muted/10">
-                    <th className="text-start px-4 py-2 font-medium text-muted-foreground">Pair</th>
-                    <th className="text-end px-3 py-2 font-medium text-muted-foreground">Trades</th>
-                    <th className="text-end px-3 py-2 font-medium text-muted-foreground">Win %</th>
-                    <th className="text-end px-3 py-2 font-medium text-muted-foreground">Net PnL</th>
-                    <th className="text-end px-4 py-2 font-medium text-muted-foreground hidden sm:table-cell">Fees</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {pairs.map((p, i) => {
-                    const wr = p.tradeCount > 0 ? Math.round((p.winCount / p.tradeCount) * 100) : 0;
-                    return (
-                      <tr key={i} className="border-b border-border/30 last:border-0 hover:bg-muted/20 transition-colors">
-                        <td className="px-4 py-2.5 font-medium text-foreground">
-                          {p.symbol}
-                          {p.exchange && <span className="ms-1.5 text-[10px] text-muted-foreground font-normal">{p.exchange}</span>}
-                        </td>
-                        <td className="text-end px-3 py-2.5">{p.tradeCount}</td>
-                        <td className={cn("text-end px-3 py-2.5 font-medium", wr >= 50 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400")}>
-                          {p.tradeCount > 0 ? `${wr}%` : "—"}
-                        </td>
-                        <td className={cn("text-end px-3 py-2.5 font-bold", p.netPnl > 0 ? "text-emerald-600 dark:text-emerald-400" : p.netPnl < 0 ? "text-red-600 dark:text-red-400" : "text-muted-foreground")}>
-                          {p.netPnl >= 0 ? "+" : ""}{fmt$(p.netPnl)}
-                        </td>
-                        <td className="text-end px-4 py-2.5 text-muted-foreground hidden sm:table-cell">{fmt$(p.totalFees)}</td>
+          {Object.entries(markets).map(([market, pairs]) => {
+            const isCollapsed = collapsedMarkets.has(market);
+            const totTrades = pairs.reduce((s, p) => s + p.tradeCount, 0);
+            const totWins   = pairs.reduce((s, p) => s + p.winCount,   0);
+            const totGross  = pairs.reduce((s, p) => s + (p.grossPnl ?? 0), 0);
+            const totFees   = pairs.reduce((s, p) => s + p.totalFees,  0);
+            const totNet    = pairs.reduce((s, p) => s + p.netPnl,     0);
+            const totWinPct = totTrades > 0 ? Math.round((totWins / totTrades) * 100) : 0;
+
+            return (
+              <div key={market}>
+                <div
+                  className="px-4 py-2 bg-muted/20 flex items-center justify-between cursor-pointer select-none hover:bg-muted/30 transition-colors"
+                  onClick={() => toggleMarket(market)}
+                >
+                  <div className="flex items-center gap-2">
+                    <ChevronRight className={cn("h-3.5 w-3.5 text-muted-foreground transition-transform duration-150", !isCollapsed && "rotate-90")} />
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{market}</span>
+                    <span className="text-[10px] text-muted-foreground/60">{pairs.length} pair{pairs.length !== 1 ? "s" : ""} · {totTrades} trades</span>
+                  </div>
+                  {isCollapsed && (
+                    <div className="flex items-center gap-3 text-xs">
+                      <span className={cn("font-semibold", totWinPct >= 50 ? "text-emerald-500" : "text-red-500")}>{totWinPct}% win</span>
+                      <span className="text-muted-foreground">-{fmt$(totFees)} fees</span>
+                      <span className={cn("font-bold", totNet >= 0 ? "text-emerald-500" : "text-red-500")}>
+                        {totNet >= 0 ? "+" : ""}{fmt$(totNet)} net
+                      </span>
+                    </div>
+                  )}
+                </div>
+                {!isCollapsed && (
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-border/40 bg-muted/10">
+                        <th className="text-start px-4 py-2 font-medium text-muted-foreground">Pair</th>
+                        {visibleCols.has("trades")   && <th className="text-end px-3 py-2 font-medium text-muted-foreground">Trades</th>}
+                        {visibleCols.has("winPct")   && <th className="text-end px-3 py-2 font-medium text-muted-foreground">Win %</th>}
+                        {visibleCols.has("grossPnl") && <th className="text-end px-3 py-2 font-medium text-muted-foreground">Gross P&L</th>}
+                        {visibleCols.has("fees")     && <th className="text-end px-3 py-2 font-medium text-muted-foreground hidden sm:table-cell">Fees</th>}
+                        {visibleCols.has("netPnl")   && <th className="text-end px-4 py-2 font-medium text-muted-foreground">Net PnL</th>}
                       </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          ))}
+                    </thead>
+                    <tbody>
+                      {pairs.map((p, i) => {
+                        const wr = p.tradeCount > 0 ? Math.round((p.winCount / p.tradeCount) * 100) : 0;
+                        return (
+                          <tr key={i} className="border-b border-border/30 last:border-0 hover:bg-muted/20 transition-colors">
+                            <td className="px-4 py-2.5 font-medium text-foreground">
+                              {p.symbol}
+                              {p.exchange && <span className="ms-1.5 text-[10px] text-muted-foreground font-normal">{p.exchange}</span>}
+                            </td>
+                            {visibleCols.has("trades") && <td className="text-end px-3 py-2.5">{p.tradeCount}</td>}
+                            {visibleCols.has("winPct") && (
+                              <td className={cn("text-end px-3 py-2.5 font-medium", wr >= 50 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400")}>
+                                {p.tradeCount > 0 ? `${wr}%` : "—"}
+                              </td>
+                            )}
+                            {visibleCols.has("grossPnl") && (
+                              <td className={cn("text-end px-3 py-2.5 font-medium",
+                                (p.grossPnl ?? 0) > 0 ? "text-emerald-600 dark:text-emerald-400" :
+                                (p.grossPnl ?? 0) < 0 ? "text-red-600 dark:text-red-400" : "text-muted-foreground")}>
+                                {(p.grossPnl ?? 0) >= 0 ? "+" : ""}{fmt$(p.grossPnl ?? 0)}
+                              </td>
+                            )}
+                            {visibleCols.has("fees") && <td className="text-end px-3 py-2.5 text-muted-foreground hidden sm:table-cell">-{fmt$(p.totalFees)}</td>}
+                            {visibleCols.has("netPnl") && (
+                              <td className={cn("text-end px-4 py-2.5 font-bold",
+                                p.netPnl > 0 ? "text-emerald-600 dark:text-emerald-400" :
+                                p.netPnl < 0 ? "text-red-600 dark:text-red-400" : "text-muted-foreground")}>
+                                {p.netPnl >= 0 ? "+" : ""}{fmt$(p.netPnl)}
+                              </td>
+                            )}
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                    <tfoot>
+                      <tr className="border-t border-border/40 bg-muted/10">
+                        <td className="px-4 py-2 text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">Total</td>
+                        {visibleCols.has("trades")   && <td className="text-end px-3 py-2 text-xs font-medium">{totTrades}</td>}
+                        {visibleCols.has("winPct")   && <td className={cn("text-end px-3 py-2 text-xs font-medium", totWinPct >= 50 ? "text-emerald-500" : "text-red-500")}>{totWinPct}%</td>}
+                        {visibleCols.has("grossPnl") && <td className={cn("text-end px-3 py-2 text-xs font-medium", totGross >= 0 ? "text-emerald-500" : "text-red-500")}>{totGross >= 0 ? "+" : ""}{fmt$(totGross)}</td>}
+                        {visibleCols.has("fees")     && <td className="text-end px-3 py-2 text-xs text-muted-foreground hidden sm:table-cell">-{fmt$(totFees)}</td>}
+                        {visibleCols.has("netPnl")   && <td className={cn("text-end px-4 py-2 text-xs font-bold", totNet >= 0 ? "text-emerald-500" : "text-red-500")}>{totNet >= 0 ? "+" : ""}{fmt$(totNet)}</td>}
+                      </tr>
+                    </tfoot>
+                  </table>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

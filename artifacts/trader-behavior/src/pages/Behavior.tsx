@@ -2,12 +2,117 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AlertCircle, TrendingUp, Clock, BrainCircuit, Zap, Timer, BarChart2 } from "lucide-react";
+import { AlertCircle, TrendingUp, Clock, BrainCircuit, Zap, Timer, BarChart2, Activity } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell,
+  LineChart, Line, CartesianGrid, ReferenceLine,
 } from "recharts";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+
+/* ── Fear & Greed ─────────────────────────────────────────────────────── */
+interface FearGreedEntry {
+  value: string;
+  value_classification: string;
+  timestamp: string;
+}
+interface FearGreedResponse { data: FearGreedEntry[] }
+
+const FG_COLOR = (v: number) =>
+  v >= 75 ? "#f97316" : v >= 55 ? "#facc15" : v >= 45 ? "#a3a3a3" : v >= 25 ? "#60a5fa" : "#3b82f6";
+
+const FG_LABEL_COLOR = (cls: string) => ({
+  "Extreme Fear": "text-blue-400",
+  Fear: "text-sky-400",
+  Neutral: "text-gray-400",
+  Greed: "text-yellow-400",
+  "Extreme Greed": "text-orange-400",
+})[cls] ?? "text-foreground";
+
+function FearGreedWidget() {
+  const { data, isLoading } = useQuery<FearGreedResponse>({
+    queryKey: ["fear-greed"],
+    queryFn: () => fetch("/api/tba/fear-greed?limit=30").then(r => r.json()),
+    staleTime: 3_600_000,
+  });
+
+  if (isLoading) return <Skeleton className="h-36 w-full rounded-xl" />;
+  if (!data?.data?.length) return null;
+
+  const current = data.data[0];
+  const score = parseInt(current.value, 10);
+  const chartData = [...data.data].reverse().map((d) => ({
+    ts: new Date(parseInt(d.timestamp, 10) * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+    value: parseInt(d.value, 10),
+    cls: d.value_classification,
+  }));
+
+  return (
+    <div className="bg-card border border-border rounded-xl overflow-hidden">
+      <div className="flex items-center gap-2 px-4 py-3 border-b border-border bg-muted/20">
+        <Activity className="h-4 w-4 text-primary" />
+        <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Crypto Fear & Greed Index</h2>
+        <span className="ms-auto text-[10px] text-muted-foreground">alternative.me · 30 days</span>
+      </div>
+      <div className="flex items-stretch gap-0 divide-x divide-border">
+        {/* Current score */}
+        <div className="flex flex-col items-center justify-center px-6 py-4 min-w-[120px] gap-1">
+          <span className="text-4xl font-black" style={{ color: FG_COLOR(score) }}>{score}</span>
+          <span className={`text-xs font-semibold ${FG_LABEL_COLOR(current.value_classification)}`}>
+            {current.value_classification}
+          </span>
+          <span className="text-[10px] text-muted-foreground mt-1">Today</span>
+        </div>
+        {/* Chart */}
+        <div className="flex-1 px-2 py-3">
+          <ResponsiveContainer width="100%" height={100}>
+            <LineChart data={chartData} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+              <XAxis dataKey="ts" tick={{ fontSize: 9 }} tickLine={false} axisLine={false} interval="preserveStartEnd" />
+              <YAxis domain={[0, 100]} tick={{ fontSize: 9 }} tickLine={false} axisLine={false} width={24} />
+              <ReferenceLine y={50} stroke="hsl(var(--muted-foreground))" strokeDasharray="3 3" strokeWidth={0.8} />
+              <Tooltip
+                content={({ active, payload, label }) => {
+                  if (!active || !payload?.length) return null;
+                  const d = payload[0].payload as typeof chartData[number];
+                  return (
+                    <div className="bg-popover border border-border rounded-lg px-2.5 py-1.5 text-[10px] shadow-lg space-y-0.5">
+                      <p className="text-muted-foreground">{label}</p>
+                      <p className="font-bold" style={{ color: FG_COLOR(d.value) }}>{d.value} — {d.cls}</p>
+                    </div>
+                  );
+                }}
+              />
+              <Line
+                type="monotone"
+                dataKey="value"
+                stroke="#60a5fa"
+                strokeWidth={2}
+                dot={false}
+                activeDot={{ r: 3 }}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+        {/* Scale legend */}
+        <div className="hidden md:flex flex-col justify-center px-4 py-3 gap-1.5 text-[10px]">
+          {[
+            { label: "Extreme Greed", color: "#f97316" },
+            { label: "Greed",         color: "#facc15" },
+            { label: "Neutral",       color: "#a3a3a3" },
+            { label: "Fear",          color: "#60a5fa" },
+            { label: "Extreme Fear",  color: "#3b82f6" },
+          ].map(item => (
+            <div key={item.label} className="flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full inline-block" style={{ background: item.color }} />
+              <span className="text-muted-foreground">{item.label}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 /* ── types ────────────────────────────────────────────────────────────── */
 type UIPeriod = "7d" | "30d" | "3m" | "1y" | "all";
@@ -232,6 +337,8 @@ export default function Behavior() {
           ))}
         </div>
       </div>
+
+      <FearGreedWidget />
 
       {isLoading ? (
         <div className="space-y-6">

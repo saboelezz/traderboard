@@ -350,6 +350,7 @@ router.get("/tba/trades/summary", async (req, res): Promise<void> => {
     exchange: string;
     tradeCount: number;
     winCount: number;
+    grossPnl: number;
     netPnl: number;
     totalFees: number;
     lastTraded: string;
@@ -366,6 +367,7 @@ router.get("/tba/trades/summary", async (req, res): Promise<void> => {
     const dateStr = t.timestamp.toISOString().split("T")[0];
 
     const existing = byPairMap.get(key);
+    const gross = t.realizedPnl ?? 0;
     if (!existing) {
       byPairMap.set(key, {
         symbol,
@@ -373,6 +375,7 @@ router.get("/tba/trades/summary", async (req, res): Promise<void> => {
         exchange,
         tradeCount: 1,
         winCount: net > 0 ? 1 : 0,
+        grossPnl: gross,
         netPnl: net,
         totalFees: t.fees,
         lastTraded: dateStr,
@@ -380,6 +383,7 @@ router.get("/tba/trades/summary", async (req, res): Promise<void> => {
     } else {
       existing.tradeCount++;
       if (net > 0) existing.winCount++;
+      existing.grossPnl += gross;
       existing.netPnl += net;
       existing.totalFees += t.fees;
       if (dateStr > existing.lastTraded) existing.lastTraded = dateStr;
@@ -389,7 +393,7 @@ router.get("/tba/trades/summary", async (req, res): Promise<void> => {
   const byPair = Array.from(byPairMap.values())
     .sort((a, b) => b.lastTraded.localeCompare(a.lastTraded) || b.tradeCount - a.tradeCount);
 
-  res.json({ byPair, totalTrades: trades.length, days });
+  res.json({ byPair, totalTrades: trades.length });
 });
 
 // ── GET /tba/behavior?period= ─────────────────────────────────────────────────
@@ -1072,4 +1076,236 @@ router.get("/tba/behavior/insights", async (req, res): Promise<void> => {
   });
 });
 
+// ── GET /tba/fear-greed ──────────────────────────────────────────────────────
+router.get("/tba/fear-greed", async (req, res): Promise<void> => {
+  try {
+    const limit = Math.min(parseInt(String(req.query.limit ?? "30"), 10) || 30, 90);
+    const response = await fetch(`https://api.alternative.me/fng/?limit=${limit}&date_format=us`);
+    if (!response.ok) throw new Error("upstream error");
+    const data = await response.json();
+    res.json(data);
+  } catch {
+    res.status(502).json({ error: "Failed to fetch Fear & Greed data" });
+  }
+});
+
+// ── GET /tba/income-statement ─────────────────────────────────────────────────
+router.get("/tba/income-statement", async (req, res): Promise<void> => {
+  const rawPeriod = String(req.query.period ?? "month");
+  const now = new Date();
+  let since: Date;
+  const until = now;
+
+  switch (rawPeriod) {
+    case "quarter": since = new Date(now.getFullYear(), Math.floor(now.getMonth() / 3) * 3, 1); break;
+    case "year":    since = new Date(now.getFullYear(), 0, 1); break;
+    case "all":     since = new Date("2000-01-01"); break;
+    default:        since = new Date(now.getFullYear(), now.getMonth(), 1);
+  }
+
+  if (req.query.from && typeof req.query.from === "string") {
+    since = new Date(req.query.from + "T00:00:00Z");
+  }
+  const untilQ = req.query.to && typeof req.query.to === "string"
+    ? new Date(req.query.to + "T23:59:59Z")
+    : until;
+
+  const trades = await db.select().from(tradesTable)
+    .where(and(gte(tradesTable.timestamp, since), lte(tradesTable.timestamp, untilQ)));
+
+  let grossRevenue = 0, tradingLosses = 0, tradingFees = 0, fundingFees = 0;
+  const tradingDays = new Set<string>();
+  const byExchangeMap = new Map<string, { grossPnl: number; fees: number; netPnl: number; trades: number }>();
+  const byInstrumentMap = new Map<string, { grossPnl: number; fees: number; netPnl: number; trades: number }>();
+  const byMonthMap = new Map<string, { revenue: number; losses: number; fees: number }>();
+
+  for (const t of trades) {
+    const gross = t.realizedPnl ?? 0;
+    const fee = t.fees ?? 0;
+    const month = t.timestamp.toISOString().slice(0, 7);
+    const day   = t.timestamp.toISOString().slice(0, 10);
+    const exch  = t.exchange ?? "Unknown";
+    const instr = t.instrumentType ?? "Spot";
+
+    if (gross > 0) grossRevenue += gross; else tradingLosses += gross;
+    tradingFees += fee;
+    tradingDays.add(day);
+
+    const em = byExchangeMap.get(exch) ?? { grossPnl: 0, fees: 0, netPnl: 0, trades: 0 };
+    em.grossPnl += gross; em.fees += fee; em.netPnl += gross - fee; em.trades++;
+    byExchangeMap.set(exch, em);
+
+    const im = byInstrumentMap.get(instr) ?? { grossPnl: 0, fees: 0, netPnl: 0, trades: 0 };
+    im.grossPnl += gross; im.fees += fee; im.netPnl += gross - fee; im.trades++;
+    byInstrumentMap.set(instr, im);
+
+    const mm = byMonthMap.get(month) ?? { revenue: 0, losses: 0, fees: 0 };
+    if (gross > 0) mm.revenue += gross; else mm.losses += gross;
+    mm.fees += fee;
+    byMonthMap.set(month, mm);
+  }
+
+  const grossProfit   = grossRevenue + tradingLosses;
+  const totalExpenses = tradingFees + fundingFees;
+  const netPnl        = grossProfit - totalExpenses;
+  const tradeCount    = trades.length;
+
+  const monthly = Array.from(byMonthMap.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([month, v]) => ({ month, ...v, net: v.revenue + v.losses - v.fees }));
+
+  res.json({
+    period: rawPeriod,
+    grossRevenue,
+    tradingLosses,
+    grossProfit,
+    tradingFees,
+    fundingFees,
+    otherCosts: 0,
+    totalExpenses,
+    netPnl,
+    tradeCount,
+    tradingDays: tradingDays.size,
+    avgFeePerTrade: tradeCount > 0 ? tradingFees / tradeCount : 0,
+    feeAsPctOfGross: Math.abs(grossProfit) > 0 ? totalExpenses / Math.abs(grossProfit) : 0,
+    byExchange: Array.from(byExchangeMap.entries())
+      .map(([exchange, v]) => ({ exchange, ...v }))
+      .sort((a, b) => Math.abs(b.netPnl) - Math.abs(a.netPnl)),
+    byInstrument: Array.from(byInstrumentMap.entries())
+      .map(([type, v]) => ({ type, ...v }))
+      .sort((a, b) => Math.abs(b.netPnl) - Math.abs(a.netPnl)),
+    monthly,
+  });
+});
+
+// ── POST /tba/import/exchange-api ─────────────────────────────────────────────
+import { createHmac } from "crypto";
+
+function hmacSha256(secret: string, message: string): string {
+  return createHmac("sha256", secret).update(message).digest("hex");
+}
+
+router.post("/tba/import/exchange-api", async (req, res): Promise<void> => {
+  const { exchange, instrumentType, apiKey, apiSecret, passphrase, startDate, endDate, symbols } = req.body ?? {};
+
+  if (!exchange || !apiKey || !apiSecret) {
+    res.status(400).json({ error: "exchange, apiKey and apiSecret are required" });
+    return;
+  }
+
+  const since  = startDate ? new Date(startDate).getTime() : Date.now() - 90 * 86400000;
+  const until  = endDate   ? new Date(endDate).getTime()   : Date.now();
+  const symArr: string[] = symbols ? symbols.split(",").map((s: string) => s.trim()).filter(Boolean) : [];
+
+  let imported = 0;
+  let failed   = 0;
+  const errors: string[] = [];
+
+  try {
+    if (exchange === "binance") {
+      const baseUrl = instrumentType === "futures" || instrumentType === "inverse"
+        ? "https://fapi.binance.com" : "https://api.binance.com";
+      const tradesPath = instrumentType === "futures" || instrumentType === "inverse"
+        ? "/fapi/v1/userTrades" : "/api/v3/myTrades";
+
+      const symbolsToFetch = symArr.length > 0 ? symArr : ["BTCUSDT", "ETHUSDT", "BNBUSDT", "SOLUSDT", "XRPUSDT"];
+
+      for (const symbol of symbolsToFetch) {
+        try {
+          const ts = Date.now();
+          const params = `symbol=${symbol}&startTime=${since}&endTime=${until}&limit=1000&timestamp=${ts}`;
+          const sig = hmacSha256(apiSecret, params);
+          const url = `${baseUrl}${tradesPath}?${params}&signature=${sig}`;
+          const resp = await fetch(url, { headers: { "X-MBX-APIKEY": apiKey } });
+          const json = await resp.json() as any;
+          if (!resp.ok || json.code) {
+            if (json.code !== -1121) errors.push(`${symbol}: ${json.msg ?? "error"}`);
+            continue;
+          }
+          const rows = (Array.isArray(json) ? json : []) as any[];
+          for (const r of rows) {
+            try {
+              const sym = (r.symbol ?? symbol) as string;
+              await db.insert(tradesTable).values({
+                symbol: sym,
+                asset: sym.replace(/USDT$|USDC$|BTC$|ETH$|BNB$/, ""),
+                exchange: "Binance",
+                instrumentType: instrumentType ?? "spot",
+                direction: r.isBuyer ? "buy" : "sell",
+                entryPrice: r.price ? parseFloat(r.price) : 0,
+                exitPrice:  undefined,
+                positionSize: r.qty ? parseFloat(r.qty) : 0,
+                fees: r.commission ? parseFloat(r.commission) : 0,
+                realizedPnl: r.realizedPnl ? parseFloat(r.realizedPnl) : 0,
+                timestamp: new Date(r.time),
+              }).onConflictDoNothing();
+              imported++;
+            } catch { failed++; }
+          }
+        } catch (e: any) {
+          errors.push(`${symbol}: ${e?.message ?? "fetch error"}`);
+        }
+      }
+    } else if (exchange === "bybit") {
+      const category = instrumentType === "futures" ? "linear"
+        : instrumentType === "inverse" ? "inverse" : "spot";
+      const recvWindow = 5000;
+      const ts = Date.now();
+      const queryParams = new URLSearchParams({
+        category,
+        startTime: String(since),
+        endTime:   String(until),
+        limit:     "100",
+      });
+      if (symArr.length === 1) queryParams.set("symbol", symArr[0]);
+      const paramStr = queryParams.toString();
+      const signStr  = `${ts}${apiKey}${recvWindow}${paramStr}`;
+      const signature = hmacSha256(apiSecret, signStr);
+      const url = `https://api.bybit.com/v5/execution/list?${paramStr}`;
+
+      const resp = await fetch(url, {
+        headers: {
+          "X-BAPI-API-KEY":    apiKey,
+          "X-BAPI-TIMESTAMP":  String(ts),
+          "X-BAPI-RECV-WINDOW": String(recvWindow),
+          "X-BAPI-SIGN":       signature,
+        },
+      });
+      const json = await resp.json() as any;
+      if (!resp.ok || json.retCode !== 0) {
+        res.status(400).json({ error: json.retMsg ?? "Bybit API error" });
+        return;
+      }
+      const rows = json.result?.list ?? [];
+      for (const r of rows) {
+        try {
+          const sym = r.symbol as string;
+          await db.insert(tradesTable).values({
+            symbol: sym,
+            asset: sym.replace(/USDT$|USDC$|BTC$|ETH$/, ""),
+            exchange: "Bybit",
+            instrumentType: instrumentType ?? "spot",
+            direction: r.side?.toLowerCase() === "buy" ? "buy" : "sell",
+            entryPrice: r.execPrice ? parseFloat(r.execPrice) : 0,
+            exitPrice:  undefined,
+            positionSize: r.execQty  ? parseFloat(r.execQty)  : 0,
+            fees: r.execFee ? parseFloat(r.execFee) : 0,
+            realizedPnl: r.closedSize ? parseFloat(r.closedSize) * (parseFloat(r.execPrice ?? "0")) : 0,
+            timestamp: new Date(parseInt(r.execTime, 10)),
+          }).onConflictDoNothing();
+          imported++;
+        } catch { failed++; }
+      }
+    } else {
+      res.status(400).json({ error: `Exchange "${exchange}" not supported yet. Use binance or bybit.` });
+      return;
+    }
+
+    res.json({ imported, failed, errors: errors.slice(0, 20) });
+  } catch (e: any) {
+    res.status(500).json({ error: e?.message ?? "Internal error" });
+  }
+});
+
 export default router;
+

@@ -7,7 +7,7 @@ import {
   ChevronLeft, ChevronRight, PanelLeft, LayoutTemplate,
   TrendingUp, TrendingDown,
   ShieldAlert, PieChart, LineChart, FileText, Newspaper, Info,
-  CalendarDays, Target, LayoutGrid,
+  CalendarDays, Target, LayoutGrid, Receipt,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -38,6 +38,7 @@ const NAV_GROUPS = [
       { href: "/behavior", labelKey: "nav.behavior", icon: BrainCircuit },
       { href: "/risk", labelKey: "nav.risk", icon: ShieldAlert },
       { href: "/pnl-breakdown", labelKey: "nav.pnlBreakdown", icon: PieChart },
+      { href: "/income",        labelKey: "nav.incomeStatement", icon: Receipt },
       { href: "/trends", labelKey: "nav.trends", icon: LineChart },
     ]
   },
