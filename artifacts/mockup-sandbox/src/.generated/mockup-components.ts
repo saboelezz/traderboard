@@ -3,5 +3,8 @@ type ModuleMap = Record<string, () => Promise<Record<string, unknown>>>;
 export const modules: ModuleMap = {
   "./components/mockups/dashboard-variants/ExpressiveVariant.tsx": () => import("../components/mockups/dashboard-variants/ExpressiveVariant.tsx"),
   "./components/mockups/dashboard-variants/FeedVariant.tsx": () => import("../components/mockups/dashboard-variants/FeedVariant.tsx"),
-  "./components/mockups/dashboard-variants/HeatmapVariant.tsx": () => import("../components/mockups/dashboard-variants/HeatmapVariant.tsx")
+  "./components/mockups/dashboard-variants/HeatmapVariant.tsx": () => import("../components/mockups/dashboard-variants/HeatmapVariant.tsx"),
+  "./components/mockups/trader-vibes/ElectricEdge.tsx": () => import("../components/mockups/trader-vibes/ElectricEdge.tsx"),
+  "./components/mockups/trader-vibes/Terminal.tsx": () => import("../components/mockups/trader-vibes/Terminal.tsx"),
+  "./components/mockups/trader-vibes/WarmJournal.tsx": () => import("../components/mockups/trader-vibes/WarmJournal.tsx")
 };
