@@ -327,17 +327,20 @@ router.get("/tba/day/:date", async (req, res): Promise<void> => {
 
 // ── GET /tba/behavior?period= ─────────────────────────────────────────────────
 router.get("/tba/behavior", async (req, res): Promise<void> => {
-  const parsed = GetTbaBehaviorQueryParams.safeParse(req.query);
-  if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
+  // Accept "year" in addition to the generated-schema values
+  const rawPeriod = String(req.query.period ?? "month");
+  const period = (["week","month","quarter","all","year"] as const).includes(rawPeriod as any)
+    ? (rawPeriod as "week"|"month"|"quarter"|"all"|"year")
+    : "month";
 
-  const period = parsed.data.period ?? "month";
   const now = new Date();
   const periodStart: Date = (() => {
     switch (period) {
-      case "week": return new Date(now.getTime() - 7 * 86400000);
-      case "month": return new Date(now.getTime() - 30 * 86400000);
-      case "quarter": return new Date(now.getTime() - 90 * 86400000);
-      default: return new Date(0);
+      case "week":    return new Date(now.getTime() -   7 * 86400000);
+      case "month":   return new Date(now.getTime() -  30 * 86400000);
+      case "quarter": return new Date(now.getTime() -  90 * 86400000);
+      case "year":    return new Date(now.getTime() - 365 * 86400000);
+      default:        return new Date(0);
     }
   })();
 
@@ -433,6 +436,15 @@ router.get("/tba/behavior", async (req, res): Promise<void> => {
   const bestHour = hourAvg.length > 0 ? hourAvg.sort((a, b) => b.avg - a.avg)[0].h : null;
   const worstHour = hourAvg.length > 0 ? hourAvg.sort((a, b) => a.avg - b.avg)[0].h : null;
 
+  // Full hourly breakdown (all 24h slots that have data)
+  const hourlyBreakdown = Object.entries(hourPnl).map(([h, ps]) => ({
+    hour: Number(h),
+    tradeCount: ps.length,
+    totalPnl: ps.reduce((s, v) => s + v, 0),
+    avgPnl: ps.reduce((s, v) => s + v, 0) / ps.length,
+    winRate: ps.filter(p => p > 0).length / ps.length,
+  })).sort((a, b) => a.hour - b.hour);
+
   // Behavior score (0-100)
   const overallScore = Math.round(
     Math.max(0, Math.min(100,
@@ -487,6 +499,92 @@ router.get("/tba/behavior", async (req, res): Promise<void> => {
     });
   }
 
+  // Day-of-week bias
+  const dowPnl: Record<number, number[]> = {};
+  for (const t of closed) {
+    const dow = t.timestamp.getUTCDay();
+    if (!dowPnl[dow]) dowPnl[dow] = [];
+    dowPnl[dow].push((t.realizedPnl ?? 0) - t.fees);
+  }
+  const dowNames = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  const dowAvgArr = Object.entries(dowPnl)
+    .map(([d, ps]) => ({ dow: Number(d), avg: ps.reduce((s, v) => s + v, 0) / ps.length, count: ps.length }))
+    .filter(x => x.count >= 2);
+  if (dowAvgArr.length >= 2) {
+    const sorted = [...dowAvgArr].sort((a, b) => b.avg - a.avg);
+    const best = sorted[0], worst = sorted[sorted.length - 1];
+    if (best.avg - worst.avg > 8 && worst.avg < 0) {
+      patterns.push({
+        id: "dow",
+        label: "Day-of-Week Performance Bias",
+        severity: "warning",
+        value: `${dowNames[worst.dow]} underperforms`,
+        description: `${dowNames[best.dow]} trades average ${best.avg >= 0 ? "+" : ""}${best.avg.toFixed(2)} USDT while ${dowNames[worst.dow]} averages ${worst.avg.toFixed(2)} USDT. A consistent day-of-week edge (or weakness) often reflects market liquidity cycles or your own energy patterns.`,
+        recommendation: `Consider reducing position size on ${dowNames[worst.dow]} or treating it as a review day rather than an active trading day until you diagnose the cause.`,
+      });
+    }
+  }
+
+  // Morning vs afternoon session edge
+  const amTrades = closed.filter(t => t.timestamp.getUTCHours() < 12);
+  const pmTrades = closed.filter(t => t.timestamp.getUTCHours() >= 12);
+  if (amTrades.length >= 3 && pmTrades.length >= 3) {
+    const amAvg = amTrades.reduce((s, t) => s + (t.realizedPnl ?? 0) - t.fees, 0) / amTrades.length;
+    const pmAvg = pmTrades.reduce((s, t) => s + (t.realizedPnl ?? 0) - t.fees, 0) / pmTrades.length;
+    if (Math.abs(amAvg - pmAvg) > 4) {
+      const better = amAvg > pmAvg ? "Morning" : "Afternoon/Evening";
+      const betterAvg = amAvg > pmAvg ? amAvg : pmAvg;
+      const worseAvg = amAvg > pmAvg ? pmAvg : amAvg;
+      patterns.push({
+        id: "session",
+        label: `${better} Session Edge`,
+        severity: "positive",
+        value: `${betterAvg >= 0 ? "+" : ""}${betterAvg.toFixed(2)} vs ${worseAvg.toFixed(2)} USDT`,
+        description: `Your ${better.toLowerCase()} trades (UTC) average ${betterAvg >= 0 ? "+" : ""}${betterAvg.toFixed(2)} USDT vs ${worseAvg.toFixed(2)} USDT in the other session. Your edge is concentrated in a specific part of the trading day.`,
+        recommendation: `Concentrate your highest-conviction setups in the ${better.toLowerCase()} session and be more selective (or reduce size) in the weaker window.`,
+      });
+    }
+  }
+
+  // Consecutive loss streak
+  let maxConsecLoss = 0, curConsecLoss = 0;
+  for (const p of pnls) {
+    if (p < 0) { curConsecLoss++; maxConsecLoss = Math.max(maxConsecLoss, curConsecLoss); }
+    else curConsecLoss = 0;
+  }
+  if (maxConsecLoss >= 4) {
+    patterns.push({
+      id: "streak_loss",
+      label: "Loss Streak Exposure",
+      severity: "critical",
+      value: `${maxConsecLoss} consecutive losses`,
+      description: `You experienced a streak of ${maxConsecLoss} consecutive losing trades. Extended loss streaks indicate either strategy misalignment with current market conditions or escalating emotional interference after each loss.`,
+      recommendation: "After 3 consecutive losses, take a mandatory break and review your setup criteria before re-entering. Never increase size to recover — that compounds the psychological and financial risk.",
+    });
+  }
+
+  // Win rate trend (first half vs second half of the period)
+  if (closed.length >= 10) {
+    const half = Math.floor(closed.length / 2);
+    const firstPnls = pnls.slice(0, half);
+    const secondPnls = pnls.slice(half);
+    const wr1 = firstPnls.filter(p => p > 0).length / firstPnls.length;
+    const wr2 = secondPnls.filter(p => p > 0).length / secondPnls.length;
+    if (Math.abs(wr1 - wr2) >= 0.2) {
+      const trend = wr2 < wr1 ? "declining" : "improving";
+      patterns.push({
+        id: "wr_trend",
+        label: `Win Rate ${trend.charAt(0).toUpperCase() + trend.slice(1)}`,
+        severity: trend === "declining" ? "warning" : "positive",
+        value: `${(wr1 * 100).toFixed(0)}% → ${(wr2 * 100).toFixed(0)}%`,
+        description: `Your win rate shifted from ${(wr1 * 100).toFixed(0)}% (first half) to ${(wr2 * 100).toFixed(0)}% (second half) of the period. A ${trend} trend signals ${trend === "declining" ? "a strategy drift, changing market conditions, or growing emotional interference" : "improving setup selection and execution confidence"}.`,
+        recommendation: trend === "declining"
+          ? "Audit the second-half trades carefully — identify the most common entry mistakes and apply a stricter filter."
+          : "Document what changed in your approach during the second half. The improving pattern has a cause — find it and reinforce it.",
+      });
+    }
+  }
+
   res.json({
     period,
     overallScore,
@@ -505,6 +603,7 @@ router.get("/tba/behavior", async (req, res): Promise<void> => {
     },
     tagStats,
     patterns,
+    hourlyBreakdown,
     bestPerformingHour: bestHour,
     worstPerformingHour: worstHour,
   });
