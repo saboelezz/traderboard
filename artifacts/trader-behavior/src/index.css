@@ -162,54 +162,54 @@ html[lang="zh"] {
   --elevate-1: rgba(255,255,255, .04);
   --elevate-2: rgba(255,255,255, .09);
 
-  /* Content area: very dark navy (not black) */
-  --background: 224 52% 7%;
-  --foreground: 210 40% 95%;
-  --border: 224 46% 17%;
-  --card: 224 52% 10%;
-  --card-foreground: 210 40% 95%;
-  --card-border: 224 46% 17%;
-  --popover: 224 52% 10%;
-  --popover-foreground: 210 40% 95%;
-  --popover-border: 224 46% 17%;
+  /* Content area: dark gray (not blue, not black) */
+  --background: 0 0% 9%;            /* #171717 */
+  --foreground: 0 0% 93%;           /* near-white */
+  --border: 0 0% 19%;               /* #303030 */
+  --card: 0 0% 12%;                 /* #1f1f1f */
+  --card-foreground: 0 0% 93%;
+  --card-border: 0 0% 19%;
+  --popover: 0 0% 12%;
+  --popover-foreground: 0 0% 93%;
+  --popover-border: 0 0% 19%;
 
-  /* Primary stays amber */
+  /* Primary: amber — stands out on dark gray */
   --primary: 42 99% 58%;
-  --primary-foreground: 224 94% 15%;
+  --primary-foreground: 0 0% 10%;
 
-  --secondary: 224 46% 17%;
-  --secondary-foreground: 210 40% 90%;
-  --muted: 224 46% 14%;
-  --muted-foreground: 215 20% 62%;
+  --secondary: 0 0% 17%;
+  --secondary-foreground: 0 0% 88%;
+  --muted: 0 0% 15%;
+  --muted-foreground: 0 0% 55%;
   --accent: 42 99% 58%;
-  --accent-foreground: 224 94% 15%;
-  --destructive: 0 62% 45%;
-  --destructive-foreground: 210 40% 98%;
+  --accent-foreground: 0 0% 10%;
+  --destructive: 0 62% 50%;
+  --destructive-foreground: 0 0% 98%;
 
-  /* Sidebar: same deep navy, slightly deeper in dark mode */
-  --sidebar: 224 94% 17%;
-  --sidebar-foreground: 213 60% 90%;
-  --sidebar-border: 224 70% 22%;
-  --sidebar-primary: 42 99% 58%;
-  --sidebar-primary-foreground: 224 94% 15%;
-  --sidebar-accent: 224 70% 23%;
-  --sidebar-accent-foreground: 213 60% 97%;
+  /* Sidebar: dark gray — user requested */
+  --sidebar: 0 0% 13%;              /* #212121 */
+  --sidebar-foreground: 0 0% 88%;   /* light gray text */
+  --sidebar-border: 0 0% 19%;       /* #303030 */
+  --sidebar-primary: 42 99% 58%;    /* amber for active items */
+  --sidebar-primary-foreground: 0 0% 10%;
+  --sidebar-accent: 0 0% 18%;       /* hover: slightly lighter gray */
+  --sidebar-accent-foreground: 0 0% 95%;
   --sidebar-ring: 42 99% 58%;
 
-  --input: 224 46% 17%;
+  --input: 0 0% 19%;
   --ring: 42 99% 58%;
 
-  --chart-1: 42 99% 58%;
-  --chart-2: 221 83% 65%;
-  --chart-3: 142 71% 50%;
-  --chart-4: 0 84% 65%;
-  --chart-5: 262 80% 70%;
+  --chart-1: 42 99% 58%;           /* amber */
+  --chart-2: 221 83% 65%;          /* blue */
+  --chart-3: 142 71% 50%;          /* green */
+  --chart-4: 0 84% 65%;            /* red */
+  --chart-5: 262 80% 70%;          /* violet */
 
-  --shadow-2xs: 0 1px 2px rgba(0,0,0,0.20);
-  --shadow-xs: 0 1px 2px rgba(0,0,0,0.25);
-  --shadow-sm: 0 1px 3px rgba(0,0,0,0.30), 0 1px 2px rgba(0,0,0,0.20);
-  --shadow: 0 1px 3px rgba(0,0,0,0.30), 0 1px 2px rgba(0,0,0,0.20);
-  --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.3), 0 2px 4px -1px rgba(0,0,0,0.2);
+  --shadow-2xs: 0 1px 2px rgba(0,0,0,0.30);
+  --shadow-xs: 0 1px 2px rgba(0,0,0,0.35);
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.40), 0 1px 2px rgba(0,0,0,0.30);
+  --shadow: 0 1px 3px rgba(0,0,0,0.40), 0 1px 2px rgba(0,0,0,0.30);
+  --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.4), 0 2px 4px -1px rgba(0,0,0,0.3);
 }
 
 @layer base {
