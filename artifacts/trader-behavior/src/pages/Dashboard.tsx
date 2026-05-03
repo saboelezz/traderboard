@@ -8,6 +8,7 @@ import { ChevronLeft, ChevronRight, BrainCircuit, Flame, AlertCircle, TrendingUp
 import { useQuery } from "@tanstack/react-query";
 import { useGetTbaCalendar, useGetTbaBehaviorInsights } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/lib/i18n";
 import { Skeleton } from "@/components/ui/skeleton";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -412,6 +413,7 @@ export default function Dashboard() {
   const [calView, setCalView]       = useState<CalView>("score");
   const [currentDate, setCurrentDate] = useState(new Date());
   const [, navigate] = useLocation();
+  const { t } = useI18n();
 
   const year     = currentDate.getFullYear();
   const monthStr = format(currentDate, "yyyy-MM");
@@ -446,26 +448,26 @@ export default function Dashboard() {
       ) : summary && tradingDays.length > 0 ? (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <SummaryCard
-            label="Net PnL"
+            label={t("dashboard.netPnl")}
             value={fmt$(summary.totalNetPnl)}
-            sub={`${summary.tradingDays} days traded`}
+            sub={`${summary.tradingDays} ${t("dashboard.daysTraded")}`}
             valueClass={summary.totalNetPnl >= 0 ? "text-emerald-400" : "text-rose-400"}
           />
           <SummaryCard
-            label="Win Rate"
+            label={t("dashboard.winRate")}
             value={`${summary.winRate.toFixed(1)}%`}
             sub={`${summary.totalTrades} trades`}
             valueClass={summary.winRate >= 50 ? "text-cyan-400" : "text-amber-400"}
           />
           <SummaryCard
-            label="Behavior Score"
+            label={t("dashboard.behaviorScore")}
             value={avgScore != null ? String(avgScore) : "—"}
             sub={avgScore != null ? scoreLabel(avgScore) : "no data"}
             valueClass={scoreColor(avgScore)}
           />
           <SummaryCard
-            label="Discipline Signal"
-            value={avgScore != null ? (avgScore >= 65 ? "On-plan" : avgScore >= 45 ? "Slipping" : "Off-plan") : "—"}
+            label={t("dashboard.disciplineSignal")}
+            value={avgScore != null ? (avgScore >= 65 ? t("dashboard.onPlan") : avgScore >= 45 ? t("dashboard.slipping") : t("dashboard.offPlan")) : "—"}
             sub={avgScore != null ? `score ${avgScore}/100` : "tag trades to unlock"}
             valueClass={avgScore != null ? (avgScore >= 65 ? "text-cyan-400" : avgScore >= 45 ? "text-amber-400" : "text-rose-400") : "text-muted-foreground"}
           />
@@ -481,13 +483,13 @@ export default function Dashboard() {
               onClick={() => setDashView("year")}
               className={`px-3 py-1.5 font-medium transition-colors ${dashView === "year" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground hover:bg-muted/30"}`}
             >
-              Year
+              {t("dashboard.yearView")}
             </button>
             <button
               onClick={() => setDashView("month")}
               className={`px-3 py-1.5 font-medium transition-colors ${dashView === "month" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground hover:bg-muted/30"}`}
             >
-              Month
+              {t("dashboard.monthView")}
             </button>
           </div>
 
@@ -521,13 +523,13 @@ export default function Dashboard() {
             onClick={() => setCalView("score")}
             className={`px-3 py-1.5 font-medium transition-colors ${calView === "score" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground hover:bg-muted/30"}`}
           >
-            Behavior
+            {t("dashboard.behaviorToggle")}
           </button>
           <button
             onClick={() => setCalView("pnl")}
             className={`px-3 py-1.5 font-medium transition-colors ${calView === "pnl" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground hover:bg-muted/30"}`}
           >
-            P&L
+            {t("dashboard.pnlToggle")}
           </button>
         </div>
       </div>

@@ -1,10 +1,11 @@
 import { useEffect, useState, useRef } from "react";
 import { Link, useLocation } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 import {
   LayoutDashboard, ListOrdered, BrainCircuit, Download,
   Activity, Settings as SettingsIcon, Moon, Sun, Menu, X,
   ChevronLeft, ChevronRight, PanelLeft, LayoutTemplate, Globe,
-  ChevronDown,
+  ChevronDown, TrendingUp, TrendingDown,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,9 @@ const NAV_KEYS = [
   { href: "/settings", labelKey: "nav.settings",     icon: SettingsIcon },
 ] as const;
 
+const PRIMARY_NAV  = NAV_KEYS.slice(0, 3);
+const SECONDARY_NAV = NAV_KEYS.slice(3);
+
 const LANGUAGES: { code: Lang; flag: string }[] = [
   { code: "en", flag: "🇬🇧" },
   { code: "ar", flag: "🇸🇦" },
@@ -46,7 +50,7 @@ function useTheme() {
   return { theme, toggle: () => setThemeState(t => t === "light" ? "dark" : "light") };
 }
 
-function LangPicker({ collapsed }: { collapsed?: boolean }) {
+function LangPicker({ compact = false }: { compact?: boolean }) {
   const { lang, setLang, t } = useI18n();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -64,11 +68,16 @@ function LangPicker({ collapsed }: { collapsed?: boolean }) {
     <div ref={ref} className="relative">
       <button
         onClick={() => setOpen(o => !o)}
-        className="flex items-center gap-2 px-3 py-2 rounded-md w-full text-sm text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
         title={t("lang." + lang)}
+        className={cn(
+          "flex items-center gap-2 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors",
+          compact
+            ? "h-8 w-8 justify-center"
+            : "px-3 py-2 w-full text-sm"
+        )}
       >
         <Globe className="h-4 w-4 shrink-0" />
-        {!collapsed && (
+        {!compact && (
           <>
             <span className="flex-1 text-start">{current.flag} {t("lang." + lang)}</span>
             <ChevronDown className={`h-3 w-3 transition-transform ${open ? "rotate-180" : ""}`} />
@@ -76,7 +85,10 @@ function LangPicker({ collapsed }: { collapsed?: boolean }) {
         )}
       </button>
       {open && (
-        <div className="absolute bottom-full mb-1 start-0 w-44 bg-popover border border-border rounded-lg shadow-lg z-50 overflow-hidden py-1">
+        <div className={cn(
+          "absolute z-50 bg-popover border border-border rounded-lg shadow-lg overflow-hidden py-1 w-44",
+          compact ? "top-full mt-1 end-0" : "bottom-full mb-1 start-0"
+        )}>
           {LANGUAGES.map(({ code, flag }) => (
             <button
               key={code}
@@ -96,6 +108,59 @@ function LangPicker({ collapsed }: { collapsed?: boolean }) {
   );
 }
 
+/* ── Live stat chips shown only in banner header ──────────────────────── */
+function TodayStatChip() {
+  const today = new Date().toISOString().split("T")[0];
+
+  const { data: dayData } = useQuery({
+    queryKey: ["banner-today", today],
+    queryFn: () => fetch(`/api/tba/day/${today}`).then(r => r.json()),
+    staleTime: 3 * 60 * 1000,
+    retry: false,
+  });
+
+  const { data: behaviorData } = useQuery({
+    queryKey: ["banner-behavior"],
+    queryFn: () => fetch("/api/tba/behavior?period=month").then(r => r.json()),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
+
+  const pnl   = dayData?.summary?.netPnl as number | undefined;
+  const score = behaviorData?.overallScore as number | undefined;
+
+  if (pnl == null && score == null) return null;
+
+  return (
+    <div className="hidden lg:flex items-center gap-1.5 me-1">
+      {pnl != null && (
+        <div className={cn(
+          "flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium border",
+          pnl > 0  ? "bg-cyan-500/10 text-cyan-400 border-cyan-500/20"
+          : pnl < 0 ? "bg-rose-500/10 text-rose-400 border-rose-500/20"
+          : "bg-muted/50 text-muted-foreground border-border"
+        )}>
+          {pnl >= 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
+          <span className="text-[9px] opacity-60 me-0.5">Today</span>
+          {pnl >= 0 ? "+" : ""}{pnl.toFixed(0)}
+        </div>
+      )}
+      {score != null && (
+        <div className={cn(
+          "flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium border",
+          score >= 75 ? "bg-cyan-500/10 text-cyan-400 border-cyan-500/20"
+          : score >= 50 ? "bg-amber-500/10 text-amber-400 border-amber-500/20"
+          : "bg-rose-500/10 text-rose-400 border-rose-500/20"
+        )}>
+          <BrainCircuit className="h-3 w-3" />
+          <span className="text-[9px] opacity-60 me-0.5">Score</span>
+          {score}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function Sidebar({ navMode, collapsed, onToggleNavMode, onToggleCollapsed }: SidebarProps) {
   const [location] = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -107,34 +172,63 @@ export function Sidebar({ navMode, collapsed, onToggleNavMode, onToggleCollapsed
     ? (collapsed ? ChevronLeft : ChevronRight)
     : (collapsed ? ChevronRight : ChevronLeft);
 
-  function NavLink({ href, labelKey, icon: Icon }: typeof NAV_KEYS[number]) {
-    const isActive = location === href;
-    return (
-      <Link href={href}>
-        <div
-          onClick={() => setMobileOpen(false)}
-          title={collapsed ? t(labelKey) : undefined}
-          className={cn(
-            "flex items-center gap-3 px-3 py-2 rounded-md transition-colors cursor-pointer mb-0.5",
-            collapsed && "justify-center px-2",
-            isActive
-              ? "bg-primary/10 text-primary font-medium"
-              : "text-muted-foreground hover:bg-muted hover:text-foreground"
-          )}
-        >
-          <Icon className="h-5 w-5 shrink-0" />
-          {!collapsed && <span className="text-sm">{t(labelKey)}</span>}
+  /* shared mobile drawer used by both modes */
+  const MobileDrawer = mobileOpen ? (
+    <div
+      className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm md:hidden"
+      onClick={() => setMobileOpen(false)}
+    >
+      <div
+        className="fixed inset-y-0 start-0 w-3/4 max-w-xs bg-card border-e border-border p-6 flex flex-col shadow-xl"
+        onClick={e => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between mb-8">
+          <div className="font-bold text-xl text-primary flex items-center gap-2">
+            <BrainCircuit className="h-6 w-6" />
+            <span>{t("appName")}</span>
+          </div>
+          <Button variant="ghost" size="icon" onClick={() => setMobileOpen(false)}>
+            <X className="h-5 w-5" />
+          </Button>
         </div>
-      </Link>
-    );
-  }
+        <nav className="flex-1 space-y-0.5">
+          {NAV_KEYS.map(({ href, labelKey, icon: Icon }) => (
+            <Link key={href} href={href}>
+              <div
+                onClick={() => setMobileOpen(false)}
+                className={cn(
+                  "flex items-center gap-3 px-3 py-2 rounded-md cursor-pointer text-sm mb-0.5",
+                  location === href
+                    ? "bg-primary/10 text-primary font-medium"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                )}
+              >
+                <Icon className="h-5 w-5 shrink-0" />
+                <span>{t(labelKey)}</span>
+              </div>
+            </Link>
+          ))}
+        </nav>
+        <div className="mt-auto pt-4 border-t border-border space-y-0.5">
+          <LangPicker />
+          <button
+            onClick={toggleTheme}
+            className="flex items-center gap-3 px-3 py-2 rounded-md w-full text-sm text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+          >
+            {theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+            <span>{theme === "light" ? t("common.darkMode") : t("common.lightMode")}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  ) : null;
 
-  /* ── BANNER MODE ──────────────────────────────────────────────────────── */
+  /* ── BANNER MODE — a full app-bar, different from the sidebar ─────────── */
   if (navMode === "banner") {
     return (
       <>
-        {/* Mobile banner header */}
-        <header className="md:hidden sticky top-0 z-40 bg-card border-b border-border px-4 py-3 flex items-center justify-between">
+        {/* Mobile */}
+        <header className="md:hidden sticky top-0 z-40 bg-card border-b border-border px-4 h-14 flex items-center justify-between">
           <div className="flex items-center gap-2 font-bold text-primary">
             <BrainCircuit className="h-5 w-5" />
             <span className="text-sm">{t("appName")}</span>
@@ -144,75 +238,94 @@ export function Sidebar({ navMode, collapsed, onToggleNavMode, onToggleCollapsed
           </Button>
         </header>
 
-        {/* Desktop banner */}
-        <header className="hidden md:flex sticky top-0 z-40 bg-card border-b border-border px-6 h-14 items-center gap-4">
-          <div className="flex items-center gap-2 font-bold text-primary me-4">
-            <BrainCircuit className="h-5 w-5" />
-            <span>{t("appName")}</span>
-          </div>
-          <nav className="flex items-center gap-1 flex-1">
-            {NAV_KEYS.map(item => {
-              const isActive = location === item.href;
-              return (
-                <Link key={item.href} href={item.href}>
-                  <div className={cn(
-                    "flex items-center gap-2 px-3 py-1.5 rounded-md text-sm transition-colors cursor-pointer",
-                    isActive
-                      ? "bg-primary/10 text-primary font-medium"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                  )}>
-                    <item.icon className="h-4 w-4" />
-                    <span>{t(item.labelKey)}</span>
-                  </div>
-                </Link>
-              );
-            })}
-          </nav>
-          <div className="flex items-center gap-1 ms-auto">
-            <LangPicker collapsed />
-            <Button
-              variant="ghost" size="icon"
-              onClick={toggleTheme}
-              title={theme === "light" ? t("common.darkMode") : t("common.lightMode")}
-            >
-              {theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
-            </Button>
-            <Button
-              variant="ghost" size="icon"
-              onClick={onToggleNavMode}
-              title={t("nav.sidebarMode")}
-            >
-              <PanelLeft className="h-4 w-4" />
-            </Button>
+        {/* Desktop banner — structured completely differently from the sidebar */}
+        <header className="hidden md:block sticky top-0 z-40 bg-card/95 backdrop-blur-sm border-b border-border shadow-sm">
+          <div className="flex items-stretch h-14 px-5 gap-2">
+
+            {/* Left: brand */}
+            <div className="flex items-center gap-2 font-bold text-primary pe-4 border-e border-border/50 me-1 shrink-0">
+              <BrainCircuit className="h-5 w-5" />
+              <span className="text-sm tracking-tight">{t("appName")}</span>
+            </div>
+
+            {/* PRIMARY nav — full tabs with underline active indicator */}
+            <nav className="flex items-stretch">
+              {PRIMARY_NAV.map(({ href, labelKey, icon: Icon }) => {
+                const active = location === href;
+                return (
+                  <Link key={href} href={href}>
+                    <div className={cn(
+                      "flex items-center gap-2 px-4 h-full text-sm font-medium cursor-pointer transition-all border-b-2",
+                      active
+                        ? "border-primary text-primary"
+                        : "border-transparent text-muted-foreground hover:text-foreground hover:border-border/60"
+                    )}>
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span>{t(labelKey)}</span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </nav>
+
+            {/* Vertical divider */}
+            <div className="w-px bg-border/50 my-3 shrink-0 mx-1" />
+
+            {/* SECONDARY nav — compact icon buttons with tooltips */}
+            <nav className="flex items-center gap-0.5">
+              {SECONDARY_NAV.map(({ href, labelKey, icon: Icon }) => {
+                const active = location === href;
+                return (
+                  <Link key={href} href={href}>
+                    <div
+                      title={t(labelKey)}
+                      className={cn(
+                        "flex items-center justify-center h-8 w-8 rounded-md transition-colors cursor-pointer",
+                        active
+                          ? "bg-primary/10 text-primary"
+                          : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                      )}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </div>
+                  </Link>
+                );
+              })}
+            </nav>
+
+            {/* Spacer */}
+            <div className="flex-1" />
+
+            {/* Right cluster — live stats only in banner + controls */}
+            <div className="flex items-center gap-1 ps-3 border-s border-border/50">
+              {/* Live today P&L + behavior score chips — unique to banner */}
+              <TodayStatChip />
+
+              {/* Lang picker */}
+              <LangPicker compact />
+
+              {/* Theme */}
+              <button
+                onClick={toggleTheme}
+                title={theme === "light" ? t("common.darkMode") : t("common.lightMode")}
+                className="flex items-center justify-center h-8 w-8 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+              >
+                {theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+              </button>
+
+              {/* Switch to sidebar */}
+              <button
+                onClick={onToggleNavMode}
+                title={t("nav.sidebarMode")}
+                className="flex items-center justify-center h-8 w-8 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+              >
+                <PanelLeft className="h-4 w-4" />
+              </button>
+            </div>
           </div>
         </header>
 
-        {/* Mobile drawer */}
-        {mobileOpen && (
-          <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm md:hidden" onClick={() => setMobileOpen(false)}>
-            <div className="fixed inset-y-0 start-0 w-3/4 max-w-xs bg-card border-e border-border p-6 flex flex-col shadow-xl" onClick={e => e.stopPropagation()}>
-              <div className="flex items-center justify-between mb-8">
-                <div className="font-bold text-xl text-primary flex items-center gap-2">
-                  <BrainCircuit className="h-6 w-6" />
-                  <span>{t("appName")}</span>
-                </div>
-                <Button variant="ghost" size="icon" onClick={() => setMobileOpen(false)}>
-                  <X className="h-5 w-5" />
-                </Button>
-              </div>
-              <nav className="flex-1 space-y-1">
-                {NAV_KEYS.map(item => <NavLink key={item.href} {...item} />)}
-              </nav>
-              <div className="mt-auto pt-4 border-t border-border space-y-1">
-                <LangPicker />
-                <Button variant="ghost" className="w-full justify-start gap-3" onClick={toggleTheme}>
-                  {theme === "light" ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
-                  <span>{theme === "light" ? t("common.darkMode") : t("common.lightMode")}</span>
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
+        {MobileDrawer}
       </>
     );
   }
@@ -221,7 +334,7 @@ export function Sidebar({ navMode, collapsed, onToggleNavMode, onToggleCollapsed
   return (
     <>
       {/* Mobile header */}
-      <div className="md:hidden sticky top-0 z-40 p-4 flex items-center justify-between border-b border-border bg-card">
+      <div className="md:hidden sticky top-0 z-40 px-4 h-14 flex items-center justify-between border-b border-border bg-card">
         <div className="font-bold text-primary flex items-center gap-2">
           <BrainCircuit className="h-5 w-5" />
           <span className="text-sm">{t("appName")}</span>
@@ -231,32 +344,7 @@ export function Sidebar({ navMode, collapsed, onToggleNavMode, onToggleCollapsed
         </Button>
       </div>
 
-      {/* Mobile drawer */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm md:hidden" onClick={() => setMobileOpen(false)}>
-          <div className="fixed inset-y-0 start-0 w-3/4 max-w-xs bg-card border-e border-border p-6 flex flex-col shadow-xl" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-8">
-              <div className="font-bold text-xl text-primary flex items-center gap-2">
-                <BrainCircuit className="h-6 w-6" />
-                <span>{t("appName")}</span>
-              </div>
-              <Button variant="ghost" size="icon" onClick={() => setMobileOpen(false)}>
-                <X className="h-5 w-5" />
-              </Button>
-            </div>
-            <nav className="flex-1 space-y-1">
-              {NAV_KEYS.map(item => <NavLink key={item.href} {...item} />)}
-            </nav>
-            <div className="mt-auto pt-4 border-t border-border space-y-1">
-              <LangPicker />
-              <Button variant="ghost" className="w-full justify-start gap-3" onClick={toggleTheme}>
-                {theme === "light" ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
-                <span>{theme === "light" ? t("common.darkMode") : t("common.lightMode")}</span>
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+      {MobileDrawer}
 
       {/* Desktop sidebar */}
       <aside className={cn(
@@ -287,16 +375,32 @@ export function Sidebar({ navMode, collapsed, onToggleNavMode, onToggleCollapsed
 
         {/* Nav links */}
         <nav className="flex-1 p-2 space-y-0.5 overflow-y-auto">
-          {NAV_KEYS.map(item => <NavLink key={item.href} {...item} />)}
+          {NAV_KEYS.map(({ href, labelKey, icon: Icon }) => (
+            <Link key={href} href={href}>
+              <div
+                title={collapsed ? t(labelKey) : undefined}
+                className={cn(
+                  "flex items-center gap-3 px-3 py-2 rounded-md transition-colors cursor-pointer mb-0.5 text-sm",
+                  collapsed && "justify-center px-2",
+                  location === href
+                    ? "bg-primary/10 text-primary font-medium"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                )}
+              >
+                <Icon className="h-5 w-5 shrink-0" />
+                {!collapsed && <span>{t(labelKey)}</span>}
+              </div>
+            </Link>
+          ))}
         </nav>
 
         {/* Footer */}
         <div className="border-t border-border p-2 space-y-0.5 shrink-0">
-          <LangPicker collapsed={collapsed} />
+          <LangPicker compact={collapsed} />
 
           <button
             onClick={toggleTheme}
-            title={theme === "light" ? t("common.darkMode") : t("common.lightMode")}
+            title={collapsed ? (theme === "light" ? t("common.darkMode") : t("common.lightMode")) : undefined}
             className={cn(
               "flex items-center gap-3 px-3 py-2 rounded-md w-full text-sm text-muted-foreground hover:bg-muted hover:text-foreground transition-colors",
               collapsed && "justify-center px-2"
@@ -308,7 +412,7 @@ export function Sidebar({ navMode, collapsed, onToggleNavMode, onToggleCollapsed
 
           <button
             onClick={onToggleNavMode}
-            title={t("nav.bannerMode")}
+            title={collapsed ? t("nav.bannerMode") : undefined}
             className={cn(
               "flex items-center gap-3 px-3 py-2 rounded-md w-full text-sm text-muted-foreground hover:bg-muted hover:text-foreground transition-colors",
               collapsed && "justify-center px-2"
