@@ -3,7 +3,9 @@ import { Link } from "wouter";
 import {
   format, addMonths, subMonths, startOfMonth, endOfMonth,
   eachDayOfInterval, isToday, addYears, subYears, subDays,
-  startOfYear,
+  startOfYear, endOfYear,
+  startOfWeek, endOfWeek, subWeeks,
+  startOfQuarter, endOfQuarter, subQuarters, getQuarter,
 } from "date-fns";
 import {
   ChevronLeft, ChevronRight, BrainCircuit, Flame, AlertCircle,
@@ -27,6 +29,7 @@ type TimelinePreset = "today" | "yesterday" | "7d" | "mtd" | "last_month" | "3m"
 interface DayEntry {
   date: string;
   netPnl: number;
+  fees?: number;
   tradeCount: number;
   winCount: number;
   lossCount: number;
@@ -36,6 +39,8 @@ interface DayEntry {
 
 interface PeriodSummary {
   netPnl: number;
+  grossPnl: number;
+  totalFees: number;
   winRate: number;
   tradeCount: number;
   tradingDays: number;
@@ -98,37 +103,33 @@ function aggregateDays(days: DayEntry[], from: string, to: string): PeriodSummar
   const totalTrades = filtered.reduce((s, d) => s + d.tradeCount, 0);
   const winCount = filtered.reduce((s, d) => s + d.winCount, 0);
   const netPnl = filtered.reduce((s, d) => s + d.netPnl, 0);
+  const totalFees = filtered.reduce((s, d) => s + (d.fees ?? 0), 0);
+  const grossPnl = netPnl + totalFees;
   const scoredDays = filtered.filter(d => d.behaviorScore != null);
   const avgScore = scoredDays.length > 0
     ? Math.round(scoredDays.reduce((s, d) => s + d.behaviorScore!, 0) / scoredDays.length)
     : null;
   return {
-    netPnl, tradingDays: filtered.length, tradeCount: totalTrades,
+    netPnl, grossPnl, totalFees,
+    tradingDays: filtered.length, tradeCount: totalTrades,
     winRate: totalTrades > 0 ? (winCount / totalTrades) * 100 : 0,
     avgBehaviorScore: avgScore,
   };
 }
 
 function emptyPeriod(): PeriodSummary {
-  return { netPnl: 0, winRate: 0, tradeCount: 0, tradingDays: 0, avgBehaviorScore: null };
+  return { netPnl: 0, grossPnl: 0, totalFees: 0, winRate: 0, tradeCount: 0, tradingDays: 0, avgBehaviorScore: null };
 }
 
 // ── KPI Tile ─────────────────────────────────────────────────────────────────
 
-// Single-hue blue scale — darkest → lightest
-const TILE_COLORS: Record<string, string> = {
-  today:      '#1E3A8A',  // blue-900
-  yesterday:  '#1E40AF',  // blue-800
-  '7d':       '#1D4ED8',  // blue-700
-  mtd:        '#2563EB',  // blue-600
-  last_month: '#3B82F6',  // blue-500
-  '3m':       '#0369A1',  // sky-700
-  ytd:        '#0284C7',  // sky-600
-};
+const PERIOD_CARD_COLORS = ["#1E3A8A", "#1D4ED8", "#2563EB", "#3B82F6"];
 
 interface KpiTileProps {
   title: string;
+  sublabel?: string;
   tileKey: string;
+  color: string;
   current: PeriodSummary;
   previous: PeriodSummary | null;
   isLoading?: boolean;
@@ -154,16 +155,15 @@ function DeltaBadge({ current, previous, format: fmt }: { current: number; previ
   );
 }
 
-function KpiTile({ title, tileKey, current, previous, isLoading, onClick, active }: KpiTileProps) {
-  const color = TILE_COLORS[tileKey] ?? '#1961D5';
-
+function KpiTile({ title, sublabel, tileKey, color, current, previous, isLoading, onClick, active }: KpiTileProps) {
   if (isLoading) {
     return (
-      <div className="rounded-lg overflow-hidden border border-border min-w-[190px] shrink-0">
-        <div className="h-9 w-full" style={{ backgroundColor: color }} />
+      <div className="rounded-lg overflow-hidden border border-border min-w-[200px] shrink-0">
+        <div className="h-10 w-full" style={{ backgroundColor: color }} />
         <div className="bg-card p-4 space-y-2">
           <Skeleton className="h-7 w-24" />
           <Skeleton className="h-3 w-full" />
+          <Skeleton className="h-3 w-3/4" />
         </div>
       </div>
     );
@@ -173,16 +173,17 @@ function KpiTile({ title, tileKey, current, previous, isLoading, onClick, active
   return (
     <div
       onClick={onClick}
-      className="rounded-lg overflow-hidden shrink-0 min-w-[190px] cursor-pointer transition-all hover:shadow-lg border border-border"
+      className="rounded-lg overflow-hidden shrink-0 min-w-[200px] cursor-pointer transition-all hover:shadow-lg border border-border"
       style={active ? { boxShadow: `0 0 0 2px ${color}, 0 4px 16px ${color}30` } : undefined}
     >
-      {/* Sellerboard-style colored period header */}
       <div className="px-4 py-2.5 flex items-center justify-between" style={{ backgroundColor: color }}>
-        <p className="text-[11px] uppercase tracking-wider font-semibold text-white/95">{title}</p>
+        <div>
+          <p className="text-[11px] uppercase tracking-wider font-bold text-white/95">{title}</p>
+          {sublabel && <p className="text-[9px] text-white/60 mt-0.5">{sublabel}</p>}
+        </div>
         {active && <span className="text-[9px] text-white/70 font-medium">● selected</span>}
       </div>
 
-      {/* Card body */}
       <div className="bg-card p-4">
         {!hasTrades ? (
           <p className="text-sm text-muted-foreground italic">No trades</p>
@@ -193,20 +194,17 @@ function KpiTile({ title, tileKey, current, previous, isLoading, onClick, active
             </p>
             <div className="flex items-center gap-2 mb-2.5">
               {previous && <DeltaBadge current={current.netPnl} previous={previous.netPnl} format={fmt$} />}
+              {!previous && current.tradingDays > 0 && (
+                <span className="text-[11px] text-muted-foreground">{current.tradingDays}d · {current.tradeCount}t</span>
+              )}
             </div>
             <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-xs">
-              <span className="text-muted-foreground">Win rate</span>
-              <span className="font-medium">{current.winRate.toFixed(0)}%</span>
-              <span className="text-muted-foreground">Trades</span>
-              <span className="font-medium">{current.tradeCount}</span>
-              {current.avgBehaviorScore != null && (
-                <>
-                  <span className="text-muted-foreground">Score</span>
-                  <span className={cn("font-medium", scoreColor(current.avgBehaviorScore))}>
-                    {current.avgBehaviorScore}
-                  </span>
-                </>
-              )}
+              <span className="text-muted-foreground">Gross P&L</span>
+              <span className={cn("font-medium tabular-nums", pnlColor(current.grossPnl))}>{fmt$(current.grossPnl)}</span>
+              <span className="text-muted-foreground">Expenses</span>
+              <span className="font-medium tabular-nums text-amber-600 dark:text-amber-400">
+                {current.totalFees > 0 ? `-${fmt$(current.totalFees)}` : "$0"}
+              </span>
             </div>
           </>
         )}
@@ -617,34 +615,81 @@ function BehaviorTab({ data }: { data: any }) {
   );
 }
 
-// ── Card preset system ────────────────────────────────────────────────────────
+// ── Period comparison system ──────────────────────────────────────────────────
 
-const CARD_PRESETS = [
-  { id: "A", label: "Today's Focus",  keys: ["today", "yesterday", "7d", "mtd"] },
-  { id: "B", label: "Recent History", keys: ["yesterday", "7d", "mtd", "last_month"] },
-  { id: "C", label: "Mid-Term",       keys: ["7d", "mtd", "last_month", "3m"] },
-  { id: "D", label: "Long View",      keys: ["mtd", "last_month", "3m", "ytd"] },
-  { id: "E", label: "Full Snapshot",  keys: ["today", "mtd", "last_month", "3m"] },
-] as const;
+type PeriodMode = "weeks" | "months" | "quarters" | "years";
 
-const TILE_LABELS: Record<string, string> = {
-  today: "Today", yesterday: "Yesterday", "7d": "Last 7D",
-  mtd: "Month to Date", last_month: "Last Month", "3m": "3 Months", ytd: "Year to Date",
-};
+interface PeriodCard {
+  key: string;
+  label: string;
+  sublabel: string;
+  from: string;
+  to: string;
+  color: string;
+}
 
-function getCardDateRange(key: string, today: Date): { from: string; to: string } {
+const PERIOD_MODES: { id: PeriodMode; label: string }[] = [
+  { id: "weeks",    label: "Weeks" },
+  { id: "months",   label: "Months" },
+  { id: "quarters", label: "Quarters" },
+  { id: "years",    label: "Years" },
+];
+
+function buildPeriodCards(mode: PeriodMode, today: Date): PeriodCard[] {
   const fmtD = (d: Date) => format(d, "yyyy-MM-dd");
-  const t = fmtD(today);
-  switch (key) {
-    case "today":      return { from: t, to: t };
-    case "yesterday":  { const y = fmtD(subDays(today, 1)); return { from: y, to: y }; }
-    case "7d":         return { from: fmtD(subDays(today, 6)), to: t };
-    case "mtd":        return { from: fmtD(startOfMonth(today)), to: t };
-    case "last_month": return { from: fmtD(startOfMonth(subMonths(today, 1))), to: fmtD(endOfMonth(subMonths(today, 1))) };
-    case "3m":         return { from: fmtD(subMonths(today, 3)), to: t };
-    case "ytd":        return { from: fmtD(startOfYear(today)), to: t };
-    default:           return { from: fmtD(subDays(today, 30)), to: t };
+  const colors = PERIOD_CARD_COLORS;
+
+  if (mode === "weeks") {
+    return [0, 1, 2, 3].map(i => {
+      const ref = subWeeks(today, i);
+      const start = startOfWeek(ref, { weekStartsOn: 1 });
+      const end = i === 0 ? today : endOfWeek(ref, { weekStartsOn: 1 });
+      return {
+        key: `week_${i}`,
+        label: i === 0 ? "This Week" : i === 1 ? "Last Week" : `${i}W Ago`,
+        sublabel: format(start, "MMM d") + (i === 0 ? " – now" : " – " + format(end, "MMM d")),
+        from: fmtD(start), to: fmtD(end), color: colors[i],
+      };
+    });
   }
+  if (mode === "months") {
+    return [0, 1, 2, 3].map(i => {
+      const ref = subMonths(today, i);
+      const start = startOfMonth(ref);
+      const end = i === 0 ? today : endOfMonth(ref);
+      return {
+        key: `month_${i}`,
+        label: i === 0 ? "This Month" : i === 1 ? "Last Month" : format(ref, "MMM yyyy"),
+        sublabel: format(start, "MMM d") + (i === 0 ? " – now" : " – " + format(end, "MMM d")),
+        from: fmtD(start), to: fmtD(end), color: colors[i],
+      };
+    });
+  }
+  if (mode === "quarters") {
+    return [0, 1, 2, 3].map(i => {
+      const ref = subQuarters(today, i);
+      const start = startOfQuarter(ref);
+      const end = i === 0 ? today : endOfQuarter(ref);
+      const q = getQuarter(ref);
+      return {
+        key: `quarter_${i}`,
+        label: i === 0 ? "This Quarter" : i === 1 ? "Last Quarter" : `Q${q} ${format(ref, "yyyy")}`,
+        sublabel: format(start, "MMM d") + (i === 0 ? " – now" : " – " + format(end, "MMM d")),
+        from: fmtD(start), to: fmtD(end), color: colors[i],
+      };
+    });
+  }
+  return [0, 1, 2, 3].map(i => {
+    const ref = subYears(today, i);
+    const start = startOfYear(ref);
+    const end = i === 0 ? today : endOfYear(ref);
+    return {
+      key: `year_${i}`,
+      label: i === 0 ? "This Year" : format(ref, "yyyy"),
+      sublabel: i === 0 ? format(start, "MMM d") + " – now" : format(ref, "yyyy"),
+      from: fmtD(start), to: fmtD(end), color: colors[i],
+    };
+  });
 }
 
 type PairRow = {
@@ -742,8 +787,8 @@ export default function Dashboard() {
   const [calView, setCalView] = useState<CalView>("score");
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedCard, setSelectedCard] = useState<string | null>(null);
-  const [selectedPresetId, setSelectedPresetId] = useState<string>(
-    () => localStorage.getItem("tb_card_preset") ?? "A"
+  const [periodMode, setPeriodMode] = useState<PeriodMode>(
+    () => (localStorage.getItem("tb_period_mode") as PeriodMode) ?? "months"
   );
   const { t } = useI18n();
 
@@ -777,37 +822,20 @@ export default function Dashboard() {
     ...(yearData?.days ?? []),
   ], [yearData, prevYearData]);
 
-  // ── KPI tile date ranges
+  // ── KPI period cards
   const today = new Date();
-  const todayStr = format(today, "yyyy-MM-dd");
-  const yesterdayStr = format(subDays(today, 1), "yyyy-MM-dd");
-  const d7Ago = format(subDays(today, 6), "yyyy-MM-dd");
-  const d14Ago = format(subDays(today, 13), "yyyy-MM-dd");
-  const d8Ago = format(subDays(today, 7), "yyyy-MM-dd");
-  const mtdStart = format(startOfMonth(today), "yyyy-MM-dd");
-  const lastMonthStart = format(startOfMonth(subMonths(today, 1)), "yyyy-MM-dd");
-  const lastMonthEnd = format(endOfMonth(subMonths(today, 1)), "yyyy-MM-dd");
-  const prevMonthStart = format(startOfMonth(subMonths(today, 2)), "yyyy-MM-dd");
-  const prevMonthEnd = format(endOfMonth(subMonths(today, 2)), "yyyy-MM-dd");
-  const threeMonthsAgo = format(subMonths(today, 3), "yyyy-MM-dd");
-  const sixMonthsAgo = format(subMonths(today, 6), "yyyy-MM-dd");
-  const ytdStart = format(startOfYear(today), "yyyy-MM-dd");
-  const ytdPrevStart = format(startOfYear(subDays(new Date(year, 0, 1), 1)), "yyyy-MM-dd");
-  const ytdPrevEnd = format(subDays(new Date(year, 0, 1), 1), "yyyy-MM-dd");
 
-  const kpiTiles = useMemo(() => ({
-    today:     { cur: aggregateDays(allDays, todayStr, todayStr),     prev: aggregateDays(allDays, yesterdayStr, yesterdayStr) },
-    yesterday: { cur: aggregateDays(allDays, yesterdayStr, yesterdayStr), prev: aggregateDays(allDays, format(subDays(today,2),"yyyy-MM-dd"), format(subDays(today,2),"yyyy-MM-dd")) },
-    "7d":      { cur: aggregateDays(allDays, d7Ago, todayStr),        prev: aggregateDays(allDays, d14Ago, d8Ago) },
-    mtd:       { cur: aggregateDays(allDays, mtdStart, todayStr),     prev: aggregateDays(allDays, lastMonthStart, lastMonthEnd) },
-    last_month:{ cur: aggregateDays(allDays, lastMonthStart, lastMonthEnd), prev: aggregateDays(allDays, prevMonthStart, prevMonthEnd) },
-    "3m":      { cur: aggregateDays(allDays, threeMonthsAgo, todayStr), prev: aggregateDays(allDays, sixMonthsAgo, threeMonthsAgo) },
-    ytd:       { cur: aggregateDays(allDays, ytdStart, todayStr),     prev: aggregateDays(allDays, ytdPrevStart, ytdPrevEnd) },
-  }), [allDays]);
+  const periodCards = useMemo(
+    () => buildPeriodCards(periodMode, today),
+    [periodMode]
+  );
 
-  const selectedPreset = CARD_PRESETS.find(p => p.id === selectedPresetId) ?? CARD_PRESETS[0];
-  const visibleCardKeys = [...selectedPreset.keys].filter(
-    key => key !== "today" || (kpiTiles["today"]?.cur.tradeCount ?? 0) > 0
+  const kpiData = useMemo(
+    () => periodCards.map(card => ({
+      ...card,
+      summary: aggregateDays(allDays, card.from, card.to),
+    })),
+    [allDays, periodCards]
   );
 
   const tradingDays = calendarData?.days.filter(d => d.tradeCount > 0) ?? [];
@@ -846,84 +874,86 @@ export default function Dashboard() {
         ))}
       </div>
 
-      {/* ── KPI TILES (all tabs) ──────────────────────────────────────── */}
-      <div className="mb-6">
-        {/* Preset picker */}
-        <div className="flex items-center gap-1.5 mb-3 flex-wrap">
-          <span className="text-[10px] uppercase tracking-wider font-medium text-muted-foreground shrink-0 me-1">View:</span>
-          {CARD_PRESETS.map(preset => (
-            <button
-              key={preset.id}
-              onClick={() => {
-                setSelectedPresetId(preset.id);
-                localStorage.setItem("tb_card_preset", preset.id);
-                setSelectedCard(null);
-              }}
-              className={cn(
-                "px-2.5 py-1 rounded-md text-xs font-medium transition-colors border",
-                selectedPresetId === preset.id
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : "bg-muted/50 text-muted-foreground border-border hover:bg-muted"
-              )}
-            >
-              {preset.label}
-            </button>
-          ))}
-        </div>
-        {/* Cards row */}
-        <div className="flex gap-3 overflow-x-auto pb-2 no-scrollbar">
-          {visibleCardKeys.map(key => {
-            const tileData = kpiTiles[key as keyof typeof kpiTiles];
-            return (
-              <KpiTile
-                key={key}
-                title={TILE_LABELS[key]}
-                tileKey={key}
-                current={tileData?.cur ?? emptyPeriod()}
-                previous={tileData?.prev ?? null}
-                isLoading={isLoadingYear}
-                onClick={() => setSelectedCard(selectedCard === key ? null : key)}
-                active={selectedCard === key}
-              />
-            );
-          })}
-        </div>
-        {/* Trades by pair — shown when a card is clicked */}
-        {selectedCard && (
-          <TradesByPairPanel
-            label={TILE_LABELS[selectedCard]}
-            dateRange={getCardDateRange(selectedCard, today)}
-            onClose={() => setSelectedCard(null)}
-          />
-        )}
-      </div>
-
       {/* ── TAB CONTENT ───────────────────────────────────────────────── */}
 
       {activeTab === "overview" && (
-        <div className="space-y-4 mt-2">
-          <div className="flex items-center gap-2">
-            <BrainCircuit className="h-4 w-4 text-primary" />
-            <h2 className="text-sm font-semibold text-foreground">AI Coach — This Month</h2>
-          </div>
-          {isLoadingInsights ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {[1,2,3,4].map(i => <Skeleton key={i} className="h-20 w-full rounded-xl" />)}
-            </div>
-          ) : coachInsights.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {coachInsights.map(insight => (
-                <div key={insight.id} className={cn("p-3 rounded-xl border space-y-1", insight.severity === "critical" ? "bg-red-50 border-red-200 dark:bg-red-950/40 dark:border-red-800" : insight.severity === "warning" ? "bg-amber-50 border-amber-200 dark:bg-amber-950/40 dark:border-amber-800" : "bg-emerald-50 border-emerald-200 dark:bg-emerald-950/40 dark:border-emerald-800")}>
-                  <p className={cn("font-semibold text-[10px] uppercase tracking-wide", insight.severity === "critical" ? "text-red-700 dark:text-red-400" : insight.severity === "warning" ? "text-amber-700 dark:text-amber-400" : "text-emerald-700 dark:text-emerald-400")}>{insight.title}</p>
-                  <p className="text-muted-foreground leading-relaxed text-xs">{insight.description}</p>
-                  {insight.dataPoint && <p className="text-[10px] font-mono text-foreground/60">{insight.dataPoint}</p>}
-                  {insight.action && <p className="text-[10px] text-foreground/70 pt-1 border-t border-border/40">→ {insight.action}</p>}
-                </div>
+        <div className="space-y-5">
+          {/* ── Period Comparison KPI tiles (overview only) */}
+          <div>
+            <div className="flex items-center gap-1.5 mb-3 flex-wrap">
+              <span className="text-[10px] uppercase tracking-wider font-medium text-muted-foreground shrink-0 me-1">Compare:</span>
+              {PERIOD_MODES.map(mode => (
+                <button
+                  key={mode.id}
+                  onClick={() => {
+                    setPeriodMode(mode.id);
+                    localStorage.setItem("tb_period_mode", mode.id);
+                    setSelectedCard(null);
+                  }}
+                  className={cn(
+                    "px-2.5 py-1 rounded-md text-xs font-medium transition-colors border",
+                    periodMode === mode.id
+                      ? "bg-primary text-primary-foreground border-primary"
+                      : "bg-muted/50 text-muted-foreground border-border hover:bg-muted"
+                  )}
+                >
+                  {mode.label}
+                </button>
               ))}
             </div>
-          ) : (
-            <p className="text-xs text-muted-foreground leading-relaxed">Tag your trades to unlock behavioral coaching insights.</p>
-          )}
+            <div className="flex gap-3 overflow-x-auto pb-2 no-scrollbar">
+              {kpiData.map(card => (
+                <KpiTile
+                  key={card.key}
+                  title={card.label}
+                  sublabel={card.sublabel}
+                  tileKey={card.key}
+                  color={card.color}
+                  current={card.summary}
+                  previous={null}
+                  isLoading={isLoadingYear}
+                  onClick={() => setSelectedCard(selectedCard === card.key ? null : card.key)}
+                  active={selectedCard === card.key}
+                />
+              ))}
+            </div>
+            {selectedCard && (() => {
+              const card = kpiData.find(c => c.key === selectedCard);
+              return card ? (
+                <TradesByPairPanel
+                  label={card.label}
+                  dateRange={{ from: card.from, to: card.to }}
+                  onClose={() => setSelectedCard(null)}
+                />
+              ) : null;
+            })()}
+          </div>
+
+          {/* ── AI Coach */}
+          <div>
+            <div className="flex items-center gap-2 mb-3">
+              <BrainCircuit className="h-4 w-4 text-primary" />
+              <h2 className="text-sm font-semibold text-foreground">AI Coach — This Month</h2>
+            </div>
+            {isLoadingInsights ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {[1,2,3,4].map(i => <Skeleton key={i} className="h-20 w-full rounded-xl" />)}
+              </div>
+            ) : coachInsights.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {coachInsights.map(insight => (
+                  <div key={insight.id} className={cn("p-3 rounded-xl border space-y-1", insight.severity === "critical" ? "bg-red-50 border-red-200 dark:bg-red-950/40 dark:border-red-800" : insight.severity === "warning" ? "bg-amber-50 border-amber-200 dark:bg-amber-950/40 dark:border-amber-800" : "bg-emerald-50 border-emerald-200 dark:bg-emerald-950/40 dark:border-emerald-800")}>
+                    <p className={cn("font-semibold text-[10px] uppercase tracking-wide", insight.severity === "critical" ? "text-red-700 dark:text-red-400" : insight.severity === "warning" ? "text-amber-700 dark:text-amber-400" : "text-emerald-700 dark:text-emerald-400")}>{insight.title}</p>
+                    <p className="text-muted-foreground leading-relaxed text-xs">{insight.description}</p>
+                    {insight.dataPoint && <p className="text-[10px] font-mono text-foreground/60">{insight.dataPoint}</p>}
+                    {insight.action && <p className="text-[10px] text-foreground/70 pt-1 border-t border-border/40">→ {insight.action}</p>}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground leading-relaxed">Tag your trades to unlock behavioral coaching insights.</p>
+            )}
+          </div>
         </div>
       )}
 
