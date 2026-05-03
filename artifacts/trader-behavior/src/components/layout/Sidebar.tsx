@@ -92,7 +92,7 @@ function BrandLogo({ collapsed = false }: { collapsed?: boolean }) {
       {!collapsed && (
         <span className="font-bold text-sm tracking-tight truncate">
           <span className="text-sidebar-foreground">Trader</span>
-          <span className="text-sidebar-primary">Board</span>
+          <span style={{ color: '#FEB72B' }}>Board</span>
         </span>
       )}
     </div>

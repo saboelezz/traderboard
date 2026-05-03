@@ -115,8 +115,20 @@ function emptyPeriod(): PeriodSummary {
 
 // ── KPI Tile ─────────────────────────────────────────────────────────────────
 
+// Sellerboard-inspired per-period accent colors
+const TILE_COLORS: Record<string, string> = {
+  today:      '#1961D5',  // royal blue
+  yesterday:  '#2E9E7E',  // teal-green
+  '7d':       '#7440D8',  // violet
+  mtd:        '#1450A3',  // medium navy-blue
+  last_month: '#032670',  // deep navy
+  '3m':       '#0891B2',  // cyan
+  ytd:        '#0F7A50',  // forest green
+};
+
 interface KpiTileProps {
   title: string;
+  tileKey: string;
   current: PeriodSummary;
   previous: PeriodSummary | null;
   isLoading?: boolean;
@@ -142,46 +154,63 @@ function DeltaBadge({ current, previous, format: fmt }: { current: number; previ
   );
 }
 
-function KpiTile({ title, current, previous, isLoading, onClick, active }: KpiTileProps) {
+function KpiTile({ title, tileKey, current, previous, isLoading, onClick, active }: KpiTileProps) {
+  const color = TILE_COLORS[tileKey] ?? '#1961D5';
+
   if (isLoading) {
-    return <div className="bg-card border border-border rounded-xl p-4 min-w-[190px] space-y-2 shrink-0"><Skeleton className="h-3 w-20" /><Skeleton className="h-7 w-24" /><Skeleton className="h-3 w-full" /></div>;
+    return (
+      <div className="rounded-lg overflow-hidden border border-border min-w-[190px] shrink-0">
+        <div className="h-9 w-full" style={{ backgroundColor: color }} />
+        <div className="bg-card p-4 space-y-2">
+          <Skeleton className="h-7 w-24" />
+          <Skeleton className="h-3 w-full" />
+        </div>
+      </div>
+    );
   }
+
   const hasTrades = current.tradeCount > 0;
   return (
     <div
       onClick={onClick}
-      className={cn(
-        "bg-card border rounded-xl p-4 min-w-[190px] shrink-0 cursor-pointer transition-all hover:shadow-md",
-        active ? "border-primary ring-1 ring-primary/30 shadow-sm" : "border-border hover:border-primary/40"
-      )}
+      className="rounded-lg overflow-hidden shrink-0 min-w-[190px] cursor-pointer transition-all hover:shadow-lg border border-border"
+      style={active ? { boxShadow: `0 0 0 2px ${color}, 0 4px 16px ${color}30` } : undefined}
     >
-      <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-medium mb-2">{title}</p>
-      {!hasTrades ? (
-        <p className="text-sm text-muted-foreground italic">No trades</p>
-      ) : (
-        <>
-          <p className={cn("text-2xl font-bold leading-none mb-1", pnlColor(current.netPnl))}>
-            {fmt$(current.netPnl)}
-          </p>
-          <div className="flex items-center gap-2 mb-2">
-            {previous && <DeltaBadge current={current.netPnl} previous={previous.netPnl} format={fmt$} />}
-          </div>
-          <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-xs">
-            <span className="text-muted-foreground">Win rate</span>
-            <span className="font-medium">{current.winRate.toFixed(0)}%</span>
-            <span className="text-muted-foreground">Trades</span>
-            <span className="font-medium">{current.tradeCount}</span>
-            {current.avgBehaviorScore != null && (
-              <>
-                <span className="text-muted-foreground">Score</span>
-                <span className={cn("font-medium", scoreColor(current.avgBehaviorScore))}>
-                  {current.avgBehaviorScore}
-                </span>
-              </>
-            )}
-          </div>
-        </>
-      )}
+      {/* Sellerboard-style colored period header */}
+      <div className="px-4 py-2.5 flex items-center justify-between" style={{ backgroundColor: color }}>
+        <p className="text-[11px] uppercase tracking-wider font-semibold text-white/95">{title}</p>
+        {active && <span className="text-[9px] text-white/70 font-medium">● selected</span>}
+      </div>
+
+      {/* Card body */}
+      <div className="bg-card p-4">
+        {!hasTrades ? (
+          <p className="text-sm text-muted-foreground italic">No trades</p>
+        ) : (
+          <>
+            <p className={cn("text-2xl font-bold leading-none mb-1", pnlColor(current.netPnl))}>
+              {fmt$(current.netPnl)}
+            </p>
+            <div className="flex items-center gap-2 mb-2.5">
+              {previous && <DeltaBadge current={current.netPnl} previous={previous.netPnl} format={fmt$} />}
+            </div>
+            <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-xs">
+              <span className="text-muted-foreground">Win rate</span>
+              <span className="font-medium">{current.winRate.toFixed(0)}%</span>
+              <span className="text-muted-foreground">Trades</span>
+              <span className="font-medium">{current.tradeCount}</span>
+              {current.avgBehaviorScore != null && (
+                <>
+                  <span className="text-muted-foreground">Score</span>
+                  <span className={cn("font-medium", scoreColor(current.avgBehaviorScore))}>
+                    {current.avgBehaviorScore}
+                  </span>
+                </>
+              )}
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 }
@@ -632,6 +661,7 @@ export default function Dashboard() {
               <KpiTile
                 key={key}
                 title={TILE_LABELS[key]}
+                tileKey={key}
                 current={tileData?.cur ?? emptyPeriod()}
                 previous={tileData?.prev ?? null}
                 isLoading={isLoadingYear}

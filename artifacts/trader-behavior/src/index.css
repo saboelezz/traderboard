@@ -85,36 +85,36 @@
   --popover-foreground: 224 50% 12%;
   --popover-border: 220 13% 89%;
 
-  /* Primary: Sellerboard amber */
-  --primary: 42 99% 58%;            /* #FEB72B */
-  --primary-foreground: 224 94% 18%; /* deep navy on amber */
+  /* Primary: Sellerboard navy — used for buttons/active states in light mode */
+  --primary: 224 94% 22%;           /* #032670 deep navy */
+  --primary-foreground: 210 40% 98%; /* white on navy */
 
   /* Secondary / muted */
   --secondary: 220 14% 94%;
   --secondary-foreground: 220 14% 20%;
   --muted: 220 14% 94%;
   --muted-foreground: 220 8% 46%;
-  --accent: 42 99% 58%;             /* amber accent */
-  --accent-foreground: 224 94% 18%;
+  --accent: 224 94% 22%;            /* navy accent */
+  --accent-foreground: 210 40% 98%;
   --destructive: 0 84% 60%;
   --destructive-foreground: 0 0% 100%;
 
-  /* Sidebar: deep navy — Sellerboard signature */
-  --sidebar: 224 94% 22%;           /* #032670 */
-  --sidebar-foreground: 213 60% 92%; /* pale blue-white */
-  --sidebar-border: 224 70% 28%;    /* slightly lighter navy */
-  --sidebar-primary: 42 99% 58%;    /* amber for active items */
-  --sidebar-primary-foreground: 224 94% 18%; /* navy on amber */
-  --sidebar-accent: 224 70% 30%;    /* hover bg: lighter navy */
-  --sidebar-accent-foreground: 213 60% 97%; /* bright white on hover */
-  --sidebar-ring: 42 99% 58%;
+  /* Sidebar: white in light mode — exactly like Sellerboard */
+  --sidebar: 0 0% 100%;             /* white */
+  --sidebar-foreground: 224 50% 15%; /* dark navy text */
+  --sidebar-border: 220 13% 91%;    /* subtle light border */
+  --sidebar-primary: 224 94% 22%;   /* navy for active items */
+  --sidebar-primary-foreground: 210 40% 98%; /* white on navy */
+  --sidebar-accent: 216 100% 97%;   /* very light blue hover bg */
+  --sidebar-accent-foreground: 224 50% 15%; /* dark navy text on hover */
+  --sidebar-ring: 224 94% 22%;
 
   --input: 220 13% 89%;
-  --ring: 42 99% 58%;               /* amber focus ring */
+  --ring: 224 94% 22%;              /* navy focus ring */
 
-  /* Charts: amber + blue + green */
-  --chart-1: 42 99% 58%;           /* amber */
-  --chart-2: 221 83% 60%;          /* blue */
+  /* Charts */
+  --chart-1: 224 94% 22%;          /* navy */
+  --chart-2: 42 99% 58%;           /* amber */
   --chart-3: 142 71% 45%;          /* green */
   --chart-4: 0 84% 60%;            /* red */
   --chart-5: 262 80% 65%;          /* violet */
