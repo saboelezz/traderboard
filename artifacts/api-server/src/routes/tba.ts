@@ -325,6 +325,63 @@ router.get("/tba/day/:date", async (req, res): Promise<void> => {
   });
 });
 
+// ── GET /tba/trades/summary ───────────────────────────────────────────────────
+router.get("/tba/trades/summary", async (req, res): Promise<void> => {
+  const days = Math.min(Math.max(parseInt(String(req.query.days ?? "90"), 10) || 90, 1), 365);
+  const since = new Date(Date.now() - days * 86400000);
+
+  const trades = await db.select().from(tradesTable)
+    .where(gte(tradesTable.timestamp, since))
+    .orderBy(desc(tradesTable.timestamp));
+
+  interface PairStats {
+    symbol: string;
+    market: string;
+    exchange: string;
+    tradeCount: number;
+    winCount: number;
+    netPnl: number;
+    totalFees: number;
+    lastTraded: string;
+  }
+
+  const byPairMap = new Map<string, PairStats>();
+
+  for (const t of trades) {
+    const symbol = t.symbol ?? "Unknown";
+    const market = t.instrumentType ?? "Spot";
+    const exchange = t.exchange ?? "";
+    const key = `${symbol}|${market}|${exchange}`;
+    const net = (t.realizedPnl ?? 0) - t.fees;
+    const dateStr = t.timestamp.toISOString().split("T")[0];
+
+    const existing = byPairMap.get(key);
+    if (!existing) {
+      byPairMap.set(key, {
+        symbol,
+        market,
+        exchange,
+        tradeCount: 1,
+        winCount: net > 0 ? 1 : 0,
+        netPnl: net,
+        totalFees: t.fees,
+        lastTraded: dateStr,
+      });
+    } else {
+      existing.tradeCount++;
+      if (net > 0) existing.winCount++;
+      existing.netPnl += net;
+      existing.totalFees += t.fees;
+      if (dateStr > existing.lastTraded) existing.lastTraded = dateStr;
+    }
+  }
+
+  const byPair = Array.from(byPairMap.values())
+    .sort((a, b) => b.lastTraded.localeCompare(a.lastTraded) || b.tradeCount - a.tradeCount);
+
+  res.json({ byPair, totalTrades: trades.length, days });
+});
+
 // ── GET /tba/behavior?period= ─────────────────────────────────────────────────
 router.get("/tba/behavior", async (req, res): Promise<void> => {
   // Accept "year" in addition to the generated-schema values

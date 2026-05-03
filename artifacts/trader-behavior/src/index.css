@@ -99,8 +99,8 @@
   --destructive: 0 84% 60%;
   --destructive-foreground: 0 0% 100%;
 
-  /* Sidebar: white in light mode — exactly like Sellerboard */
-  --sidebar: 0 0% 100%;             /* white */
+  /* Sidebar: light gray in light mode */
+  --sidebar: 220 17% 94%;           /* #edf0f5 light blue-gray */
   --sidebar-foreground: 224 50% 15%; /* dark navy text */
   --sidebar-border: 220 13% 91%;    /* subtle light border */
   --sidebar-primary: 224 94% 22%;   /* navy for active items */

@@ -3,14 +3,14 @@ import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import {
   LayoutDashboard, ListOrdered, BrainCircuit, Download,
-  Activity, Settings as SettingsIcon, Moon, Sun, Menu, X,
-  ChevronLeft, ChevronRight, PanelLeft, LayoutTemplate, Globe,
-  ChevronDown, TrendingUp, TrendingDown,
+  Activity, Settings as SettingsIcon, Menu, X,
+  ChevronLeft, ChevronRight, PanelLeft, LayoutTemplate,
+  TrendingUp, TrendingDown,
   Calendar, Grid3X3, ShieldAlert, PieChart, LineChart, FileText, Newspaper, Info,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { useI18n, Lang } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
 import type { NavMode } from "./AppLayout";
 
 interface SidebarProps {
@@ -61,13 +61,6 @@ const NAV_KEYS = NAV_GROUPS.flatMap(g => g.items);
 const PRIMARY_NAV   = NAV_KEYS.slice(0, 3);
 const SECONDARY_NAV = NAV_KEYS.slice(3);
 
-const LANGUAGES: { code: Lang; flag: string }[] = [
-  { code: "en", flag: "🇬🇧" },
-  { code: "es", flag: "🇪🇸" },
-  { code: "ar", flag: "🇸🇦" },
-  { code: "zh", flag: "🇨🇳" },
-  { code: "ru", flag: "🇷🇺" },
-];
 
 // ── Candlestick logo icon ─────────────────────────────────────────────────────
 
@@ -99,80 +92,6 @@ function BrandLogo({ collapsed = false }: { collapsed?: boolean }) {
   );
 }
 
-// ── Theme hook ────────────────────────────────────────────────────────────────
-
-function useTheme() {
-  const [theme, setThemeState] = useState<"light" | "dark">(() =>
-    typeof window !== "undefined" && localStorage.getItem("theme") === "dark" ? "dark" : "light"
-  );
-  useEffect(() => {
-    document.documentElement.classList.remove("light", "dark");
-    document.documentElement.classList.add(theme);
-    localStorage.setItem("theme", theme);
-  }, [theme]);
-  return { theme, toggle: () => setThemeState(t => t === "light" ? "dark" : "light") };
-}
-
-// ── Language picker ───────────────────────────────────────────────────────────
-
-function LangPicker({ compact = false, onSidebar = false }: { compact?: boolean; onSidebar?: boolean }) {
-  const { lang, setLang, t } = useI18n();
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  const current = LANGUAGES.find(l => l.code === lang)!;
-
-  useEffect(() => {
-    function onClickOutside(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    }
-    document.addEventListener("mousedown", onClickOutside);
-    return () => document.removeEventListener("mousedown", onClickOutside);
-  }, []);
-
-  const btnCls = onSidebar
-    ? cn(
-        "flex items-center gap-2 rounded-md transition-colors text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-        compact ? "h-8 w-8 justify-center" : "px-3 py-2 w-full text-sm"
-      )
-    : cn(
-        "flex items-center gap-2 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors",
-        compact ? "h-8 w-8 justify-center" : "px-3 py-2 w-full text-sm"
-      );
-
-  return (
-    <div ref={ref} className="relative">
-      <button onClick={() => setOpen(o => !o)} title={t("lang." + lang)} className={btnCls}>
-        <Globe className="h-4 w-4 shrink-0" />
-        {!compact && (
-          <>
-            <span className="flex-1 text-start">{current.flag} {t("lang." + lang)}</span>
-            <ChevronDown className={`h-3 w-3 transition-transform ${open ? "rotate-180" : ""}`} />
-          </>
-        )}
-      </button>
-      {open && (
-        <div className={cn(
-          "absolute z-50 bg-popover border border-border rounded-lg shadow-lg overflow-hidden py-1 w-44",
-          compact ? "top-full mt-1 end-0" : "bottom-full mb-1 start-0"
-        )}>
-          {LANGUAGES.map(({ code, flag }) => (
-            <button
-              key={code}
-              onClick={() => { setLang(code); setOpen(false); }}
-              className={cn(
-                "flex items-center gap-2 px-3 py-2 w-full text-sm hover:bg-muted transition-colors",
-                lang === code ? "text-primary font-medium" : "text-foreground"
-              )}
-            >
-              <span>{flag}</span>
-              <span>{t("lang." + code)}</span>
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
 
 // ── Live stat chips (banner mode only) ───────────────────────────────────────
 
@@ -259,7 +178,6 @@ export function Sidebar({ navMode, collapsed, onToggleNavMode, onToggleCollapsed
   const [location] = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const { t, dir } = useI18n();
-  const { theme, toggle: toggleTheme } = useTheme();
 
   const isRTL = dir === "rtl";
   const CollapseIcon = isRTL
@@ -305,11 +223,6 @@ export function Sidebar({ navMode, collapsed, onToggleNavMode, onToggleCollapsed
           ))}
         </nav>
         <div className="mt-auto pt-4 border-t border-sidebar-border/50 space-y-0.5">
-          <LangPicker onSidebar />
-          <button onClick={toggleTheme} className={sidebarFooterBtn}>
-            {theme === "light" ? <Moon className="h-4 w-4 shrink-0" /> : <Sun className="h-4 w-4 shrink-0" />}
-            <span>{theme === "light" ? t("common.darkMode") : t("common.lightMode")}</span>
-          </button>
         </div>
       </div>
     </div>
@@ -386,14 +299,6 @@ export function Sidebar({ navMode, collapsed, onToggleNavMode, onToggleCollapsed
             {/* Right cluster */}
             <div className="flex items-center gap-1 ps-3 border-s border-sidebar-border/50">
               <TodayStatChip />
-              <LangPicker compact onSidebar />
-              <button
-                onClick={toggleTheme}
-                title={theme === "light" ? t("common.darkMode") : t("common.lightMode")}
-                className="flex items-center justify-center h-8 w-8 rounded-md text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-colors"
-              >
-                {theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
-              </button>
               <button
                 onClick={onToggleNavMode}
                 title={t("nav.sidebarMode")}
@@ -484,17 +389,6 @@ export function Sidebar({ navMode, collapsed, onToggleNavMode, onToggleCollapsed
 
         {/* Footer */}
         <div className="border-t border-sidebar-border/50 p-2 space-y-0.5 shrink-0">
-          <LangPicker compact={collapsed} onSidebar />
-
-          <button
-            onClick={toggleTheme}
-            title={collapsed ? (theme === "light" ? t("common.darkMode") : t("common.lightMode")) : undefined}
-            className={cn(sidebarFooterBtn, collapsed && "justify-center px-2")}
-          >
-            {theme === "light" ? <Moon className="h-4 w-4 shrink-0" /> : <Sun className="h-4 w-4 shrink-0" />}
-            {!collapsed && <span>{theme === "light" ? t("common.darkMode") : t("common.lightMode")}</span>}
-          </button>
-
           <button
             onClick={onToggleNavMode}
             title={collapsed ? t("nav.bannerMode") : undefined}
