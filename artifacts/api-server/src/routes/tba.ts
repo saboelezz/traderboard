@@ -327,11 +327,21 @@ router.get("/tba/day/:date", async (req, res): Promise<void> => {
 
 // ── GET /tba/trades/summary ───────────────────────────────────────────────────
 router.get("/tba/trades/summary", async (req, res): Promise<void> => {
-  const days = Math.min(Math.max(parseInt(String(req.query.days ?? "90"), 10) || 90, 1), 365);
-  const since = new Date(Date.now() - days * 86400000);
+  let since: Date;
+  let until: Date = new Date();
+
+  if (req.query.from && typeof req.query.from === "string") {
+    since = parseDate(req.query.from);
+    if (req.query.to && typeof req.query.to === "string") {
+      until = new Date(req.query.to + "T23:59:59Z");
+    }
+  } else {
+    const days = Math.min(Math.max(parseInt(String(req.query.days ?? "90"), 10) || 90, 1), 365);
+    since = new Date(Date.now() - days * 86400000);
+  }
 
   const trades = await db.select().from(tradesTable)
-    .where(gte(tradesTable.timestamp, since))
+    .where(and(gte(tradesTable.timestamp, since), lte(tradesTable.timestamp, until)))
     .orderBy(desc(tradesTable.timestamp));
 
   interface PairStats {

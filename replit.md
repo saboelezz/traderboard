@@ -54,13 +54,25 @@ lib/
 ## Trader Behavior Analytics Pages
 | Route (under /trader-behavior/) | Page | Description |
 |-------|------|-------------|
-| `/` | Dashboard | Calendar heatmap, month summary stats, AI insights panel |
-| `/day/:date` | Day View | Trade-level drill-down with behavior tags, journal, AI review |
-| `/trades` | Trades Ledger | Full ledger with inline tag editing, filters |
-| `/behavior` | Behavior Analytics | Behavior score, pattern cards, tag impact table |
-| `/import` | Import | CSV import for trade history |
-| `/health` | Source Health | Data source status (PostgreSQL, exchange feeds) |
-| `/settings` | Settings | Theme, language (EN/ES/AR), currency |
+| `/` | Dashboard | Preset KPI tiles (5 views A–E), AI coach panel, month calendar, behavior trends |
+| `/day/:date` | Day View | Trade evidence tagging, journal (mood/sleep/plan), AI coaching review |
+| `/trades` | Trades Ledger | Paginated table with exchange + asset filters |
+| `/behavior` | Behavior Analytics | Behavior score, pattern cards, tag impact, 24h activity, hold time |
+| `/calendar` | Calendar | Month/year calendar views |
+| `/strategy` | Strategy & Assets | Placeholder — breakdown by asset, strategy, exchange |
+| `/heatmaps` | Heatmaps | Yearly/monthly/weekly/behavior heat grids |
+| `/risk` | Risk | Placeholder |
+| `/pnl-breakdown` | PnL Breakdown | Placeholder |
+| `/trends` | Trends | Placeholder |
+| `/import` | Import | CSV paste import for Binance/Bybit/OKX/Manual |
+| `/source-health` | Source Health | Data source connection status |
+| `/settings` | Settings | Theme, language (EN/ES/AR/ZH/RU), currency, privacy |
+
+## TBA Layout & i18n
+- **AppLayout**: Collapsible sidebar (accordion groups: Analytics, Trading, Data, Other) + clean top banner (logo + TodayStatChip + toggle only)
+- **i18n**: 5 languages (en, es, ar, zh, ru) with RTL support for Arabic; translations cover nav, dashboard, behavior, trades, settings, import, sourceHealth, dayview sections
+- **KPI Preset system**: 5 presets (Today's Focus, Recent History, Mid-Term, Long View, Full Snapshot) — saves to localStorage; clicking a card reveals Trades by Pair drill-down panel
+- **Color scheme**: Blue primary (#1D4ED8), single-hue KPI tile scale (blue-900 → blue-500)
 
 ---
 
@@ -127,7 +139,9 @@ lib/
 - `lib/api-spec/openapi.yaml` — source of truth for the API contract
 - `artifacts/api-server/src/routes/tba.ts` — all TBA backend routes
 - `artifacts/trader-behavior/src/App.tsx` — TBA routing + providers
-- `artifacts/trader-behavior/src/index.css` — dark charcoal theme, electric cyan primary
+- `artifacts/trader-behavior/src/index.css` — dark charcoal theme, blue primary
+- `artifacts/trader-behavior/src/lib/i18n.tsx` — EN/ES/AR/ZH/RU translations for TBA
+- `artifacts/trader-behavior/src/components/layout/Sidebar.tsx` — accordion nav, RTL support
 - `artifacts/crypto-tracker/src/lib/i18n.ts` — EN/ES/AR translations for CryptoLedger
 
 ## Environment Variables

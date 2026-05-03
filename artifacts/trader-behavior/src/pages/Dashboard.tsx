@@ -8,7 +8,7 @@ import {
 import {
   ChevronLeft, ChevronRight, BrainCircuit, Flame, AlertCircle,
   TrendingUp, TrendingDown, Minus, BarChart2, Brain, Map as MapIcon, ArrowUpRight,
-  CalendarDays, Activity, Target, Layers,
+  CalendarDays, Activity, Target, Layers, X,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useGetTbaCalendar, useGetTbaBehaviorInsights } from "@workspace/api-client-react";
@@ -617,6 +617,123 @@ function BehaviorTab({ data }: { data: any }) {
   );
 }
 
+// ── Card preset system ────────────────────────────────────────────────────────
+
+const CARD_PRESETS = [
+  { id: "A", label: "Today's Focus",  keys: ["today", "yesterday", "7d", "mtd"] },
+  { id: "B", label: "Recent History", keys: ["yesterday", "7d", "mtd", "last_month"] },
+  { id: "C", label: "Mid-Term",       keys: ["7d", "mtd", "last_month", "3m"] },
+  { id: "D", label: "Long View",      keys: ["mtd", "last_month", "3m", "ytd"] },
+  { id: "E", label: "Full Snapshot",  keys: ["today", "mtd", "last_month", "3m"] },
+] as const;
+
+const TILE_LABELS: Record<string, string> = {
+  today: "Today", yesterday: "Yesterday", "7d": "Last 7D",
+  mtd: "Month to Date", last_month: "Last Month", "3m": "3 Months", ytd: "Year to Date",
+};
+
+function getCardDateRange(key: string, today: Date): { from: string; to: string } {
+  const fmtD = (d: Date) => format(d, "yyyy-MM-dd");
+  const t = fmtD(today);
+  switch (key) {
+    case "today":      return { from: t, to: t };
+    case "yesterday":  { const y = fmtD(subDays(today, 1)); return { from: y, to: y }; }
+    case "7d":         return { from: fmtD(subDays(today, 6)), to: t };
+    case "mtd":        return { from: fmtD(startOfMonth(today)), to: t };
+    case "last_month": return { from: fmtD(startOfMonth(subMonths(today, 1))), to: fmtD(endOfMonth(subMonths(today, 1))) };
+    case "3m":         return { from: fmtD(subMonths(today, 3)), to: t };
+    case "ytd":        return { from: fmtD(startOfYear(today)), to: t };
+    default:           return { from: fmtD(subDays(today, 30)), to: t };
+  }
+}
+
+type PairRow = {
+  symbol: string; market: string; exchange: string;
+  tradeCount: number; winCount: number; netPnl: number;
+  totalFees: number; lastTraded: string;
+};
+
+function TradesByPairPanel({ label, dateRange, onClose }: {
+  label: string;
+  dateRange: { from: string; to: string };
+  onClose: () => void;
+}) {
+  const { data, isLoading } = useQuery<{ byPair: PairRow[] }>({
+    queryKey: ["trades-by-pair", dateRange.from, dateRange.to],
+    queryFn: () => fetch(`/api/tba/trades/summary?from=${dateRange.from}&to=${dateRange.to}`).then(r => r.json()),
+    staleTime: 60_000,
+  });
+
+  const byPair = data?.byPair ?? [];
+  const markets: Record<string, PairRow[]> = {};
+  for (const p of byPair) {
+    const m = p.market || "Spot";
+    if (!markets[m]) markets[m] = [];
+    markets[m].push(p);
+  }
+
+  return (
+    <div className="mt-4 border border-border rounded-xl overflow-hidden bg-card">
+      <div className="flex items-center justify-between px-4 py-2.5 border-b border-border bg-muted/30">
+        <p className="text-xs font-semibold text-foreground">
+          Trades by Pair — <span className="text-primary">{label}</span>
+        </p>
+        <button onClick={onClose} className="h-6 w-6 flex items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
+          <X className="h-3.5 w-3.5" />
+        </button>
+      </div>
+      {isLoading ? (
+        <div className="p-4 space-y-2">{[1,2,3].map(i => <Skeleton key={i} className="h-8 w-full" />)}</div>
+      ) : byPair.length === 0 ? (
+        <p className="text-sm text-muted-foreground italic p-4">No trades in this period.</p>
+      ) : (
+        <div className="divide-y divide-border/50">
+          {Object.entries(markets).map(([market, pairs]) => (
+            <div key={market}>
+              <div className="px-4 py-1.5 bg-muted/20 flex items-center gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{market}</span>
+                <span className="text-[10px] text-muted-foreground/60">{pairs.length} pair{pairs.length !== 1 ? "s" : ""}</span>
+              </div>
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="border-b border-border/40 bg-muted/10">
+                    <th className="text-start px-4 py-2 font-medium text-muted-foreground">Pair</th>
+                    <th className="text-end px-3 py-2 font-medium text-muted-foreground">Trades</th>
+                    <th className="text-end px-3 py-2 font-medium text-muted-foreground">Win %</th>
+                    <th className="text-end px-3 py-2 font-medium text-muted-foreground">Net PnL</th>
+                    <th className="text-end px-4 py-2 font-medium text-muted-foreground hidden sm:table-cell">Fees</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pairs.map((p, i) => {
+                    const wr = p.tradeCount > 0 ? Math.round((p.winCount / p.tradeCount) * 100) : 0;
+                    return (
+                      <tr key={i} className="border-b border-border/30 last:border-0 hover:bg-muted/20 transition-colors">
+                        <td className="px-4 py-2.5 font-medium text-foreground">
+                          {p.symbol}
+                          {p.exchange && <span className="ms-1.5 text-[10px] text-muted-foreground font-normal">{p.exchange}</span>}
+                        </td>
+                        <td className="text-end px-3 py-2.5">{p.tradeCount}</td>
+                        <td className={cn("text-end px-3 py-2.5 font-medium", wr >= 50 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400")}>
+                          {p.tradeCount > 0 ? `${wr}%` : "—"}
+                        </td>
+                        <td className={cn("text-end px-3 py-2.5 font-bold", p.netPnl > 0 ? "text-emerald-600 dark:text-emerald-400" : p.netPnl < 0 ? "text-red-600 dark:text-red-400" : "text-muted-foreground")}>
+                          {p.netPnl >= 0 ? "+" : ""}{fmt$(p.netPnl)}
+                        </td>
+                        <td className="text-end px-4 py-2.5 text-muted-foreground hidden sm:table-cell">{fmt$(p.totalFees)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ── Main Dashboard ────────────────────────────────────────────────────────────
 
 export default function Dashboard() {
@@ -624,6 +741,10 @@ export default function Dashboard() {
   const [dashView, setDashView] = useState<DashView>("month");
   const [calView, setCalView] = useState<CalView>("score");
   const [currentDate, setCurrentDate] = useState(new Date());
+  const [selectedCard, setSelectedCard] = useState<string | null>(null);
+  const [selectedPresetId, setSelectedPresetId] = useState<string>(
+    () => localStorage.getItem("tb_card_preset") ?? "A"
+  );
   const { t } = useI18n();
 
   const year = currentDate.getFullYear();
@@ -684,6 +805,11 @@ export default function Dashboard() {
     ytd:       { cur: aggregateDays(allDays, ytdStart, todayStr),     prev: aggregateDays(allDays, ytdPrevStart, ytdPrevEnd) },
   }), [allDays]);
 
+  const selectedPreset = CARD_PRESETS.find(p => p.id === selectedPresetId) ?? CARD_PRESETS[0];
+  const visibleCardKeys = [...selectedPreset.keys].filter(
+    key => key !== "today" || (kpiTiles["today"]?.cur.tradeCount ?? 0) > 0
+  );
+
   const tradingDays = calendarData?.days.filter(d => d.tradeCount > 0) ?? [];
   const avgScore = tradingDays.length
     ? Math.round(tradingDays.reduce((s, d) => s + (d.behaviorScore ?? 50), 0) / tradingDays.length)
@@ -722,13 +848,32 @@ export default function Dashboard() {
 
       {/* ── KPI TILES (all tabs) ──────────────────────────────────────── */}
       <div className="mb-6">
+        {/* Preset picker */}
+        <div className="flex items-center gap-1.5 mb-3 flex-wrap">
+          <span className="text-[10px] uppercase tracking-wider font-medium text-muted-foreground shrink-0 me-1">View:</span>
+          {CARD_PRESETS.map(preset => (
+            <button
+              key={preset.id}
+              onClick={() => {
+                setSelectedPresetId(preset.id);
+                localStorage.setItem("tb_card_preset", preset.id);
+                setSelectedCard(null);
+              }}
+              className={cn(
+                "px-2.5 py-1 rounded-md text-xs font-medium transition-colors border",
+                selectedPresetId === preset.id
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "bg-muted/50 text-muted-foreground border-border hover:bg-muted"
+              )}
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+        {/* Cards row */}
         <div className="flex gap-3 overflow-x-auto pb-2 no-scrollbar">
-          {(["today","yesterday","7d","mtd","last_month","3m","ytd"] as TimelinePreset[]).map(key => {
+          {visibleCardKeys.map(key => {
             const tileData = kpiTiles[key as keyof typeof kpiTiles];
-            const TILE_LABELS: Record<string, string> = {
-              today: "Today", yesterday: "Yesterday", "7d": "Last 7D",
-              mtd: "Month to Date", last_month: "Last Month", "3m": "3 Months", ytd: "Year to Date",
-            };
             return (
               <KpiTile
                 key={key}
@@ -737,10 +882,20 @@ export default function Dashboard() {
                 current={tileData?.cur ?? emptyPeriod()}
                 previous={tileData?.prev ?? null}
                 isLoading={isLoadingYear}
+                onClick={() => setSelectedCard(selectedCard === key ? null : key)}
+                active={selectedCard === key}
               />
             );
           })}
         </div>
+        {/* Trades by pair — shown when a card is clicked */}
+        {selectedCard && (
+          <TradesByPairPanel
+            label={TILE_LABELS[selectedCard]}
+            dateRange={getCardDateRange(selectedCard, today)}
+            onClose={() => setSelectedCard(null)}
+          />
+        )}
       </div>
 
       {/* ── TAB CONTENT ───────────────────────────────────────────────── */}

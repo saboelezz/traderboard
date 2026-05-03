@@ -21,6 +21,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
+import { useI18n } from "@/lib/i18n";
 
 const journalSchema = z.object({
   emotionalState: z.enum(["focused", "distracted", "confident", "anxious", "neutral"]).nullable().optional(),
@@ -30,21 +31,20 @@ const journalSchema = z.object({
   marketContext: z.string().nullable().optional(),
 });
 
-const EMOTIONAL_STATES = [
-  { value: "focused", label: "Focused", color: "border-cyan-500/50 bg-cyan-500/10 text-cyan-400 hover:border-cyan-500" },
-  { value: "confident", label: "Confident", color: "border-green-500/50 bg-green-500/10 text-green-400 hover:border-green-500" },
-  { value: "neutral", label: "Neutral", color: "border-border bg-muted/20 text-muted-foreground hover:border-foreground/30" },
-  { value: "distracted", label: "Distracted", color: "border-amber-500/50 bg-amber-500/10 text-amber-400 hover:border-amber-500" },
-  { value: "anxious", label: "Anxious", color: "border-rose-500/50 bg-rose-500/10 text-rose-400 hover:border-rose-500" },
+const EMOTIONAL_STATE_KEYS = [
+  { value: "focused",    color: "border-cyan-500/50 bg-cyan-500/10 text-cyan-400 hover:border-cyan-500" },
+  { value: "confident",  color: "border-green-500/50 bg-green-500/10 text-green-400 hover:border-green-500" },
+  { value: "neutral",    color: "border-border bg-muted/20 text-muted-foreground hover:border-foreground/30" },
+  { value: "distracted", color: "border-amber-500/50 bg-amber-500/10 text-amber-400 hover:border-amber-500" },
+  { value: "anxious",    color: "border-rose-500/50 bg-rose-500/10 text-rose-400 hover:border-rose-500" },
 ] as const;
 
-const SLEEP_STATES = [
-  { value: "good", label: "Good", color: "border-cyan-500/50 bg-cyan-500/10 text-cyan-400" },
-  { value: "average", label: "Average", color: "border-amber-500/50 bg-amber-500/10 text-amber-400" },
-  { value: "poor", label: "Poor", color: "border-rose-500/50 bg-rose-500/10 text-rose-400" },
+const SLEEP_STATE_KEYS = [
+  { value: "good",    color: "border-cyan-500/50 bg-cyan-500/10 text-cyan-400" },
+  { value: "average", color: "border-amber-500/50 bg-amber-500/10 text-amber-400" },
+  { value: "poor",    color: "border-rose-500/50 bg-rose-500/10 text-rose-400" },
 ] as const;
 
-// Preset behavioral tags from the spec — grouped by type
 const PRESET_TAGS = [
   { tag: "FOMO",          color: "bg-rose-500/10 text-rose-400 border-rose-500/30 hover:bg-rose-500/20" },
   { tag: "Revenge",       color: "bg-rose-500/10 text-rose-400 border-rose-500/30 hover:bg-rose-500/20" },
@@ -71,6 +71,7 @@ function behaviorScoreDisplay(score: number | null | undefined) {
 
 export default function DayView() {
   const { date } = useParams<{ date: string }>();
+  const { t } = useI18n();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [newTagVal, setNewTagVal] = useState<{ [key: number]: string }>({});
@@ -112,11 +113,11 @@ export default function DayView() {
     const data = form.getValues();
     upsertJournal.mutate({ date: date!, data }, {
       onSuccess: () => {
-        toast({ title: "Journal saved" });
+        toast({ title: t("dayview.journalSaved") });
         queryClient.invalidateQueries({ queryKey: getGetTbaJournalQueryKey(date!) });
         queryClient.invalidateQueries({ queryKey: getGetTbaDayDetailQueryKey(date!) });
       },
-      onError: () => toast({ title: "Error", description: "Failed to save journal.", variant: "destructive" }),
+      onError: () => toast({ title: t("settings.error"), description: t("dayview.journalError"), variant: "destructive" }),
     });
   };
 
@@ -130,7 +131,7 @@ export default function DayView() {
         if (!tagOverride) setNewTagVal(prev => ({ ...prev, [tradeId]: "" }));
         queryClient.invalidateQueries({ queryKey: getGetTbaDayDetailQueryKey(date!) });
       },
-      onError: () => toast({ title: "Error", description: "Failed to add tag.", variant: "destructive" }),
+      onError: () => toast({ title: t("settings.error"), description: t("dayview.tagError"), variant: "destructive" }),
     });
   };
 
@@ -146,10 +147,9 @@ export default function DayView() {
   const summary = dayDetail?.summary;
   const scoreDisplay = behaviorScoreDisplay(summary?.behaviorScore);
 
-  // Detected mistakes from tags
   const badTags = new Set(["fomo", "revenge", "oversizing", "overconfidence", "stress", "fatigue"]);
-  const detectedMistakes = dayDetail?.trades?.flatMap(t =>
-    (t.tags ?? []).filter(tag => badTags.has(tag.toLowerCase())).map(tag => ({ tradeId: t.id, symbol: t.symbol, tag }))
+  const detectedMistakes = dayDetail?.trades?.flatMap(tr =>
+    (tr.tags ?? []).filter(tag => badTags.has(tag.toLowerCase())).map(tag => ({ tradeId: tr.id, symbol: tr.symbol, tag }))
   ) ?? [];
 
   return (
@@ -176,17 +176,16 @@ export default function DayView() {
       <section className="space-y-3">
         <div className="flex items-center gap-2">
           <BrainCircuit className="h-4 w-4 text-primary" />
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-primary">AI Coaching Review</h2>
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-primary">{t("dayview.aiReview")}</h2>
         </div>
         {isLoadingDetail ? (
           <Skeleton className="h-32 w-full" />
         ) : dayDetail?.aiReview ? (
           <div className="bg-primary/5 border border-primary/20 rounded-xl p-6 space-y-3">
             <p className="text-sm leading-loose text-foreground/90">{dayDetail.aiReview}</p>
-
             {detectedMistakes.length > 0 && (
               <div className="pt-3 border-t border-border/50 space-y-2">
-                <p className="text-xs font-semibold text-rose-400 uppercase tracking-wide">Mistakes detected</p>
+                <p className="text-xs font-semibold text-rose-400 uppercase tracking-wide">{t("dayview.mistakesDetected")}</p>
                 <div className="flex flex-wrap gap-2">
                   {detectedMistakes.map((m, i) => (
                     <span key={i} className="text-xs px-2 py-1 rounded-lg border bg-rose-500/10 border-rose-500/30 text-rose-400">
@@ -196,15 +195,14 @@ export default function DayView() {
                 </div>
               </div>
             )}
-
-            <p className="text-xs text-muted-foreground italic">For educational purposes only — not financial advice.</p>
+            <p className="text-xs text-muted-foreground italic">{t("dayview.disclaimer")}</p>
           </div>
         ) : (
           <div className="bg-muted/10 border border-border rounded-xl p-6 text-center space-y-2">
             <p className="text-sm text-muted-foreground">
               {summary && summary.tradeCount > 0
-                ? "Tag your trades below to unlock a personalized behavioral coaching review."
-                : "No trades recorded on this day. Add trades to receive AI coaching insights."}
+                ? t("dayview.tagPrompt")
+                : t("dayview.noTradesAdd")}
             </p>
           </div>
         )}
@@ -214,50 +212,50 @@ export default function DayView() {
       <section className="space-y-4">
         <div className="flex items-center gap-2">
           <BookOpen className="h-4 w-4 text-muted-foreground" />
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Daily Journal</h2>
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{t("dayview.journal")}</h2>
         </div>
         {isLoadingJournal ? (
           <Skeleton className="h-48 w-full" />
         ) : (
           <div className="bg-card border border-border rounded-xl p-6 space-y-6">
             <div className="space-y-2">
-              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">How did you feel going in?</label>
+              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{t("dayview.moodLabel")}</label>
               <div className="flex flex-wrap gap-2">
-                {EMOTIONAL_STATES.map(state => (
+                {EMOTIONAL_STATE_KEYS.map(state => (
                   <button key={state.value} type="button"
                     onClick={() => form.setValue("emotionalState", watchedState === state.value ? null : state.value)}
                     className={`px-3 py-1.5 rounded-lg border text-sm font-medium transition-all ${state.color} ${watchedState === state.value ? "ring-1 ring-current" : "opacity-60 hover:opacity-100"}`}
-                  >{state.label}</button>
+                  >{t(`dayview.${state.value}`)}</button>
                 ))}
               </div>
             </div>
             <div className="space-y-2">
-              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Sleep quality</label>
+              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{t("dayview.sleepLabel")}</label>
               <div className="flex gap-2">
-                {SLEEP_STATES.map(state => (
+                {SLEEP_STATE_KEYS.map(state => (
                   <button key={state.value} type="button"
                     onClick={() => form.setValue("sleepQuality", watchedSleep === state.value ? null : state.value)}
                     className={`px-3 py-1.5 rounded-lg border text-sm font-medium transition-all ${state.color} ${watchedSleep === state.value ? "ring-1 ring-current" : "opacity-60 hover:opacity-100"}`}
-                  >{state.label}</button>
+                  >{t(`dayview.${state.value}`)}</button>
                 ))}
               </div>
             </div>
             <div className="flex items-center justify-between">
-              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Followed trading plan</label>
+              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{t("dayview.planLabel")}</label>
               <button type="button" onClick={() => form.setValue("planFollowed", !watchedPlan)}
                 className={`px-4 py-1.5 rounded-lg border text-sm font-semibold transition-all ${watchedPlan ? "border-cyan-500/50 bg-cyan-500/10 text-cyan-400 ring-1 ring-cyan-500/40" : "border-border bg-muted/10 text-muted-foreground hover:border-foreground/20"}`}
-              >{watchedPlan ? "Yes" : "No"}</button>
+              >{watchedPlan ? t("dayview.yes") : t("dayview.no")}</button>
             </div>
             <div className="space-y-2">
-              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Market context</label>
-              <Input {...form.register("marketContext")} placeholder="e.g. FOMC day, choppy open, strong trend..." className="bg-background/50" />
+              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{t("dayview.marketLabel")}</label>
+              <Input {...form.register("marketContext")} placeholder={t("dayview.marketPlaceholder")} className="bg-background/50" />
             </div>
             <div className="space-y-2">
-              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Notes</label>
-              <Textarea {...form.register("notes")} placeholder="What happened today? What would you do differently? What went well?" className="min-h-[100px] bg-background/50 resize-none leading-relaxed" />
+              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{t("dayview.notesLabel")}</label>
+              <Textarea {...form.register("notes")} placeholder={t("dayview.notesPlaceholder")} className="min-h-[100px] bg-background/50 resize-none leading-relaxed" />
             </div>
             <Button onClick={saveJournal} disabled={upsertJournal.isPending} className="w-full">
-              {upsertJournal.isPending ? "Saving…" : "Save Journal"}
+              {upsertJournal.isPending ? t("dayview.saving") : t("dayview.saveJournal")}
             </Button>
           </div>
         )}
@@ -267,8 +265,8 @@ export default function DayView() {
       <section className="space-y-4">
         <div className="flex items-center gap-2">
           <Layers className="h-4 w-4 text-muted-foreground" />
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Trade Evidence</h2>
-          <span className="text-xs text-muted-foreground ml-auto">Tag each trade to improve coaching accuracy</span>
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{t("dayview.tradeEvidence")}</h2>
+          <span className="text-xs text-muted-foreground ml-auto">{t("dayview.tagHint")}</span>
         </div>
 
         {isLoadingDetail ? (
@@ -277,7 +275,6 @@ export default function DayView() {
           <div className="space-y-3">
             {dayDetail.trades.map(trade => (
               <div key={trade.id} className="bg-card border border-border rounded-xl p-4 space-y-3">
-                {/* Trade info row */}
                 <div className="flex items-center gap-3 flex-wrap">
                   <div className="space-y-0.5">
                     <p className="font-semibold text-sm">{trade.symbol}</p>
@@ -286,8 +283,8 @@ export default function DayView() {
                     </Badge>
                   </div>
                   <div className="text-xs text-muted-foreground space-y-0.5">
-                    <p>Entry: {trade.entryPrice}</p>
-                    {trade.exitPrice && <p>Exit: {trade.exitPrice}</p>}
+                    <p>{t("dayview.entry")} {trade.entryPrice}</p>
+                    {trade.exitPrice && <p>{t("dayview.exit")} {trade.exitPrice}</p>}
                   </div>
                   {trade.realizedPnl != null && (
                     <p className={`text-sm font-bold ml-auto ${trade.realizedPnl >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
@@ -296,7 +293,6 @@ export default function DayView() {
                   )}
                 </div>
 
-                {/* Preset tag chips */}
                 <div className="space-y-2">
                   {tagTargetId === trade.id && (
                     <div className="flex flex-wrap gap-1.5 p-2 rounded-lg bg-muted/10 border border-border/50">
@@ -313,7 +309,6 @@ export default function DayView() {
                     </div>
                   )}
 
-                  {/* Applied tags + add button row */}
                   <div className="flex flex-wrap items-center gap-1.5">
                     {(trade.tags ?? []).map(tag => (
                       <span key={tag} className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg bg-secondary text-secondary-foreground border border-border">
@@ -328,12 +323,12 @@ export default function DayView() {
                       onClick={() => setTagTargetId(tagTargetId === trade.id ? null : trade.id)}
                       className={`text-xs px-2 py-1 rounded-lg border transition-all ${tagTargetId === trade.id ? "bg-primary text-primary-foreground border-primary" : "border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground"}`}
                     >
-                      {tagTargetId === trade.id ? "Done" : "+ Tag"}
+                      {tagTargetId === trade.id ? t("dayview.done") : t("dayview.addTag")}
                     </button>
                     {tagTargetId === trade.id && (
                       <div className="flex items-center gap-1">
                         <Input
-                          placeholder="custom tag"
+                          placeholder={t("dayview.customTag")}
                           className="h-7 text-xs px-2 w-28 bg-background/50"
                           value={newTagVal[trade.id] || ""}
                           onChange={e => setNewTagVal(prev => ({ ...prev, [trade.id]: e.target.value }))}
@@ -351,7 +346,7 @@ export default function DayView() {
           </div>
         ) : (
           <div className="bg-muted/10 border border-border rounded-xl p-8 text-center">
-            <p className="text-sm text-muted-foreground">No trades recorded on this day.</p>
+            <p className="text-sm text-muted-foreground">{t("dayview.noTrades")}</p>
           </div>
         )}
       </section>

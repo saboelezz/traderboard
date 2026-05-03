@@ -8,6 +8,7 @@ import { ThemeProvider } from "@/lib/theme-context";
 import { AppLayout } from "@/components/layout/AppLayout";
 import Dashboard from "@/pages/Dashboard";
 import Calendar from "@/pages/Calendar";
+import StrategyAssets from "@/pages/StrategyAssets";
 import Heatmaps from "@/pages/Heatmaps";
 import DayView from "@/pages/DayView";
 import Trades from "@/pages/Trades";
@@ -31,6 +32,7 @@ function Router() {
       <Switch>
         <Route path="/" component={Dashboard} />
         <Route path="/calendar" component={Calendar} />
+        <Route path="/strategy" component={StrategyAssets} />
         <Route path="/heatmaps" component={Heatmaps} />
         <Route path="/day/:date" component={DayView} />
         <Route path="/trades" component={Trades} />

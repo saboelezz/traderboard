@@ -11,9 +11,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useI18n } from "@/lib/i18n";
 
 const settingsSchema = z.object({
-  language: z.enum(["en", "es", "ar"]),
+  language: z.enum(["en", "es", "ar", "zh", "ru"]),
   theme: z.enum(["light", "dark", "high-contrast"]),
   currency: z.string().min(2).max(5),
   privacyMode: z.boolean(),
@@ -21,6 +22,7 @@ const settingsSchema = z.object({
 });
 
 export default function Settings() {
+  const { t, setLang } = useI18n();
   const { toast } = useToast();
   const { data: settings, isLoading } = useGetSettings();
   const updateSettings = useUpdateSettings();
@@ -39,7 +41,7 @@ export default function Settings() {
   useEffect(() => {
     if (settings) {
       form.reset({
-        language: settings.language,
+        language: settings.language as any,
         theme: settings.theme,
         currency: settings.currency,
         privacyMode: settings.privacyMode,
@@ -50,10 +52,11 @@ export default function Settings() {
 
   const onSubmit = (data: z.infer<typeof settingsSchema>) => {
     updateSettings.mutate(
-      { data },
+      { data: { ...data, language: data.language as "en" | "es" | "ar" } },
       {
         onSuccess: () => {
-          toast({ title: "Settings Saved", description: "Your preferences have been updated." });
+          toast({ title: t("settings.saved"), description: t("settings.savedDesc") });
+          setLang(data.language as any);
           if (data.theme !== "high-contrast") {
             const root = window.document.documentElement;
             root.classList.remove("light", "dark");
@@ -62,7 +65,7 @@ export default function Settings() {
           }
         },
         onError: () => {
-          toast({ title: "Error", description: "Failed to save settings.", variant: "destructive" });
+          toast({ title: t("settings.error"), description: t("settings.errorDesc"), variant: "destructive" });
         }
       }
     );
@@ -80,35 +83,35 @@ export default function Settings() {
   return (
     <div className="space-y-6 max-w-2xl mx-auto">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-        <p className="text-muted-foreground">Manage your application preferences and alert thresholds.</p>
+        <h1 className="text-3xl font-bold tracking-tight">{t("settings.title")}</h1>
+        <p className="text-muted-foreground">{t("settings.subtitle")}</p>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>General Preferences</CardTitle>
-          <CardDescription>Update your display and localization settings.</CardDescription>
+          <CardTitle>{t("settings.general")}</CardTitle>
+          <CardDescription>{t("settings.generalDesc")}</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-              
+
               <FormField
                 control={form.control}
                 name="theme"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Theme</FormLabel>
+                    <FormLabel>{t("settings.theme")}</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="Select theme" />
+                          <SelectValue />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="light">Light</SelectItem>
-                        <SelectItem value="dark">Dark</SelectItem>
-                        <SelectItem value="high-contrast">High Contrast</SelectItem>
+                        <SelectItem value="light">{t("settings.themeLight")}</SelectItem>
+                        <SelectItem value="dark">{t("settings.themeDark")}</SelectItem>
+                        <SelectItem value="high-contrast">{t("settings.themeHigh")}</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -122,17 +125,19 @@ export default function Settings() {
                   name="language"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Language</FormLabel>
+                      <FormLabel>{t("settings.language")}</FormLabel>
                       <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder="Select language" />
+                            <SelectValue />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="en">English</SelectItem>
-                          <SelectItem value="es">Español</SelectItem>
-                          <SelectItem value="ar">العربية</SelectItem>
+                          <SelectItem value="en">{t("lang.en")}</SelectItem>
+                          <SelectItem value="es">{t("lang.es")}</SelectItem>
+                          <SelectItem value="ar">{t("lang.ar")}</SelectItem>
+                          <SelectItem value="zh">{t("lang.zh")}</SelectItem>
+                          <SelectItem value="ru">{t("lang.ru")}</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
@@ -145,7 +150,7 @@ export default function Settings() {
                   name="currency"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Display Currency</FormLabel>
+                      <FormLabel>{t("settings.currency")}</FormLabel>
                       <FormControl>
                         <Input {...field} />
                       </FormControl>
@@ -160,18 +165,16 @@ export default function Settings() {
                 name="alertUnrealizedPnlThreshold"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Unrealized PnL Alert Threshold (Optional)</FormLabel>
+                    <FormLabel>{t("settings.pnlAlert")}</FormLabel>
                     <FormControl>
-                      <Input 
-                        type="number" 
-                        placeholder="-500" 
-                        {...field} 
-                        value={field.value ?? ""} 
+                      <Input
+                        type="number"
+                        placeholder="-500"
+                        {...field}
+                        value={field.value ?? ""}
                       />
                     </FormControl>
-                    <FormDescription>
-                      Get notified when a position hits this negative amount.
-                    </FormDescription>
+                    <FormDescription>{t("settings.pnlAlertDesc")}</FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -183,23 +186,18 @@ export default function Settings() {
                 render={({ field }) => (
                   <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
                     <div className="space-y-0.5">
-                      <FormLabel className="text-base">Privacy Mode</FormLabel>
-                      <FormDescription>
-                        Hide sensitive balance and PnL numbers across the app.
-                      </FormDescription>
+                      <FormLabel className="text-base">{t("settings.privacyMode")}</FormLabel>
+                      <FormDescription>{t("settings.privacyDesc")}</FormDescription>
                     </div>
                     <FormControl>
-                      <Switch
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
+                      <Switch checked={field.value} onCheckedChange={field.onChange} />
                     </FormControl>
                   </FormItem>
                 )}
               />
 
               <Button type="submit" disabled={updateSettings.isPending}>
-                {updateSettings.isPending ? "Saving..." : "Save Settings"}
+                {updateSettings.isPending ? t("settings.saving") : t("settings.save")}
               </Button>
             </form>
           </Form>

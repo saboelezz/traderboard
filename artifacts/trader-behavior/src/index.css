@@ -100,7 +100,7 @@
   --destructive-foreground: 0 0% 100%;
 
   /* Sidebar: light gray in light mode */
-  --sidebar: 220 17% 94%;           /* #edf0f5 light blue-gray */
+  --sidebar: 220 9% 96%;            /* very light neutral gray */
   --sidebar-foreground: 224 50% 15%; /* dark navy text */
   --sidebar-border: 220 13% 91%;    /* subtle light border */
   --sidebar-primary: 224 94% 22%;   /* navy for active items */

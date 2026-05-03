@@ -7,6 +7,7 @@ import {
   ChevronLeft, ChevronRight, PanelLeft, LayoutTemplate,
   TrendingUp, TrendingDown,
   ShieldAlert, PieChart, LineChart, FileText, Newspaper, Info,
+  CalendarDays, Target, LayoutGrid,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -24,7 +25,10 @@ const NAV_GROUPS = [
   {
     groupLabel: "nav.analytics",
     items: [
-      { href: "/", labelKey: "nav.dashboard", icon: LayoutDashboard },
+      { href: "/",         labelKey: "nav.dashboard",     icon: LayoutDashboard },
+      { href: "/calendar", labelKey: "nav.calendar",      icon: CalendarDays },
+      { href: "/strategy", labelKey: "nav.strategyAssets", icon: Target },
+      { href: "/heatmaps", labelKey: "nav.heatmaps",      icon: LayoutGrid },
     ]
   },
   {
@@ -55,13 +59,6 @@ const NAV_GROUPS = [
   }
 ];
 
-const NAV_KEYS = NAV_GROUPS.flatMap(g => g.items);
-const PRIMARY_NAV = [
-  { href: "/", labelKey: "nav.dashboard", icon: LayoutDashboard },
-  { href: "/trades", labelKey: "nav.trades", icon: ListOrdered },
-  { href: "/behavior", labelKey: "nav.behavior", icon: BrainCircuit },
-];
-const SECONDARY_NAV = NAV_KEYS.filter(k => !PRIMARY_NAV.some(p => p.href === k.href));
 
 
 // ── Candlestick logo icon ─────────────────────────────────────────────────────
@@ -268,54 +265,8 @@ export function Sidebar({ navMode, collapsed, onToggleNavMode, onToggleCollapsed
               <BrandLogo />
             </div>
 
-            {/* Primary nav */}
-            <nav className="flex items-stretch">
-              {PRIMARY_NAV.map(({ href, labelKey, icon: Icon }) => {
-                const active = location === href;
-                return (
-                  <Link key={href} href={href}>
-                    <div className={cn(
-                      "flex items-center gap-2 px-4 h-full text-sm font-medium cursor-pointer transition-all border-b-2",
-                      active
-                        ? "border-sidebar-primary text-sidebar-primary"
-                        : "border-transparent text-sidebar-foreground/60 hover:text-sidebar-foreground hover:border-sidebar-border"
-                    )}>
-                      <Icon className="h-4 w-4 shrink-0" />
-                      <span>{t(labelKey)}</span>
-                    </div>
-                  </Link>
-                );
-              })}
-            </nav>
-
-            <div className="w-px bg-sidebar-border/50 my-3 shrink-0 mx-1" />
-
-            {/* Secondary nav (icon buttons) */}
-            <nav className="flex items-center gap-0.5">
-              {SECONDARY_NAV.map(({ href, labelKey, icon: Icon }) => {
-                const active = location === href;
-                return (
-                  <Link key={href} href={href}>
-                    <div
-                      title={t(labelKey)}
-                      className={cn(
-                        "flex items-center justify-center h-8 w-8 rounded-md transition-colors cursor-pointer",
-                        active
-                          ? "bg-sidebar-primary/25 text-sidebar-primary"
-                          : "text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                      )}
-                    >
-                      <Icon className="h-4 w-4" />
-                    </div>
-                  </Link>
-                );
-              })}
-            </nav>
-
             <div className="flex-1" />
-
-            {/* Right cluster */}
-            <div className="flex items-center gap-1 ps-3 border-s border-sidebar-border/50">
+            <div className="flex items-center gap-1">
               <TodayStatChip />
               <button
                 onClick={onToggleNavMode}
