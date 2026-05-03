@@ -115,15 +115,15 @@ function emptyPeriod(): PeriodSummary {
 
 // ── KPI Tile ─────────────────────────────────────────────────────────────────
 
-// Sellerboard-inspired per-period accent colors
+// Single-hue blue scale — darkest → lightest
 const TILE_COLORS: Record<string, string> = {
-  today:      '#1961D5',  // royal blue
-  yesterday:  '#2E9E7E',  // teal-green
-  '7d':       '#7440D8',  // violet
-  mtd:        '#1450A3',  // medium navy-blue
-  last_month: '#032670',  // deep navy
-  '3m':       '#0891B2',  // cyan
-  ytd:        '#0F7A50',  // forest green
+  today:      '#1E3A8A',  // blue-900
+  yesterday:  '#1E40AF',  // blue-800
+  '7d':       '#1D4ED8',  // blue-700
+  mtd:        '#2563EB',  // blue-600
+  last_month: '#3B82F6',  // blue-500
+  '3m':       '#0369A1',  // sky-700
+  ytd:        '#0284C7',  // sky-600
 };
 
 interface KpiTileProps {
@@ -215,40 +215,6 @@ function KpiTile({ title, tileKey, current, previous, isLoading, onClick, active
   );
 }
 
-// ── Timeline Selector ─────────────────────────────────────────────────────────
-
-const TIMELINE_PRESETS: { key: TimelinePreset; label: string }[] = [
-  { key: "today",      label: "Today"      },
-  { key: "yesterday",  label: "Yesterday"  },
-  { key: "7d",         label: "Last 7D"    },
-  { key: "mtd",        label: "Month to Date" },
-  { key: "last_month", label: "Last Month" },
-  { key: "3m",         label: "3 Months"   },
-  { key: "ytd",        label: "Year to Date" },
-];
-
-function TimelineSelector({ selected, onSelect }: { selected: TimelinePreset; onSelect: (p: TimelinePreset) => void }) {
-  const selectedLabel = TIMELINE_PRESETS.find(p => p.key === selected)?.label ?? "";
-  return (
-    <div className="flex items-center gap-1 overflow-x-auto pb-1 no-scrollbar">
-      <span className="text-xs text-muted-foreground shrink-0 me-2">Period:</span>
-      {TIMELINE_PRESETS.map(({ key, label }) => (
-        <button
-          key={key}
-          onClick={() => onSelect(key)}
-          className={cn(
-            "px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors",
-            selected === key
-              ? "bg-primary text-primary-foreground"
-              : "bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground"
-          )}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 // ── Year Heatmap ──────────────────────────────────────────────────────────────
 
@@ -658,9 +624,6 @@ export default function Dashboard() {
   const [dashView, setDashView] = useState<DashView>("month");
   const [calView, setCalView] = useState<CalView>("score");
   const [currentDate, setCurrentDate] = useState(new Date());
-  const [timeline, setTimeline] = useState<TimelinePreset>(() =>
-    (localStorage.getItem("tb_timeline") as TimelinePreset) || "mtd"
-  );
   const { t } = useI18n();
 
   const year = currentDate.getFullYear();
@@ -721,8 +684,6 @@ export default function Dashboard() {
     ytd:       { cur: aggregateDays(allDays, ytdStart, todayStr),     prev: aggregateDays(allDays, ytdPrevStart, ytdPrevEnd) },
   }), [allDays]);
 
-  const selectedKpi = kpiTiles[timeline as keyof typeof kpiTiles] ?? kpiTiles.mtd;
-
   const tradingDays = calendarData?.days.filter(d => d.tradeCount > 0) ?? [];
   const avgScore = tradingDays.length
     ? Math.round(tradingDays.reduce((s, d) => s + (d.behaviorScore ?? 50), 0) / tradingDays.length)
@@ -736,7 +697,6 @@ export default function Dashboard() {
   ].slice(0, 5);
 
   const handleDrillMonth = (date: Date) => { setCurrentDate(date); setDashView("month"); };
-  const handleTimeline = (p: TimelinePreset) => { setTimeline(p); localStorage.setItem("tb_timeline", p); };
 
   return (
     <div className="space-y-0 pb-10">
@@ -760,15 +720,10 @@ export default function Dashboard() {
         ))}
       </div>
 
-      {/* ── TIMELINE SELECTOR (all tabs) ──────────────────────────────── */}
-      <div className="mb-5">
-        <TimelineSelector selected={timeline} onSelect={handleTimeline} />
-      </div>
-
       {/* ── KPI TILES (all tabs) ──────────────────────────────────────── */}
       <div className="mb-6">
         <div className="flex gap-3 overflow-x-auto pb-2 no-scrollbar">
-          {(["today","yesterday","7d","mtd","last_month","ytd"] as TimelinePreset[]).map(key => {
+          {(["today","yesterday","7d","mtd","last_month","3m","ytd"] as TimelinePreset[]).map(key => {
             const tileData = kpiTiles[key as keyof typeof kpiTiles];
             const TILE_LABELS: Record<string, string> = {
               today: "Today", yesterday: "Yesterday", "7d": "Last 7D",
@@ -782,8 +737,6 @@ export default function Dashboard() {
                 current={tileData?.cur ?? emptyPeriod()}
                 previous={tileData?.prev ?? null}
                 isLoading={isLoadingYear}
-                onClick={() => handleTimeline(key)}
-                active={timeline === key}
               />
             );
           })}
@@ -793,16 +746,29 @@ export default function Dashboard() {
       {/* ── TAB CONTENT ───────────────────────────────────────────────── */}
 
       {activeTab === "overview" && (
-        <div className="space-y-5">
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-semibold text-foreground">Last 90 Days — Trades by Pair</p>
-            <Link href="/trades">
-              <span className="flex items-center gap-1 text-xs text-primary hover:underline font-medium">
-                All trades <ArrowUpRight className="h-3 w-3" />
-              </span>
-            </Link>
+        <div className="space-y-4 mt-2">
+          <div className="flex items-center gap-2">
+            <BrainCircuit className="h-4 w-4 text-primary" />
+            <h2 className="text-sm font-semibold text-foreground">AI Coach — This Month</h2>
           </div>
-          <RecentTradesByPair />
+          {isLoadingInsights ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {[1,2,3,4].map(i => <Skeleton key={i} className="h-20 w-full rounded-xl" />)}
+            </div>
+          ) : coachInsights.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {coachInsights.map(insight => (
+                <div key={insight.id} className={cn("p-3 rounded-xl border space-y-1", insight.severity === "critical" ? "bg-red-50 border-red-200 dark:bg-red-950/40 dark:border-red-800" : insight.severity === "warning" ? "bg-amber-50 border-amber-200 dark:bg-amber-950/40 dark:border-amber-800" : "bg-emerald-50 border-emerald-200 dark:bg-emerald-950/40 dark:border-emerald-800")}>
+                  <p className={cn("font-semibold text-[10px] uppercase tracking-wide", insight.severity === "critical" ? "text-red-700 dark:text-red-400" : insight.severity === "warning" ? "text-amber-700 dark:text-amber-400" : "text-emerald-700 dark:text-emerald-400")}>{insight.title}</p>
+                  <p className="text-muted-foreground leading-relaxed text-xs">{insight.description}</p>
+                  {insight.dataPoint && <p className="text-[10px] font-mono text-foreground/60">{insight.dataPoint}</p>}
+                  {insight.action && <p className="text-[10px] text-foreground/70 pt-1 border-t border-border/40">→ {insight.action}</p>}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs text-muted-foreground leading-relaxed">Tag your trades to unlock behavioral coaching insights.</p>
+          )}
         </div>
       )}
 

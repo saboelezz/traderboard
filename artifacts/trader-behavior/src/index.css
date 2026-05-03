@@ -173,16 +173,16 @@ html[lang="zh"] {
   --popover-foreground: 0 0% 93%;
   --popover-border: 0 0% 19%;
 
-  /* Primary: amber — stands out on dark gray */
-  --primary: 42 99% 58%;
-  --primary-foreground: 0 0% 10%;
+  /* Primary: blue — stands out on dark gray */
+  --primary: 217 91% 60%;
+  --primary-foreground: 0 0% 100%;
 
   --secondary: 0 0% 17%;
   --secondary-foreground: 0 0% 88%;
   --muted: 0 0% 15%;
   --muted-foreground: 0 0% 55%;
-  --accent: 42 99% 58%;
-  --accent-foreground: 0 0% 10%;
+  --accent: 217 91% 60%;
+  --accent-foreground: 0 0% 100%;
   --destructive: 0 62% 50%;
   --destructive-foreground: 0 0% 98%;
 
@@ -190,16 +190,16 @@ html[lang="zh"] {
   --sidebar: 0 0% 13%;              /* #212121 */
   --sidebar-foreground: 0 0% 88%;   /* light gray text */
   --sidebar-border: 0 0% 19%;       /* #303030 */
-  --sidebar-primary: 42 99% 58%;    /* amber for active items */
-  --sidebar-primary-foreground: 0 0% 10%;
+  --sidebar-primary: 217 91% 60%;   /* blue for active items */
+  --sidebar-primary-foreground: 0 0% 100%;
   --sidebar-accent: 0 0% 18%;       /* hover: slightly lighter gray */
   --sidebar-accent-foreground: 0 0% 95%;
-  --sidebar-ring: 42 99% 58%;
+  --sidebar-ring: 217 91% 60%;
 
   --input: 0 0% 19%;
-  --ring: 42 99% 58%;
+  --ring: 217 91% 60%;
 
-  --chart-1: 42 99% 58%;           /* amber */
+  --chart-1: 217 91% 60%;          /* blue */
   --chart-2: 221 83% 65%;          /* blue */
   --chart-3: 142 71% 50%;          /* green */
   --chart-4: 0 84% 65%;            /* red */

@@ -6,7 +6,7 @@ import {
   Activity, Settings as SettingsIcon, Menu, X,
   ChevronLeft, ChevronRight, PanelLeft, LayoutTemplate,
   TrendingUp, TrendingDown,
-  Calendar, Grid3X3, ShieldAlert, PieChart, LineChart, FileText, Newspaper, Info,
+  ShieldAlert, PieChart, LineChart, FileText, Newspaper, Info,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -25,8 +25,6 @@ const NAV_GROUPS = [
     groupLabel: "nav.analytics",
     items: [
       { href: "/", labelKey: "nav.dashboard", icon: LayoutDashboard },
-      { href: "/calendar", labelKey: "nav.calendar", icon: Calendar },
-      { href: "/heatmaps", labelKey: "nav.heatmaps", icon: Grid3X3 },
     ]
   },
   {
@@ -58,8 +56,12 @@ const NAV_GROUPS = [
 ];
 
 const NAV_KEYS = NAV_GROUPS.flatMap(g => g.items);
-const PRIMARY_NAV   = NAV_KEYS.slice(0, 3);
-const SECONDARY_NAV = NAV_KEYS.slice(3);
+const PRIMARY_NAV = [
+  { href: "/", labelKey: "nav.dashboard", icon: LayoutDashboard },
+  { href: "/trades", labelKey: "nav.trades", icon: ListOrdered },
+  { href: "/behavior", labelKey: "nav.behavior", icon: BrainCircuit },
+];
+const SECONDARY_NAV = NAV_KEYS.filter(k => !PRIMARY_NAV.some(p => p.href === k.href));
 
 
 // ── Candlestick logo icon ─────────────────────────────────────────────────────
@@ -72,8 +74,8 @@ function TraderBoardIcon({ size = 28 }: { size?: number }) {
       <rect x="5" y="11" width="5" height="8" rx="1" fill="#f87171"/>
       <line x1="16" y1="5" x2="16" y2="22" stroke="#4ade80" strokeWidth="1.5" strokeLinecap="round"/>
       <rect x="13.5" y="8" width="5" height="9" rx="1" fill="#4ade80"/>
-      <line x1="24.5" y1="8" x2="24.5" y2="25" stroke="#FEB72B" strokeWidth="1.5" strokeLinecap="round"/>
-      <rect x="22" y="13" width="5" height="7" rx="1" fill="#FEB72B"/>
+      <line x1="24.5" y1="8" x2="24.5" y2="25" stroke="#60A5FA" strokeWidth="1.5" strokeLinecap="round"/>
+      <rect x="22" y="13" width="5" height="7" rx="1" fill="#60A5FA"/>
     </svg>
   );
 }
@@ -85,7 +87,7 @@ function BrandLogo({ collapsed = false }: { collapsed?: boolean }) {
       {!collapsed && (
         <span className="font-bold text-sm tracking-tight truncate">
           <span className="text-sidebar-foreground">Trader</span>
-          <span style={{ color: '#FEB72B' }}>Board</span>
+          <span style={{ color: '#60A5FA' }}>Board</span>
         </span>
       )}
     </div>
@@ -177,7 +179,16 @@ function SideNavItem({ href, labelKey, icon: Icon, active, collapsed }: {
 export function Sidebar({ navMode, collapsed, onToggleNavMode, onToggleCollapsed }: SidebarProps) {
   const [location] = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(
+    () => new Set(NAV_GROUPS.map(g => g.groupLabel))
+  );
   const { t, dir } = useI18n();
+
+  const toggleGroup = (label: string) => setExpandedGroups(prev => {
+    const next = new Set(prev);
+    if (next.has(label)) next.delete(label); else next.add(label);
+    return next;
+  });
 
   const isRTL = dir === "rtl";
   const CollapseIcon = isRTL
@@ -208,19 +219,26 @@ export function Sidebar({ navMode, collapsed, onToggleNavMode, onToggleCollapsed
             <X className="h-4 w-4" />
           </button>
         </div>
-        <nav className="flex-1 space-y-0.5 overflow-y-auto">
-          {NAV_GROUPS.map((group) => (
-            <div key={group.groupLabel} className="space-y-0.5 mb-4">
-              <div className="px-3 py-1.5 text-[10px] font-bold text-sidebar-foreground/35 uppercase tracking-wider">
-                {t(group.groupLabel)}
+        <nav className="flex-1 overflow-y-auto">
+          {NAV_GROUPS.map((group) => {
+            const isExpanded = expandedGroups.has(group.groupLabel);
+            return (
+              <div key={group.groupLabel} className="mb-1">
+                <button
+                  onClick={() => toggleGroup(group.groupLabel)}
+                  className="flex items-center justify-between w-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-sidebar-foreground/35 hover:text-sidebar-foreground/60 transition-colors rounded-md"
+                >
+                  <span>{t(group.groupLabel)}</span>
+                  <ChevronRight className={cn("h-3 w-3 transition-transform duration-200 shrink-0", isExpanded && "rotate-90")} />
+                </button>
+                {isExpanded && group.items.map(({ href, labelKey, icon }) => (
+                  <div key={href} onClick={() => setMobileOpen(false)}>
+                    <SideNavItem href={href} labelKey={labelKey} icon={icon} active={location === href} collapsed={false} />
+                  </div>
+                ))}
               </div>
-              {group.items.map(({ href, labelKey, icon }) => (
-                <div key={href} onClick={() => setMobileOpen(false)}>
-                  <SideNavItem href={href} labelKey={labelKey} icon={icon} active={location === href} collapsed={false} />
-                </div>
-              ))}
-            </div>
-          ))}
+            );
+          })}
         </nav>
         <div className="mt-auto pt-4 border-t border-sidebar-border/50 space-y-0.5">
         </div>
@@ -364,27 +382,35 @@ export function Sidebar({ navMode, collapsed, onToggleNavMode, onToggleCollapsed
         </div>
 
         {/* Nav groups */}
-        <nav className="flex-1 p-2 space-y-0.5 overflow-y-auto overflow-x-hidden">
-          {NAV_GROUPS.map((group) => (
-            <div key={group.groupLabel} className="space-y-0.5 mb-3 last:mb-0">
-              {!collapsed && (
-                <div className="px-3 py-1 text-[10px] font-bold text-sidebar-foreground/35 uppercase tracking-wider">
-                  {t(group.groupLabel)}
-                </div>
-              )}
-              {collapsed && <div className="border-t border-sidebar-border/30 my-1.5" />}
-              {group.items.map(({ href, labelKey, icon }) => (
-                <SideNavItem
-                  key={href}
-                  href={href}
-                  labelKey={labelKey}
-                  icon={icon}
-                  active={location === href}
-                  collapsed={collapsed}
-                />
-              ))}
-            </div>
-          ))}
+        <nav className="flex-1 p-2 overflow-y-auto overflow-x-hidden">
+          {NAV_GROUPS.map((group) => {
+            const isExpanded = expandedGroups.has(group.groupLabel);
+            return (
+              <div key={group.groupLabel} className="mb-1">
+                {collapsed ? (
+                  <div className="border-t border-sidebar-border/30 my-2" />
+                ) : (
+                  <button
+                    onClick={() => toggleGroup(group.groupLabel)}
+                    className="flex items-center justify-between w-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-sidebar-foreground/35 hover:text-sidebar-foreground/60 transition-colors rounded-md"
+                  >
+                    <span>{t(group.groupLabel)}</span>
+                    <ChevronRight className={cn("h-3 w-3 transition-transform duration-200 shrink-0", isExpanded && "rotate-90")} />
+                  </button>
+                )}
+                {(collapsed || isExpanded) && group.items.map(({ href, labelKey, icon }) => (
+                  <SideNavItem
+                    key={href}
+                    href={href}
+                    labelKey={labelKey}
+                    icon={icon}
+                    active={location === href}
+                    collapsed={collapsed}
+                  />
+                ))}
+              </div>
+            );
+          })}
         </nav>
 
         {/* Footer */}
