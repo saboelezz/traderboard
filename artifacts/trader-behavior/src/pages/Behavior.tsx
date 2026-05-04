@@ -162,7 +162,7 @@ function FearGreedWidget() {
                   }}
                 />
                 <Line type="monotone" dataKey="composite" stroke="#f59e0b" strokeWidth={2.5} dot={false} activeDot={{ r: 3 }} />
-                {data.sources.filter(s => s.available).map(src => (
+                {data.sources.filter(s => s.available && s.history.length > 1).map(src => (
                   <Line
                     key={src.id}
                     type="monotone"

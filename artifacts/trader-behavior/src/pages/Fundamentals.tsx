@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertCircle, Bitcoin, TrendingUp, TrendingDown, Activity, Globe, Fuel, BarChart2, CalendarDays } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import TimeRangePicker, { useTimeRange } from "@/components/TimeRangePicker";
 
 interface MacroEvent {
   date: string;
@@ -34,6 +35,7 @@ function formatLargeNumber(n: number): string {
 
 export default function Fundamentals() {
   const { t } = useI18n();
+  const [timeRange, setTimeRange] = useTimeRange("30d");
   const { data, isLoading, isError } = useQuery<FundamentalsData>({
     queryKey: ["fundamentals"],
     queryFn: async () => { const r = await fetch("/api/tba/fundamentals"); if (!r.ok) throw new Error("Failed to fetch fundamentals"); return r.json(); },
@@ -95,6 +97,12 @@ export default function Fundamentals() {
           <h1 className="text-3xl font-bold tracking-tight">{t("fundamentals.title")}</h1>
           <p className="text-muted-foreground mt-1">{t("fundamentals.subtitle")}</p>
         </div>
+        <TimeRangePicker
+          value={timeRange}
+          onChange={setTimeRange}
+          presets={["7d", "30d", "3m", "6m", "1y"]}
+          compact
+        />
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-3 gap-4">

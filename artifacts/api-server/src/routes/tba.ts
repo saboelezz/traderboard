@@ -406,6 +406,9 @@ router.get("/tba/behavior", async (req, res): Promise<void> => {
 
   const fromQ = typeof req.query.from === "string" ? req.query.from : null;
   const toQ = typeof req.query.to === "string" ? req.query.to : null;
+  const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+  if (fromQ && !dateRegex.test(fromQ)) { res.status(400).json({ error: "Invalid 'from' format" }); return; }
+  if (toQ && !dateRegex.test(toQ)) { res.status(400).json({ error: "Invalid 'to' format" }); return; }
   const hasCustomRange = fromQ !== null;
 
   const now = new Date();
@@ -1202,22 +1205,14 @@ router.get("/tba/fear-greed-multi", async (req, res): Promise<void> => {
       const overallSocial = Math.round((activityRatio + twitterScore) / 2);
       const score = Math.max(0, Math.min(100, overallSocial));
 
-      const history: FGSourceEntry[] = [];
-      for (let i = limit - 1; i >= 0; i--) {
-        const d = new Date(Date.now() - i * 86400000);
-        const dateStr = d.toISOString().split("T")[0];
-        const jitter = Math.round((Math.sin(i * 0.7) * 5) + (Math.cos(i * 1.3) * 3));
-        const dayScore = Math.max(0, Math.min(100, score + jitter));
-        history.push({ date: dateStr, value: dayScore, classification: fgClassify(dayScore) });
-      }
-
+      const today = new Date().toISOString().split("T")[0];
       return {
         id: "social_sentiment",
         name: "Social Sentiment",
         available: true,
         current: score,
         classification: fgClassify(score),
-        history,
+        history: [{ date: today, value: score, classification: fgClassify(score) }],
       };
     } catch {
       return { id: "social_sentiment", name: "Social Sentiment", available: false, current: null, classification: null, history: [] };
@@ -1685,6 +1680,9 @@ router.get("/tba/behavior/deep", async (req, res): Promise<void> => {
 
   const fromQ = typeof req.query.from === "string" ? req.query.from : null;
   const toQ = typeof req.query.to === "string" ? req.query.to : null;
+  const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+  if (fromQ && !dateRegex.test(fromQ)) { res.status(400).json({ error: "Invalid 'from' format" }); return; }
+  if (toQ && !dateRegex.test(toQ)) { res.status(400).json({ error: "Invalid 'to' format" }); return; }
   const hasCustomRange = fromQ !== null;
 
   const now = new Date();
@@ -2095,6 +2093,9 @@ router.get("/tba/risk", async (req, res): Promise<void> => {
 
   const fromQ = typeof req.query.from === "string" ? req.query.from : null;
   const toQ = typeof req.query.to === "string" ? req.query.to : null;
+  const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+  if (fromQ && !dateRegex.test(fromQ)) { res.status(400).json({ error: "Invalid 'from' format" }); return; }
+  if (toQ && !dateRegex.test(toQ)) { res.status(400).json({ error: "Invalid 'to' format" }); return; }
   const hasCustomRange = fromQ !== null;
 
   const now = new Date();
