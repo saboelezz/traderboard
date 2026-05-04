@@ -20,11 +20,8 @@ const T = {
     dashboard: {
       tabs: {
         overview: "Overview",
-        pnlBreakdown: "PnL Breakdown",
-        behavior: "Behavior",
-        strategy: "Strategy & Assets",
+        chart: "Chart",
         trends: "Trends",
-        heatmaps: "Heatmaps"
       },
       netPnl: "Net PnL", winRate: "Win Rate", behaviorScore: "Behavior Score",
       disciplineSignal: "Discipline Signal", daysTraded: "days traded",
@@ -138,11 +135,8 @@ const T = {
     dashboard: {
       tabs: {
         overview: "نظرة عامة",
-        pnlBreakdown: "تحليل ر/خ",
-        behavior: "السلوك",
-        strategy: "الاستراتيجية والأصول",
+        chart: "الرسم البياني",
         trends: "الاتجاهات",
-        heatmaps: "خرائط حرارية"
       },
       netPnl: "صافي ر/خ", winRate: "معدل الفوز", behaviorScore: "درجة السلوك",
       disciplineSignal: "إشارة الانضباط", daysTraded: "أيام تداول",
@@ -256,11 +250,8 @@ const T = {
     dashboard: {
       tabs: {
         overview: "概览",
-        pnlBreakdown: "盈亏分解",
-        behavior: "行为分析",
-        strategy: "策略与资产",
+        chart: "图表",
         trends: "趋势",
-        heatmaps: "热力图"
       },
       netPnl: "净盈亏", winRate: "胜率", behaviorScore: "行为评分",
       disciplineSignal: "纪律信号", daysTraded: "交易天数",
@@ -374,11 +365,8 @@ const T = {
     dashboard: {
       tabs: {
         overview: "Обзор",
-        pnlBreakdown: "Анализ P&L",
-        behavior: "Поведение",
-        strategy: "Стратегия и активы",
+        chart: "График",
         trends: "Тренды",
-        heatmaps: "Тепловые карты"
       },
       netPnl: "Чистый P&L", winRate: "Винрейт", behaviorScore: "Балл поведения",
       disciplineSignal: "Дисциплина", daysTraded: "торг. дней",
@@ -492,11 +480,8 @@ const T = {
     dashboard: {
       tabs: {
         overview: "Resumen",
-        pnlBreakdown: "Desglose P&L",
-        behavior: "Comportamiento",
-        strategy: "Estrategia y Activos",
+        chart: "Gráfico",
         trends: "Tendencias",
-        heatmaps: "Mapas de calor"
       },
       netPnl: "PnL Neto", winRate: "Tasa de acierto", behaviorScore: "Puntuación de conducta",
       disciplineSignal: "Señal de disciplina", daysTraded: "días operados",
