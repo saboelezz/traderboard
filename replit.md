@@ -61,9 +61,12 @@ lib/
 | `/calendar` | Calendar | Month/year calendar views |
 | `/strategy` | Strategy & Assets | Placeholder — breakdown by asset, strategy, exchange |
 | `/heatmaps` | Heatmaps | Yearly/monthly/weekly/behavior heat grids |
-| `/risk` | Risk | Placeholder |
+| `/risk` | Risk | Sharpe/Sortino/VaR/drawdown metrics, drawdown chart, concentration pie, asset exposure |
 | `/pnl-breakdown` | PnL Breakdown | Placeholder |
-| `/trends` | Trends | Placeholder |
+| `/trends` | Trends | Rolling P&L (7d/30d/90d), win rate trend, avg size trend, day-of-week performance |
+| `/reports` | Reports | Date-range summary, daily P&L chart, asset breakdown, CSV export, print |
+| `/news` | News | CryptoCompare news feed with categories and time-ago |
+| `/fundamentals` | Fundamentals | Market cap, BTC/ETH prices with sparklines, gas tracker |
 | `/import` | Import | CSV paste import for Binance/Bybit/OKX/Manual |
 | `/source-health` | Source Health | Data source connection status |
 | `/settings` | Settings | Theme, language (EN/ES/AR/ZH/RU), currency, privacy |
@@ -130,6 +133,11 @@ lib/
 | GET | /api/tba/behavior/insights | AI behavior coaching insights |
 | GET | /api/tba/capital-efficiency | Capital efficiency analytics (period=week\|month\|quarter\|year\|all) |
 | GET | /api/tba/income-statement | Income statement with leverageAnalysis (period=month\|quarter\|year\|all) |
+| GET | /api/tba/risk | Risk metrics: Sharpe, Sortino, VaR, drawdown, concentration (period=week\|month\|quarter\|year\|all) |
+| GET | /api/tba/trends | Rolling P&L, win rate trend, avg size trend, day-of-week performance |
+| GET | /api/tba/reports/summary | Date-range report with CSV export (from=YYYY-MM-DD&to=YYYY-MM-DD) |
+| GET | /api/tba/news | CryptoCompare news feed (proxied, graceful fallback) |
+| GET | /api/tba/fundamentals | CoinGecko global data, BTC/ETH prices, Etherscan gas tracker |
 
 ---
 

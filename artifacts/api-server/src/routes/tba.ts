@@ -1903,5 +1903,399 @@ router.get("/tba/behavior/deep", async (req, res): Promise<void> => {
   });
 });
 
+// ── GET /tba/risk ───────────────────────────────────────────────────────────
+router.get("/tba/risk", async (req, res): Promise<void> => {
+  try {
+  const rawPeriod = String(req.query.period ?? "month");
+  const allowedPeriods: readonly string[] = ["week","month","quarter","all","year"];
+  const period = allowedPeriods.includes(rawPeriod)
+    ? (rawPeriod as "week"|"month"|"quarter"|"all"|"year")
+    : "month";
+
+  const now = new Date();
+  const periodStart: Date = (() => {
+    switch (period) {
+      case "week":    return new Date(now.getTime() -   7 * 86400000);
+      case "month":   return new Date(now.getTime() -  30 * 86400000);
+      case "quarter": return new Date(now.getTime() -  90 * 86400000);
+      case "year":    return new Date(now.getTime() - 365 * 86400000);
+      default:        return new Date(0);
+    }
+  })();
+
+  const trades = await db
+    .select()
+    .from(tradesTable)
+    .where(period === "all" ? undefined : gte(tradesTable.timestamp, periodStart))
+    .orderBy(asc(tradesTable.timestamp));
+
+  const closed = trades.filter(t => !t.isOpen && t.realizedPnl != null);
+  const pnls = closed.map(t => (t.realizedPnl ?? 0) - t.fees);
+
+  const cumulativePnl: number[] = [];
+  let running = 0;
+  for (const p of pnls) {
+    running += p;
+    cumulativePnl.push(running);
+  }
+
+  let maxDrawdown = 0;
+  let peak = -Infinity;
+  const drawdownCurve: { trade: number; drawdown: number; cumPnl: number }[] = [];
+  for (let i = 0; i < cumulativePnl.length; i++) {
+    if (cumulativePnl[i] > peak) peak = cumulativePnl[i];
+    const dd = peak > -Infinity && peak !== cumulativePnl[i]
+      ? Math.abs(peak - cumulativePnl[i])
+      : 0;
+    if (dd > maxDrawdown) maxDrawdown = dd;
+    const ddPct = peak > 0 ? ((peak - cumulativePnl[i]) / peak) * 100 : (dd > 0 ? 100 : 0);
+    drawdownCurve.push({ trade: i + 1, drawdown: -ddPct, cumPnl: cumulativePnl[i] });
+  }
+  const maxDrawdownPct = peak > 0 ? (maxDrawdown / peak) * 100 : (maxDrawdown > 0 ? 100 : 0);
+
+  const avgReturn = pnls.length > 0 ? pnls.reduce((s, v) => s + v, 0) / pnls.length : 0;
+  const stdDev = pnls.length > 1
+    ? Math.sqrt(pnls.reduce((s, v) => s + (v - avgReturn) ** 2, 0) / (pnls.length - 1))
+    : 0;
+  const negativeReturns = pnls.filter(p => p < avgReturn);
+  const downsideDev = negativeReturns.length > 0
+    ? Math.sqrt(negativeReturns.reduce((s, v) => s + (v - avgReturn) ** 2, 0) / negativeReturns.length)
+    : 0;
+
+  const riskFreeRate = 0;
+  const sharpeRatio = stdDev > 0 ? (avgReturn - riskFreeRate) / stdDev : 0;
+  const sortinoRatio = downsideDev > 0 ? (avgReturn - riskFreeRate) / downsideDev : 0;
+
+  const sortedPnls = [...pnls].sort((a, b) => a - b);
+  const varIndex = Math.floor(sortedPnls.length * 0.05);
+  const var95 = sortedPnls.length > 0 ? sortedPnls[Math.max(0, varIndex)] : 0;
+  const cvar95 = sortedPnls.length > 0
+    ? sortedPnls.slice(0, Math.max(1, varIndex + 1)).reduce((s, v) => s + v, 0) / Math.max(1, varIndex + 1)
+    : 0;
+
+  const assetPnl: Record<string, { pnl: number; count: number; pct: number }> = {};
+  for (const t of closed) {
+    const asset = t.asset ?? t.symbol ?? "Unknown";
+    if (!assetPnl[asset]) assetPnl[asset] = { pnl: 0, count: 0, pct: 0 };
+    assetPnl[asset].pnl += (t.realizedPnl ?? 0) - t.fees;
+    assetPnl[asset].count++;
+  }
+  const totalTrades = closed.length;
+  const concentration = Object.entries(assetPnl)
+    .map(([asset, d]) => ({ asset, ...d, pct: totalTrades > 0 ? (d.count / totalTrades) * 100 : 0 }))
+    .sort((a, b) => b.count - a.count);
+
+  const topAsset = concentration[0];
+  const concentrationRisk = topAsset && totalTrades > 0 ? topAsset.pct : 0;
+
+  const dailyPnl: Record<string, number> = {};
+  for (const t of closed) {
+    const d = isoDate(t.timestamp);
+    dailyPnl[d] = (dailyPnl[d] ?? 0) + (t.realizedPnl ?? 0) - t.fees;
+  }
+  const dailyValues = Object.values(dailyPnl);
+  const dailyAvg = dailyValues.length > 0 ? dailyValues.reduce((s, v) => s + v, 0) / dailyValues.length : 0;
+  const dailyStd = dailyValues.length > 1
+    ? Math.sqrt(dailyValues.reduce((s, v) => s + (v - dailyAvg) ** 2, 0) / (dailyValues.length - 1))
+    : 0;
+  const dailySharpe = dailyStd > 0 ? dailyAvg / dailyStd : 0;
+
+  let maxConsecLoss = 0, curConsecLoss = 0;
+  for (const p of pnls) {
+    if (p < 0) { curConsecLoss++; maxConsecLoss = Math.max(maxConsecLoss, curConsecLoss); }
+    else curConsecLoss = 0;
+  }
+
+  res.json({
+    period,
+    maxDrawdown: Math.round(maxDrawdownPct * 100) / 100,
+    maxDrawdownAbs: Math.round(maxDrawdown * 100) / 100,
+    sharpeRatio: Math.round(sharpeRatio * 1000) / 1000,
+    sortinoRatio: Math.round(sortinoRatio * 1000) / 1000,
+    var95: Math.round(var95 * 100) / 100,
+    cvar95: Math.round(cvar95 * 100) / 100,
+    avgReturn: Math.round(avgReturn * 100) / 100,
+    stdDev: Math.round(stdDev * 100) / 100,
+    dailySharpe: Math.round(dailySharpe * 1000) / 1000,
+    maxConsecutiveLosses: maxConsecLoss,
+    concentrationRisk: Math.round(concentrationRisk * 100) / 100,
+    concentration: concentration.slice(0, 10),
+    drawdownCurve: drawdownCurve.filter((_, i) => i % Math.max(1, Math.floor(drawdownCurve.length / 100)) === 0),
+    totalTrades,
+  });
+  } catch (err) {
+    console.error("Risk endpoint error:", err);
+    res.status(500).json({ error: "Failed to compute risk metrics" });
+  }
+});
+
+// ── GET /tba/trends ─────────────────────────────────────────────────────────
+router.get("/tba/trends", async (_req, res): Promise<void> => {
+  try {
+  const trades = await db
+    .select()
+    .from(tradesTable)
+    .where(gte(tradesTable.timestamp, new Date(Date.now() - 365 * 86400000)))
+    .orderBy(asc(tradesTable.timestamp));
+
+  const closed = trades.filter(t => !t.isOpen && t.realizedPnl != null);
+
+  const rollingPnl = (windowDays: number) => {
+    const cutoff = new Date(Date.now() - windowDays * 86400000);
+    const filtered = closed.filter(t => t.timestamp >= cutoff);
+    const byDay: Record<string, number> = {};
+    for (const t of filtered) {
+      const d = isoDate(t.timestamp);
+      byDay[d] = (byDay[d] ?? 0) + (t.realizedPnl ?? 0) - t.fees;
+    }
+    let cum = 0;
+    return Object.entries(byDay).sort(([a], [b]) => a.localeCompare(b)).map(([date, pnl]) => {
+      cum += pnl;
+      return { date, dailyPnl: Math.round(pnl * 100) / 100, cumulativePnl: Math.round(cum * 100) / 100 };
+    });
+  };
+
+  const winRateTrend: { date: string; winRate: number; tradeCount: number }[] = [];
+  const weekMap: Record<string, { wins: number; total: number }> = {};
+  for (const t of closed) {
+    const d = new Date(t.timestamp);
+    const weekStart = new Date(d);
+    weekStart.setUTCDate(d.getUTCDate() - d.getUTCDay());
+    const wk = isoDate(weekStart);
+    if (!weekMap[wk]) weekMap[wk] = { wins: 0, total: 0 };
+    weekMap[wk].total++;
+    if ((t.realizedPnl ?? 0) - t.fees > 0) weekMap[wk].wins++;
+  }
+  for (const [date, d] of Object.entries(weekMap).sort(([a], [b]) => a.localeCompare(b))) {
+    winRateTrend.push({ date, winRate: d.total > 0 ? Math.round((d.wins / d.total) * 10000) / 100 : 0, tradeCount: d.total });
+  }
+
+  const avgSizeTrend: { date: string; avgSize: number; tradeCount: number }[] = [];
+  const sizeWeekMap: Record<string, { totalSize: number; count: number }> = {};
+  for (const t of closed) {
+    const d = new Date(t.timestamp);
+    const weekStart = new Date(d);
+    weekStart.setUTCDate(d.getUTCDate() - d.getUTCDay());
+    const wk = isoDate(weekStart);
+    if (!sizeWeekMap[wk]) sizeWeekMap[wk] = { totalSize: 0, count: 0 };
+    sizeWeekMap[wk].totalSize += t.positionSize * t.entryPrice;
+    sizeWeekMap[wk].count++;
+  }
+  for (const [date, d] of Object.entries(sizeWeekMap).sort(([a], [b]) => a.localeCompare(b))) {
+    avgSizeTrend.push({ date, avgSize: Math.round((d.totalSize / d.count) * 100) / 100, tradeCount: d.count });
+  }
+
+  const dowNames = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  const dowPerformance: { day: string; dayIndex: number; avgPnl: number; winRate: number; tradeCount: number }[] = [];
+  const dowMap: Record<number, { pnls: number[]; wins: number }> = {};
+  for (const t of closed) {
+    const dow = t.timestamp.getUTCDay();
+    if (!dowMap[dow]) dowMap[dow] = { pnls: [], wins: 0 };
+    const pnl = (t.realizedPnl ?? 0) - t.fees;
+    dowMap[dow].pnls.push(pnl);
+    if (pnl > 0) dowMap[dow].wins++;
+  }
+  for (let i = 0; i < 7; i++) {
+    const d = dowMap[i];
+    if (d) {
+      const avg = d.pnls.reduce((s, v) => s + v, 0) / d.pnls.length;
+      dowPerformance.push({ day: dowNames[i], dayIndex: i, avgPnl: Math.round(avg * 100) / 100, winRate: Math.round((d.wins / d.pnls.length) * 10000) / 100, tradeCount: d.pnls.length });
+    }
+  }
+
+  res.json({
+    rollingPnl7d: rollingPnl(7),
+    rollingPnl30d: rollingPnl(30),
+    rollingPnl90d: rollingPnl(90),
+    winRateTrend,
+    avgSizeTrend,
+    dowPerformance,
+  });
+  } catch (err) {
+    console.error("Trends endpoint error:", err);
+    res.status(500).json({ error: "Failed to compute trends" });
+  }
+});
+
+// ── GET /tba/reports/summary ────────────────────────────────────────────────
+router.get("/tba/reports/summary", async (req, res): Promise<void> => {
+  try {
+  const from = req.query.from && typeof req.query.from === "string" ? req.query.from : null;
+  const to = req.query.to && typeof req.query.to === "string" ? req.query.to : null;
+
+  const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+  if (from && !dateRegex.test(from)) { res.status(400).json({ error: "Invalid 'from' date format. Use YYYY-MM-DD." }); return; }
+  if (to && !dateRegex.test(to)) { res.status(400).json({ error: "Invalid 'to' date format. Use YYYY-MM-DD." }); return; }
+
+  const since = from ? new Date(from + "T00:00:00Z") : new Date(Date.now() - 30 * 86400000);
+  const until = to ? new Date(to + "T23:59:59Z") : new Date();
+
+  if (isNaN(since.getTime()) || isNaN(until.getTime())) { res.status(400).json({ error: "Invalid date values" }); return; }
+
+  const trades = await db
+    .select()
+    .from(tradesTable)
+    .where(and(gte(tradesTable.timestamp, since), lte(tradesTable.timestamp, until)))
+    .orderBy(asc(tradesTable.timestamp));
+
+  const closed = trades.filter(t => !t.isOpen && t.realizedPnl != null);
+  const pnls = closed.map(t => (t.realizedPnl ?? 0) - t.fees);
+  const wins = pnls.filter(p => p > 0);
+  const losses = pnls.filter(p => p <= 0);
+  const totalPnl = pnls.reduce((s, v) => s + v, 0);
+  const totalFees = closed.reduce((s, t) => s + t.fees, 0);
+
+  const byAsset: Record<string, { count: number; pnl: number; wins: number }> = {};
+  for (const t of closed) {
+    const asset = t.asset ?? t.symbol ?? "Unknown";
+    if (!byAsset[asset]) byAsset[asset] = { count: 0, pnl: 0, wins: 0 };
+    byAsset[asset].count++;
+    byAsset[asset].pnl += (t.realizedPnl ?? 0) - t.fees;
+    if ((t.realizedPnl ?? 0) - t.fees > 0) byAsset[asset].wins++;
+  }
+
+  const byDay: Record<string, { count: number; pnl: number }> = {};
+  for (const t of closed) {
+    const d = isoDate(t.timestamp);
+    if (!byDay[d]) byDay[d] = { count: 0, pnl: 0 };
+    byDay[d].count++;
+    byDay[d].pnl += (t.realizedPnl ?? 0) - t.fees;
+  }
+
+  const dailyData = Object.entries(byDay)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, d]) => ({ date, tradeCount: d.count, pnl: Math.round(d.pnl * 100) / 100 }));
+
+  const assetData = Object.entries(byAsset)
+    .map(([asset, d]) => ({ asset, tradeCount: d.count, pnl: Math.round(d.pnl * 100) / 100, winRate: d.count > 0 ? Math.round((d.wins / d.count) * 10000) / 100 : 0 }))
+    .sort((a, b) => Math.abs(b.pnl) - Math.abs(a.pnl));
+
+  const csvSafe = (val: string): string => {
+    const dangerous = /^[=+\-@\t\r]/;
+    const escaped = val.includes(",") || val.includes('"') || val.includes("\n")
+      ? '"' + val.replace(/"/g, '""') + '"'
+      : val;
+    return dangerous.test(escaped) ? "'" + escaped : escaped;
+  };
+  const csvRows = [
+    ["Date","Symbol","Direction","Entry","Exit","Size","Fees","Realized PnL","Net PnL"].join(","),
+    ...closed.map(t => [
+      csvSafe(isoDate(t.timestamp)),
+      csvSafe(t.symbol ?? ""),
+      csvSafe(t.direction),
+      t.entryPrice.toFixed(4),
+      t.exitPrice?.toFixed(4) ?? "",
+      t.positionSize.toFixed(4),
+      t.fees.toFixed(4),
+      (t.realizedPnl ?? 0).toFixed(4),
+      ((t.realizedPnl ?? 0) - t.fees).toFixed(4),
+    ].join(","))
+  ].join("\n");
+
+  res.json({
+    from: isoDate(since),
+    to: isoDate(until),
+    totalTrades: closed.length,
+    totalPnl: Math.round(totalPnl * 100) / 100,
+    totalFees: Math.round(totalFees * 100) / 100,
+    winRate: closed.length > 0 ? Math.round((wins.length / closed.length) * 10000) / 100 : 0,
+    avgWinner: wins.length > 0 ? Math.round((wins.reduce((s, v) => s + v, 0) / wins.length) * 100) / 100 : 0,
+    avgLoser: losses.length > 0 ? Math.round((Math.abs(losses.reduce((s, v) => s + v, 0) / losses.length)) * 100) / 100 : 0,
+    tradingDays: Object.keys(byDay).length,
+    bestDay: dailyData.length > 0 ? dailyData.reduce((b, d) => d.pnl > b.pnl ? d : b).pnl : 0,
+    worstDay: dailyData.length > 0 ? dailyData.reduce((w, d) => d.pnl < w.pnl ? d : w).pnl : 0,
+    byAsset: assetData,
+    dailyData,
+    csv: csvRows,
+  });
+  } catch (err) {
+    console.error("Reports endpoint error:", err);
+    res.status(500).json({ error: "Failed to generate report" });
+  }
+});
+
+// ── GET /tba/news ───────────────────────────────────────────────────────────
+router.get("/tba/news", async (_req, res): Promise<void> => {
+  try {
+    const response = await fetch("https://min-api.cryptocompare.com/data/v2/news/?lang=EN&sortOrder=popular");
+    if (!response.ok) throw new Error("upstream error");
+    const data = await response.json() as { Data?: Array<{ id: string; title: string; body: string; url: string; imageurl: string; source: string; published_on: number; categories: string }> };
+    const articles = (data.Data ?? []).slice(0, 30).map(a => ({
+      id: a.id,
+      title: a.title,
+      body: a.body.substring(0, 200) + (a.body.length > 200 ? "…" : ""),
+      url: a.url,
+      imageUrl: a.imageurl,
+      source: a.source,
+      publishedAt: new Date(a.published_on * 1000).toISOString(),
+      categories: a.categories?.split("|").filter(Boolean) ?? [],
+    }));
+    res.json({ articles, fetchedAt: new Date().toISOString() });
+  } catch {
+    res.json({ articles: [], fetchedAt: new Date().toISOString(), error: "Unable to fetch news at this time" });
+  }
+});
+
+// ── GET /tba/fundamentals ───────────────────────────────────────────────────
+router.get("/tba/fundamentals", async (_req, res): Promise<void> => {
+  try {
+    const [globalRes, btcRes, ethRes, gasRes] = await Promise.all([
+      fetch("https://api.coingecko.com/api/v3/global"),
+      fetch("https://api.coingecko.com/api/v3/coins/bitcoin?localization=false&tickers=false&community_data=false&developer_data=false&sparkline=true"),
+      fetch("https://api.coingecko.com/api/v3/coins/ethereum?localization=false&tickers=false&community_data=false&developer_data=false&sparkline=true"),
+      fetch("https://api.etherscan.io/api?module=gastracker&action=gasoracle"),
+    ]);
+
+    let globalData: { total_market_cap?: Record<string, number>; market_cap_change_percentage_24h_usd?: number; total_volume?: Record<string, number>; market_cap_percentage?: Record<string, number>; active_cryptocurrencies?: number } = {};
+    if (globalRes.ok) {
+      const raw = await globalRes.json() as { data?: typeof globalData };
+      globalData = raw.data ?? {};
+    }
+
+    let btcData: { market_data?: { current_price?: Record<string, number>; price_change_percentage_24h?: number; market_cap?: Record<string, number> }; market_cap_rank?: number } = {};
+    if (btcRes.ok) btcData = await btcRes.json() as typeof btcData;
+
+    let ethData: { market_data?: { current_price?: Record<string, number>; price_change_percentage_24h?: number } } = {};
+    if (ethRes.ok) ethData = await ethRes.json() as typeof ethData;
+
+    let gasData: { result?: { SafeGasPrice?: string; ProposeGasPrice?: string; FastGasPrice?: string } } = {};
+    try { if (gasRes.ok) gasData = await gasRes.json() as typeof gasData; } catch { /* gas is best effort */ }
+
+    const btcDominance = globalData.market_cap_percentage?.btc ?? 0;
+    const ethDominance = globalData.market_cap_percentage?.eth ?? 0;
+    const totalMarketCap = globalData.total_market_cap?.usd ?? 0;
+    const totalVolume24h = globalData.total_volume?.usd ?? 0;
+    const marketCapChange24h = globalData.market_cap_change_percentage_24h_usd ?? 0;
+
+    res.json({
+      overview: {
+        totalMarketCap,
+        totalVolume24h,
+        marketCapChange24h: Math.round(marketCapChange24h * 100) / 100,
+        activeCryptos: globalData.active_cryptocurrencies ?? 0,
+        btcDominance: Math.round(btcDominance * 100) / 100,
+        ethDominance: Math.round(ethDominance * 100) / 100,
+      },
+      btc: {
+        price: btcData.market_data?.current_price?.usd ?? 0,
+        change24h: Math.round((btcData.market_data?.price_change_percentage_24h ?? 0) * 100) / 100,
+        marketCap: btcData.market_data?.market_cap?.usd ?? 0,
+      },
+      eth: {
+        price: ethData.market_data?.current_price?.usd ?? 0,
+        change24h: Math.round((ethData.market_data?.price_change_percentage_24h ?? 0) * 100) / 100,
+      },
+      gas: {
+        safe: gasData.result?.SafeGasPrice ? parseInt(gasData.result.SafeGasPrice) : null,
+        standard: gasData.result?.ProposeGasPrice ? parseInt(gasData.result.ProposeGasPrice) : null,
+        fast: gasData.result?.FastGasPrice ? parseInt(gasData.result.FastGasPrice) : null,
+      },
+      fetchedAt: new Date().toISOString(),
+    });
+  } catch {
+    res.status(502).json({ error: "Failed to fetch market data" });
+  }
+});
+
 export default router;
 

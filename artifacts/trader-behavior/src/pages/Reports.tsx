@@ -1,15 +1,200 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Download, Printer, FileText, TrendingUp, TrendingDown, Calendar } from "lucide-react";
+import {
+  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Cell,
+} from "recharts";
 import { useI18n } from "@/lib/i18n";
 
-  export default function Reports() {
-    const { t } = useI18n();
-    const labelKey = "nav.reports";
-    return (
-      <div className="space-y-6">
-        <h1 className="text-3xl font-bold tracking-tight">{t(labelKey)}</h1>
-        <div className="card p-8 flex items-center justify-center min-h-[400px]">
-          <p className="text-muted-foreground">Coming Soon</p>
+interface ReportData {
+  from: string;
+  to: string;
+  totalTrades: number;
+  totalPnl: number;
+  totalFees: number;
+  winRate: number;
+  avgWinner: number;
+  avgLoser: number;
+  tradingDays: number;
+  bestDay: number;
+  worstDay: number;
+  byAsset: { asset: string; tradeCount: number; pnl: number; winRate: number }[];
+  dailyData: { date: string; tradeCount: number; pnl: number }[];
+  csv: string;
+}
+
+function defaultFrom() {
+  const d = new Date();
+  d.setDate(d.getDate() - 30);
+  return d.toISOString().split("T")[0];
+}
+function defaultTo() {
+  return new Date().toISOString().split("T")[0];
+}
+
+export default function Reports() {
+  const { t } = useI18n();
+  const [from, setFrom] = useState(defaultFrom);
+  const [to, setTo] = useState(defaultTo);
+  const [queryRange, setQueryRange] = useState({ from: defaultFrom(), to: defaultTo() });
+
+  const { data, isLoading, isError } = useQuery<ReportData>({
+    queryKey: ["reports", queryRange.from, queryRange.to],
+    queryFn: async () => { const r = await fetch(`/api/tba/reports/summary?from=${queryRange.from}&to=${queryRange.to}`); if (!r.ok) throw new Error("Failed to fetch report"); return r.json(); },
+  });
+
+  const handleGenerate = () => setQueryRange({ from, to });
+
+  const handleExportCsv = () => {
+    if (!data?.csv) return;
+    const blob = new Blob([data.csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `trades_${data.from}_${data.to}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handlePrint = () => window.print();
+
+  const metricCard = (label: string, value: string, icon: React.ReactNode, color: string) => (
+    <div className="card p-4 space-y-1.5">
+      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        {icon}
+        {label}
+      </div>
+      <p className={`text-xl font-bold ${color}`}>{value}</p>
+    </div>
+  );
+
+  return (
+    <div className="space-y-6 print:space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 print:hidden">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">{t("reports.title")}</h1>
+          <p className="text-muted-foreground mt-1">{t("reports.subtitle")}</p>
+        </div>
+        <div className="flex gap-2">
+          {data && (
+            <>
+              <button onClick={handleExportCsv} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-muted/50 text-sm font-medium hover:bg-muted transition-colors">
+                <Download className="h-3.5 w-3.5" /> {t("reports.exportCsv")}
+              </button>
+              <button onClick={handlePrint} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-muted/50 text-sm font-medium hover:bg-muted transition-colors">
+                <Printer className="h-3.5 w-3.5" /> {t("reports.print")}
+              </button>
+            </>
+          )}
         </div>
       </div>
-    );
-  }
-  
+
+      <div className="print:hidden card p-4">
+        <div className="flex flex-wrap items-end gap-4">
+          <div className="space-y-1.5">
+            <label className="text-xs text-muted-foreground font-medium">{t("reports.from")}</label>
+            <input type="date" value={from} onChange={e => setFrom(e.target.value)} className="px-3 py-2 rounded-lg bg-muted/50 border border-border text-sm" />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-xs text-muted-foreground font-medium">{t("reports.to")}</label>
+            <input type="date" value={to} onChange={e => setTo(e.target.value)} className="px-3 py-2 rounded-lg bg-muted/50 border border-border text-sm" />
+          </div>
+          <button onClick={handleGenerate} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors">
+            {t("reports.generate")}
+          </button>
+        </div>
+      </div>
+
+      {isLoading && (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-20 rounded-xl" />)}
+        </div>
+      )}
+
+      {isError && (
+        <div className="card p-8 flex items-center justify-center min-h-[300px]">
+          <p className="text-destructive">Failed to load report. Please try again later.</p>
+        </div>
+      )}
+
+      {data && data.totalTrades > 0 && (
+        <>
+          <div className="print:block hidden text-center mb-4">
+            <h1 className="text-2xl font-bold">Trading Report</h1>
+            <p className="text-sm text-muted-foreground">{data.from} — {data.to}</p>
+          </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {metricCard(t("reports.totalPnl"), `${data.totalPnl >= 0 ? "+" : ""}${data.totalPnl.toFixed(2)}`, <TrendingUp className="h-3.5 w-3.5" />, data.totalPnl >= 0 ? "text-cyan-400" : "text-rose-400")}
+            {metricCard(t("reports.totalFees"), data.totalFees.toFixed(2), <FileText className="h-3.5 w-3.5" />, "text-amber-400")}
+            {metricCard(t("reports.winRate"), `${data.winRate}%`, <TrendingUp className="h-3.5 w-3.5" />, data.winRate >= 50 ? "text-cyan-400" : "text-rose-400")}
+            {metricCard(t("reports.tradingDays"), `${data.tradingDays}`, <Calendar className="h-3.5 w-3.5" />, "text-foreground")}
+            {metricCard(t("reports.avgWinner"), `+${data.avgWinner.toFixed(2)}`, <TrendingUp className="h-3.5 w-3.5" />, "text-cyan-400")}
+            {metricCard(t("reports.avgLoser"), `-${data.avgLoser.toFixed(2)}`, <TrendingDown className="h-3.5 w-3.5" />, "text-rose-400")}
+            {metricCard(t("reports.bestDay"), `+${data.bestDay.toFixed(2)}`, <TrendingUp className="h-3.5 w-3.5" />, "text-cyan-400")}
+            {metricCard(t("reports.worstDay"), `${data.worstDay.toFixed(2)}`, <TrendingDown className="h-3.5 w-3.5" />, "text-rose-400")}
+          </div>
+
+          {data.dailyData.length > 0 && (
+            <div className="card p-5 space-y-3">
+              <h2 className="text-sm font-semibold">{t("reports.dailyBreakdown")}</h2>
+              <ResponsiveContainer width="100%" height={220}>
+                <BarChart data={data.dailyData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                  <XAxis dataKey="date" tick={{ fontSize: 9 }} stroke="hsl(var(--muted-foreground))" />
+                  <YAxis tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
+                  <Tooltip
+                    contentStyle={{ backgroundColor: "hsl(var(--popover))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }}
+                    formatter={(v: number) => [`${v >= 0 ? "+" : ""}${v.toFixed(2)}`, "P&L"]}
+                  />
+                  <Bar dataKey="pnl" radius={[3, 3, 0, 0]}>
+                    {data.dailyData.map((d, i) => (
+                      <Cell key={i} fill={d.pnl >= 0 ? "#06b6d4" : "#ef4444"} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+
+          {data.byAsset.length > 0 && (
+            <div className="card p-5 space-y-3">
+              <h2 className="text-sm font-semibold">{t("reports.byAsset")}</h2>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-border text-xs text-muted-foreground">
+                      <th className="text-left py-2 px-3">Asset</th>
+                      <th className="text-right py-2 px-3">Trades</th>
+                      <th className="text-right py-2 px-3">Win Rate</th>
+                      <th className="text-right py-2 px-3">P&L</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.byAsset.map(a => (
+                      <tr key={a.asset} className="border-b border-border/50 hover:bg-muted/30">
+                        <td className="py-2 px-3 font-medium">{a.asset}</td>
+                        <td className="text-right py-2 px-3 text-muted-foreground">{a.tradeCount}</td>
+                        <td className="text-right py-2 px-3">{a.winRate}%</td>
+                        <td className={`text-right py-2 px-3 font-medium ${a.pnl >= 0 ? "text-cyan-400" : "text-rose-400"}`}>
+                          {a.pnl >= 0 ? "+" : ""}{a.pnl.toFixed(2)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+
+      {data && data.totalTrades === 0 && (
+        <div className="card p-8 flex items-center justify-center min-h-[200px]">
+          <p className="text-muted-foreground">{t("reports.noData")}</p>
+        </div>
+      )}
+    </div>
+  );
+}
