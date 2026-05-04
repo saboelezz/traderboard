@@ -9,7 +9,7 @@ import {
 } from "recharts";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import TimeRangePicker, { useTimeRange, presetToApiPeriod } from "@/components/TimeRangePicker";
+import TimeRangePicker, { useTimeRange, buildRangeQuery } from "@/components/TimeRangePicker";
 
 /* ── Fear & Greed ─────────────────────────────────────────────────────── */
 
@@ -858,10 +858,7 @@ export default function Behavior() {
   const [timeRange, setTimeRange] = useTimeRange("30d");
   const { t } = useI18n();
 
-  const apiPeriod = presetToApiPeriod(timeRange.preset);
-  const rangeParams = timeRange.preset === "custom"
-    ? `from=${timeRange.from}&to=${timeRange.to}`
-    : `period=${apiPeriod}`;
+  const rangeParams = buildRangeQuery(timeRange);
 
   const { data, isLoading } = useQuery<BehaviorData>({
     queryKey: ["behavior", rangeParams],

@@ -6,7 +6,7 @@ import {
   BarChart, Bar, Cell,
 } from "recharts";
 import { useI18n } from "@/lib/i18n";
-import TimeRangePicker, { useTimeRange } from "@/components/TimeRangePicker";
+import TimeRangePicker, { useTimeRange, buildRangeQuery } from "@/components/TimeRangePicker";
 
 interface TrendsData {
   rollingPnl7d: { date: string; dailyPnl: number; cumulativePnl: number }[];
@@ -24,9 +24,10 @@ export default function Trends() {
   const [timeRange, setTimeRange] = useTimeRange("30d");
   const pnlView: PnlView = timeRange.preset === "7d" ? "7d" : timeRange.preset === "3m" ? "90d" : "30d";
 
+  const rangeParams = buildRangeQuery(timeRange);
   const { data, isLoading, isError } = useQuery<TrendsData>({
-    queryKey: ["trends"],
-    queryFn: async () => { const r = await fetch("/api/tba/trends"); if (!r.ok) throw new Error("Failed to fetch trends"); return r.json(); },
+    queryKey: ["trends", rangeParams],
+    queryFn: async () => { const r = await fetch(`/api/tba/trends?${rangeParams}`); if (!r.ok) throw new Error("Failed to fetch trends"); return r.json(); },
   });
 
   if (isLoading) {

@@ -6,7 +6,7 @@ import {
   PieChart, Pie, Cell,
 } from "recharts";
 import { useI18n } from "@/lib/i18n";
-import TimeRangePicker, { useTimeRange, presetToApiPeriod } from "@/components/TimeRangePicker";
+import TimeRangePicker, { useTimeRange, buildRangeQuery } from "@/components/TimeRangePicker";
 
 interface RiskData {
   period: string;
@@ -31,10 +31,7 @@ const PIE_COLORS = ["#06b6d4", "#8b5cf6", "#f59e0b", "#ef4444", "#22c55e", "#ec4
 export default function Risk() {
   const { t } = useI18n();
   const [timeRange, setTimeRange] = useTimeRange("30d");
-  const apiPeriod = presetToApiPeriod(timeRange.preset);
-  const rangeParams = timeRange.preset === "custom"
-    ? `from=${timeRange.from}&to=${timeRange.to}`
-    : `period=${apiPeriod}`;
+  const rangeParams = buildRangeQuery(timeRange);
 
   const { data, isLoading, isError } = useQuery<RiskData>({
     queryKey: ["risk", rangeParams],

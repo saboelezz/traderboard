@@ -2262,12 +2262,22 @@ router.get("/tba/risk", async (req, res): Promise<void> => {
 });
 
 // ── GET /tba/trends ─────────────────────────────────────────────────────────
-router.get("/tba/trends", async (_req, res): Promise<void> => {
+router.get("/tba/trends", async (req, res): Promise<void> => {
   try {
+  const fromQ = typeof req.query.from === "string" ? req.query.from : null;
+  const toQ = typeof req.query.to === "string" ? req.query.to : null;
+  const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+  if (fromQ && !dateRegex.test(fromQ)) { res.status(400).json({ error: "Invalid 'from' format" }); return; }
+  if (toQ && !dateRegex.test(toQ)) { res.status(400).json({ error: "Invalid 'to' format" }); return; }
+
+  const since = fromQ ? new Date(fromQ + "T00:00:00Z") : new Date(Date.now() - 365 * 86400000);
+  const until = toQ ? new Date(toQ + "T23:59:59Z") : new Date();
+
+  const conditions: SQL[] = [gte(tradesTable.timestamp, since), lte(tradesTable.timestamp, until)];
   const trades = await db
     .select()
     .from(tradesTable)
-    .where(gte(tradesTable.timestamp, new Date(Date.now() - 365 * 86400000)))
+    .where(and(...conditions))
     .orderBy(asc(tradesTable.timestamp));
 
   const closed = trades.filter(t => !t.isOpen && t.realizedPnl != null);

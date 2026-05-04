@@ -46,18 +46,8 @@ export function useTimeRange(initialPreset: PresetKey = "30d"): [TimeRange, (r: 
   return [range, setRange];
 }
 
-export function presetToApiPeriod(preset: PresetKey | "custom"): string {
-  switch (preset) {
-    case "7d": return "week";
-    case "30d": return "month";
-    case "3m": return "quarter";
-    case "6m": return "half";
-    case "1y": return "year";
-    case "ytd": return "year";
-    case "all": return "all";
-    case "custom": return "all";
-    default: return "month";
-  }
+export function buildRangeQuery(range: TimeRange): string {
+  return `from=${range.from}&to=${range.to}`;
 }
 
 export default function TimeRangePicker({

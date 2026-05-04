@@ -21,7 +21,7 @@ import { useGetTbaBehaviorInsights } from "@workspace/api-client-react";
 import { useI18n } from "@/lib/i18n";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import TimeRangePicker, { useTimeRange, type TimeRange } from "@/components/TimeRangePicker";
+import TimeRangePicker, { useTimeRange, buildRangeQuery } from "@/components/TimeRangePicker";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -866,32 +866,33 @@ export default function Dashboard() {
   const [timeRange, setTimeRange] = useTimeRange("1y");
   const { t } = useI18n();
 
-  const year = new Date().getFullYear();
-  const prevYear = year - 1;
+  const rangeParams = buildRangeQuery(timeRange);
 
   const { data: insightsData, isLoading: isLoadingInsights } = useGetTbaBehaviorInsights({ period: "month" });
 
-  const { data: yearData, isLoading: isLoadingYear } = useQuery<{ days: DayEntry[] }>({
-    queryKey: ["tba-calendar-year", year],
-    queryFn: () => fetch(`/api/tba/calendar-year?year=${year}`).then(r => r.json()),
+  const fromYear = new Date(timeRange.from + "T12:00:00").getFullYear();
+  const toYear = new Date(timeRange.to + "T12:00:00").getFullYear();
+  const yearsToFetch = useMemo(() => {
+    const years: number[] = [];
+    for (let y = fromYear; y <= toYear; y++) years.push(y);
+    return years;
+  }, [fromYear, toYear]);
+
+  const yearQueries = yearsToFetch.map(y => useQuery<{ days: DayEntry[] }>({
+    queryKey: ["tba-calendar-year", y],
+    queryFn: () => fetch(`/api/tba/calendar-year?year=${y}`).then(r => r.json()),
     staleTime: 60_000,
-  });
+  }));
 
-  const { data: prevYearData } = useQuery<{ days: DayEntry[] }>({
-    queryKey: ["tba-calendar-year", prevYear],
-    queryFn: () => fetch(`/api/tba/calendar-year?year=${prevYear}`).then(r => r.json()),
-    staleTime: 60_000,
-  });
+  const isLoadingYear = yearQueries.some(q => q.isLoading);
 
-  const rawDays = useMemo(() => [
-    ...(prevYearData?.days ?? []),
-    ...(yearData?.days ?? []),
-  ], [yearData, prevYearData]);
-
-  const allDays = useMemo(() =>
-    rawDays.filter(d => d.date >= timeRange.from && d.date <= timeRange.to),
-    [rawDays, timeRange.from, timeRange.to]
-  );
+  const allDays = useMemo(() => {
+    const raw: DayEntry[] = [];
+    for (const q of yearQueries) {
+      if (q.data?.days) raw.push(...q.data.days);
+    }
+    return raw.filter(d => d.date >= timeRange.from && d.date <= timeRange.to);
+  }, [yearQueries.map(q => q.data), timeRange.from, timeRange.to]);
 
   // ── KPI period cards
   const today = new Date();
