@@ -24,6 +24,8 @@ export interface CreateTradeRequest {
   fundingRate?: number | null;
   realizedPnl?: number | null;
   remarks?: string | null;
+  leverage?: number | null;
+  marginUsed?: number | null;
   expiry?: string | null;
   strikePrice?: number | null;
   optionType?: CreateTradeRequestOptionType;

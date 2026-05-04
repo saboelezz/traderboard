@@ -520,6 +520,112 @@ function TradesByPairPanel({ label, dateRange, onClose }: {
   );
 }
 
+// ── Capital Efficiency Card ──────────────────────────────────────────────────
+
+interface CapEffData {
+  totalTrades: number;
+  leveragedTradeCount: number;
+  totalMarginUsed: number;
+  totalPositionValue: number;
+  avgLeverage: number;
+  returnOnMargin: number;
+  capitalEfficiency: number;
+  netPnl: number;
+  byType: { spot: number; futures: number; margin: number };
+  byLeverage: { bucket: string; trades: number; netPnl: number; marginUsed: number }[];
+}
+
+function CapitalEfficiencyCard() {
+  const { data, isLoading } = useQuery<CapEffData>({
+    queryKey: ["capital-efficiency", "month"],
+    queryFn: async () => {
+      const r = await fetch("/api/tba/capital-efficiency?period=month");
+      if (!r.ok) throw new Error(`Capital efficiency fetch failed: ${r.status}`);
+      return r.json();
+    },
+    staleTime: 60_000,
+  });
+
+  if (isLoading) {
+    return (
+      <div className="bg-card border border-border rounded-xl p-5 space-y-3">
+        <Skeleton className="h-5 w-48" />
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {[1,2,3,4].map(i => <Skeleton key={i} className="h-16 rounded-lg" />)}
+        </div>
+      </div>
+    );
+  }
+
+  if (!data || data.totalTrades === 0) return null;
+
+  const metrics = [
+    {
+      label: "Margin Used",
+      value: fmt$(data.totalMarginUsed),
+      sub: `${data.totalTrades} trades`,
+      color: "text-blue-400",
+    },
+    {
+      label: "Avg Leverage",
+      value: `${data.avgLeverage}x`,
+      sub: `${data.leveragedTradeCount} leveraged`,
+      color: data.avgLeverage <= 3 ? "text-emerald-400" : data.avgLeverage <= 10 ? "text-amber-400" : "text-red-400",
+    },
+    {
+      label: "Return on Margin",
+      value: `${data.returnOnMargin >= 0 ? "+" : ""}${data.returnOnMargin}%`,
+      sub: `Net ${fmt$(data.netPnl)}`,
+      color: data.returnOnMargin >= 0 ? "text-emerald-400" : "text-red-400",
+    },
+    {
+      label: "Capital Efficiency",
+      value: `${data.capitalEfficiency >= 0 ? "+" : ""}${data.capitalEfficiency}%`,
+      sub: `${fmt$(data.totalPositionValue)} volume`,
+      color: data.capitalEfficiency >= 0 ? "text-emerald-400" : "text-red-400",
+    },
+  ];
+
+  return (
+    <div className="bg-card border border-border rounded-xl p-5 space-y-3">
+      <div className="flex items-center gap-2">
+        <svg className="h-4 w-4 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" />
+        </svg>
+        <h2 className="text-sm font-semibold text-foreground">Capital Efficiency — This Month</h2>
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {metrics.map(m => (
+          <div key={m.label} className="bg-muted/30 rounded-lg p-3 space-y-1">
+            <p className="text-[10px] uppercase tracking-wider font-medium text-muted-foreground">{m.label}</p>
+            <p className={cn("text-lg font-bold", m.color)}>{m.value}</p>
+            <p className="text-[10px] text-muted-foreground">{m.sub}</p>
+          </div>
+        ))}
+      </div>
+      {data.byLeverage.length > 1 && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 pt-1">
+          {data.byLeverage.map(b => (
+            <div key={b.bucket} className="text-center bg-muted/20 rounded-md py-2 px-2 space-y-0.5">
+              <p className="text-xs font-semibold">{b.bucket}</p>
+              <p className={cn("text-sm font-bold", b.netPnl >= 0 ? "text-emerald-400" : "text-red-400")}>{fmt$(b.netPnl)}</p>
+              <p className="text-[9px] text-muted-foreground">{b.trades} trades</p>
+            </div>
+          ))}
+        </div>
+      )}
+      {(data.byType.spot !== 0 || data.byType.futures !== 0 || data.byType.margin !== 0) && (
+        <div className="flex items-center gap-4 pt-1 text-xs">
+          <span className="text-muted-foreground">P&L by type:</span>
+          {data.byType.spot !== 0 && <span className={pnlColor(data.byType.spot)}>Spot {fmt$(data.byType.spot)}</span>}
+          {data.byType.futures !== 0 && <span className={pnlColor(data.byType.futures)}>Futures {fmt$(data.byType.futures)}</span>}
+          {data.byType.margin !== 0 && <span className={pnlColor(data.byType.margin)}>Margin {fmt$(data.byType.margin)}</span>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ── Chart Tab — Equity Curve ─────────────────────────────────────────────────
 
 function ChartTab({ allDays }: { allDays: DayEntry[] }) {
@@ -863,6 +969,9 @@ export default function Dashboard() {
               ) : null;
             })()}
           </div>
+
+          {/* ── Capital Efficiency Card */}
+          <CapitalEfficiencyCard />
 
           {/* ── AI Coach */}
           <div>

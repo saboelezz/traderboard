@@ -590,6 +590,12 @@ components:
         remarks:
           type: string
           nullable: true
+        leverage:
+          type: number
+          default: 1
+        marginUsed:
+          type: number
+          nullable: true
         isOpen:
           type: boolean
         expiry:
@@ -615,6 +621,7 @@ components:
         - positionSize
         - entryPrice
         - fees
+        - leverage
         - isOpen
 
     TradeList:
@@ -668,6 +675,13 @@ components:
           nullable: true
         remarks:
           type: string
+          nullable: true
+        leverage:
+          type: number
+          nullable: true
+          default: 1
+        marginUsed:
+          type: number
           nullable: true
         expiry:
           type: string

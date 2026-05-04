@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, PieChart, Pie, Legend,
 } from "recharts";
-import { DollarSign, TrendingUp, TrendingDown, Receipt, BarChart2, Info } from "lucide-react";
+import { DollarSign, TrendingUp, TrendingDown, Receipt, BarChart2, Info, Shield } from "lucide-react";
 
 type Period = "month" | "quarter" | "year" | "all";
 
@@ -26,6 +26,13 @@ interface IncomeData {
   byExchange: { exchange: string; grossPnl: number; fees: number; netPnl: number; trades: number }[];
   byInstrument: { type: string; grossPnl: number; fees: number; netPnl: number; trades: number }[];
   monthly: { month: string; revenue: number; losses: number; fees: number; net: number }[];
+  leverageAnalysis?: {
+    avgLeverage: number;
+    leveragedTradeCount: number;
+    totalMarginUsed: number;
+    fundingRateCosts: number;
+    returnOnMargin: number;
+  };
 }
 
 function fmt$(n: number, abs = false): string {
@@ -326,6 +333,60 @@ export default function IncomeStatement() {
               </div>
             )}
           </div>
+
+          {/* Leverage & Margin Analysis */}
+          {data.leverageAnalysis && data.leverageAnalysis.leveragedTradeCount > 0 && (
+            <div className="bg-card border border-amber-500/20 rounded-xl p-5 space-y-3">
+              <div className="flex items-center gap-2">
+                <Shield className="h-4 w-4 text-amber-400" />
+                <h2 className="text-sm font-semibold">Leverage & Margin Analysis</h2>
+              </div>
+              <div className="grid sm:grid-cols-4 gap-4 text-sm">
+                <div className="space-y-1">
+                  <p className="text-xs text-muted-foreground">Avg Leverage</p>
+                  <p className={cn("text-lg font-bold",
+                    data.leverageAnalysis.avgLeverage <= 3 ? "text-emerald-400" :
+                    data.leverageAnalysis.avgLeverage <= 10 ? "text-amber-400" : "text-red-400"
+                  )}>
+                    {data.leverageAnalysis.avgLeverage}x
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {data.leverageAnalysis.leveragedTradeCount} leveraged trade{data.leverageAnalysis.leveragedTradeCount !== 1 ? "s" : ""}
+                  </p>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-xs text-muted-foreground">Total Margin Used</p>
+                  <p className="text-lg font-bold text-blue-400">{fmt$(data.leverageAnalysis.totalMarginUsed, true)}</p>
+                  <p className="text-xs text-muted-foreground">Capital deployed as margin</p>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-xs text-muted-foreground">Funding Rate Costs</p>
+                  <p className="text-lg font-bold text-red-400">
+                    {data.leverageAnalysis.fundingRateCosts > 0 ? `-${fmt$(data.leverageAnalysis.fundingRateCosts, true)}` : "$0"}
+                  </p>
+                  <p className="text-xs text-muted-foreground">Perpetual futures funding</p>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-xs text-muted-foreground">Return on Margin</p>
+                  <p className={cn("text-lg font-bold",
+                    data.leverageAnalysis.returnOnMargin >= 0 ? "text-emerald-400" : "text-red-400"
+                  )}>
+                    {data.leverageAnalysis.returnOnMargin >= 0 ? "+" : ""}{data.leverageAnalysis.returnOnMargin}%
+                  </p>
+                  <p className="text-xs text-muted-foreground">Net P&L / margin used</p>
+                </div>
+              </div>
+              {data.leverageAnalysis.avgLeverage > 10 && (
+                <div className="flex items-start gap-2 p-3 bg-red-500/10 rounded-lg border border-red-500/20">
+                  <Info className="h-4 w-4 text-red-400 mt-0.5 shrink-0" />
+                  <div className="text-xs text-red-300">
+                    <p className="font-semibold">High Leverage Warning</p>
+                    <p className="text-red-400/80 mt-0.5">Your average leverage exceeds 10x. A 10% adverse move would wipe out your margin. Consider reducing position sizes or using stop-losses.</p>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Fee efficiency tips */}
           <div className="bg-card border border-primary/20 rounded-xl p-5 space-y-3">

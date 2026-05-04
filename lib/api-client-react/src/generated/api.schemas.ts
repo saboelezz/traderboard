@@ -100,6 +100,8 @@ export interface Trade {
   fundingRate?: number | null;
   realizedPnl?: number | null;
   remarks?: string | null;
+  leverage: number;
+  marginUsed?: number | null;
   isOpen: boolean;
   /** Options expiry date */
   expiry?: string | null;
@@ -169,6 +171,8 @@ export interface CreateTradeRequest {
   fundingRate?: number | null;
   realizedPnl?: number | null;
   remarks?: string | null;
+  leverage?: number | null;
+  marginUsed?: number | null;
   expiry?: string | null;
   strikePrice?: number | null;
   optionType?: CreateTradeRequestOptionType;

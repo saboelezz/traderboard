@@ -1114,6 +1114,7 @@ router.get("/tba/income-statement", async (req, res): Promise<void> => {
     .where(and(gte(tradesTable.timestamp, since), lte(tradesTable.timestamp, untilQ)));
 
   let grossRevenue = 0, tradingLosses = 0, tradingFees = 0, fundingFees = 0;
+  let totalMarginUsed = 0, totalFundingRateCost = 0, leveragedTradeCount = 0, leverageSum = 0;
   const tradingDays = new Set<string>();
   const byExchangeMap = new Map<string, { grossPnl: number; fees: number; netPnl: number; trades: number }>();
   const byInstrumentMap = new Map<string, { grossPnl: number; fees: number; netPnl: number; trades: number }>();
@@ -1130,6 +1131,19 @@ router.get("/tba/income-statement", async (req, res): Promise<void> => {
     if (gross > 0) grossRevenue += gross; else tradingLosses += gross;
     tradingFees += fee;
     tradingDays.add(day);
+
+    const lev = t.leverage ?? 1;
+    const posValue = t.positionSize * t.entryPrice;
+    const margin = t.marginUsed ?? (lev > 1 ? posValue / lev : posValue);
+    totalMarginUsed += margin;
+    leverageSum += lev;
+    if (lev > 1) leveragedTradeCount++;
+
+    if (t.fundingRate != null) {
+      const fundingCost = Math.abs(t.fundingRate) * posValue;
+      totalFundingRateCost += fundingCost;
+      fundingFees += fundingCost;
+    }
 
     const em = byExchangeMap.get(exch) ?? { grossPnl: 0, fees: 0, netPnl: 0, trades: 0 };
     em.grossPnl += gross; em.fees += fee; em.netPnl += gross - fee; em.trades++;
@@ -1175,6 +1189,100 @@ router.get("/tba/income-statement", async (req, res): Promise<void> => {
       .map(([type, v]) => ({ type, ...v }))
       .sort((a, b) => Math.abs(b.netPnl) - Math.abs(a.netPnl)),
     monthly,
+    leverageAnalysis: {
+      avgLeverage: trades.length > 0 ? Math.round((leverageSum / trades.length) * 100) / 100 : 1,
+      leveragedTradeCount,
+      totalMarginUsed: Math.round(totalMarginUsed * 100) / 100,
+      fundingRateCosts: Math.round(totalFundingRateCost * 100) / 100,
+      returnOnMargin: totalMarginUsed > 0 ? Math.round((netPnl / totalMarginUsed) * 10000) / 100 : 0,
+    },
+  });
+});
+
+// ── GET /tba/capital-efficiency ────────────────────────────────────────────────
+router.get("/tba/capital-efficiency", async (req, res): Promise<void> => {
+  const rawPeriod = String(req.query.period ?? "month");
+  const now = new Date();
+  let since: Date;
+
+  switch (rawPeriod) {
+    case "week":    since = new Date(now.getTime() - 7 * 86400000); break;
+    case "quarter": since = new Date(now.getFullYear(), Math.floor(now.getMonth() / 3) * 3, 1); break;
+    case "year":    since = new Date(now.getFullYear(), 0, 1); break;
+    case "all":     since = new Date("2000-01-01"); break;
+    default:        since = new Date(now.getFullYear(), now.getMonth(), 1);
+  }
+
+  const trades = await db.select().from(tradesTable)
+    .where(gte(tradesTable.timestamp, since));
+
+  const closed = trades.filter(t => !t.isOpen && t.realizedPnl != null);
+
+  let totalMarginUsed = 0;
+  let totalPositionValue = 0;
+  let leveragedTradeCount = 0;
+  let leverageSum = 0;
+  let totalNetPnl = 0;
+  let spotPnl = 0;
+  let futuresPnl = 0;
+  let marginPnl = 0;
+
+  const byLeverageBucket = new Map<string, { trades: number; netPnl: number; marginUsed: number }>();
+
+  for (const t of closed) {
+    const net = (t.realizedPnl ?? 0) - t.fees;
+    const lev = t.leverage ?? 1;
+    const posValue = t.positionSize * t.entryPrice;
+    const margin = t.marginUsed ?? (lev > 1 ? posValue / lev : posValue);
+
+    totalNetPnl += net;
+    totalPositionValue += posValue;
+    totalMarginUsed += margin;
+    leverageSum += lev;
+
+    if (lev > 1) leveragedTradeCount++;
+
+    if (t.instrumentType === "futures" || t.instrumentType === "inverse") {
+      futuresPnl += net;
+    } else if (lev > 1) {
+      marginPnl += net;
+    } else {
+      spotPnl += net;
+    }
+
+    const bucketKey = lev <= 1 ? "1x" : lev <= 3 ? "2-3x" : lev <= 10 ? "4-10x" : lev <= 25 ? "11-25x" : "25x+";
+    const bucket = byLeverageBucket.get(bucketKey) ?? { trades: 0, netPnl: 0, marginUsed: 0 };
+    bucket.trades++;
+    bucket.netPnl += net;
+    bucket.marginUsed += margin;
+    byLeverageBucket.set(bucketKey, bucket);
+  }
+
+  const avgLeverage = closed.length > 0 ? leverageSum / closed.length : 1;
+  const returnOnMargin = totalMarginUsed > 0 ? (totalNetPnl / totalMarginUsed) * 100 : 0;
+  const capitalEfficiency = totalPositionValue > 0 ? (totalNetPnl / totalPositionValue) * 100 : 0;
+
+  const leverageBucketOrder = ["1x", "2-3x", "4-10x", "11-25x", "25x+"];
+  const byLeverage = leverageBucketOrder
+    .filter(k => byLeverageBucket.has(k))
+    .map(k => ({ bucket: k, ...byLeverageBucket.get(k)! }));
+
+  res.json({
+    period: rawPeriod,
+    totalTrades: closed.length,
+    leveragedTradeCount,
+    totalMarginUsed: Math.round(totalMarginUsed * 100) / 100,
+    totalPositionValue: Math.round(totalPositionValue * 100) / 100,
+    avgLeverage: Math.round(avgLeverage * 100) / 100,
+    returnOnMargin: Math.round(returnOnMargin * 100) / 100,
+    capitalEfficiency: Math.round(capitalEfficiency * 10000) / 10000,
+    netPnl: Math.round(totalNetPnl * 100) / 100,
+    byType: {
+      spot: Math.round(spotPnl * 100) / 100,
+      futures: Math.round(futuresPnl * 100) / 100,
+      margin: Math.round(marginPnl * 100) / 100,
+    },
+    byLeverage,
   });
 });
 
@@ -1226,17 +1334,26 @@ router.post("/tba/import/exchange-api", async (req, res): Promise<void> => {
           for (const r of rows) {
             try {
               const sym = (r.symbol ?? symbol) as string;
+              const isFutures = instrumentType === "futures" || instrumentType === "inverse";
+              const qty = r.qty ? parseFloat(r.qty) : 0;
+              const price = r.price ? parseFloat(r.price) : 0;
+              const posValue = qty * price;
+              const rawLev = isFutures && r.leverage ? parseFloat(r.leverage) : 1;
+              const lev = Number.isFinite(rawLev) && rawLev > 0 ? rawLev : 1;
+              const margin = isFutures && lev > 0 ? posValue / lev : null;
               await db.insert(tradesTable).values({
                 symbol: sym,
                 asset: sym.replace(/USDT$|USDC$|BTC$|ETH$|BNB$/, ""),
                 exchange: "Binance",
                 instrumentType: instrumentType ?? "spot",
                 direction: r.isBuyer ? "buy" : "sell",
-                entryPrice: r.price ? parseFloat(r.price) : 0,
+                entryPrice: price,
                 exitPrice:  undefined,
-                positionSize: r.qty ? parseFloat(r.qty) : 0,
+                positionSize: qty,
                 fees: r.commission ? parseFloat(r.commission) : 0,
                 realizedPnl: r.realizedPnl ? parseFloat(r.realizedPnl) : 0,
+                leverage: lev,
+                marginUsed: margin,
                 timestamp: new Date(r.time),
               }).onConflictDoNothing();
               imported++;
@@ -1280,17 +1397,26 @@ router.post("/tba/import/exchange-api", async (req, res): Promise<void> => {
       for (const r of rows) {
         try {
           const sym = r.symbol as string;
+          const isFutBybit = instrumentType === "futures" || instrumentType === "inverse";
+          const execQty = r.execQty ? parseFloat(r.execQty) : 0;
+          const execPrice = r.execPrice ? parseFloat(r.execPrice) : 0;
+          const bybitPosValue = execQty * execPrice;
+          const rawBybitLev = isFutBybit && r.leverage ? parseFloat(r.leverage) : 1;
+          const bybitLev = Number.isFinite(rawBybitLev) && rawBybitLev > 0 ? rawBybitLev : 1;
+          const bybitMargin = isFutBybit && bybitLev > 0 ? bybitPosValue / bybitLev : null;
           await db.insert(tradesTable).values({
             symbol: sym,
             asset: sym.replace(/USDT$|USDC$|BTC$|ETH$/, ""),
             exchange: "Bybit",
             instrumentType: instrumentType ?? "spot",
             direction: r.side?.toLowerCase() === "buy" ? "buy" : "sell",
-            entryPrice: r.execPrice ? parseFloat(r.execPrice) : 0,
+            entryPrice: execPrice,
             exitPrice:  undefined,
-            positionSize: r.execQty  ? parseFloat(r.execQty)  : 0,
+            positionSize: execQty,
             fees: r.execFee ? parseFloat(r.execFee) : 0,
-            realizedPnl: r.closedSize ? parseFloat(r.closedSize) * (parseFloat(r.execPrice ?? "0")) : 0,
+            realizedPnl: r.closedSize ? parseFloat(r.closedSize) * execPrice : 0,
+            leverage: bybitLev,
+            marginUsed: bybitMargin,
             timestamp: new Date(parseInt(r.execTime, 10)),
           }).onConflictDoNothing();
           imported++;

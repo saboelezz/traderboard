@@ -81,6 +81,7 @@ lib/
 - id, timestamp, exchange (binance|bybit|okx|manual), instrumentType (spot|futures|options)
 - asset, symbol, direction (buy|sell|open_long|open_short|close_long|close_short)
 - positionSize, entryPrice, exitPrice (nullable), fees, fundingRate
+- leverage (real, default 1), marginUsed (real, nullable)
 - realizedPnl (nullable), isOpen, remarks, expiry, strikePrice, optionType
 
 ### `settings` table
@@ -127,6 +128,8 @@ lib/
 | PUT | /api/tba/journal/:date | Upsert day journal |
 | GET | /api/tba/source/health | Source health status |
 | GET | /api/tba/behavior/insights | AI behavior coaching insights |
+| GET | /api/tba/capital-efficiency | Capital efficiency analytics (period=week\|month\|quarter\|year\|all) |
+| GET | /api/tba/income-statement | Income statement with leverageAnalysis (period=month\|quarter\|year\|all) |
 
 ---
 

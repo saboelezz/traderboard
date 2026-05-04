@@ -81,6 +81,8 @@ router.post("/trades", async (req, res): Promise<void> => {
       fundingRate: data.fundingRate ?? null,
       realizedPnl: data.realizedPnl ?? null,
       remarks: data.remarks ?? null,
+      leverage: data.leverage ?? 1,
+      marginUsed: data.marginUsed ?? null,
       isOpen: data.exitPrice == null,
       expiry: data.expiry ?? null,
       strikePrice: data.strikePrice ?? null,
@@ -153,6 +155,8 @@ router.post("/trades/import", async (req, res): Promise<void> => {
       const fees = parseFloat(row["fees"] || row["fee"] || row["commission"] || "0");
       const realizedPnl = row["realized_pnl"] || row["pnl"] ? parseFloat(row["realized_pnl"] || row["pnl"]) : null;
       const remarks = row["remarks"] || row["notes"] || null;
+      const leverage = row["leverage"] ? parseFloat(row["leverage"]) : 1;
+      const marginUsed = row["margin_used"] || row["margin"] ? parseFloat(row["margin_used"] || row["margin"]) : null;
 
       if (!asset || isNaN(positionSize) || isNaN(entryPrice)) {
         errors.push(`Row ${i}: Missing required fields (asset, quantity, entry_price)`);
@@ -173,6 +177,8 @@ router.post("/trades/import", async (req, res): Promise<void> => {
         fees,
         realizedPnl,
         remarks,
+        leverage: isNaN(leverage) ? 1 : leverage,
+        marginUsed: marginUsed != null && !isNaN(marginUsed) ? marginUsed : null,
         isOpen: exitPrice == null,
       });
 

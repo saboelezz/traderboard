@@ -25,6 +25,8 @@ export const tradesTable = pgTable("trades", {
   fundingRate: real("funding_rate"),
   realizedPnl: real("realized_pnl"),
   remarks: text("remarks"),
+  leverage: real("leverage").notNull().default(1),
+  marginUsed: real("margin_used"),
   isOpen: boolean("is_open").notNull().default(true),
   expiry: text("expiry"),
   strikePrice: real("strike_price"),

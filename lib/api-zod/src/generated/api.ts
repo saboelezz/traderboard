@@ -79,6 +79,8 @@ export const GetTradesQueryParams = zod.object({
   limit: zod.coerce.number().default(getTradesQueryLimitDefault),
 });
 
+export const getTradesResponseTradesItemLeverageDefault = 1;
+
 export const GetTradesResponse = zod.object({
   trades: zod.array(
     zod.object({
@@ -103,6 +105,10 @@ export const GetTradesResponse = zod.object({
       fundingRate: zod.number().nullish(),
       realizedPnl: zod.number().nullish(),
       remarks: zod.string().nullish(),
+      leverage: zod
+        .number()
+        .default(getTradesResponseTradesItemLeverageDefault),
+      marginUsed: zod.number().nullish(),
       isOpen: zod.boolean(),
       expiry: zod.string().nullish().describe("Options expiry date"),
       strikePrice: zod.number().nullish().describe("Options strike price"),
@@ -117,6 +123,8 @@ export const GetTradesResponse = zod.object({
 /**
  * @summary Create a new trade manually
  */
+export const createTradeBodyLeverageDefault = 1;
+
 export const CreateTradeBody = zod.object({
   timestamp: zod.coerce.date(),
   exchange: zod.enum(["binance", "bybit", "okx", "manual"]),
@@ -138,6 +146,8 @@ export const CreateTradeBody = zod.object({
   fundingRate: zod.number().nullish(),
   realizedPnl: zod.number().nullish(),
   remarks: zod.string().nullish(),
+  leverage: zod.number().nullish().default(createTradeBodyLeverageDefault),
+  marginUsed: zod.number().nullish(),
   expiry: zod.string().nullish(),
   strikePrice: zod.number().nullish(),
   optionType: zod.enum(["call", "put"]).nullish(),

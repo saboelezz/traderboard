@@ -80,6 +80,7 @@ export default function Trades() {
                   <TableHead>{t("trades.direction")}</TableHead>
                   <TableHead>{t("trades.size")}</TableHead>
                   <TableHead>{t("trades.entryExit")}</TableHead>
+                  <TableHead>{t("trades.leverage")}</TableHead>
                   <TableHead>{t("trades.pnl")}</TableHead>
                   <TableHead>{t("trades.fees")}</TableHead>
                 </TableRow>
@@ -88,7 +89,7 @@ export default function Trades() {
                 {isLoading ? (
                   Array.from({ length: 5 }).map((_, i) => (
                     <TableRow key={i}>
-                      <TableCell colSpan={8} className="py-4"><Skeleton className="h-6 w-full" /></TableCell>
+                      <TableCell colSpan={9} className="py-4"><Skeleton className="h-6 w-full" /></TableCell>
                     </TableRow>
                   ))
                 ) : data?.trades?.length ? (
@@ -104,10 +105,17 @@ export default function Trades() {
                           {trade.direction.replace('_', ' ')}
                         </Badge>
                       </TableCell>
-                      <TableCell>{trade.positionSize}</TableCell>
+                      <TableCell className="tabular-nums">{trade.positionSize}</TableCell>
                       <TableCell className="text-xs">
                         <div className="font-medium">{trade.entryPrice}</div>
                         {trade.exitPrice && <div className="text-muted-foreground">{trade.exitPrice}</div>}
+                      </TableCell>
+                      <TableCell>
+                        {(() => {
+                          const lev = trade.leverage ?? 1;
+                          const color = lev <= 1 ? "text-muted-foreground" : lev <= 5 ? "text-emerald-500" : lev <= 20 ? "text-amber-500" : "text-red-500";
+                          return <span className={`font-medium ${color}`}>{lev}x</span>;
+                        })()}
                       </TableCell>
                       <TableCell>
                         {trade.realizedPnl != null ? (
@@ -121,7 +129,7 @@ export default function Trades() {
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center py-12 text-muted-foreground">
+                    <TableCell colSpan={9} className="text-center py-12 text-muted-foreground">
                       {t("trades.noResults")}
                     </TableCell>
                   </TableRow>

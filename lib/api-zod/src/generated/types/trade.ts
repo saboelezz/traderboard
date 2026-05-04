@@ -25,6 +25,8 @@ export interface Trade {
   fundingRate?: number | null;
   realizedPnl?: number | null;
   remarks?: string | null;
+  leverage: number;
+  marginUsed?: number | null;
   isOpen: boolean;
   /** Options expiry date */
   expiry?: string | null;
