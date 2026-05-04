@@ -533,6 +533,7 @@ interface CapEffData {
   netPnl: number;
   byType: { spot: number; futures: number; margin: number };
   byLeverage: { bucket: string; trades: number; netPnl: number; marginUsed: number }[];
+  byPositionSize?: { bucket: string; trades: number; netPnl: number; totalPosValue: number; efficiency: number }[];
 }
 
 function CapitalEfficiencyCard() {
@@ -620,6 +621,20 @@ function CapitalEfficiencyCard() {
           {data.byType.spot !== 0 && <span className={pnlColor(data.byType.spot)}>Spot {fmt$(data.byType.spot)}</span>}
           {data.byType.futures !== 0 && <span className={pnlColor(data.byType.futures)}>Futures {fmt$(data.byType.futures)}</span>}
           {data.byType.margin !== 0 && <span className={pnlColor(data.byType.margin)}>Margin {fmt$(data.byType.margin)}</span>}
+        </div>
+      )}
+      {data.byPositionSize && data.byPositionSize.length > 1 && (
+        <div className="space-y-1.5 pt-1">
+          <p className="text-[10px] uppercase tracking-wider font-medium text-muted-foreground">Efficiency by Position Size</p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+            {data.byPositionSize.map(s => (
+              <div key={s.bucket} className="text-center bg-muted/20 rounded-md py-2 px-2 space-y-0.5">
+                <p className="text-xs font-semibold">{s.bucket}</p>
+                <p className={cn("text-sm font-bold", s.efficiency >= 0 ? "text-emerald-400" : "text-red-400")}>{s.efficiency >= 0 ? "+" : ""}{s.efficiency}%</p>
+                <p className="text-[9px] text-muted-foreground">{s.trades} trades · {fmt$(s.netPnl)}</p>
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>

@@ -1228,6 +1228,7 @@ router.get("/tba/capital-efficiency", async (req, res): Promise<void> => {
   let marginPnl = 0;
 
   const byLeverageBucket = new Map<string, { trades: number; netPnl: number; marginUsed: number }>();
+  const byPositionSize = new Map<string, { trades: number; netPnl: number; avgEfficiency: number; totalPosValue: number }>();
 
   for (const t of closed) {
     const net = (t.realizedPnl ?? 0) - t.fees;
@@ -1256,6 +1257,13 @@ router.get("/tba/capital-efficiency", async (req, res): Promise<void> => {
     bucket.netPnl += net;
     bucket.marginUsed += margin;
     byLeverageBucket.set(bucketKey, bucket);
+
+    const sizeBucket = posValue < 100 ? "<$100" : posValue < 500 ? "$100-500" : posValue < 1000 ? "$500-1K" : posValue < 5000 ? "$1K-5K" : posValue < 10000 ? "$5K-10K" : "$10K+";
+    const sb = byPositionSize.get(sizeBucket) ?? { trades: 0, netPnl: 0, avgEfficiency: 0, totalPosValue: 0 };
+    sb.trades++;
+    sb.netPnl += net;
+    sb.totalPosValue += posValue;
+    byPositionSize.set(sizeBucket, sb);
   }
 
   const avgLeverage = closed.length > 0 ? leverageSum / closed.length : 1;
@@ -1283,6 +1291,18 @@ router.get("/tba/capital-efficiency", async (req, res): Promise<void> => {
       margin: Math.round(marginPnl * 100) / 100,
     },
     byLeverage,
+    byPositionSize: ["<$100", "$100-500", "$500-1K", "$1K-5K", "$5K-10K", "$10K+"]
+      .filter(k => byPositionSize.has(k))
+      .map(k => {
+        const s = byPositionSize.get(k)!;
+        return {
+          bucket: k,
+          trades: s.trades,
+          netPnl: Math.round(s.netPnl * 100) / 100,
+          totalPosValue: Math.round(s.totalPosValue * 100) / 100,
+          efficiency: s.totalPosValue > 0 ? Math.round((s.netPnl / s.totalPosValue) * 10000) / 100 : 0,
+        };
+      }),
   });
 });
 
@@ -1317,6 +1337,27 @@ router.post("/tba/import/exchange-api", async (req, res): Promise<void> => {
         ? "/fapi/v1/userTrades" : "/api/v3/myTrades";
 
       const symbolsToFetch = symArr.length > 0 ? symArr : ["BTCUSDT", "ETHUSDT", "BNBUSDT", "SOLUSDT", "XRPUSDT"];
+      const isFutures = instrumentType === "futures" || instrumentType === "inverse";
+
+      const leverageBySymbol = new Map<string, number>();
+      if (isFutures) {
+        try {
+          const ts = Date.now();
+          const params = `timestamp=${ts}`;
+          const sig = hmacSha256(apiSecret, params);
+          const posUrl = `${baseUrl}/fapi/v2/positionRisk?${params}&signature=${sig}`;
+          const posResp = await fetch(posUrl, { headers: { "X-MBX-APIKEY": apiKey } });
+          if (posResp.ok) {
+            const positions = await posResp.json() as any[];
+            for (const p of positions) {
+              const rawLev = parseFloat(p.leverage);
+              if (Number.isFinite(rawLev) && rawLev > 0) {
+                leverageBySymbol.set(p.symbol, rawLev);
+              }
+            }
+          }
+        } catch { /* position risk fetch is best-effort */ }
+      }
 
       for (const symbol of symbolsToFetch) {
         try {
@@ -1334,13 +1375,13 @@ router.post("/tba/import/exchange-api", async (req, res): Promise<void> => {
           for (const r of rows) {
             try {
               const sym = (r.symbol ?? symbol) as string;
-              const isFutures = instrumentType === "futures" || instrumentType === "inverse";
               const qty = r.qty ? parseFloat(r.qty) : 0;
               const price = r.price ? parseFloat(r.price) : 0;
               const posValue = qty * price;
-              const rawLev = isFutures && r.leverage ? parseFloat(r.leverage) : 1;
-              const lev = Number.isFinite(rawLev) && rawLev > 0 ? rawLev : 1;
-              const margin = isFutures && lev > 0 ? posValue / lev : null;
+              const lev = isFutures
+                ? (leverageBySymbol.get(sym) ?? 1)
+                : 1;
+              const margin = isFutures ? posValue / lev : null;
               await db.insert(tradesTable).values({
                 symbol: sym,
                 asset: sym.replace(/USDT$|USDC$|BTC$|ETH$|BNB$/, ""),
@@ -1366,7 +1407,37 @@ router.post("/tba/import/exchange-api", async (req, res): Promise<void> => {
     } else if (exchange === "bybit") {
       const category = instrumentType === "futures" ? "linear"
         : instrumentType === "inverse" ? "inverse" : "spot";
+      const isFutBybit = instrumentType === "futures" || instrumentType === "inverse";
       const recvWindow = 5000;
+
+      const bybitLeverageBySymbol = new Map<string, number>();
+      if (isFutBybit) {
+        try {
+          const posTs = Date.now();
+          const posParams = new URLSearchParams({ category, settleCoin: "USDT" });
+          const posParamStr = posParams.toString();
+          const posSignStr = `${posTs}${apiKey}${recvWindow}${posParamStr}`;
+          const posSig = hmacSha256(apiSecret, posSignStr);
+          const posResp = await fetch(`https://api.bybit.com/v5/position/list?${posParamStr}`, {
+            headers: {
+              "X-BAPI-API-KEY": apiKey,
+              "X-BAPI-TIMESTAMP": String(posTs),
+              "X-BAPI-RECV-WINDOW": String(recvWindow),
+              "X-BAPI-SIGN": posSig,
+            },
+          });
+          if (posResp.ok) {
+            const posJson = await posResp.json() as any;
+            for (const p of posJson.result?.list ?? []) {
+              const rawLev = parseFloat(p.leverage);
+              if (Number.isFinite(rawLev) && rawLev > 0) {
+                bybitLeverageBySymbol.set(p.symbol, rawLev);
+              }
+            }
+          }
+        } catch { /* position leverage fetch is best-effort */ }
+      }
+
       const ts = Date.now();
       const queryParams = new URLSearchParams({
         category,
@@ -1397,13 +1468,13 @@ router.post("/tba/import/exchange-api", async (req, res): Promise<void> => {
       for (const r of rows) {
         try {
           const sym = r.symbol as string;
-          const isFutBybit = instrumentType === "futures" || instrumentType === "inverse";
           const execQty = r.execQty ? parseFloat(r.execQty) : 0;
           const execPrice = r.execPrice ? parseFloat(r.execPrice) : 0;
           const bybitPosValue = execQty * execPrice;
-          const rawBybitLev = isFutBybit && r.leverage ? parseFloat(r.leverage) : 1;
-          const bybitLev = Number.isFinite(rawBybitLev) && rawBybitLev > 0 ? rawBybitLev : 1;
-          const bybitMargin = isFutBybit && bybitLev > 0 ? bybitPosValue / bybitLev : null;
+          const bybitLev = isFutBybit
+            ? (bybitLeverageBySymbol.get(sym) ?? 1)
+            : 1;
+          const bybitMargin = isFutBybit ? bybitPosValue / bybitLev : null;
           await db.insert(tradesTable).values({
             symbol: sym,
             asset: sym.replace(/USDT$|USDC$|BTC$|ETH$/, ""),
