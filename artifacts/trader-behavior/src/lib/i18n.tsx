@@ -191,7 +191,7 @@ const T = {
       to: "To",
       generate: "Generate Report",
       exportCsv: "Export CSV",
-      exportPdf: "Export PDF",
+      exportPdf: "Save as PDF",
       print: "Print Report",
       summary: "Summary",
       totalPnl: "Total P&L",
