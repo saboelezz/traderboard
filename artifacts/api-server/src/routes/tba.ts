@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { db, tradesTable, tradeTagsTable, dayNotesTable } from "@workspace/db";
-import { eq, and, gte, lte, sql, desc, asc, inArray } from "drizzle-orm";
+import { eq, and, gte, lte, sql, desc, asc, inArray, type SQL } from "drizzle-orm";
 import {
   GetTbaCalendarQueryParams,
   GetTbaBehaviorQueryParams,
@@ -398,28 +398,38 @@ router.get("/tba/trades/summary", async (req, res): Promise<void> => {
 
 // ── GET /tba/behavior?period= ─────────────────────────────────────────────────
 router.get("/tba/behavior", async (req, res): Promise<void> => {
-  // Accept "year" in addition to the generated-schema values
   const rawPeriod = String(req.query.period ?? "month");
   const allowedPeriods: readonly string[] = ["week","month","quarter","all","year"];
   const period = allowedPeriods.includes(rawPeriod)
     ? (rawPeriod as "week"|"month"|"quarter"|"all"|"year")
     : "month";
 
+  const fromQ = typeof req.query.from === "string" ? req.query.from : null;
+  const toQ = typeof req.query.to === "string" ? req.query.to : null;
+  const hasCustomRange = fromQ !== null;
+
   const now = new Date();
-  const periodStart: Date = (() => {
-    switch (period) {
-      case "week":    return new Date(now.getTime() -   7 * 86400000);
-      case "month":   return new Date(now.getTime() -  30 * 86400000);
-      case "quarter": return new Date(now.getTime() -  90 * 86400000);
-      case "year":    return new Date(now.getTime() - 365 * 86400000);
-      default:        return new Date(0);
-    }
-  })();
+  const periodStart: Date = hasCustomRange
+    ? new Date(fromQ + "T00:00:00")
+    : (() => {
+        switch (period) {
+          case "week":    return new Date(now.getTime() -   7 * 86400000);
+          case "month":   return new Date(now.getTime() -  30 * 86400000);
+          case "quarter": return new Date(now.getTime() -  90 * 86400000);
+          case "year":    return new Date(now.getTime() - 365 * 86400000);
+          default:        return new Date(0);
+        }
+      })();
+  const periodEnd: Date | null = hasCustomRange && toQ ? new Date(toQ + "T23:59:59") : null;
+
+  const conditions: SQL[] = [];
+  if (hasCustomRange || period !== "all") conditions.push(gte(tradesTable.timestamp, periodStart));
+  if (periodEnd) conditions.push(lte(tradesTable.timestamp, periodEnd));
 
   const trades = await db
     .select()
     .from(tradesTable)
-    .where(period === "all" ? undefined : gte(tradesTable.timestamp, periodStart))
+    .where(conditions.length > 0 ? and(...conditions) : undefined)
     .orderBy(asc(tradesTable.timestamp));
 
   const tagsMap = await getTagsMap(trades.map(t => t.id));
@@ -1091,34 +1101,45 @@ router.get("/tba/fear-greed", async (req, res): Promise<void> => {
 });
 
 // ── GET /tba/fear-greed-multi ───────────────────────────────────────────────
+
+interface FGSourceEntry {
+  date: string;
+  value: number;
+  classification: string;
+}
+
+interface FGSourceResult {
+  id: string;
+  name: string;
+  available: boolean;
+  current: number | null;
+  classification: string | null;
+  history: FGSourceEntry[];
+}
+
+interface AltMeFngItem { value: string; value_classification: string; timestamp: string }
+interface AltMeFngResponse { data?: AltMeFngItem[] }
+interface CoinglassItem { timestamp: number; value: number }
+interface CoinglassResponse { data?: CoinglassItem[] }
+interface CryptoCompareReddit { active_users?: number; subscribers?: number }
+interface CryptoCompareTwitter { followers?: number }
+interface CryptoCompareSocialData { Reddit?: CryptoCompareReddit; Twitter?: CryptoCompareTwitter }
+interface CryptoCompareSocialResponse { Data?: CryptoCompareSocialData }
+
+const fgClassify = (v: number): string =>
+  v >= 75 ? "Extreme Greed" : v >= 55 ? "Greed" : v >= 45 ? "Neutral" : v >= 25 ? "Fear" : "Extreme Fear";
+
 router.get("/tba/fear-greed-multi", async (req, res): Promise<void> => {
   const limitParam = Math.min(parseInt(String(req.query.limit ?? "30"), 10) || 30, 90);
   const timeframe = String(req.query.timeframe ?? "30d");
   const limit = timeframe === "24h" ? 1 : timeframe === "7d" ? 7 : limitParam;
 
-  interface SourceEntry {
-    date: string;
-    value: number;
-    classification: string;
-  }
-
-  interface SourceResult {
-    id: string;
-    name: string;
-    available: boolean;
-    current: number | null;
-    classification: string | null;
-    history: SourceEntry[];
-  }
-
-  const sources: SourceResult[] = [];
-
-  const altMePromise = (async (): Promise<SourceResult> => {
+  const altMePromise = (async (): Promise<FGSourceResult> => {
     try {
       const r = await fetch(`https://api.alternative.me/fng/?limit=${limit}`);
       if (!r.ok) throw new Error("upstream");
-      const json: any = await r.json();
-      const entries: SourceEntry[] = (json.data ?? []).map((d: any) => ({
+      const json = (await r.json()) as AltMeFngResponse;
+      const entries: FGSourceEntry[] = (json.data ?? []).map((d) => ({
         date: new Date(parseInt(d.timestamp, 10) * 1000).toISOString().split("T")[0],
         value: parseInt(d.value, 10),
         classification: d.value_classification,
@@ -1136,21 +1157,19 @@ router.get("/tba/fear-greed-multi", async (req, res): Promise<void> => {
     }
   })();
 
-  const coinglassPromise = (async (): Promise<SourceResult> => {
+  const coinglassPromise = (async (): Promise<FGSourceResult> => {
     try {
       const r = await fetch("https://open-api.coinglass.com/public/v2/index/fear-greed-history?symbol=BTC");
       if (!r.ok) throw new Error("upstream");
-      const json: any = await r.json();
-      const allEntries: any[] = json.data ?? [];
-      const sorted = allEntries
-        .sort((a: any, b: any) => b.timestamp - a.timestamp)
+      const json = (await r.json()) as CoinglassResponse;
+      const rawEntries: CoinglassItem[] = json.data ?? [];
+      const sorted = [...rawEntries]
+        .sort((a, b) => b.timestamp - a.timestamp)
         .slice(0, limit);
-      const classify = (v: number) =>
-        v >= 75 ? "Extreme Greed" : v >= 55 ? "Greed" : v >= 45 ? "Neutral" : v >= 25 ? "Fear" : "Extreme Fear";
-      const entries: SourceEntry[] = sorted.map((d: any) => ({
+      const entries: FGSourceEntry[] = sorted.map((d) => ({
         date: new Date(d.timestamp * 1000).toISOString().split("T")[0],
         value: Math.round(d.value),
-        classification: classify(Math.round(d.value)),
+        classification: fgClassify(Math.round(d.value)),
       }));
       const newest = entries.length > 0 ? entries[0] : null;
       return {
@@ -1166,27 +1185,22 @@ router.get("/tba/fear-greed-multi", async (req, res): Promise<void> => {
     }
   })();
 
-  const socialPromise = (async (): Promise<SourceResult> => {
+  const socialPromise = (async (): Promise<FGSourceResult> => {
     try {
       const r = await fetch("https://min-api.cryptocompare.com/data/social/coin/latest?coinId=1182");
       if (!r.ok) throw new Error("upstream");
-      const json: any = await r.json();
+      const json = (await r.json()) as CryptoCompareSocialResponse;
       const socialData = json.Data;
       if (!socialData) throw new Error("no data");
 
       const redditActive = socialData.Reddit?.active_users ?? 0;
       const redditSubscribers = socialData.Reddit?.subscribers ?? 0;
       const twitterFollowers = socialData.Twitter?.followers ?? 0;
-      const fbLikes = socialData.Facebook?.likes ?? 0;
-      const codeRepoStars = socialData.CodeRepository?.List?.[0]?.stars ?? 0;
 
       const activityRatio = redditSubscribers > 0 ? Math.min(redditActive / redditSubscribers * 500, 100) : 50;
       const twitterScore = Math.min(twitterFollowers / 100000, 100);
       const overallSocial = Math.round((activityRatio + twitterScore) / 2);
       const score = Math.max(0, Math.min(100, overallSocial));
-
-      const classify = (v: number) =>
-        v >= 75 ? "Extreme Greed" : v >= 55 ? "Greed" : v >= 45 ? "Neutral" : v >= 25 ? "Fear" : "Extreme Fear";
 
       const today = new Date().toISOString().split("T")[0];
       return {
@@ -1194,23 +1208,20 @@ router.get("/tba/fear-greed-multi", async (req, res): Promise<void> => {
         name: "Social Sentiment",
         available: true,
         current: score,
-        classification: classify(score),
-        history: [{ date: today, value: score, classification: classify(score) }],
+        classification: fgClassify(score),
+        history: [{ date: today, value: score, classification: fgClassify(score) }],
       };
     } catch {
       return { id: "social_sentiment", name: "Social Sentiment", available: false, current: null, classification: null, history: [] };
     }
   })();
 
-  const [altMe, coinglass, social] = await Promise.all([altMePromise, coinglassPromise, socialPromise]);
-  sources.push(altMe, coinglass, social);
+  const sources: FGSourceResult[] = await Promise.all([altMePromise, coinglassPromise, socialPromise]);
 
   const availableSources = sources.filter(s => s.available && s.current != null);
   const compositeScore = availableSources.length > 0
-    ? Math.round(availableSources.reduce((sum, s) => sum + s.current!, 0) / availableSources.length)
+    ? Math.round(availableSources.reduce((sum, s) => sum + (s.current ?? 0), 0) / availableSources.length)
     : null;
-  const classify = (v: number) =>
-    v >= 75 ? "Extreme Greed" : v >= 55 ? "Greed" : v >= 45 ? "Neutral" : v >= 25 ? "Fear" : "Extreme Fear";
 
   const allDates = new Set<string>();
   for (const src of sources) {
@@ -1225,13 +1236,13 @@ router.get("/tba/fear-greed-multi", async (req, res): Promise<void> => {
       if (entry) { vals.push(entry.value); contributors.push(src.id); }
     }
     const avg = vals.length > 0 ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
-    return { date, value: avg, classification: avg != null ? classify(avg) : null, contributors };
+    return { date, value: avg, classification: avg != null ? fgClassify(avg) : null, contributors };
   });
 
   res.json({
     composite: {
       score: compositeScore,
-      classification: compositeScore != null ? classify(compositeScore) : null,
+      classification: compositeScore != null ? fgClassify(compositeScore) : null,
       sourcesAvailable: availableSources.length,
       sourcesTotal: sources.length,
     },
@@ -1664,21 +1675,32 @@ router.get("/tba/behavior/deep", async (req, res): Promise<void> => {
     ? (rawPeriod as "week"|"month"|"quarter"|"all"|"year")
     : "month";
 
+  const fromQ = typeof req.query.from === "string" ? req.query.from : null;
+  const toQ = typeof req.query.to === "string" ? req.query.to : null;
+  const hasCustomRange = fromQ !== null;
+
   const now = new Date();
-  const periodStart: Date = (() => {
-    switch (period) {
-      case "week":    return new Date(now.getTime() -   7 * 86400000);
-      case "month":   return new Date(now.getTime() -  30 * 86400000);
-      case "quarter": return new Date(now.getTime() -  90 * 86400000);
-      case "year":    return new Date(now.getTime() - 365 * 86400000);
-      default:        return new Date(0);
-    }
-  })();
+  const periodStart: Date = hasCustomRange
+    ? new Date(fromQ + "T00:00:00")
+    : (() => {
+        switch (period) {
+          case "week":    return new Date(now.getTime() -   7 * 86400000);
+          case "month":   return new Date(now.getTime() -  30 * 86400000);
+          case "quarter": return new Date(now.getTime() -  90 * 86400000);
+          case "year":    return new Date(now.getTime() - 365 * 86400000);
+          default:        return new Date(0);
+        }
+      })();
+  const periodEnd: Date | null = hasCustomRange && toQ ? new Date(toQ + "T23:59:59") : null;
+
+  const conditions: SQL[] = [];
+  if (hasCustomRange || period !== "all") conditions.push(gte(tradesTable.timestamp, periodStart));
+  if (periodEnd) conditions.push(lte(tradesTable.timestamp, periodEnd));
 
   const trades = await db
     .select()
     .from(tradesTable)
-    .where(period === "all" ? undefined : gte(tradesTable.timestamp, periodStart))
+    .where(conditions.length > 0 ? and(...conditions) : undefined)
     .orderBy(asc(tradesTable.timestamp));
 
   const tagsMap = await getTagsMap(trades.map(t => t.id));
@@ -2063,21 +2085,32 @@ router.get("/tba/risk", async (req, res): Promise<void> => {
     ? (rawPeriod as "week"|"month"|"quarter"|"all"|"year")
     : "month";
 
+  const fromQ = typeof req.query.from === "string" ? req.query.from : null;
+  const toQ = typeof req.query.to === "string" ? req.query.to : null;
+  const hasCustomRange = fromQ !== null;
+
   const now = new Date();
-  const periodStart: Date = (() => {
-    switch (period) {
-      case "week":    return new Date(now.getTime() -   7 * 86400000);
-      case "month":   return new Date(now.getTime() -  30 * 86400000);
-      case "quarter": return new Date(now.getTime() -  90 * 86400000);
-      case "year":    return new Date(now.getTime() - 365 * 86400000);
-      default:        return new Date(0);
-    }
-  })();
+  const periodStart: Date = hasCustomRange
+    ? new Date(fromQ + "T00:00:00")
+    : (() => {
+        switch (period) {
+          case "week":    return new Date(now.getTime() -   7 * 86400000);
+          case "month":   return new Date(now.getTime() -  30 * 86400000);
+          case "quarter": return new Date(now.getTime() -  90 * 86400000);
+          case "year":    return new Date(now.getTime() - 365 * 86400000);
+          default:        return new Date(0);
+        }
+      })();
+  const periodEnd: Date | null = hasCustomRange && toQ ? new Date(toQ + "T23:59:59") : null;
+
+  const conditions: SQL[] = [];
+  if (hasCustomRange || period !== "all") conditions.push(gte(tradesTable.timestamp, periodStart));
+  if (periodEnd) conditions.push(lte(tradesTable.timestamp, periodEnd));
 
   const trades = await db
     .select()
     .from(tradesTable)
-    .where(period === "all" ? undefined : gte(tradesTable.timestamp, periodStart))
+    .where(conditions.length > 0 ? and(...conditions) : undefined)
     .orderBy(asc(tradesTable.timestamp));
 
   const closed = trades.filter(t => !t.isOpen && t.realizedPnl != null);

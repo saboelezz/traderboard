@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, subMonths, addMonths, isToday } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Link } from "wouter";
+import TimeRangePicker, { useTimeRange } from "@/components/TimeRangePicker";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -188,7 +189,7 @@ function YearHeatmap({ year, metric, onDrillDay }: { year: number; metric: YearM
 
 function MonthHeatmap({ month, metric }: { month: Date; metric: YearMetric }) {
   const monthStr = format(month, "yyyy-MM");
-  const { data, isLoading } = useQuery<{ days: DayEntry[]; monthSummary: any }>({
+  const { data, isLoading } = useQuery<{ days: DayEntry[]; monthSummary: { totalNetPnl: number; totalTrades: number; winRate: number; tradingDays: number } }>({
     queryKey: ["tba-calendar-month-heatmap", monthStr],
     queryFn: () => fetch(`/api/tba/calendar?month=${monthStr}`).then(r => r.json()),
     staleTime: 60_000,
@@ -527,15 +528,29 @@ export default function Heatmaps() {
   const [yearMetric, setYearMetric] = useState<YearMetric>("pnl");
   const [viewYear, setViewYear] = useState(new Date().getFullYear());
   const [viewMonth, setViewMonth] = useState(new Date());
+  const [timeRange, setTimeRange] = useTimeRange("1y");
+
+  useEffect(() => {
+    const targetYear = new Date(timeRange.from + "T12:00:00").getFullYear();
+    setViewYear(targetYear);
+    setViewMonth(new Date(timeRange.from + "T12:00:00"));
+  }, [timeRange.from]);
 
   const navigate = (date: string) => { window.location.href = `/trader-behavior/day/${date}`; };
 
   return (
     <div className="space-y-6 pb-10">
-      {/* Page header */}
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">Heatmaps</h1>
-        <p className="text-sm text-muted-foreground mt-1">Visual analysis of your trading performance across time.</p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">Heatmaps</h1>
+          <p className="text-sm text-muted-foreground mt-1">Visual analysis of your trading performance across time.</p>
+        </div>
+        <TimeRangePicker
+          value={timeRange}
+          onChange={setTimeRange}
+          presets={["3m", "6m", "1y", "ytd", "all"]}
+          compact
+        />
       </div>
 
       {/* Section tabs */}

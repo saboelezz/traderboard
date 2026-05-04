@@ -1,8 +1,10 @@
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ExternalLink, Newspaper, TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { Badge } from "@/components/ui/badge";
+import TimeRangePicker, { useTimeRange } from "@/components/TimeRangePicker";
 
 interface Article {
   id: string;
@@ -43,6 +45,7 @@ const sentimentConfig = {
 
 export default function News() {
   const { t } = useI18n();
+  const [timeRange, setTimeRange] = useTimeRange("7d");
 
   const { data, isLoading, isError } = useQuery<NewsData>({
     queryKey: ["news"],
@@ -78,14 +81,29 @@ export default function News() {
     );
   }
 
-  const articles = data?.articles ?? [];
+  const allArticles = data?.articles ?? [];
+  const articles = useMemo(() =>
+    allArticles.filter(a => {
+      const pubDate = a.publishedAt.split("T")[0];
+      return pubDate >= timeRange.from && pubDate <= timeRange.to;
+    }),
+    [allArticles, timeRange.from, timeRange.to]
+  );
   const activeAssets = data?.activeAssets ?? [];
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">{t("news.title")}</h1>
-        <p className="text-muted-foreground mt-1">{t("news.subtitle")}</p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">{t("news.title")}</h1>
+          <p className="text-muted-foreground mt-1">{t("news.subtitle")}</p>
+        </div>
+        <TimeRangePicker
+          value={timeRange}
+          onChange={setTimeRange}
+          presets={["7d", "30d", "3m"]}
+          compact
+        />
       </div>
 
       {activeAssets.length > 0 && (

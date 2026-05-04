@@ -21,6 +21,7 @@ import { useGetTbaBehaviorInsights } from "@workspace/api-client-react";
 import { useI18n } from "@/lib/i18n";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import TimeRangePicker, { useTimeRange, type TimeRange } from "@/components/TimeRangePicker";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -862,6 +863,7 @@ export default function Dashboard() {
   const [periodMode, setPeriodMode] = useState<PeriodMode>(
     () => (localStorage.getItem("tb_period_mode") as PeriodMode) ?? "months"
   );
+  const [timeRange, setTimeRange] = useTimeRange("1y");
   const { t } = useI18n();
 
   const year = new Date().getFullYear();
@@ -881,10 +883,15 @@ export default function Dashboard() {
     staleTime: 60_000,
   });
 
-  const allDays = useMemo(() => [
+  const rawDays = useMemo(() => [
     ...(prevYearData?.days ?? []),
     ...(yearData?.days ?? []),
   ], [yearData, prevYearData]);
+
+  const allDays = useMemo(() =>
+    rawDays.filter(d => d.date >= timeRange.from && d.date <= timeRange.to),
+    [rawDays, timeRange.from, timeRange.to]
+  );
 
   // ── KPI period cards
   const today = new Date();
@@ -911,7 +918,16 @@ export default function Dashboard() {
   return (
     <div className="space-y-0 pb-10">
 
-      {/* ── DASHBOARD TAB BAR ─────────────────────────────────────────── */}
+      {/* ── TIME RANGE + TAB BAR ──────────────────────────────────────── */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <h1 className="text-2xl font-bold tracking-tight">{t("nav.dashboard")}</h1>
+        <TimeRangePicker
+          value={timeRange}
+          onChange={setTimeRange}
+          presets={["30d", "3m", "6m", "1y", "ytd", "all"]}
+          compact
+        />
+      </div>
       <div className="flex items-center gap-1 border-b border-border mb-5 -mx-4 md:-mx-8 px-4 md:px-8 overflow-x-auto no-scrollbar">
         {TABS.map(({ key, label, icon: Icon }) => (
           <button

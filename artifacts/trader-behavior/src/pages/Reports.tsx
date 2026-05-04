@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Download, Printer, FileText, TrendingUp, TrendingDown, Calendar, FileDown } from "lucide-react";
@@ -6,6 +6,7 @@ import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Cell,
 } from "recharts";
 import { useI18n } from "@/lib/i18n";
+import TimeRangePicker, { useTimeRange } from "@/components/TimeRangePicker";
 
 interface ReportData {
   from: string;
@@ -35,16 +36,17 @@ function defaultTo() {
 
 export default function Reports() {
   const { t } = useI18n();
-  const [from, setFrom] = useState(defaultFrom);
-  const [to, setTo] = useState(defaultTo);
-  const [queryRange, setQueryRange] = useState({ from: defaultFrom(), to: defaultTo() });
+  const [timeRange, setTimeRange] = useTimeRange("30d");
+  const [queryRange, setQueryRange] = useState({ from: timeRange.from, to: timeRange.to });
+
+  useEffect(() => {
+    setQueryRange({ from: timeRange.from, to: timeRange.to });
+  }, [timeRange.from, timeRange.to]);
 
   const { data, isLoading, isError } = useQuery<ReportData>({
     queryKey: ["reports", queryRange.from, queryRange.to],
     queryFn: async () => { const r = await fetch(`/api/tba/reports/summary?from=${queryRange.from}&to=${queryRange.to}`); if (!r.ok) throw new Error("Failed to fetch report"); return r.json(); },
   });
-
-  const handleGenerate = () => setQueryRange({ from, to });
 
   const handleExportCsv = () => {
     if (!data?.csv) return;
@@ -142,19 +144,11 @@ export default function Reports() {
       </div>
 
       <div className="print:hidden card p-4">
-        <div className="flex flex-wrap items-end gap-4">
-          <div className="space-y-1.5">
-            <label className="text-xs text-muted-foreground font-medium">{t("reports.from")}</label>
-            <input type="date" value={from} onChange={e => setFrom(e.target.value)} className="px-3 py-2 rounded-lg bg-muted/50 border border-border text-sm" />
-          </div>
-          <div className="space-y-1.5">
-            <label className="text-xs text-muted-foreground font-medium">{t("reports.to")}</label>
-            <input type="date" value={to} onChange={e => setTo(e.target.value)} className="px-3 py-2 rounded-lg bg-muted/50 border border-border text-sm" />
-          </div>
-          <button onClick={handleGenerate} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors">
-            {t("reports.generate")}
-          </button>
-        </div>
+        <TimeRangePicker
+          value={timeRange}
+          onChange={setTimeRange}
+          presets={["7d", "30d", "3m", "6m", "1y", "ytd", "all"]}
+        />
       </div>
 
       {isLoading && (

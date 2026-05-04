@@ -32,10 +32,13 @@ export default function Risk() {
   const { t } = useI18n();
   const [timeRange, setTimeRange] = useTimeRange("30d");
   const apiPeriod = presetToApiPeriod(timeRange.preset);
+  const rangeParams = timeRange.preset === "custom"
+    ? `from=${timeRange.from}&to=${timeRange.to}`
+    : `period=${apiPeriod}`;
 
   const { data, isLoading, isError } = useQuery<RiskData>({
-    queryKey: ["risk", apiPeriod],
-    queryFn: async () => { const r = await fetch(`/api/tba/risk?period=${apiPeriod}`); if (!r.ok) throw new Error("Failed to fetch risk data"); return r.json(); },
+    queryKey: ["risk", rangeParams],
+    queryFn: async () => { const r = await fetch(`/api/tba/risk?${rangeParams}`); if (!r.ok) throw new Error("Failed to fetch risk data"); return r.json(); },
   });
 
   const metricCard = (label: string, value: string | number, icon: React.ReactNode, color: string) => (

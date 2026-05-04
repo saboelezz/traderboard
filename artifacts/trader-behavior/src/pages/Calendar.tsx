@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "wouter";
 import {
   format, addMonths, subMonths, startOfMonth, endOfMonth,
@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import TimeRangePicker, { useTimeRange } from "@/components/TimeRangePicker";
 
 type CalView = "score" | "pnl";
 type DashView = "year" | "month";
@@ -274,7 +275,15 @@ export default function Calendar() {
   const [dashView, setDashView] = useState<DashView>("month");
   const [calView, setCalView] = useState<CalView>("pnl");
   const [currentDate, setCurrentDate] = useState(new Date());
+  const [timeRange, setTimeRange] = useTimeRange("30d");
   const { t } = useI18n();
+
+  useEffect(() => {
+    const targetDate = new Date(timeRange.from + "T12:00:00");
+    setCurrentDate(targetDate);
+    const daySpan = (new Date(timeRange.to).getTime() - new Date(timeRange.from).getTime()) / 86400000;
+    setDashView(daySpan > 180 ? "year" : "month");
+  }, [timeRange.from, timeRange.to]);
 
   const year = currentDate.getFullYear();
   const monthStr = format(currentDate, "yyyy-MM");
@@ -291,8 +300,8 @@ export default function Calendar() {
 
   const allInsights = insightsData?.insights ?? [];
   const coachInsights = [
-    ...allInsights.filter((i: any) => i.severity === "critical" || i.severity === "warning"),
-    ...allInsights.filter((i: any) => i.severity === "positive"),
+    ...allInsights.filter((i) => i.severity === "critical" || i.severity === "warning"),
+    ...allInsights.filter((i) => i.severity === "positive"),
   ].slice(0, 5);
 
   const handleDrillMonth = (date: Date) => {
@@ -302,9 +311,17 @@ export default function Calendar() {
 
   return (
     <div className="pb-10 space-y-5">
-      <div className="flex items-center gap-2">
-        <CalendarDays className="h-5 w-5 text-primary" />
-        <h1 className="text-lg font-bold text-foreground">{t("nav.calendar")}</h1>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <CalendarDays className="h-5 w-5 text-primary" />
+          <h1 className="text-lg font-bold text-foreground">{t("nav.calendar")}</h1>
+        </div>
+        <TimeRangePicker
+          value={timeRange}
+          onChange={setTimeRange}
+          presets={["30d", "3m", "6m", "1y", "ytd", "all"]}
+          compact
+        />
       </div>
 
       <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -359,7 +376,7 @@ export default function Calendar() {
             <MonthView
               currentDate={currentDate}
               calView={calView}
-              calendarData={calendarData as any}
+              calendarData={calendarData as { days: DayEntry[]; monthSummary: { totalNetPnl: number; totalFees?: number; totalTrades: number; winRate: number; tradingDays: number } } | undefined}
               isLoadingCalendar={isLoadingCalendar}
             />
           </div>
@@ -372,7 +389,7 @@ export default function Calendar() {
               <div className="space-y-3"><Skeleton className="h-20 w-full" /><Skeleton className="h-20 w-full" /></div>
             ) : coachInsights.length > 0 ? (
               <div className="space-y-2.5">
-                {coachInsights.map((insight: any) => (
+                {coachInsights.map((insight) => (
                   <div key={insight.id} className={cn("p-3 rounded-xl border space-y-1",
                     insight.severity === "critical" ? "bg-red-50 border-red-200 dark:bg-red-950/40 dark:border-red-800"
                     : insight.severity === "warning" ? "bg-amber-50 border-amber-200 dark:bg-amber-950/40 dark:border-amber-800"

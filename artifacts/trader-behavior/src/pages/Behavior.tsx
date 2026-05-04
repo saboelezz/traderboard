@@ -61,12 +61,20 @@ function FearGreedWidget() {
   const score = data.composite.score;
   const cls = data.composite.classification;
 
-  const chartData = data.compositeHistory
+  interface FGChartPoint {
+    date: string;
+    composite: number | null;
+    contributors: string[];
+    [sourceId: string]: string | number | null | string[];
+  }
+
+  const chartData: FGChartPoint[] = data.compositeHistory
     .filter(d => d.value != null)
     .map(d => {
-      const point: Record<string, any> = {
+      const point: FGChartPoint = {
         date: new Date(d.date + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }),
         composite: d.value,
+        contributors: d.contributors,
       };
       for (const src of data.sources) {
         const entry = src.history.find(e => e.date === d.date);
@@ -131,14 +139,24 @@ function FearGreedWidget() {
                 <Tooltip
                   content={({ active, payload, label }) => {
                     if (!active || !payload?.length) return null;
+                    const pointData = payload[0]?.payload as FGChartPoint | undefined;
                     return (
                       <div className="bg-popover border border-border rounded-lg px-2.5 py-1.5 text-[10px] shadow-lg space-y-0.5">
                         <p className="text-muted-foreground">{label}</p>
-                        {payload.map((p: any) => (
-                          <p key={p.dataKey} className="font-medium" style={{ color: p.color }}>
-                            {p.dataKey === "composite" ? t("fearGreed.composite") : data.sources.find(s => s.id === p.dataKey)?.name ?? p.dataKey}: {p.value}
+                        {payload.map((p) => {
+                          const key = String(p.dataKey ?? "");
+                          const sourceName = key === "composite" ? t("fearGreed.composite") : data.sources.find(s => s.id === key)?.name ?? key;
+                          return (
+                            <p key={key} className="font-medium" style={{ color: String(p.color ?? "#888") }}>
+                              {sourceName}: {p.value}
+                            </p>
+                          );
+                        })}
+                        {pointData?.contributors && pointData.contributors.length > 0 && (
+                          <p className="text-muted-foreground/70 pt-0.5 border-t border-border/50">
+                            {t("fearGreed.sourceLabel")}: {pointData.contributors.map(c => data.sources.find(s => s.id === c)?.name ?? c).join(", ")}
                           </p>
-                        ))}
+                        )}
                       </div>
                     );
                   }}
@@ -841,15 +859,18 @@ export default function Behavior() {
   const { t } = useI18n();
 
   const apiPeriod = presetToApiPeriod(timeRange.preset);
+  const rangeParams = timeRange.preset === "custom"
+    ? `from=${timeRange.from}&to=${timeRange.to}`
+    : `period=${apiPeriod}`;
 
   const { data, isLoading } = useQuery<BehaviorData>({
-    queryKey: ["behavior", apiPeriod],
-    queryFn: () => fetch(`/api/tba/behavior?period=${apiPeriod}`).then(r => r.json()),
+    queryKey: ["behavior", rangeParams],
+    queryFn: () => fetch(`/api/tba/behavior?${rangeParams}`).then(r => r.json()),
   });
 
   const { data: deep } = useQuery<DeepBehaviorData>({
-    queryKey: ["behavior-deep", apiPeriod],
-    queryFn: () => fetch(`/api/tba/behavior/deep?period=${apiPeriod}`).then(r => r.json()),
+    queryKey: ["behavior-deep", rangeParams],
+    queryFn: () => fetch(`/api/tba/behavior/deep?${rangeParams}`).then(r => r.json()),
   });
 
   return (
