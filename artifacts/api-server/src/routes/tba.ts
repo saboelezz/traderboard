@@ -2006,6 +2006,53 @@ router.get("/tba/risk", async (req, res): Promise<void> => {
     else curConsecLoss = 0;
   }
 
+  const assetDailyPnl: Record<string, Record<string, number>> = {};
+  for (const t of closed) {
+    const asset = t.asset ?? t.symbol ?? "Unknown";
+    const d = isoDate(t.timestamp);
+    if (!assetDailyPnl[asset]) assetDailyPnl[asset] = {};
+    assetDailyPnl[asset][d] = (assetDailyPnl[asset][d] ?? 0) + (t.realizedPnl ?? 0) - t.fees;
+  }
+
+  const assetNames = Object.keys(assetDailyPnl);
+  const allDates = [...new Set(Object.values(assetDailyPnl).flatMap(d => Object.keys(d)))].sort();
+  const correlationMatrix: { asset1: string; asset2: string; correlation: number }[] = [];
+
+  if (assetNames.length >= 2 && allDates.length >= 3) {
+    const assetVectors: Record<string, number[]> = {};
+    for (const asset of assetNames) {
+      assetVectors[asset] = allDates.map(d => assetDailyPnl[asset][d] ?? 0);
+    }
+
+    const pearson = (a: number[], b: number[]): number => {
+      const n = a.length;
+      const meanA = a.reduce((s, v) => s + v, 0) / n;
+      const meanB = b.reduce((s, v) => s + v, 0) / n;
+      let num = 0, denA = 0, denB = 0;
+      for (let i = 0; i < n; i++) {
+        const da = a[i] - meanA;
+        const db = b[i] - meanB;
+        num += da * db;
+        denA += da * da;
+        denB += db * db;
+      }
+      const den = Math.sqrt(denA * denB);
+      return den > 0 ? num / den : 0;
+    };
+
+    for (let i = 0; i < assetNames.length; i++) {
+      for (let j = i + 1; j < assetNames.length; j++) {
+        const corr = pearson(assetVectors[assetNames[i]], assetVectors[assetNames[j]]);
+        correlationMatrix.push({
+          asset1: assetNames[i],
+          asset2: assetNames[j],
+          correlation: Math.round(corr * 1000) / 1000,
+        });
+      }
+    }
+    correlationMatrix.sort((a, b) => Math.abs(b.correlation) - Math.abs(a.correlation));
+  }
+
   res.json({
     period,
     maxDrawdown: Math.round(maxDrawdownPct * 100) / 100,
@@ -2020,6 +2067,7 @@ router.get("/tba/risk", async (req, res): Promise<void> => {
     maxConsecutiveLosses: maxConsecLoss,
     concentrationRisk: Math.round(concentrationRisk * 100) / 100,
     concentration: concentration.slice(0, 10),
+    correlationMatrix: correlationMatrix.slice(0, 20),
     drawdownCurve: drawdownCurve.filter((_, i) => i % Math.max(1, Math.floor(drawdownCurve.length / 100)) === 0),
     totalTrades,
   });
@@ -2216,23 +2264,60 @@ router.get("/tba/reports/summary", async (req, res): Promise<void> => {
 
 // ── GET /tba/news ───────────────────────────────────────────────────────────
 router.get("/tba/news", async (_req, res): Promise<void> => {
+  let activeAssets: string[] = [];
+  try {
+    const recentTrades = await db
+      .select({ asset: tradesTable.asset, symbol: tradesTable.symbol })
+      .from(tradesTable)
+      .where(gte(tradesTable.timestamp, new Date(Date.now() - 90 * 86400000)));
+
+    activeAssets = [...new Set(recentTrades.map(t => (t.asset ?? t.symbol ?? "").toUpperCase().replace(/USDT$|USD$|BUSD$|PERP$/i, "")).filter(Boolean))];
+  } catch { /* proceed with empty assets */ }
+
   try {
     const response = await fetch("https://min-api.cryptocompare.com/data/v2/news/?lang=EN&sortOrder=popular");
     if (!response.ok) throw new Error("upstream error");
     const data = await response.json() as { Data?: Array<{ id: string; title: string; body: string; url: string; imageurl: string; source: string; published_on: number; categories: string }> };
-    const articles = (data.Data ?? []).slice(0, 30).map(a => ({
-      id: a.id,
-      title: a.title,
-      body: a.body.substring(0, 200) + (a.body.length > 200 ? "…" : ""),
-      url: a.url,
-      imageUrl: a.imageurl,
-      source: a.source,
-      publishedAt: new Date(a.published_on * 1000).toISOString(),
-      categories: a.categories?.split("|").filter(Boolean) ?? [],
-    }));
-    res.json({ articles, fetchedAt: new Date().toISOString() });
+
+    const allArticles = (data.Data ?? []).map(a => {
+      const cats = a.categories?.split("|").filter(Boolean) ?? [];
+      const titleUpper = a.title.toUpperCase();
+      const bodyUpper = a.body.toUpperCase();
+
+      const matchedAssets = activeAssets.filter(asset =>
+        titleUpper.includes(asset) || bodyUpper.includes(asset) || cats.some(c => c.toUpperCase() === asset)
+      );
+      const isRelevant = matchedAssets.length > 0;
+
+      const positiveWords = ["surge","rally","bullish","gain","rise","soar","jump","high","record","breakout","adoption","upgrade"];
+      const negativeWords = ["crash","drop","fall","bear","decline","plunge","hack","exploit","ban","fraud","lawsuit","loss","dump","fear"];
+      const textLower = (a.title + " " + a.body).toLowerCase();
+      const posScore = positiveWords.filter(w => textLower.includes(w)).length;
+      const negScore = negativeWords.filter(w => textLower.includes(w)).length;
+      const sentiment: "positive" | "negative" | "neutral" = posScore > negScore ? "positive" : negScore > posScore ? "negative" : "neutral";
+
+      return {
+        id: a.id,
+        title: a.title,
+        body: a.body.substring(0, 200) + (a.body.length > 200 ? "…" : ""),
+        url: a.url,
+        imageUrl: a.imageurl,
+        source: a.source,
+        publishedAt: new Date(a.published_on * 1000).toISOString(),
+        categories: cats,
+        sentiment,
+        isRelevant,
+        matchedAssets,
+      };
+    });
+
+    const relevant = allArticles.filter(a => a.isRelevant);
+    const other = allArticles.filter(a => !a.isRelevant);
+    const articles = [...relevant, ...other].slice(0, 30);
+
+    res.json({ articles, activeAssets, fetchedAt: new Date().toISOString() });
   } catch {
-    res.json({ articles: [], fetchedAt: new Date().toISOString(), error: "Unable to fetch news at this time" });
+    res.json({ articles: [], activeAssets, fetchedAt: new Date().toISOString(), error: "Unable to fetch news at this time" });
   }
 });
 
@@ -2267,6 +2352,48 @@ router.get("/tba/fundamentals", async (_req, res): Promise<void> => {
     const totalVolume24h = globalData.total_volume?.usd ?? 0;
     const marketCapChange24h = globalData.market_cap_change_percentage_24h_usd ?? 0;
 
+    const macroEvents: { date: string; event: string; impact: "high" | "medium" | "low" }[] = [];
+    const now = new Date();
+    const addMonthlyEvent = (dayOfMonth: number, event: string, impact: "high" | "medium" | "low") => {
+      for (let offset = 0; offset < 60; offset++) {
+        const d = new Date(now.getTime() + offset * 86400000);
+        if (d.getDate() === dayOfMonth) {
+          macroEvents.push({ date: d.toISOString().split("T")[0], event, impact });
+          break;
+        }
+      }
+    };
+
+    addMonthlyEvent(12, "US CPI Release", "high");
+    addMonthlyEvent(14, "US PPI Release", "medium");
+    addMonthlyEvent(3, "US Non-Farm Payrolls", "high");
+
+    const fomc2026 = ["2026-01-28","2026-03-18","2026-05-06","2026-06-17","2026-07-29","2026-09-16","2026-11-04","2026-12-16"];
+    for (const fomcDate of fomc2026) {
+      const fomcD = new Date(fomcDate + "T00:00:00Z");
+      if (fomcD >= now && fomcD.getTime() - now.getTime() <= 60 * 86400000) {
+        macroEvents.push({ date: fomcDate, event: "FOMC Rate Decision", impact: "high" });
+      }
+    }
+
+    const btcHalving = new Date("2028-04-15T00:00:00Z");
+    const daysToHalving = Math.floor((btcHalving.getTime() - now.getTime()) / 86400000);
+    if (daysToHalving > 0 && daysToHalving <= 730) {
+      macroEvents.push({ date: btcHalving.toISOString().split("T")[0], event: `BTC Halving (~${daysToHalving} days)`, impact: "high" });
+    }
+
+    const ethUpgrades = [
+      { date: "2026-06-01", event: "Ethereum Pectra Upgrade (est.)", impact: "medium" as const },
+    ];
+    for (const u of ethUpgrades) {
+      const ud = new Date(u.date + "T00:00:00Z");
+      if (ud >= now && ud.getTime() - now.getTime() <= 90 * 86400000) {
+        macroEvents.push(u);
+      }
+    }
+
+    macroEvents.sort((a, b) => a.date.localeCompare(b.date));
+
     res.json({
       overview: {
         totalMarketCap,
@@ -2290,6 +2417,7 @@ router.get("/tba/fundamentals", async (_req, res): Promise<void> => {
         standard: gasData.result?.ProposeGasPrice ? parseInt(gasData.result.ProposeGasPrice) : null,
         fast: gasData.result?.FastGasPrice ? parseInt(gasData.result.FastGasPrice) : null,
       },
+      macroEvents,
       fetchedAt: new Date().toISOString(),
     });
   } catch {

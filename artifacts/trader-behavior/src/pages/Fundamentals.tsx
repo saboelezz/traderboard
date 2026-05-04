@@ -1,7 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AlertCircle, Bitcoin, TrendingUp, TrendingDown, Activity, Globe, Fuel, BarChart2 } from "lucide-react";
+import { AlertCircle, Bitcoin, TrendingUp, TrendingDown, Activity, Globe, Fuel, BarChart2, CalendarDays } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+
+interface MacroEvent {
+  date: string;
+  event: string;
+  impact: "high" | "medium" | "low";
+}
 
 interface FundamentalsData {
   overview: {
@@ -15,6 +21,7 @@ interface FundamentalsData {
   btc: { price: number; change24h: number; marketCap: number };
   eth: { price: number; change24h: number };
   gas: { safe: number | null; standard: number | null; fast: number | null };
+  macroEvents: MacroEvent[];
   fetchedAt: string;
 }
 
@@ -165,6 +172,39 @@ export default function Fundamentals() {
           </div>
         </div>
       </div>
+
+      {data.macroEvents && data.macroEvents.length > 0 && (
+        <div className="card p-5 space-y-3">
+          <div className="flex items-center gap-2">
+            <CalendarDays className="h-4 w-4 text-muted-foreground" />
+            <h2 className="text-sm font-semibold">{t("fundamentals.macroCalendar")}</h2>
+          </div>
+          <div className="space-y-2">
+            {data.macroEvents.map((ev, i) => {
+              const impactColors = {
+                high: "bg-rose-500/10 text-rose-400 border-rose-500/20",
+                medium: "bg-amber-500/10 text-amber-400 border-amber-500/20",
+                low: "bg-muted text-muted-foreground border-border",
+              };
+              const daysAway = Math.ceil((new Date(ev.date).getTime() - Date.now()) / 86400000);
+              return (
+                <div key={i} className="flex items-center gap-3 p-2.5 rounded-lg bg-muted/30">
+                  <div className="text-center min-w-[50px]">
+                    <p className="text-xs font-bold">{new Date(ev.date + "T12:00:00Z").toLocaleDateString(undefined, { month: "short", day: "numeric" })}</p>
+                    <p className="text-[10px] text-muted-foreground">{daysAway <= 0 ? "Today" : `${daysAway}d`}</p>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium truncate">{ev.event}</p>
+                  </div>
+                  <span className={`text-[10px] px-2 py-0.5 rounded border font-medium ${impactColors[ev.impact]}`}>
+                    {ev.impact.toUpperCase()}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {(data.gas.safe !== null || data.gas.standard !== null || data.gas.fast !== null) && (
         <div className="card p-5 space-y-3">

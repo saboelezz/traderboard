@@ -23,6 +23,7 @@ interface RiskData {
   maxConsecutiveLosses: number;
   concentrationRisk: number;
   concentration: { asset: string; pnl: number; count: number; pct: number }[];
+  correlationMatrix: { asset1: string; asset2: string; correlation: number }[];
   drawdownCurve: { trade: number; drawdown: number; cumPnl: number }[];
   totalTrades: number;
 }
@@ -142,6 +143,29 @@ export default function Risk() {
               <Area type="monotone" dataKey="drawdown" stroke="#ef4444" fill="rgba(239,68,68,0.15)" strokeWidth={1.5} />
             </AreaChart>
           </ResponsiveContainer>
+        </div>
+      )}
+
+      {data.correlationMatrix && data.correlationMatrix.length > 0 && (
+        <div className="card p-5 space-y-3">
+          <h2 className="text-sm font-semibold">{t("risk.correlation")}</h2>
+          <p className="text-xs text-muted-foreground">{t("risk.correlationDesc")}</p>
+          <div className="space-y-2">
+            {data.correlationMatrix.slice(0, 10).map((c, i) => {
+              const absCorr = Math.abs(c.correlation);
+              const corrColor = c.correlation > 0.5 ? "text-rose-400" : c.correlation < -0.3 ? "text-cyan-400" : "text-muted-foreground";
+              const barColor = c.correlation > 0 ? "bg-rose-500/40" : "bg-cyan-500/40";
+              return (
+                <div key={i} className="flex items-center gap-3">
+                  <span className="text-xs font-medium w-32 truncate">{c.asset1} / {c.asset2}</span>
+                  <div className="flex-1 bg-muted rounded-full h-2">
+                    <div className={`h-2 rounded-full ${barColor}`} style={{ width: `${absCorr * 100}%` }} />
+                  </div>
+                  <span className={`text-xs font-bold w-14 text-right ${corrColor}`}>{c.correlation.toFixed(3)}</span>
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
 
