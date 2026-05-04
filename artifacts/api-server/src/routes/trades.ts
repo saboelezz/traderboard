@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { db, tradesTable, tradeTagsTable } from "@workspace/db";
-import { eq, and, gte, lte, desc, inArray, sql } from "drizzle-orm";
+import { eq, and, gte, lte, desc, inArray, sql, count } from "drizzle-orm";
 import {
   CreateTradeBody,
   DeleteTradeParams,
@@ -105,10 +105,12 @@ router.get("/trades", async (req, res): Promise<void> => {
       .limit(limit)
       .offset(offset),
     db
-      .select({ count: tradesTable.id })
+      .select({ total: count() })
       .from(tradesTable)
       .where(finalWhere),
   ]);
+
+  const totalCount = countResult[0]?.total ?? 0;
 
   const allTradeIds = trades.map(t => t.id);
   const tagsMap: Record<number, string[]> = {};
@@ -150,7 +152,7 @@ router.get("/trades", async (req, res): Promise<void> => {
 
   res.json({
     trades: enrichedTrades,
-    total: countResult.length,
+    total: totalCount,
     page,
     limit,
   });
