@@ -400,7 +400,8 @@ router.get("/tba/trades/summary", async (req, res): Promise<void> => {
 router.get("/tba/behavior", async (req, res): Promise<void> => {
   // Accept "year" in addition to the generated-schema values
   const rawPeriod = String(req.query.period ?? "month");
-  const period = (["week","month","quarter","all","year"] as const).includes(rawPeriod as any)
+  const allowedPeriods: readonly string[] = ["week","month","quarter","all","year"];
+  const period = allowedPeriods.includes(rawPeriod)
     ? (rawPeriod as "week"|"month"|"quarter"|"all"|"year")
     : "month";
 
@@ -1507,7 +1508,8 @@ router.post("/tba/import/exchange-api", async (req, res): Promise<void> => {
 // ── GET /tba/behavior/deep ─────────────────────────────────────────────────
 router.get("/tba/behavior/deep", async (req, res): Promise<void> => {
   const rawPeriod = String(req.query.period ?? "month");
-  const period = (["week","month","quarter","all","year"] as const).includes(rawPeriod as any)
+  const allowedPeriods: readonly string[] = ["week","month","quarter","all","year"];
+  const period = allowedPeriods.includes(rawPeriod)
     ? (rawPeriod as "week"|"month"|"quarter"|"all"|"year")
     : "month";
 
