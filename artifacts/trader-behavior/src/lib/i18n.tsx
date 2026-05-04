@@ -120,6 +120,21 @@ const T = {
       bucketUnder1h: "<1h", bucket1to24h: "1-24h", bucket1dPlus: "1d+",
       durationNote: "Duration is approximate when exit timestamp is unavailable.",
     },
+    timeRange: {
+      "7d": "7D", "30d": "30D", "3m": "3M", "6m": "6M", "1y": "1Y",
+      ytd: "YTD", all: "All", custom: "Custom Range",
+    },
+    fearGreed: {
+      title: "Crypto Fear & Greed Index",
+      composite: "Composite",
+      sourceLabel: "Sources",
+      sourcesAvailable: "sources available",
+      today: "Today",
+      timeframe24h: "24H", timeframe7d: "7D", timeframe30d: "30D",
+      extremeFear: "Extreme Fear", fear: "Fear",
+      neutral: "Neutral", greed: "Greed", extremeGreed: "Extreme Greed",
+      unavailable: "Unavailable",
+    },
     settings: {
       title: "Settings", subtitle: "Manage your application preferences and alert thresholds.",
       general: "General Preferences", generalDesc: "Update your display and localization settings.",
@@ -318,6 +333,17 @@ const T = {
       noResults: "لا توجد صفقات مطابقة للفلتر.",
       previous: "السابق", next: "التالي",
     },
+    timeRange: {
+      "7d": "٧ أيام", "30d": "٣٠ يوم", "3m": "٣ أشهر", "6m": "٦ أشهر", "1y": "سنة",
+      ytd: "منذ بداية العام", all: "الكل", custom: "نطاق مخصص",
+    },
+    fearGreed: {
+      title: "مؤشر الخوف والجشع", composite: "مركب", sourceLabel: "المصادر",
+      sourcesAvailable: "مصادر متاحة", today: "اليوم",
+      timeframe24h: "٢٤س", timeframe7d: "٧ أيام", timeframe30d: "٣٠ يوم",
+      extremeFear: "خوف شديد", fear: "خوف", neutral: "محايد", greed: "جشع", extremeGreed: "جشع شديد",
+      unavailable: "غير متاح",
+    },
     settings: {
       title: "الإعدادات", subtitle: "إدارة تفضيلات التطبيق وحدود التنبيه.",
       general: "التفضيلات العامة", generalDesc: "تحديث إعدادات العرض والمنطقة.",
@@ -432,6 +458,17 @@ const T = {
       size: "数量", entryExit: "开仓 / 平仓", leverage: "杠杆", pnl: "盈亏", fees: "手续费",
       noResults: "未找到符合条件的交易。",
       previous: "上一页", next: "下一页",
+    },
+    timeRange: {
+      "7d": "7天", "30d": "30天", "3m": "3月", "6m": "6月", "1y": "1年",
+      ytd: "今年至今", all: "全部", custom: "自定义范围",
+    },
+    fearGreed: {
+      title: "加密恐惧与贪婪指数", composite: "综合", sourceLabel: "来源",
+      sourcesAvailable: "个来源可用", today: "今天",
+      timeframe24h: "24小时", timeframe7d: "7天", timeframe30d: "30天",
+      extremeFear: "极度恐惧", fear: "恐惧", neutral: "中性", greed: "贪婪", extremeGreed: "极度贪婪",
+      unavailable: "不可用",
     },
     settings: {
       title: "设置", subtitle: "管理应用偏好和提醒阈值。",
@@ -548,6 +585,17 @@ const T = {
       noResults: "Сделок по заданным фильтрам не найдено.",
       previous: "Назад", next: "Далее",
     },
+    timeRange: {
+      "7d": "7Д", "30d": "30Д", "3m": "3М", "6m": "6М", "1y": "1Г",
+      ytd: "С начала года", all: "Всё", custom: "Свой диапазон",
+    },
+    fearGreed: {
+      title: "Индекс страха и жадности", composite: "Сводный", sourceLabel: "Источники",
+      sourcesAvailable: "источников доступно", today: "Сегодня",
+      timeframe24h: "24Ч", timeframe7d: "7Д", timeframe30d: "30Д",
+      extremeFear: "Крайний страх", fear: "Страх", neutral: "Нейтрально", greed: "Жадность", extremeGreed: "Крайняя жадность",
+      unavailable: "Недоступно",
+    },
     settings: {
       title: "Настройки", subtitle: "Управляйте предпочтениями приложения и порогами уведомлений.",
       general: "Основные настройки", generalDesc: "Обновите настройки отображения и локализации.",
@@ -662,6 +710,17 @@ const T = {
       size: "Tamaño", entryExit: "Entrada / Salida", leverage: "Apalancamiento", pnl: "PnL", fees: "Comisiones",
       noResults: "No se encontraron operaciones con esos filtros.",
       previous: "Anterior", next: "Siguiente",
+    },
+    timeRange: {
+      "7d": "7D", "30d": "30D", "3m": "3M", "6m": "6M", "1y": "1A",
+      ytd: "Año actual", all: "Todo", custom: "Rango personalizado",
+    },
+    fearGreed: {
+      title: "Índice de Miedo y Codicia", composite: "Compuesto", sourceLabel: "Fuentes",
+      sourcesAvailable: "fuentes disponibles", today: "Hoy",
+      timeframe24h: "24H", timeframe7d: "7D", timeframe30d: "30D",
+      extremeFear: "Miedo Extremo", fear: "Miedo", neutral: "Neutral", greed: "Codicia", extremeGreed: "Codicia Extrema",
+      unavailable: "No disponible",
     },
     settings: {
       title: "Ajustes", subtitle: "Gestiona las preferencias y umbrales de alerta de la aplicación.",

@@ -9,14 +9,22 @@ import {
 } from "recharts";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import TimeRangePicker, { useTimeRange, presetToApiPeriod } from "@/components/TimeRangePicker";
 
 /* ── Fear & Greed ─────────────────────────────────────────────────────── */
-interface FearGreedEntry {
-  value: string;
-  value_classification: string;
-  timestamp: string;
+
+interface FGSourceEntry { date: string; value: number; classification: string }
+interface FGSource {
+  id: string; name: string; available: boolean;
+  current: number | null; classification: string | null;
+  history: FGSourceEntry[];
 }
-interface FearGreedResponse { data: FearGreedEntry[] }
+interface FGMultiResponse {
+  composite: { score: number | null; classification: string | null; sourcesAvailable: number; sourcesTotal: number };
+  sources: FGSource[];
+  compositeHistory: { date: string; value: number | null; classification: string | null; contributors: string[] }[];
+  timeframe: string;
+}
 
 const FG_COLOR = (v: number) =>
   v >= 75 ? "#f97316" : v >= 55 ? "#facc15" : v >= 45 ? "#a3a3a3" : v >= 25 ? "#60a5fa" : "#3b82f6";
@@ -29,75 +37,150 @@ const FG_LABEL_COLOR = (cls: string) => ({
   "Extreme Greed": "text-orange-400",
 })[cls] ?? "text-foreground";
 
+const SOURCE_COLORS: Record<string, string> = {
+  alternative_me: "#60a5fa",
+  coinglass: "#8b5cf6",
+  social_sentiment: "#22c55e",
+};
+
+type FGTimeframe = "24h" | "7d" | "30d";
+
 function FearGreedWidget() {
-  const { data, isLoading } = useQuery<FearGreedResponse>({
-    queryKey: ["fear-greed"],
-    queryFn: () => fetch("/api/tba/fear-greed?limit=30").then(r => r.json()),
+  const { t } = useI18n();
+  const [timeframe, setTimeframe] = useState<FGTimeframe>("30d");
+
+  const { data, isLoading } = useQuery<FGMultiResponse>({
+    queryKey: ["fear-greed-multi", timeframe],
+    queryFn: async () => { const r = await fetch(`/api/tba/fear-greed-multi?timeframe=${timeframe}`); if (!r.ok) throw new Error("Failed to fetch Fear & Greed data"); return r.json(); },
     staleTime: 3_600_000,
   });
 
-  if (isLoading) return <Skeleton className="h-36 w-full rounded-xl" />;
-  if (!data?.data?.length) return null;
+  if (isLoading) return <Skeleton className="h-44 w-full rounded-xl" />;
+  if (!data) return null;
 
-  const current = data.data[0];
-  const score = parseInt(current.value, 10);
-  const chartData = [...data.data].reverse().map((d) => ({
-    ts: new Date(parseInt(d.timestamp, 10) * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
-    value: parseInt(d.value, 10),
-    cls: d.value_classification,
-  }));
+  const score = data.composite.score;
+  const cls = data.composite.classification;
+
+  const chartData = data.compositeHistory
+    .filter(d => d.value != null)
+    .map(d => {
+      const point: Record<string, any> = {
+        date: new Date(d.date + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+        composite: d.value,
+      };
+      for (const src of data.sources) {
+        const entry = src.history.find(e => e.date === d.date);
+        if (entry) point[src.id] = entry.value;
+      }
+      return point;
+    });
+
+  const timeframes: { key: FGTimeframe; label: string }[] = [
+    { key: "24h", label: t("fearGreed.timeframe24h") },
+    { key: "7d", label: t("fearGreed.timeframe7d") },
+    { key: "30d", label: t("fearGreed.timeframe30d") },
+  ];
 
   return (
     <div className="bg-card border border-border rounded-xl overflow-hidden">
-      <div className="flex items-center gap-2 px-4 py-3 border-b border-border bg-muted/20">
+      <div className="flex items-center gap-2 px-4 py-3 border-b border-border bg-muted/20 flex-wrap">
         <Activity className="h-4 w-4 text-primary" />
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Crypto Fear & Greed Index</h2>
-        <span className="ms-auto text-[10px] text-muted-foreground">alternative.me · 30 days</span>
+        <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">{t("fearGreed.title")}</h2>
+        <div className="ms-auto flex items-center gap-2">
+          <span className="text-[10px] text-muted-foreground">
+            {data.composite.sourcesAvailable}/{data.composite.sourcesTotal} {t("fearGreed.sourcesAvailable")}
+          </span>
+          <div className="flex items-center gap-0.5 bg-muted/50 rounded-md p-0.5">
+            {timeframes.map(tf => (
+              <button
+                key={tf.key}
+                onClick={() => setTimeframe(tf.key)}
+                className={cn(
+                  "px-2 py-0.5 rounded text-[10px] font-medium transition-colors",
+                  timeframe === tf.key
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {tf.label}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
       <div className="flex items-stretch gap-0 divide-x divide-border">
         <div className="flex flex-col items-center justify-center px-6 py-4 min-w-[120px] gap-1">
-          <span className="text-4xl font-black" style={{ color: FG_COLOR(score) }}>{score}</span>
-          <span className={`text-xs font-semibold ${FG_LABEL_COLOR(current.value_classification)}`}>
-            {current.value_classification}
-          </span>
-          <span className="text-[10px] text-muted-foreground mt-1">Today</span>
+          {score != null ? (
+            <>
+              <span className="text-4xl font-black" style={{ color: FG_COLOR(score) }}>{score}</span>
+              <span className={`text-xs font-semibold ${FG_LABEL_COLOR(cls ?? "")}`}>{cls}</span>
+              <span className="text-[9px] text-muted-foreground/60 uppercase font-medium mt-0.5">{t("fearGreed.composite")}</span>
+            </>
+          ) : (
+            <span className="text-sm text-muted-foreground">{t("fearGreed.unavailable")}</span>
+          )}
         </div>
         <div className="flex-1 px-2 py-3">
-          <ResponsiveContainer width="100%" height={100}>
-            <LineChart data={chartData} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
-              <XAxis dataKey="ts" tick={{ fontSize: 9 }} tickLine={false} axisLine={false} interval="preserveStartEnd" />
-              <YAxis domain={[0, 100]} tick={{ fontSize: 9 }} tickLine={false} axisLine={false} width={24} />
-              <ReferenceLine y={50} stroke="hsl(var(--muted-foreground))" strokeDasharray="3 3" strokeWidth={0.8} />
-              <Tooltip
-                content={({ active, payload, label }) => {
-                  if (!active || !payload?.length) return null;
-                  const d = payload[0].payload as typeof chartData[number];
-                  return (
-                    <div className="bg-popover border border-border rounded-lg px-2.5 py-1.5 text-[10px] shadow-lg space-y-0.5">
-                      <p className="text-muted-foreground">{label}</p>
-                      <p className="font-bold" style={{ color: FG_COLOR(d.value) }}>{d.value} — {d.cls}</p>
-                    </div>
-                  );
-                }}
-              />
-              <Line type="monotone" dataKey="value" stroke="#60a5fa" strokeWidth={2} dot={false} activeDot={{ r: 3 }} />
-            </LineChart>
-          </ResponsiveContainer>
+          {chartData.length > 1 ? (
+            <ResponsiveContainer width="100%" height={110}>
+              <LineChart data={chartData} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+                <XAxis dataKey="date" tick={{ fontSize: 9 }} tickLine={false} axisLine={false} interval="preserveStartEnd" />
+                <YAxis domain={[0, 100]} tick={{ fontSize: 9 }} tickLine={false} axisLine={false} width={24} />
+                <ReferenceLine y={50} stroke="hsl(var(--muted-foreground))" strokeDasharray="3 3" strokeWidth={0.8} />
+                <Tooltip
+                  content={({ active, payload, label }) => {
+                    if (!active || !payload?.length) return null;
+                    return (
+                      <div className="bg-popover border border-border rounded-lg px-2.5 py-1.5 text-[10px] shadow-lg space-y-0.5">
+                        <p className="text-muted-foreground">{label}</p>
+                        {payload.map((p: any) => (
+                          <p key={p.dataKey} className="font-medium" style={{ color: p.color }}>
+                            {p.dataKey === "composite" ? t("fearGreed.composite") : data.sources.find(s => s.id === p.dataKey)?.name ?? p.dataKey}: {p.value}
+                          </p>
+                        ))}
+                      </div>
+                    );
+                  }}
+                />
+                <Line type="monotone" dataKey="composite" stroke="#f59e0b" strokeWidth={2.5} dot={false} activeDot={{ r: 3 }} />
+                {data.sources.filter(s => s.available && s.history.length > 1).map(src => (
+                  <Line
+                    key={src.id}
+                    type="monotone"
+                    dataKey={src.id}
+                    stroke={SOURCE_COLORS[src.id] ?? "#888"}
+                    strokeWidth={1}
+                    dot={false}
+                    strokeDasharray="4 2"
+                    opacity={0.7}
+                  />
+                ))}
+              </LineChart>
+            </ResponsiveContainer>
+          ) : score != null ? (
+            <div className="flex items-center justify-center h-[110px]">
+              <div className="text-center space-y-1">
+                <p className="text-3xl font-bold" style={{ color: FG_COLOR(score) }}>{score}</p>
+                <p className="text-xs text-muted-foreground">{t("fearGreed.today")}</p>
+              </div>
+            </div>
+          ) : null}
         </div>
         <div className="hidden md:flex flex-col justify-center px-4 py-3 gap-1.5 text-[10px]">
-          {[
-            { label: "Extreme Greed", color: "#f97316" },
-            { label: "Greed",         color: "#facc15" },
-            { label: "Neutral",       color: "#a3a3a3" },
-            { label: "Fear",          color: "#60a5fa" },
-            { label: "Extreme Fear",  color: "#3b82f6" },
-          ].map(item => (
-            <div key={item.label} className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full inline-block" style={{ background: item.color }} />
-              <span className="text-muted-foreground">{item.label}</span>
+          {data.sources.map(src => (
+            <div key={src.id} className="flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full inline-block" style={{ background: src.available ? (SOURCE_COLORS[src.id] ?? "#888") : "#555" }} />
+              <span className={src.available ? "text-foreground" : "text-muted-foreground line-through"}>{src.name}</span>
+              {src.available && src.current != null && (
+                <span className="font-bold" style={{ color: FG_COLOR(src.current) }}>{src.current}</span>
+              )}
             </div>
           ))}
+          <div className="flex items-center gap-1.5 border-t border-border pt-1 mt-0.5">
+            <span className="h-2 w-2 rounded-full inline-block bg-amber-500" />
+            <span className="text-foreground font-medium">{t("fearGreed.composite")}</span>
+          </div>
         </div>
       </div>
     </div>
@@ -105,12 +188,6 @@ function FearGreedWidget() {
 }
 
 /* ── types ────────────────────────────────────────────────────────────── */
-type UIPeriod = "7d" | "30d" | "3m" | "1y" | "all";
-type ApiPeriod = "week" | "month" | "quarter" | "year" | "all";
-
-const UI_TO_API: Record<UIPeriod, ApiPeriod> = {
-  "7d": "week", "30d": "month", "3m": "quarter", "1y": "year", "all": "all",
-};
 
 interface HourlySlot {
   hour: number;
@@ -760,10 +837,10 @@ function CoachingNotes({ notes }: { notes: string[] }) {
 
 /* ── Main page ────────────────────────────────────────────────────────── */
 export default function Behavior() {
-  const [period, setPeriod] = useState<UIPeriod>("30d");
+  const [timeRange, setTimeRange] = useTimeRange("30d");
   const { t } = useI18n();
 
-  const apiPeriod = UI_TO_API[period];
+  const apiPeriod = presetToApiPeriod(timeRange.preset);
 
   const { data, isLoading } = useQuery<BehaviorData>({
     queryKey: ["behavior", apiPeriod],
@@ -775,8 +852,6 @@ export default function Behavior() {
     queryFn: () => fetch(`/api/tba/behavior/deep?period=${apiPeriod}`).then(r => r.json()),
   });
 
-  const PERIODS: UIPeriod[] = ["7d", "30d", "3m", "1y", "all"];
-
   return (
     <div className="space-y-8 pb-20">
       {/* Header */}
@@ -785,22 +860,12 @@ export default function Behavior() {
           <h1 className="text-3xl font-bold tracking-tight">{t("behavior.title")}</h1>
           <p className="text-muted-foreground text-sm mt-1">{t("behavior.subtitle")}</p>
         </div>
-        <div className="flex items-center gap-1 bg-muted/50 rounded-lg p-1 self-start md:self-auto">
-          {PERIODS.map(p => (
-            <button
-              key={p}
-              onClick={() => setPeriod(p)}
-              className={cn(
-                "px-3 py-1.5 rounded-md text-sm font-medium transition-colors",
-                period === p
-                  ? "bg-background text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {t("behavior.periods." + p)}
-            </button>
-          ))}
-        </div>
+        <TimeRangePicker
+          value={timeRange}
+          onChange={setTimeRange}
+          presets={["7d", "30d", "3m", "1y", "all"]}
+          compact
+        />
       </div>
 
       <FearGreedWidget />

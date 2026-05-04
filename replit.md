@@ -138,6 +138,8 @@ lib/
 | GET | /api/tba/risk | Risk metrics: Sharpe, Sortino, VaR, drawdown, concentration (period=week\|month\|quarter\|year\|all) |
 | GET | /api/tba/trends | Rolling P&L, win rate trend, avg size trend, day-of-week performance |
 | GET | /api/tba/reports/summary | Date-range report with CSV export (from=YYYY-MM-DD&to=YYYY-MM-DD) |
+| GET | /api/tba/fear-greed | Single-source Fear & Greed Index (Alternative.me) |
+| GET | /api/tba/fear-greed-multi | Multi-source Fear & Greed (Alternative.me + CoinGlass + Social Sentiment), composite scoring, timeframe param |
 | GET | /api/tba/news | CryptoCompare news feed (proxied, graceful fallback) |
 | GET | /api/tba/fundamentals | CoinGecko global data, BTC/ETH prices, Etherscan gas tracker |
 
@@ -154,6 +156,7 @@ lib/
 - `artifacts/trader-behavior/src/App.tsx` — TBA routing + providers
 - `artifacts/trader-behavior/src/index.css` — dark charcoal theme, blue primary
 - `artifacts/trader-behavior/src/lib/i18n.tsx` — EN/ES/AR/ZH/RU translations for TBA
+- `artifacts/trader-behavior/src/components/TimeRangePicker.tsx` — Reusable time range picker with presets + custom calendar
 - `artifacts/trader-behavior/src/components/layout/Sidebar.tsx` — accordion nav, RTL support
 - `artifacts/crypto-tracker/src/lib/i18n.ts` — EN/ES/AR translations for CryptoLedger
 

@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertCircle, Shield, TrendingDown, BarChart2, Target, Activity } from "lucide-react";
@@ -7,8 +6,7 @@ import {
   PieChart, Pie, Cell,
 } from "recharts";
 import { useI18n } from "@/lib/i18n";
-
-const PERIOD_MAP: Record<string, string> = { "7d": "week", "30d": "month", "3m": "quarter", "1y": "year", all: "all" };
+import TimeRangePicker, { useTimeRange, presetToApiPeriod } from "@/components/TimeRangePicker";
 
 interface RiskData {
   period: string;
@@ -32,15 +30,13 @@ const PIE_COLORS = ["#06b6d4", "#8b5cf6", "#f59e0b", "#ef4444", "#22c55e", "#ec4
 
 export default function Risk() {
   const { t } = useI18n();
-  const [period, setPeriod] = useState("30d");
-  const apiPeriod = PERIOD_MAP[period] ?? "month";
+  const [timeRange, setTimeRange] = useTimeRange("30d");
+  const apiPeriod = presetToApiPeriod(timeRange.preset);
 
   const { data, isLoading, isError } = useQuery<RiskData>({
     queryKey: ["risk", apiPeriod],
     queryFn: async () => { const r = await fetch(`/api/tba/risk?period=${apiPeriod}`); if (!r.ok) throw new Error("Failed to fetch risk data"); return r.json(); },
   });
-
-  const periods = ["7d", "30d", "3m", "1y", "all"] as const;
 
   const metricCard = (label: string, value: string | number, icon: React.ReactNode, color: string) => (
     <div className="card p-4 space-y-2">
@@ -104,17 +100,12 @@ export default function Risk() {
           <h1 className="text-3xl font-bold tracking-tight">{t("risk.title")}</h1>
           <p className="text-muted-foreground mt-1">{t("risk.subtitle")}</p>
         </div>
-        <div className="flex gap-1 bg-muted/50 rounded-lg p-1">
-          {periods.map(p => (
-            <button
-              key={p}
-              onClick={() => setPeriod(p)}
-              className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${period === p ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
-            >
-              {t(`risk.periods.${p}`)}
-            </button>
-          ))}
-        </div>
+        <TimeRangePicker
+          value={timeRange}
+          onChange={setTimeRange}
+          presets={["7d", "30d", "3m", "1y", "all"]}
+          compact
+        />
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">

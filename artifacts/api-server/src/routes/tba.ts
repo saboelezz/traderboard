@@ -1090,6 +1090,157 @@ router.get("/tba/fear-greed", async (req, res): Promise<void> => {
   }
 });
 
+// ── GET /tba/fear-greed-multi ───────────────────────────────────────────────
+router.get("/tba/fear-greed-multi", async (req, res): Promise<void> => {
+  const limitParam = Math.min(parseInt(String(req.query.limit ?? "30"), 10) || 30, 90);
+  const timeframe = String(req.query.timeframe ?? "30d");
+  const limit = timeframe === "24h" ? 1 : timeframe === "7d" ? 7 : limitParam;
+
+  interface SourceEntry {
+    date: string;
+    value: number;
+    classification: string;
+  }
+
+  interface SourceResult {
+    id: string;
+    name: string;
+    available: boolean;
+    current: number | null;
+    classification: string | null;
+    history: SourceEntry[];
+  }
+
+  const sources: SourceResult[] = [];
+
+  const altMePromise = (async (): Promise<SourceResult> => {
+    try {
+      const r = await fetch(`https://api.alternative.me/fng/?limit=${limit}`);
+      if (!r.ok) throw new Error("upstream");
+      const json: any = await r.json();
+      const entries: SourceEntry[] = (json.data ?? []).map((d: any) => ({
+        date: new Date(parseInt(d.timestamp, 10) * 1000).toISOString().split("T")[0],
+        value: parseInt(d.value, 10),
+        classification: d.value_classification,
+      }));
+      return {
+        id: "alternative_me",
+        name: "Alternative.me",
+        available: entries.length > 0,
+        current: entries.length > 0 ? entries[0].value : null,
+        classification: entries.length > 0 ? entries[0].classification : null,
+        history: entries.reverse(),
+      };
+    } catch {
+      return { id: "alternative_me", name: "Alternative.me", available: false, current: null, classification: null, history: [] };
+    }
+  })();
+
+  const coinglassPromise = (async (): Promise<SourceResult> => {
+    try {
+      const r = await fetch("https://open-api.coinglass.com/public/v2/index/fear-greed-history?symbol=BTC");
+      if (!r.ok) throw new Error("upstream");
+      const json: any = await r.json();
+      const allEntries: any[] = json.data ?? [];
+      const sorted = allEntries
+        .sort((a: any, b: any) => b.timestamp - a.timestamp)
+        .slice(0, limit);
+      const classify = (v: number) =>
+        v >= 75 ? "Extreme Greed" : v >= 55 ? "Greed" : v >= 45 ? "Neutral" : v >= 25 ? "Fear" : "Extreme Fear";
+      const entries: SourceEntry[] = sorted.map((d: any) => ({
+        date: new Date(d.timestamp * 1000).toISOString().split("T")[0],
+        value: Math.round(d.value),
+        classification: classify(Math.round(d.value)),
+      }));
+      const newest = entries.length > 0 ? entries[0] : null;
+      return {
+        id: "coinglass",
+        name: "CoinGlass",
+        available: entries.length > 0,
+        current: newest?.value ?? null,
+        classification: newest?.classification ?? null,
+        history: entries.reverse(),
+      };
+    } catch {
+      return { id: "coinglass", name: "CoinGlass", available: false, current: null, classification: null, history: [] };
+    }
+  })();
+
+  const socialPromise = (async (): Promise<SourceResult> => {
+    try {
+      const r = await fetch("https://min-api.cryptocompare.com/data/social/coin/latest?coinId=1182");
+      if (!r.ok) throw new Error("upstream");
+      const json: any = await r.json();
+      const socialData = json.Data;
+      if (!socialData) throw new Error("no data");
+
+      const redditActive = socialData.Reddit?.active_users ?? 0;
+      const redditSubscribers = socialData.Reddit?.subscribers ?? 0;
+      const twitterFollowers = socialData.Twitter?.followers ?? 0;
+      const fbLikes = socialData.Facebook?.likes ?? 0;
+      const codeRepoStars = socialData.CodeRepository?.List?.[0]?.stars ?? 0;
+
+      const activityRatio = redditSubscribers > 0 ? Math.min(redditActive / redditSubscribers * 500, 100) : 50;
+      const twitterScore = Math.min(twitterFollowers / 100000, 100);
+      const overallSocial = Math.round((activityRatio + twitterScore) / 2);
+      const score = Math.max(0, Math.min(100, overallSocial));
+
+      const classify = (v: number) =>
+        v >= 75 ? "Extreme Greed" : v >= 55 ? "Greed" : v >= 45 ? "Neutral" : v >= 25 ? "Fear" : "Extreme Fear";
+
+      const today = new Date().toISOString().split("T")[0];
+      return {
+        id: "social_sentiment",
+        name: "Social Sentiment",
+        available: true,
+        current: score,
+        classification: classify(score),
+        history: [{ date: today, value: score, classification: classify(score) }],
+      };
+    } catch {
+      return { id: "social_sentiment", name: "Social Sentiment", available: false, current: null, classification: null, history: [] };
+    }
+  })();
+
+  const [altMe, coinglass, social] = await Promise.all([altMePromise, coinglassPromise, socialPromise]);
+  sources.push(altMe, coinglass, social);
+
+  const availableSources = sources.filter(s => s.available && s.current != null);
+  const compositeScore = availableSources.length > 0
+    ? Math.round(availableSources.reduce((sum, s) => sum + s.current!, 0) / availableSources.length)
+    : null;
+  const classify = (v: number) =>
+    v >= 75 ? "Extreme Greed" : v >= 55 ? "Greed" : v >= 45 ? "Neutral" : v >= 25 ? "Fear" : "Extreme Fear";
+
+  const allDates = new Set<string>();
+  for (const src of sources) {
+    for (const e of src.history) allDates.add(e.date);
+  }
+  const sortedDates = [...allDates].sort();
+  const compositeHistory = sortedDates.map(date => {
+    const vals: number[] = [];
+    const contributors: string[] = [];
+    for (const src of sources) {
+      const entry = src.history.find(e => e.date === date);
+      if (entry) { vals.push(entry.value); contributors.push(src.id); }
+    }
+    const avg = vals.length > 0 ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
+    return { date, value: avg, classification: avg != null ? classify(avg) : null, contributors };
+  });
+
+  res.json({
+    composite: {
+      score: compositeScore,
+      classification: compositeScore != null ? classify(compositeScore) : null,
+      sourcesAvailable: availableSources.length,
+      sourcesTotal: sources.length,
+    },
+    sources,
+    compositeHistory,
+    timeframe,
+  });
+});
+
 // ── GET /tba/income-statement ─────────────────────────────────────────────────
 router.get("/tba/income-statement", async (req, res): Promise<void> => {
   const rawPeriod = String(req.query.period ?? "month");

@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertCircle } from "lucide-react";
@@ -7,6 +6,7 @@ import {
   BarChart, Bar, Cell,
 } from "recharts";
 import { useI18n } from "@/lib/i18n";
+import TimeRangePicker, { useTimeRange } from "@/components/TimeRangePicker";
 
 interface TrendsData {
   rollingPnl7d: { date: string; dailyPnl: number; cumulativePnl: number }[];
@@ -21,7 +21,8 @@ type PnlView = "7d" | "30d" | "90d";
 
 export default function Trends() {
   const { t } = useI18n();
-  const [pnlView, setPnlView] = useState<PnlView>("30d");
+  const [timeRange, setTimeRange] = useTimeRange("30d");
+  const pnlView: PnlView = timeRange.preset === "7d" ? "7d" : timeRange.preset === "3m" ? "90d" : "30d";
 
   const { data, isLoading, isError } = useQuery<TrendsData>({
     queryKey: ["trends"],
@@ -79,26 +80,21 @@ export default function Trends() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">{t("trends.title")}</h1>
-        <p className="text-muted-foreground mt-1">{t("trends.subtitle")}</p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">{t("trends.title")}</h1>
+          <p className="text-muted-foreground mt-1">{t("trends.subtitle")}</p>
+        </div>
+        <TimeRangePicker
+          value={timeRange}
+          onChange={setTimeRange}
+          presets={["7d", "30d", "3m"]}
+          compact
+        />
       </div>
 
       <div className="card p-5 space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold">{t("trends.rollingPnl")}</h2>
-          <div className="flex gap-1 bg-muted/50 rounded-lg p-1">
-            {(["7d", "30d", "90d"] as PnlView[]).map(v => (
-              <button
-                key={v}
-                onClick={() => setPnlView(v)}
-                className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${pnlView === v ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
-              >
-                {v.toUpperCase()}
-              </button>
-            ))}
-          </div>
-        </div>
+        <h2 className="text-sm font-semibold">{t("trends.rollingPnl")}</h2>
         {pnlData.length > 0 ? (
           <ResponsiveContainer width="100%" height={280}>
             <LineChart data={pnlData}>
