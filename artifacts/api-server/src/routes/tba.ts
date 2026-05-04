@@ -2219,11 +2219,13 @@ router.get("/tba/reports/summary", async (req, res): Promise<void> => {
     .sort((a, b) => Math.abs(b.pnl) - Math.abs(a.pnl));
 
   const csvSafe = (val: string): string => {
+    const trimmed = val.trim();
     const dangerous = /^[=+\-@\t\r]/;
-    const escaped = val.includes(",") || val.includes('"') || val.includes("\n")
-      ? '"' + val.replace(/"/g, '""') + '"'
-      : val;
-    return dangerous.test(escaped) ? "'" + escaped : escaped;
+    const needsPrefix = dangerous.test(trimmed);
+    const safe = needsPrefix ? "'" + trimmed : trimmed;
+    if (safe.includes(",") || safe.includes('"') || safe.includes("\n"))
+      return '"' + safe.replace(/"/g, '""') + '"';
+    return safe;
   };
   const csvRows = [
     ["Date","Symbol","Direction","Entry","Exit","Size","Fees","Realized PnL","Net PnL"].join(","),
