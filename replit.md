@@ -56,7 +56,7 @@ lib/
 |-------|------|-------------|
 | `/` | Dashboard | Preset KPI tiles (5 views A–E), AI coach panel, month calendar, behavior trends |
 | `/day/:date` | Day View | Trade evidence tagging, journal (mood/sleep/plan), AI coaching review |
-| `/trades` | Trades Ledger | Paginated table with exchange + asset filters |
+| `/trades` | Trades Ledger | Advanced filters (asset, exchange, direction, type, leverage/PnL range, dates, tags), duration column, narrative feed, pivot charts |
 | `/behavior` | Behavior Analytics | Behavior score, pattern cards, tag impact, 24h activity, hold time |
 | `/calendar` | Calendar | Month/year calendar views |
 | `/strategy` | Strategy & Assets | Placeholder — breakdown by asset, strategy, exchange |
@@ -108,7 +108,9 @@ lib/
 | GET | /api/health | Health check |
 | GET | /api/portfolio/summary | Stats (balance, PnL, win rate) |
 | GET | /api/portfolio/pnl | Daily PnL history |
-| GET | /api/trades | Trade list with filtering/pagination |
+| GET | /api/trades | Trade list with advanced filtering/pagination (direction, leverage/PnL range, dates, tags, duration) |
+| GET | /api/trades/analytics | Unpaginated trade analytics for pivot charts (same filters) |
+| GET | /api/trades/narrative | Narrative summary of trading activity (same filters) |
 | POST | /api/trades | Create trade |
 | DELETE | /api/trades/:id | Delete trade |
 | POST | /api/trades/import | CSV import |

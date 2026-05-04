@@ -1,60 +1,278 @@
 import { Router, type IRouter } from "express";
-import { db, tradesTable } from "@workspace/db";
-import { eq, and, gte, lte, desc } from "drizzle-orm";
+import { db, tradesTable, tradeTagsTable } from "@workspace/db";
+import { eq, and, gte, lte, desc, inArray, sql } from "drizzle-orm";
 import {
-  GetTradesQueryParams,
-  GetTradesResponse,
   CreateTradeBody,
   DeleteTradeParams,
   ImportTradesBody,
   ImportTradesResponse,
 } from "@workspace/api-zod";
+import { z } from "zod";
 
 const router: IRouter = Router();
 
+const AdvancedTradesQuery = z.object({
+  exchange: z.string().optional(),
+  instrumentType: z.enum(["spot", "futures", "options"]).optional(),
+  asset: z.string().optional(),
+  dateFrom: z.string().optional(),
+  dateTo: z.string().optional(),
+  direction: z.string().optional(),
+  leverageMin: z.coerce.number().optional(),
+  leverageMax: z.coerce.number().optional(),
+  pnlMin: z.coerce.number().optional(),
+  pnlMax: z.coerce.number().optional(),
+  tags: z.string().optional(),
+  page: z.coerce.number().default(1),
+  limit: z.coerce.number().default(50),
+});
+
+function buildFilterConditions(params: z.infer<typeof AdvancedTradesQuery>) {
+  const conditions = [];
+  if (params.exchange) conditions.push(eq(tradesTable.exchange, params.exchange));
+  if (params.instrumentType) conditions.push(eq(tradesTable.instrumentType, params.instrumentType));
+  if (params.asset) conditions.push(sql`UPPER(${tradesTable.asset}) LIKE ${'%' + params.asset.toUpperCase() + '%'}`);
+  if (params.dateFrom) {
+    const d = new Date(params.dateFrom);
+    if (!isNaN(d.getTime())) conditions.push(gte(tradesTable.timestamp, d));
+  }
+  if (params.dateTo) {
+    const d = new Date(params.dateTo + "T23:59:59Z");
+    if (!isNaN(d.getTime())) conditions.push(lte(tradesTable.timestamp, d));
+  }
+  if (params.direction) {
+    if (params.direction === "long") {
+      conditions.push(sql`${tradesTable.direction} IN ('buy', 'long', 'open_long')`);
+    } else if (params.direction === "short") {
+      conditions.push(sql`${tradesTable.direction} IN ('sell', 'short', 'open_short')`);
+    }
+  }
+  if (params.leverageMin != null) conditions.push(gte(tradesTable.leverage, params.leverageMin));
+  if (params.leverageMax != null) conditions.push(lte(tradesTable.leverage, params.leverageMax));
+  if (params.pnlMin != null) conditions.push(gte(tradesTable.realizedPnl, params.pnlMin));
+  if (params.pnlMax != null) conditions.push(lte(tradesTable.realizedPnl, params.pnlMax));
+  return conditions;
+}
+
+async function applyTagFilter(conditions: ReturnType<typeof buildFilterConditions>, tagsParam: string | undefined) {
+  if (!tagsParam) return;
+  const tags = tagsParam.split(",").map(t => t.trim()).filter(Boolean);
+  if (tags.length === 0) return;
+  const tagRows = await db
+    .select({ tradeId: tradeTagsTable.tradeId })
+    .from(tradeTagsTable)
+    .where(inArray(tradeTagsTable.tag, tags));
+  const tradeIds = [...new Set(tagRows.map(r => r.tradeId))];
+  if (tradeIds.length === 0) {
+    conditions.push(sql`1 = 0`);
+  } else {
+    conditions.push(inArray(tradesTable.id, tradeIds));
+  }
+}
+
+function computeDuration(t: { timestamp: Date; createdAt: Date; isOpen: boolean; exitPrice: number | null }): number | null {
+  if (t.isOpen) return null;
+  if (t.exitPrice == null) return null;
+  const entryTime = t.timestamp.getTime();
+  const createdTime = t.createdAt.getTime();
+  const diffMs = Math.abs(createdTime - entryTime);
+  const minutes = Math.round(diffMs / 60000);
+  return minutes > 0 ? minutes : null;
+}
+
 router.get("/trades", async (req, res): Promise<void> => {
-  const parsed = GetTradesQueryParams.safeParse(req.query);
+  const parsed = AdvancedTradesQuery.safeParse(req.query);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
 
-  const { exchange, instrumentType, asset, dateFrom, dateTo, page = 1, limit = 50 } = parsed.data;
+  const params = parsed.data;
+  const { page, limit } = params;
+  const conditions = buildFilterConditions(params);
+  await applyTagFilter(conditions, params.tags);
 
-  const conditions = [];
-  if (exchange) conditions.push(eq(tradesTable.exchange, exchange));
-  if (instrumentType) conditions.push(eq(tradesTable.instrumentType, instrumentType));
-  if (asset) conditions.push(eq(tradesTable.asset, asset.toUpperCase()));
-  if (dateFrom) conditions.push(gte(tradesTable.timestamp, new Date(dateFrom)));
-  if (dateTo) conditions.push(lte(tradesTable.timestamp, new Date(dateTo)));
-
+  const finalWhere = conditions.length > 0 ? and(...conditions) : undefined;
   const offset = (page - 1) * limit;
 
   const [trades, countResult] = await Promise.all([
     db
       .select()
       .from(tradesTable)
-      .where(conditions.length > 0 ? and(...conditions) : undefined)
+      .where(finalWhere)
       .orderBy(desc(tradesTable.timestamp))
       .limit(limit)
       .offset(offset),
     db
       .select({ count: tradesTable.id })
       .from(tradesTable)
-      .where(conditions.length > 0 ? and(...conditions) : undefined),
+      .where(finalWhere),
   ]);
 
-  const result = GetTradesResponse.parse({
-    trades: trades.map((t) => ({
-      ...t,
-      timestamp: t.timestamp.toISOString(),
-    })),
+  const allTradeIds = trades.map(t => t.id);
+  const tagsMap: Record<number, string[]> = {};
+  if (allTradeIds.length > 0) {
+    const tagRows = await db
+      .select()
+      .from(tradeTagsTable)
+      .where(inArray(tradeTagsTable.tradeId, allTradeIds));
+    for (const r of tagRows) {
+      if (!tagsMap[r.tradeId]) tagsMap[r.tradeId] = [];
+      tagsMap[r.tradeId].push(r.tag);
+    }
+  }
+
+  const enrichedTrades = trades.map((t) => ({
+    id: t.id,
+    timestamp: t.timestamp.toISOString(),
+    exchange: t.exchange,
+    instrumentType: t.instrumentType,
+    asset: t.asset,
+    symbol: t.symbol,
+    direction: t.direction,
+    positionSize: t.positionSize,
+    entryPrice: t.entryPrice,
+    exitPrice: t.exitPrice ?? null,
+    fees: t.fees,
+    fundingRate: t.fundingRate ?? null,
+    realizedPnl: t.realizedPnl ?? null,
+    remarks: t.remarks ?? null,
+    leverage: t.leverage ?? 1,
+    marginUsed: t.marginUsed ?? null,
+    isOpen: t.isOpen,
+    expiry: t.expiry ?? null,
+    strikePrice: t.strikePrice ?? null,
+    optionType: t.optionType ?? null,
+    durationMinutes: computeDuration(t),
+    tags: tagsMap[t.id] ?? [],
+  }));
+
+  res.json({
+    trades: enrichedTrades,
     total: countResult.length,
     page,
     limit,
   });
+});
 
-  res.json(result);
+router.get("/trades/analytics", async (req, res): Promise<void> => {
+  const parsed = AdvancedTradesQuery.safeParse(req.query);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const params = parsed.data;
+  const conditions = buildFilterConditions(params);
+  await applyTagFilter(conditions, params.tags);
+  const finalWhere = conditions.length > 0 ? and(...conditions) : undefined;
+
+  const trades = await db
+    .select()
+    .from(tradesTable)
+    .where(finalWhere)
+    .orderBy(desc(tradesTable.timestamp))
+    .limit(500);
+
+  const items = trades.map(t => ({
+    asset: t.asset,
+    direction: t.direction,
+    timestamp: t.timestamp.toISOString(),
+    leverage: t.leverage ?? 1,
+    realizedPnl: t.realizedPnl ?? null,
+    isOpen: t.isOpen,
+    durationMinutes: computeDuration(t),
+  }));
+
+  res.json({ items, total: items.length });
+});
+
+router.get("/trades/narrative", async (req, res): Promise<void> => {
+  const parsed = AdvancedTradesQuery.safeParse(req.query);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const params = parsed.data;
+  const conditions = buildFilterConditions(params);
+  await applyTagFilter(conditions, params.tags);
+  const finalWhere = conditions.length > 0 ? and(...conditions) : undefined;
+
+  const trades = await db
+    .select()
+    .from(tradesTable)
+    .where(finalWhere)
+    .orderBy(desc(tradesTable.timestamp))
+    .limit(200);
+
+  if (trades.length === 0) {
+    res.json({ narrative: "No trades match the current filters.", stats: null });
+    return;
+  }
+
+  const totalTrades = trades.length;
+  const closedTrades = trades.filter(t => !t.isOpen && t.realizedPnl != null);
+  const openTrades = trades.filter(t => t.isOpen);
+  const winners = closedTrades.filter(t => (t.realizedPnl ?? 0) > 0);
+  const losers = closedTrades.filter(t => (t.realizedPnl ?? 0) <= 0);
+  const totalPnl = closedTrades.reduce((s, t) => s + (t.realizedPnl ?? 0), 0);
+  const totalFees = trades.reduce((s, t) => s + t.fees, 0);
+  const netPnl = totalPnl - totalFees;
+  const winRate = closedTrades.length > 0 ? (winners.length / closedTrades.length * 100) : 0;
+
+  const assetCounts: Record<string, number> = {};
+  for (const t of trades) {
+    assetCounts[t.asset] = (assetCounts[t.asset] ?? 0) + 1;
+  }
+  const topAssets = Object.entries(assetCounts).sort((a, b) => b[1] - a[1]).slice(0, 3);
+
+  const longCount = trades.filter(t => ["buy", "long", "open_long"].includes(t.direction)).length;
+  const shortCount = trades.filter(t => ["sell", "short", "open_short"].includes(t.direction)).length;
+  const avgLeverage = trades.reduce((s, t) => s + (t.leverage ?? 1), 0) / trades.length;
+
+  const parts: string[] = [];
+
+  parts.push(`Across ${totalTrades} trade${totalTrades !== 1 ? "s" : ""}, you have ${closedTrades.length} closed and ${openTrades.length} open position${openTrades.length !== 1 ? "s" : ""}.`);
+
+  if (closedTrades.length > 0) {
+    parts.push(`Your net P&L is ${netPnl >= 0 ? "+" : ""}$${netPnl.toFixed(2)} (${totalFees > 0 ? `$${totalFees.toFixed(2)} in fees` : "no fees"}).`);
+    parts.push(`Win rate: ${winRate.toFixed(0)}% (${winners.length}W / ${losers.length}L).`);
+  }
+
+  if (topAssets.length > 0) {
+    const assetStr = topAssets.map(([a, c]) => `${a} (${c})`).join(", ");
+    parts.push(`Most traded: ${assetStr}.`);
+  }
+
+  if (longCount > 0 || shortCount > 0) {
+    parts.push(`Direction split: ${longCount} long, ${shortCount} short.`);
+  }
+
+  if (avgLeverage > 1.5) {
+    parts.push(`Average leverage: ${avgLeverage.toFixed(1)}x.`);
+  }
+
+  if (winners.length > 0) {
+    const bestTrade = winners.reduce((best, t) => (t.realizedPnl ?? 0) > (best.realizedPnl ?? 0) ? t : best);
+    parts.push(`Best trade: ${bestTrade.symbol} at +$${(bestTrade.realizedPnl ?? 0).toFixed(2)}.`);
+  }
+
+  res.json({
+    narrative: parts.join(" "),
+    stats: {
+      totalTrades,
+      closedTrades: closedTrades.length,
+      openTrades: openTrades.length,
+      winners: winners.length,
+      losers: losers.length,
+      totalPnl: +totalPnl.toFixed(2),
+      totalFees: +totalFees.toFixed(2),
+      netPnl: +netPnl.toFixed(2),
+      winRate: +winRate.toFixed(1),
+      avgLeverage: +avgLeverage.toFixed(1),
+    },
+  });
 });
 
 router.post("/trades", async (req, res): Promise<void> => {
