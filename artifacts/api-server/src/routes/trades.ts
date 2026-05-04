@@ -75,9 +75,10 @@ function computeDuration(t: { timestamp: Date; createdAt: Date; isOpen: boolean;
   if (t.exitPrice == null) return null;
   const entryTime = t.timestamp.getTime();
   const createdTime = t.createdAt.getTime();
-  const diffMs = Math.abs(createdTime - entryTime);
-  const minutes = Math.round(diffMs / 60000);
-  return minutes > 0 ? minutes : null;
+  if (createdTime <= entryTime) return null;
+  const diffMs = createdTime - entryTime;
+  if (diffMs < 60000) return null;
+  return Math.round(diffMs / 60000);
 }
 
 router.get("/trades", async (req, res): Promise<void> => {

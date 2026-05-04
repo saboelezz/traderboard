@@ -112,6 +112,13 @@ const T = {
       pivotLeverage: "Leverage", pivotDuration: "Duration",
       activeFilters: "active filters",
       instrumentType: "Type",
+      statNetPnl: "Net P&L", statWinRate: "Win Rate", statTrades: "Trades",
+      chartPnl: "P&L",
+      bucketLong: "Long", bucketShort: "Short",
+      bucketOpen: "Open", bucketUnknown: "Unknown",
+      bucket1x: "1x", bucket2to5x: "2-5x", bucket6to20x: "6-20x", bucket20xPlus: "20x+",
+      bucketUnder1h: "<1h", bucket1to24h: "1-24h", bucket1dPlus: "1d+",
+      durationNote: "Duration is approximate when exit timestamp is unavailable.",
     },
     settings: {
       title: "Settings", subtitle: "Manage your application preferences and alert thresholds.",

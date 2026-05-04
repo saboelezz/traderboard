@@ -130,7 +130,21 @@ function countActiveFilters(filters: Filters): number {
 
 type PivotDimension = "asset" | "direction" | "day" | "leverage" | "duration";
 
-function pivotData(trades: TradeItem[], dimension: PivotDimension) {
+interface PivotLabels {
+  bucketLong?: string;
+  bucketShort?: string;
+  bucketOpen?: string;
+  bucketUnknown?: string;
+  bucket1x?: string;
+  bucket2to5x?: string;
+  bucket6to20x?: string;
+  bucket20xPlus?: string;
+  bucketUnder1h?: string;
+  bucket1to24h?: string;
+  bucket1dPlus?: string;
+}
+
+function pivotData(trades: TradeItem[], dimension: PivotDimension, labels?: PivotLabels) {
   const groups: Record<string, { pnl: number; count: number; wins: number }> = {};
 
   for (const t of trades) {
@@ -138,26 +152,26 @@ function pivotData(trades: TradeItem[], dimension: PivotDimension) {
     switch (dimension) {
       case "asset": key = t.asset; break;
       case "direction":
-        key = ["buy", "long", "open_long"].includes(t.direction) ? "Long" : "Short";
+        key = ["buy", "long", "open_long"].includes(t.direction) ? (labels?.bucketLong ?? "Long") : (labels?.bucketShort ?? "Short");
         break;
       case "day":
         key = format(new Date(t.timestamp), "EEE");
         break;
       case "leverage": {
         const lev = t.leverage ?? 1;
-        if (lev <= 1) key = "1x";
-        else if (lev <= 5) key = "2-5x";
-        else if (lev <= 20) key = "6-20x";
-        else key = "20x+";
+        if (lev <= 1) key = labels?.bucket1x ?? "1x";
+        else if (lev <= 5) key = labels?.bucket2to5x ?? "2-5x";
+        else if (lev <= 20) key = labels?.bucket6to20x ?? "6-20x";
+        else key = labels?.bucket20xPlus ?? "20x+";
         break;
       }
       case "duration": {
         const mins = t.durationMinutes;
-        if (t.isOpen) key = "Open";
-        else if (mins == null) key = "Unknown";
-        else if (mins < 60) key = "<1h";
-        else if (mins < 1440) key = "1-24h";
-        else key = "1d+";
+        if (t.isOpen) key = labels?.bucketOpen ?? "Open";
+        else if (mins == null) key = labels?.bucketUnknown ?? "Unknown";
+        else if (mins < 60) key = labels?.bucketUnder1h ?? "<1h";
+        else if (mins < 1440) key = labels?.bucket1to24h ?? "1-24h";
+        else key = labels?.bucket1dPlus ?? "1d+";
         break;
       }
     }
@@ -248,6 +262,20 @@ export default function Trades() {
   const totalPages = data ? Math.ceil(data.total / limit) : 1;
   const trades = data?.trades ?? [];
 
+  const pivotLabels: PivotLabels = useMemo(() => ({
+    bucketLong: t("trades.bucketLong"),
+    bucketShort: t("trades.bucketShort"),
+    bucketOpen: t("trades.bucketOpen"),
+    bucketUnknown: t("trades.bucketUnknown"),
+    bucket1x: t("trades.bucket1x"),
+    bucket2to5x: t("trades.bucket2to5x"),
+    bucket6to20x: t("trades.bucket6to20x"),
+    bucket20xPlus: t("trades.bucket20xPlus"),
+    bucketUnder1h: t("trades.bucketUnder1h"),
+    bucket1to24h: t("trades.bucket1to24h"),
+    bucket1dPlus: t("trades.bucket1dPlus"),
+  }), [t]);
+
   const chartData = useMemo(() => {
     const items = analyticsData?.items ?? [];
     if (items.length === 0) return [];
@@ -257,8 +285,8 @@ export default function Trades() {
       entryPrice: 0, exitPrice: null, fees: 0, remarks: null, fundingRate: null,
       marginUsed: null, expiry: null, strikePrice: null, optionType: null, tags: [],
     } as TradeItem));
-    return pivotData(adapted, pivotDim);
-  }, [analyticsData, pivotDim]);
+    return pivotData(adapted, pivotDim, pivotLabels);
+  }, [analyticsData, pivotDim, pivotLabels]);
 
   return (
     <div className="space-y-6">
@@ -446,9 +474,9 @@ export default function Trades() {
                 </p>
                 {narrativeData?.stats && (
                   <div className="flex flex-wrap gap-3 mt-3">
-                    <StatBadge label="Net P&L" value={`${narrativeData.stats.netPnl >= 0 ? "+" : ""}$${narrativeData.stats.netPnl.toFixed(2)}`} positive={narrativeData.stats.netPnl >= 0} />
-                    <StatBadge label="Win Rate" value={`${narrativeData.stats.winRate.toFixed(0)}%`} positive={narrativeData.stats.winRate >= 50} />
-                    <StatBadge label="Trades" value={String(narrativeData.stats.totalTrades)} />
+                    <StatBadge label={t("trades.statNetPnl")} value={`${narrativeData.stats.netPnl >= 0 ? "+" : ""}$${narrativeData.stats.netPnl.toFixed(2)}`} positive={narrativeData.stats.netPnl >= 0} />
+                    <StatBadge label={t("trades.statWinRate")} value={`${narrativeData.stats.winRate.toFixed(0)}%`} positive={narrativeData.stats.winRate >= 50} />
+                    <StatBadge label={t("trades.statTrades")} value={String(narrativeData.stats.totalTrades)} />
                   </div>
                 )}
               </div>
@@ -488,7 +516,7 @@ export default function Trades() {
                   <YAxis tick={{ fontSize: 11 }} className="fill-muted-foreground" tickFormatter={(v) => `$${v}`} />
                   <Tooltip
                     contentStyle={{ fontSize: 12, borderRadius: 8, border: "1px solid hsl(var(--border))", background: "hsl(var(--card))" }}
-                    formatter={(value: number) => [`$${value.toFixed(2)}`, "P&L"]}
+                    formatter={(value: number) => [`$${value.toFixed(2)}`, t("trades.chartPnl")]}
                   />
                   <Bar dataKey="pnl" radius={[4, 4, 0, 0]}>
                     {chartData.map((entry, index) => (
