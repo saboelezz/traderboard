@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertCircle, Bitcoin, TrendingUp, TrendingDown, Activity, Globe, Fuel, BarChart2, CalendarDays } from "lucide-react";
@@ -41,6 +42,11 @@ export default function Fundamentals() {
     queryFn: async () => { const r = await fetch("/api/tba/fundamentals"); if (!r.ok) throw new Error("Failed to fetch fundamentals"); return r.json(); },
     refetchInterval: 60 * 1000,
   });
+
+  const filteredMacroEvents = useMemo(() => {
+    if (!data?.macroEvents) return [];
+    return data.macroEvents.filter(e => e.date >= timeRange.from && e.date <= timeRange.to);
+  }, [data?.macroEvents, timeRange.from, timeRange.to]);
 
   if (isLoading) {
     return (
@@ -182,14 +188,14 @@ export default function Fundamentals() {
         </div>
       </div>
 
-      {data.macroEvents && data.macroEvents.length > 0 && (
+      {filteredMacroEvents.length > 0 && (
         <div className="card p-5 space-y-3">
           <div className="flex items-center gap-2">
             <CalendarDays className="h-4 w-4 text-muted-foreground" />
             <h2 className="text-sm font-semibold">{t("fundamentals.macroCalendar")}</h2>
           </div>
           <div className="space-y-2">
-            {data.macroEvents.map((ev, i) => {
+            {filteredMacroEvents.map((ev, i) => {
               const impactColors = {
                 high: "bg-rose-500/10 text-rose-400 border-rose-500/20",
                 medium: "bg-amber-500/10 text-amber-400 border-amber-500/20",

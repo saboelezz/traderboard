@@ -189,11 +189,13 @@ function YearView({ year, calView, onDrillMonth }: {
   );
 }
 
-function MonthView({ currentDate, calView, calendarData, isLoadingCalendar }: {
+function MonthView({ currentDate, calView, calendarData, isLoadingCalendar, rangeFrom, rangeTo }: {
   currentDate: Date;
   calView: CalView;
   calendarData: { days: DayEntry[]; monthSummary: { totalNetPnl: number; totalFees?: number; totalTrades: number; winRate: number; tradingDays: number } } | undefined;
   isLoadingCalendar: boolean;
+  rangeFrom?: string;
+  rangeTo?: string;
 }) {
   const monthStart = startOfMonth(currentDate);
   const monthEnd = endOfMonth(currentDate);
@@ -207,7 +209,12 @@ function MonthView({ currentDate, calView, calendarData, isLoadingCalendar }: {
     </div>
   );
 
-  const dayMap = new Map<string, DayEntry>((calendarData?.days ?? []).map(d => [d.date, d] as [string, DayEntry]));
+  const filteredDays = (calendarData?.days ?? []).filter(d => {
+    if (rangeFrom && d.date < rangeFrom) return false;
+    if (rangeTo && d.date > rangeTo) return false;
+    return true;
+  });
+  const dayMap = new Map<string, DayEntry>(filteredDays.map(d => [d.date, d] as [string, DayEntry]));
 
   return (
     <div>
@@ -378,6 +385,8 @@ export default function Calendar() {
               calView={calView}
               calendarData={calendarData as { days: DayEntry[]; monthSummary: { totalNetPnl: number; totalFees?: number; totalTrades: number; winRate: number; tradingDays: number } } | undefined}
               isLoadingCalendar={isLoadingCalendar}
+              rangeFrom={timeRange.from}
+              rangeTo={timeRange.to}
             />
           </div>
           <div className="xl:col-span-1 space-y-3">

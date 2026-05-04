@@ -2292,8 +2292,9 @@ router.get("/tba/trends", async (req, res): Promise<void> => {
   const closed = trades.filter(t => !t.isOpen && t.realizedPnl != null);
 
   const rollingPnl = (windowDays: number) => {
-    const cutoff = new Date(Date.now() - windowDays * 86400000);
-    const filtered = closed.filter(t => t.timestamp >= cutoff);
+    const cutoff = new Date(until.getTime() - windowDays * 86400000);
+    const rangeStart = cutoff > since ? cutoff : since;
+    const filtered = closed.filter(t => t.timestamp >= rangeStart);
     const byDay: Record<string, number> = {};
     for (const t of filtered) {
       const d = isoDate(t.timestamp);

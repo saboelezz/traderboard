@@ -45,9 +45,17 @@ const SOURCE_COLORS: Record<string, string> = {
 
 type FGTimeframe = "24h" | "7d" | "30d";
 
-function FearGreedWidget() {
+function deriveAutoTimeframe(preset: string): FGTimeframe {
+  if (preset === "7d") return "7d";
+  if (preset === "24h" || preset === "custom") return "24h";
+  return "30d";
+}
+
+function FearGreedWidget({ globalPreset }: { globalPreset?: string }) {
   const { t } = useI18n();
-  const [timeframe, setTimeframe] = useState<FGTimeframe>("30d");
+  const autoTf = deriveAutoTimeframe(globalPreset ?? "30d");
+  const [userOverride, setUserOverride] = useState<FGTimeframe | null>(null);
+  const timeframe = userOverride ?? autoTf;
 
   const { data, isLoading } = useQuery<FGMultiResponse>({
     queryKey: ["fear-greed-multi", timeframe],
@@ -102,7 +110,7 @@ function FearGreedWidget() {
             {timeframes.map(tf => (
               <button
                 key={tf.key}
-                onClick={() => setTimeframe(tf.key)}
+                onClick={() => setUserOverride(tf.key)}
                 className={cn(
                   "px-2 py-0.5 rounded text-[10px] font-medium transition-colors",
                   timeframe === tf.key
@@ -886,7 +894,7 @@ export default function Behavior() {
         />
       </div>
 
-      <FearGreedWidget />
+      <FearGreedWidget globalPreset={timeRange.preset} />
 
       {isLoading ? (
         <div className="space-y-6">
