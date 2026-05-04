@@ -1504,5 +1504,390 @@ router.post("/tba/import/exchange-api", async (req, res): Promise<void> => {
   }
 });
 
+// ── GET /tba/behavior/deep ─────────────────────────────────────────────────
+router.get("/tba/behavior/deep", async (req, res): Promise<void> => {
+  const rawPeriod = String(req.query.period ?? "month");
+  const period = (["week","month","quarter","all","year"] as const).includes(rawPeriod as any)
+    ? (rawPeriod as "week"|"month"|"quarter"|"all"|"year")
+    : "month";
+
+  const now = new Date();
+  const periodStart: Date = (() => {
+    switch (period) {
+      case "week":    return new Date(now.getTime() -   7 * 86400000);
+      case "month":   return new Date(now.getTime() -  30 * 86400000);
+      case "quarter": return new Date(now.getTime() -  90 * 86400000);
+      case "year":    return new Date(now.getTime() - 365 * 86400000);
+      default:        return new Date(0);
+    }
+  })();
+
+  const trades = await db
+    .select()
+    .from(tradesTable)
+    .where(period === "all" ? undefined : gte(tradesTable.timestamp, periodStart))
+    .orderBy(asc(tradesTable.timestamp));
+
+  const tagsMap = await getTagsMap(trades.map(t => t.id));
+  const closed = trades.filter(t => !t.isOpen && t.realizedPnl != null);
+  const pnls = closed.map(t => (t.realizedPnl ?? 0) - t.fees);
+
+  // ── 1. Trader Archetype Classifier ──────────────────────────────────────
+  const tradingDays = new Set(trades.map(t => isoDate(t.timestamp))).size;
+  const tradesPerDay = tradingDays > 0 ? trades.length / tradingDays : 0;
+  const avgLeverage = closed.length > 0
+    ? closed.reduce((s, t) => s + (t.leverage ?? 1), 0) / closed.length : 1;
+
+  const instruments = new Set(closed.map(t => t.instrumentType));
+  const symbolCount = new Set(closed.map(t => t.symbol)).size;
+
+  let archetype: { id: string; name: string; description: string; traits: string[] };
+  if (tradesPerDay >= 8 && avgLeverage >= 3) {
+    archetype = {
+      id: "scalper",
+      name: "Scalper",
+      description: "High-frequency, leveraged entries with rapid exits. You thrive on micro-movements but are exposed to fee drag and emotional fatigue.",
+      traits: ["High frequency", "Leveraged", "Quick exits", "Fee-sensitive"],
+    };
+  } else if (tradesPerDay >= 5) {
+    archetype = {
+      id: "day_trader",
+      name: "Day Trader",
+      description: "Active intraday trader averaging 5+ trades per session. Your edge depends on session discipline and knowing when to stop.",
+      traits: ["Intraday focus", "Active sizing", "Session-bound", "Momentum-driven"],
+    };
+  } else if (tradesPerDay >= 1 && tradesPerDay < 5) {
+    archetype = {
+      id: "swing",
+      name: "Swing Trader",
+      description: "Selective entries with multi-hour to multi-day holding periods. Your strength is patience — your risk is abandoning positions too early.",
+      traits: ["Patient entries", "Trend-following", "Selective", "Position management"],
+    };
+  } else if (instruments.has("options")) {
+    archetype = {
+      id: "strategist",
+      name: "Options Strategist",
+      description: "You use derivatives to express complex views. Your edge is structural — but complexity can mask poor risk management.",
+      traits: ["Derivatives-focused", "Structural edge", "Complex setups", "Greeks-aware"],
+    };
+  } else {
+    archetype = {
+      id: "position",
+      name: "Position Trader",
+      description: "Low-frequency, conviction-based entries held for extended periods. Your edge is thesis quality — your risk is stubbornness on losing positions.",
+      traits: ["Low frequency", "High conviction", "Long holds", "Thesis-driven"],
+    };
+  }
+
+  // ── 2. Streak Analysis ──────────────────────────────────────────────────
+  const streaks: { type: "win" | "loss"; length: number; totalPnl: number; startIdx: number; endIdx: number }[] = [];
+  if (pnls.length > 0) {
+    let curType: "win" | "loss" = pnls[0] > 0 ? "win" : "loss";
+    let curLen = 1;
+    let curPnl = pnls[0];
+    let startIdx = 0;
+    for (let i = 1; i < pnls.length; i++) {
+      const t = pnls[i] > 0 ? "win" : "loss";
+      if (t === curType) {
+        curLen++;
+        curPnl += pnls[i];
+      } else {
+        streaks.push({ type: curType, length: curLen, totalPnl: curPnl, startIdx, endIdx: i - 1 });
+        curType = t;
+        curLen = 1;
+        curPnl = pnls[i];
+        startIdx = i;
+      }
+    }
+    streaks.push({ type: curType, length: curLen, totalPnl: curPnl, startIdx, endIdx: pnls.length - 1 });
+  }
+
+  const winStreaks = streaks.filter(s => s.type === "win");
+  const lossStreaks = streaks.filter(s => s.type === "loss");
+  const longestWin = winStreaks.length > 0 ? Math.max(...winStreaks.map(s => s.length)) : 0;
+  const longestLoss = lossStreaks.length > 0 ? Math.max(...lossStreaks.map(s => s.length)) : 0;
+  const avgWinStreak = winStreaks.length > 0 ? winStreaks.reduce((s, v) => s + v.length, 0) / winStreaks.length : 0;
+  const avgLossStreak = lossStreaks.length > 0 ? lossStreaks.reduce((s, v) => s + v.length, 0) / lossStreaks.length : 0;
+
+  const pnlByStreakPosition: { position: number; avgPnl: number; count: number }[] = [];
+  for (const streak of streaks) {
+    for (let j = 0; j < streak.length; j++) {
+      const pos = j + 1;
+      const existing = pnlByStreakPosition.find(p => p.position === pos);
+      const pnl = pnls[streak.startIdx + j];
+      if (existing) {
+        existing.avgPnl = (existing.avgPnl * existing.count + pnl) / (existing.count + 1);
+        existing.count++;
+      } else {
+        pnlByStreakPosition.push({ position: pos, avgPnl: pnl, count: 1 });
+      }
+    }
+  }
+  pnlByStreakPosition.sort((a, b) => a.position - b.position);
+
+  const postStreakTransitions: { fromStreak: "win" | "loss"; nextPnl: number }[] = [];
+  for (const streak of streaks) {
+    const nextIdx = streak.endIdx + 1;
+    if (nextIdx < pnls.length) {
+      postStreakTransitions.push({ fromStreak: streak.type, nextPnl: pnls[nextIdx] });
+    }
+  }
+  const avgPnlAfterWinStreak = postStreakTransitions.filter(t => t.fromStreak === "win").length > 0
+    ? postStreakTransitions.filter(t => t.fromStreak === "win").reduce((s, t) => s + t.nextPnl, 0) / postStreakTransitions.filter(t => t.fromStreak === "win").length
+    : null;
+  const avgPnlAfterLossStreak = postStreakTransitions.filter(t => t.fromStreak === "loss").length > 0
+    ? postStreakTransitions.filter(t => t.fromStreak === "loss").reduce((s, t) => s + t.nextPnl, 0) / postStreakTransitions.filter(t => t.fromStreak === "loss").length
+    : null;
+
+  // ── 3. Emotional-P&L Correlation ───────────────────────────────────────
+  const tradeDates = [...new Set(closed.map(t => isoDate(t.timestamp)))];
+  const dayNotes = tradeDates.length > 0
+    ? await db.select().from(dayNotesTable).where(inArray(dayNotesTable.date, tradeDates))
+    : [];
+  const notesByDate: Record<string, { emotionalState: string | null; sleepQuality: string | null; planFollowed: boolean | null }> = {};
+  for (const n of dayNotes) {
+    notesByDate[n.date] = {
+      emotionalState: n.emotionalState,
+      sleepQuality: n.sleepQuality,
+      planFollowed: n.planFollowed,
+    };
+  }
+
+  const emotionPnl: Record<string, { totalPnl: number; count: number; wins: number }> = {};
+  const sleepPnl: Record<string, { totalPnl: number; count: number; wins: number }> = {};
+  const planPnl: Record<string, { totalPnl: number; count: number; wins: number }> = {};
+
+  for (const t of closed) {
+    const d = isoDate(t.timestamp);
+    const note = notesByDate[d];
+    if (!note) continue;
+    const pnl = (t.realizedPnl ?? 0) - t.fees;
+    const isWin = pnl > 0;
+
+    if (note.emotionalState) {
+      if (!emotionPnl[note.emotionalState]) emotionPnl[note.emotionalState] = { totalPnl: 0, count: 0, wins: 0 };
+      emotionPnl[note.emotionalState].totalPnl += pnl;
+      emotionPnl[note.emotionalState].count++;
+      if (isWin) emotionPnl[note.emotionalState].wins++;
+    }
+    if (note.sleepQuality) {
+      if (!sleepPnl[note.sleepQuality]) sleepPnl[note.sleepQuality] = { totalPnl: 0, count: 0, wins: 0 };
+      sleepPnl[note.sleepQuality].totalPnl += pnl;
+      sleepPnl[note.sleepQuality].count++;
+      if (isWin) sleepPnl[note.sleepQuality].wins++;
+    }
+    if (note.planFollowed != null) {
+      const key = note.planFollowed ? "followed" : "deviated";
+      if (!planPnl[key]) planPnl[key] = { totalPnl: 0, count: 0, wins: 0 };
+      planPnl[key].totalPnl += pnl;
+      planPnl[key].count++;
+      if (isWin) planPnl[key].wins++;
+    }
+  }
+
+  const emotionalCorrelation = Object.entries(emotionPnl).map(([state, s]) => ({
+    state,
+    avgPnl: s.count > 0 ? s.totalPnl / s.count : 0,
+    totalPnl: s.totalPnl,
+    tradeCount: s.count,
+    winRate: s.count > 0 ? s.wins / s.count : 0,
+  })).sort((a, b) => b.avgPnl - a.avgPnl);
+
+  const sleepCorrelation = Object.entries(sleepPnl).map(([quality, s]) => ({
+    quality,
+    avgPnl: s.count > 0 ? s.totalPnl / s.count : 0,
+    totalPnl: s.totalPnl,
+    tradeCount: s.count,
+    winRate: s.count > 0 ? s.wins / s.count : 0,
+  })).sort((a, b) => b.avgPnl - a.avgPnl);
+
+  const planCorrelation = Object.entries(planPnl).map(([adherence, s]) => ({
+    adherence,
+    avgPnl: s.count > 0 ? s.totalPnl / s.count : 0,
+    totalPnl: s.totalPnl,
+    tradeCount: s.count,
+    winRate: s.count > 0 ? s.wins / s.count : 0,
+  }));
+
+  // ── 4. Strategy Consistency Scoring ─────────────────────────────────────
+  const taggedTrades = closed.filter(t => (tagsMap[t.id] ?? []).length > 0);
+  const tagRate = closed.length > 0 ? taggedTrades.length / closed.length : 0;
+
+  const weeklyTagConsistency: { week: string; tagRate: number; tradeCount: number }[] = [];
+  const weekMap: Record<string, { tagged: number; total: number }> = {};
+  for (const t of closed) {
+    const d = new Date(t.timestamp);
+    const weekStart = new Date(d);
+    weekStart.setUTCDate(d.getUTCDate() - d.getUTCDay());
+    const wk = isoDate(weekStart);
+    if (!weekMap[wk]) weekMap[wk] = { tagged: 0, total: 0 };
+    weekMap[wk].total++;
+    if ((tagsMap[t.id] ?? []).length > 0) weekMap[wk].tagged++;
+  }
+  for (const [week, s] of Object.entries(weekMap)) {
+    weeklyTagConsistency.push({ week, tagRate: s.total > 0 ? s.tagged / s.total : 0, tradeCount: s.total });
+  }
+  weeklyTagConsistency.sort((a, b) => a.week.localeCompare(b.week));
+
+  const topTags = Object.entries(
+    closed.reduce((acc, t) => {
+      for (const tag of (tagsMap[t.id] ?? [])) {
+        acc[tag] = (acc[tag] || 0) + 1;
+      }
+      return acc;
+    }, {} as Record<string, number>)
+  ).sort((a, b) => b[1] - a[1]).slice(0, 5);
+
+  const consistencyScore = Math.round(
+    Math.min(100,
+      tagRate * 40 +
+      (weeklyTagConsistency.length >= 2 ? 20 : 0) +
+      (topTags.length >= 3 ? 20 : 0) +
+      (emotionalCorrelation.length >= 2 ? 20 : 0)
+    )
+  );
+
+  // ── 5. Profitability-by-Hour Heatmap ────────────────────────────────────
+  const dayNames = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  const heatmapData: { day: number; dayName: string; hour: number; avgPnl: number; winRate: number; tradeCount: number }[] = [];
+  const dhMap: Record<string, number[]> = {};
+  for (const t of closed) {
+    const d = t.timestamp.getUTCDay();
+    const h = t.timestamp.getUTCHours();
+    const key = `${d}-${h}`;
+    if (!dhMap[key]) dhMap[key] = [];
+    dhMap[key].push((t.realizedPnl ?? 0) - t.fees);
+  }
+  for (const [key, ps] of Object.entries(dhMap)) {
+    const [d, h] = key.split("-").map(Number);
+    heatmapData.push({
+      day: d,
+      dayName: dayNames[d],
+      hour: h,
+      avgPnl: ps.reduce((s, v) => s + v, 0) / ps.length,
+      winRate: ps.filter(p => p > 0).length / ps.length,
+      tradeCount: ps.length,
+    });
+  }
+
+  // ── 6. Behavior Score Trend ─────────────────────────────────────────────
+  const weeklyScores: { week: string; score: number; tradeCount: number; winRate: number; revengeRate: number }[] = [];
+  const weekTrades: Record<string, typeof closed> = {};
+  const weekAllTrades: Record<string, typeof trades> = {};
+  for (const t of closed) {
+    const d = new Date(t.timestamp);
+    const weekStart = new Date(d);
+    weekStart.setUTCDate(d.getUTCDate() - d.getUTCDay());
+    const wk = isoDate(weekStart);
+    if (!weekTrades[wk]) weekTrades[wk] = [];
+    weekTrades[wk].push(t);
+  }
+  for (const t of trades) {
+    const d = new Date(t.timestamp);
+    const weekStart = new Date(d);
+    weekStart.setUTCDate(d.getUTCDate() - d.getUTCDay());
+    const wk = isoDate(weekStart);
+    if (!weekAllTrades[wk]) weekAllTrades[wk] = [];
+    weekAllTrades[wk].push(t);
+  }
+
+  for (const [week, wkTrades] of Object.entries(weekTrades).sort(([a], [b]) => a.localeCompare(b))) {
+    const wkPnls = wkTrades.map(t => (t.realizedPnl ?? 0) - t.fees);
+    const wkWins = wkPnls.filter(p => p > 0);
+    const wkLosses = wkPnls.filter(p => p <= 0);
+    const wr = wkTrades.length > 0 ? wkWins.length / wkTrades.length : 0;
+    const avgW = wkWins.length > 0 ? wkWins.reduce((s, v) => s + v, 0) / wkWins.length : 0;
+    const avgL = wkLosses.length > 0 ? Math.abs(wkLosses.reduce((s, v) => s + v, 0) / wkLosses.length) : 0;
+    const pf = avgL > 0 ? (avgW * wkWins.length) / (avgL * wkLosses.length) : 0;
+
+    let wkRevenge = 0;
+    const allTrades = weekAllTrades[week] ?? [];
+    for (let i = 1; i < allTrades.length; i++) {
+      const prev = allTrades[i - 1];
+      const curr = allTrades[i];
+      const gap = curr.timestamp.getTime() - prev.timestamp.getTime();
+      if (((prev.realizedPnl ?? 0) - prev.fees) < 0 && gap < 5 * 60 * 1000) wkRevenge++;
+    }
+    const wkRevengeRate = wkTrades.length > 0 ? wkRevenge / wkTrades.length : 0;
+
+    const score = Math.round(
+      Math.max(0, Math.min(100,
+        50 + (wr - 0.5) * 40 + (pf > 1 ? 10 : -10) + (wkRevengeRate < 0.1 ? 5 : -10)
+      ))
+    );
+
+    weeklyScores.push({ week, score, tradeCount: wkTrades.length, winRate: wr, revengeRate: wkRevengeRate });
+  }
+
+  // ── 7. Enhanced AI Coaching Notes ───────────────────────────────────────
+  const coachingNotes: string[] = [];
+  const winRate = closed.length > 0 ? pnls.filter(p => p > 0).length / closed.length : 0;
+
+  if (archetype.id === "scalper" && winRate < 0.55) {
+    coachingNotes.push(`As a Scalper archetype, your ${(winRate * 100).toFixed(0)}% win rate is below the 55% threshold needed to overcome fee drag at ${tradesPerDay.toFixed(1)} trades/day.`);
+  }
+  if (longestLoss >= 4) {
+    coachingNotes.push(`Your longest loss streak was ${longestLoss} trades — after 3 consecutive losses, your avg P&L on the 4th trade drops to ${(pnlByStreakPosition.find(p => p.position === 4)?.avgPnl ?? 0).toFixed(2)} USDT.`);
+  }
+  if (avgPnlAfterLossStreak !== null && avgPnlAfterLossStreak < 0) {
+    coachingNotes.push(`After loss streaks end, your first recovery trade averages ${avgPnlAfterLossStreak.toFixed(2)} USDT — still negative. Consider extending your cooldown period.`);
+  }
+  const bestEmotion = emotionalCorrelation[0];
+  const worstEmotion = emotionalCorrelation[emotionalCorrelation.length - 1];
+  if (bestEmotion && worstEmotion && bestEmotion.state !== worstEmotion.state && emotionalCorrelation.length >= 2) {
+    coachingNotes.push(`You trade best when "${bestEmotion.state}" (avg ${bestEmotion.avgPnl >= 0 ? "+" : ""}${bestEmotion.avgPnl.toFixed(2)} USDT) and worst when "${worstEmotion.state}" (avg ${worstEmotion.avgPnl.toFixed(2)} USDT).`);
+  }
+  const planFollowed = planCorrelation.find(p => p.adherence === "followed");
+  const planDeviated = planCorrelation.find(p => p.adherence === "deviated");
+  if (planFollowed && planDeviated) {
+    const diff = planFollowed.avgPnl - planDeviated.avgPnl;
+    if (diff > 0) {
+      coachingNotes.push(`Following your plan yields +${planFollowed.avgPnl.toFixed(2)} avg vs ${planDeviated.avgPnl.toFixed(2)} when deviating — a ${diff.toFixed(2)} USDT edge per trade.`);
+    }
+  }
+  if (consistencyScore < 40) {
+    coachingNotes.push(`Your strategy consistency score is ${consistencyScore}/100. Tagging more trades and journaling daily will dramatically improve pattern detection.`);
+  }
+  if (weeklyScores.length >= 3) {
+    const recent3 = weeklyScores.slice(-3);
+    const trend = recent3[2].score - recent3[0].score;
+    if (trend > 10) coachingNotes.push(`Your behavior score is trending up +${trend} points over the last 3 weeks — keep reinforcing what's working.`);
+    if (trend < -10) coachingNotes.push(`Your behavior score dropped ${Math.abs(trend)} points over the last 3 weeks. Review your journal entries from this period to identify what changed.`);
+  }
+
+  res.json({
+    period,
+    archetype,
+    streakAnalysis: {
+      longestWinStreak: longestWin,
+      longestLossStreak: longestLoss,
+      avgWinStreakLength: avgWinStreak,
+      avgLossStreakLength: avgLossStreak,
+      pnlByStreakPosition: pnlByStreakPosition.slice(0, 8),
+      avgPnlAfterWinStreak,
+      avgPnlAfterLossStreak,
+      totalStreaks: streaks.length,
+    },
+    emotionalCorrelation: {
+      byEmotion: emotionalCorrelation,
+      bySleep: sleepCorrelation,
+      byPlanAdherence: planCorrelation,
+      journaledDays: dayNotes.length,
+      coverage: closed.length > 0
+        ? closed.filter(t => notesByDate[isoDate(t.timestamp)]).length / closed.length
+        : 0,
+    },
+    strategyConsistency: {
+      score: consistencyScore,
+      tagRate,
+      weeklyTagConsistency,
+      topTags: topTags.map(([tag, count]) => ({ tag, count })),
+    },
+    heatmap: heatmapData,
+    scoreTrend: weeklyScores,
+    coachingNotes,
+  });
+});
+
 export default router;
 
