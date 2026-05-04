@@ -16,12 +16,12 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as ReTooltip,
   ResponsiveContainer, BarChart, Bar,
 } from "recharts";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueries } from "@tanstack/react-query";
 import { useGetTbaBehaviorInsights } from "@workspace/api-client-react";
 import { useI18n } from "@/lib/i18n";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import TimeRangePicker, { useTimeRange, buildRangeQuery } from "@/components/TimeRangePicker";
+import TimeRangePicker, { useTimeRange } from "@/components/TimeRangePicker";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -866,8 +866,6 @@ export default function Dashboard() {
   const [timeRange, setTimeRange] = useTimeRange("1y");
   const { t } = useI18n();
 
-  const rangeParams = buildRangeQuery(timeRange);
-
   const { data: insightsData, isLoading: isLoadingInsights } = useGetTbaBehaviorInsights({ period: "month" });
 
   const fromYear = new Date(timeRange.from + "T12:00:00").getFullYear();
@@ -878,11 +876,13 @@ export default function Dashboard() {
     return years;
   }, [fromYear, toYear]);
 
-  const yearQueries = yearsToFetch.map(y => useQuery<{ days: DayEntry[] }>({
-    queryKey: ["tba-calendar-year", y],
-    queryFn: () => fetch(`/api/tba/calendar-year?year=${y}`).then(r => r.json()),
-    staleTime: 60_000,
-  }));
+  const yearQueries = useQueries({
+    queries: yearsToFetch.map(y => ({
+      queryKey: ["tba-calendar-year", y],
+      queryFn: () => fetch(`/api/tba/calendar-year?year=${y}`).then(r => r.json()) as Promise<{ days: DayEntry[] }>,
+      staleTime: 60_000,
+    })),
+  });
 
   const isLoadingYear = yearQueries.some(q => q.isLoading);
 
@@ -892,7 +892,7 @@ export default function Dashboard() {
       if (q.data?.days) raw.push(...q.data.days);
     }
     return raw.filter(d => d.date >= timeRange.from && d.date <= timeRange.to);
-  }, [yearQueries.map(q => q.data), timeRange.from, timeRange.to]);
+  }, [yearQueries, timeRange.from, timeRange.to]);
 
   // ── KPI period cards
   const today = new Date();

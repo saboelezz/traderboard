@@ -1,7 +1,8 @@
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 import { format } from "date-fns";
 import { Search, SlidersHorizontal, X, ChevronDown, ChevronUp, BarChart3, MessageSquareText } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
+import TimeRangePicker, { useTimeRange } from "@/components/TimeRangePicker";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -197,7 +198,13 @@ export default function Trades() {
   const [filters, setFilters] = useState<Filters>({ ...defaultFilters });
   const [showFilters, setShowFilters] = useState(false);
   const [pivotDim, setPivotDim] = useState<PivotDimension>("asset");
+  const [timeRange, setTimeRange] = useTimeRange("30d");
   const limit = 20;
+
+  useEffect(() => {
+    setFilters(prev => ({ ...prev, dateFrom: timeRange.from, dateTo: timeRange.to }));
+    setPage(1);
+  }, [timeRange.from, timeRange.to]);
 
   const updateFilter = useCallback((key: keyof Filters, value: string) => {
     setFilters(prev => ({ ...prev, [key]: value }));
@@ -290,9 +297,17 @@ export default function Trades() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">{t("trades.title")}</h1>
-        <p className="text-muted-foreground">{t("trades.subtitle")}</p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">{t("trades.title")}</h1>
+          <p className="text-muted-foreground">{t("trades.subtitle")}</p>
+        </div>
+        <TimeRangePicker
+          value={timeRange}
+          onChange={setTimeRange}
+          presets={["7d", "30d", "3m", "6m", "1y", "all"]}
+          compact
+        />
       </div>
 
       <Card>
