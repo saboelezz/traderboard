@@ -1857,6 +1857,18 @@ router.get("/tba/behavior/deep", async (req, res): Promise<void> => {
     if (trend < -10) coachingNotes.push(`Your behavior score dropped ${Math.abs(trend)} points over the last 3 weeks. Review your journal entries from this period to identify what changed.`);
   }
 
+  if (heatmapData.length > 0) {
+    const best = [...heatmapData].sort((a, b) => b.avgPnl - a.avgPnl)[0];
+    const worst = [...heatmapData].sort((a, b) => a.avgPnl - b.avgPnl)[0];
+    const dayLabels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    if (best && best.avgPnl > 0) {
+      coachingNotes.push(`Your most profitable window is ${dayLabels[best.day]} ${best.hour}:00 UTC (avg +${best.avgPnl.toFixed(2)} USDT, ${(best.winRate * 100).toFixed(0)}% WR over ${best.tradeCount} trades). Consider concentrating volume here.`);
+    }
+    if (worst && worst.avgPnl < 0) {
+      coachingNotes.push(`Avoid trading ${dayLabels[worst.day]} ${worst.hour}:00 UTC — your worst window at avg ${worst.avgPnl.toFixed(2)} USDT (${(worst.winRate * 100).toFixed(0)}% WR over ${worst.tradeCount} trades).`);
+    }
+  }
+
   res.json({
     period,
     archetype,

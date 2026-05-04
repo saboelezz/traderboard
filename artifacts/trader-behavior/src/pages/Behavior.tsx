@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AlertCircle, TrendingUp, Clock, BrainCircuit, Zap, Timer, BarChart2, Activity, User, Flame, Heart, Target, Grid3x3, TrendingDown, MessageSquare } from "lucide-react";
+import { AlertCircle, TrendingUp, Clock, BrainCircuit, Zap, Timer, BarChart2, Activity, User, Flame, Heart, Target, Grid3x3, MessageSquare } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell,
   LineChart, Line, CartesianGrid, ReferenceLine,
@@ -770,7 +770,7 @@ export default function Behavior() {
     queryFn: () => fetch(`/api/tba/behavior?period=${apiPeriod}`).then(r => r.json()),
   });
 
-  const { data: deep, isLoading: isLoadingDeep } = useQuery<DeepBehaviorData>({
+  const { data: deep } = useQuery<DeepBehaviorData>({
     queryKey: ["behavior-deep", apiPeriod],
     queryFn: () => fetch(`/api/tba/behavior/deep?period=${apiPeriod}`).then(r => r.json()),
   });
