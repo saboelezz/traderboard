@@ -91,7 +91,7 @@ const YEAR_METRIC_LABELS: { key: YearMetric; label: string }[] = [
   { key: "winrate", label: "Win Rate"    },
 ];
 
-function YearHeatmap({ year, metric, onDrillDay }: { year: number; metric: YearMetric; onDrillDay: (date: string) => void }) {
+function YearHeatmap({ year, metric, onDrillDay, rangeFrom, rangeTo }: { year: number; metric: YearMetric; onDrillDay: (date: string) => void; rangeFrom?: string; rangeTo?: string }) {
   const [tooltip, setTooltip] = useState<{ day: DayEntry; x: number; y: number } | null>(null);
 
   const { data, isLoading } = useQuery<{ year: string; days: DayEntry[]; yearSummary: { totalNetPnl: number; totalTrades: number; winRate: number; tradingDays: number } }>({
@@ -102,7 +102,12 @@ function YearHeatmap({ year, metric, onDrillDay }: { year: number; metric: YearM
 
   if (isLoading) return <div className="space-y-3"><Skeleton className="h-5 w-48" /><Skeleton className="h-28 w-full" /></div>;
 
-  const dayMap: Map<string, DayEntry> = new Map((data?.days ?? []).map(d => [d.date, d] as [string, DayEntry]));
+  const filteredDays = (data?.days ?? []).filter(d => {
+    if (rangeFrom && d.date < rangeFrom) return false;
+    if (rangeTo && d.date > rangeTo) return false;
+    return true;
+  });
+  const dayMap: Map<string, DayEntry> = new Map(filteredDays.map(d => [d.date, d] as [string, DayEntry]));
   const jan1 = new Date(year, 0, 1);
   const startOffset = jan1.getDay();
   const cells: (string | null)[] = Array(startOffset).fill(null);
@@ -187,7 +192,7 @@ function YearHeatmap({ year, metric, onDrillDay }: { year: number; metric: YearM
 
 // ── Monthly Heatmap ───────────────────────────────────────────────────────────
 
-function MonthHeatmap({ month, metric }: { month: Date; metric: YearMetric }) {
+function MonthHeatmap({ month, metric, rangeFrom, rangeTo }: { month: Date; metric: YearMetric; rangeFrom?: string; rangeTo?: string }) {
   const monthStr = format(month, "yyyy-MM");
   const { data, isLoading } = useQuery<{ days: DayEntry[]; monthSummary: { totalNetPnl: number; totalTrades: number; winRate: number; tradingDays: number } }>({
     queryKey: ["tba-calendar-month-heatmap", monthStr],
@@ -199,7 +204,12 @@ function MonthHeatmap({ month, metric }: { month: Date; metric: YearMetric }) {
   const monthEnd = endOfMonth(month);
   const daysInMonth = eachDayOfInterval({ start: monthStart, end: monthEnd });
   const startPad = monthStart.getDay();
-  const dayMap: Map<string, DayEntry> = new Map((data?.days ?? []).map(d => [d.date, d] as [string, DayEntry]));
+  const filteredMonthDays = (data?.days ?? []).filter(d => {
+    if (rangeFrom && d.date < rangeFrom) return false;
+    if (rangeTo && d.date > rangeTo) return false;
+    return true;
+  });
+  const dayMap: Map<string, DayEntry> = new Map(filteredMonthDays.map(d => [d.date, d] as [string, DayEntry]));
 
   if (isLoading) return <div className="grid grid-cols-7 gap-1"><Skeleton className="h-16 w-full col-span-7" /></div>;
 
@@ -582,7 +592,7 @@ export default function Heatmaps() {
             </div>
           </div>
           <div className="bg-card border border-border rounded-xl p-5">
-            <YearHeatmap year={viewYear} metric={yearMetric} onDrillDay={navigate} />
+            <YearHeatmap year={viewYear} metric={yearMetric} onDrillDay={navigate} rangeFrom={timeRange.from} rangeTo={timeRange.to} />
           </div>
         </div>
       )}
@@ -606,7 +616,7 @@ export default function Heatmaps() {
             </div>
           </div>
           <div className="bg-card border border-border rounded-xl p-5">
-            <MonthHeatmap month={viewMonth} metric={yearMetric} />
+            <MonthHeatmap month={viewMonth} metric={yearMetric} rangeFrom={timeRange.from} rangeTo={timeRange.to} />
           </div>
         </div>
       )}
