@@ -5,8 +5,9 @@ import { useTheme } from "@/lib/theme-context";
 import { Sidebar } from "./Sidebar";
 import { cn } from "@/lib/utils";
 import {
-  Globe, Moon, Sun, ChevronDown, X, Settings, Pencil,
+  Globe, Moon, Sun, ChevronDown, X, Settings, Pencil, LogOut,
 } from "lucide-react";
+import { useClerk, useUser } from "@clerk/react";
 
 export type NavMode = "sidebar" | "banner";
 
@@ -72,6 +73,12 @@ function TopLangPicker() {
 // ── Account slide-over panel ──────────────────────────────────────────────────
 
 function AccountPanel({ onClose }: { onClose: () => void }) {
+  const { signOut } = useClerk();
+  const { user } = useUser();
+
+  const clerkName = user?.fullName || user?.firstName || user?.primaryEmailAddress?.emailAddress || null;
+  const clerkEmail = user?.primaryEmailAddress?.emailAddress || null;
+
   const [name, setName] = useState(() =>
     typeof window !== "undefined" ? (localStorage.getItem("tb_account_name") || "Demo Account") : "Demo Account"
   );
@@ -85,7 +92,8 @@ function AccountPanel({ onClose }: { onClose: () => void }) {
     setEditing(false);
   };
 
-  const initials = name.split(" ").map((w: string) => w[0]).join("").slice(0, 2).toUpperCase();
+  const displayName = clerkName || name;
+  const initials = displayName.split(" ").map((w: string) => w[0]).join("").slice(0, 2).toUpperCase();
 
   return (
     <>
@@ -106,7 +114,12 @@ function AccountPanel({ onClose }: { onClose: () => void }) {
             <div className="h-14 w-14 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-bold text-lg select-none">
               {initials}
             </div>
-            {editing ? (
+            {clerkName ? (
+              <div className="flex flex-col items-center gap-1">
+                <span className="font-semibold text-foreground text-sm">{displayName}</span>
+                {clerkEmail && <span className="text-[11px] text-muted-foreground">{clerkEmail}</span>}
+              </div>
+            ) : editing ? (
               <div className="flex items-center gap-2 w-full max-w-[200px]">
                 <input
                   value={draft}
@@ -130,7 +143,7 @@ function AccountPanel({ onClose }: { onClose: () => void }) {
               </div>
             )}
             <span className="text-[11px] text-muted-foreground px-2 py-0.5 rounded-full bg-muted/50 border border-border">
-              Demo Account
+              TraderBoard Account
             </span>
           </div>
 
@@ -149,13 +162,20 @@ function AccountPanel({ onClose }: { onClose: () => void }) {
           </div>
         </div>
 
-        <div className="border-t border-border p-3 shrink-0">
+        <div className="border-t border-border p-3 shrink-0 space-y-0.5">
           <Link href="/settings" onClick={onClose}>
             <div className="flex items-center gap-2 px-3 py-2 rounded-md text-sm text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer">
               <Settings className="h-4 w-4" />
               <span>Account Settings</span>
             </div>
           </Link>
+          <button
+            onClick={() => signOut()}
+            className="flex items-center gap-2 px-3 py-2 w-full rounded-md text-sm text-rose-500 hover:bg-rose-500/10 hover:text-rose-400 transition-colors"
+          >
+            <LogOut className="h-4 w-4" />
+            <span>Sign Out</span>
+          </button>
         </div>
       </div>
     </>
@@ -167,6 +187,7 @@ function AccountPanel({ onClose }: { onClose: () => void }) {
 function TopBar() {
   const { theme, toggle } = useTheme();
   const { t } = useI18n();
+  const { user } = useUser();
   const [accountOpen, setAccountOpen] = useState(false);
   const [accountName, setAccountName] = useState(() =>
     typeof window !== "undefined" ? (localStorage.getItem("tb_account_name") || "Demo Account") : "Demo Account"
@@ -178,7 +199,8 @@ function TopBar() {
     return () => window.removeEventListener("storage", onStorage);
   }, []);
 
-  const initials = accountName.split(" ").map((w: string) => w[0]).join("").slice(0, 2).toUpperCase();
+  const displayName = user?.fullName || user?.firstName || accountName;
+  const initials = displayName.split(" ").map((w: string) => w[0]).join("").slice(0, 2).toUpperCase();
 
   return (
     <>
@@ -198,7 +220,7 @@ function TopBar() {
           <div className="h-6 w-6 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-[10px] font-bold shrink-0 select-none">
             {initials}
           </div>
-          <span className="hidden sm:block text-xs font-medium text-foreground">{accountName}</span>
+          <span className="hidden sm:block text-xs font-medium text-foreground">{displayName}</span>
           <ChevronDown className="h-3 w-3 text-muted-foreground hidden sm:block" />
         </button>
       </div>

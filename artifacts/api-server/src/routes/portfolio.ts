@@ -67,7 +67,11 @@ router.get("/portfolio/summary", async (_req, res): Promise<void> => {
 });
 
 router.get("/portfolio/pnl", async (req, res): Promise<void> => {
-  const parsed = GetPortfolioPnlQueryParams.safeParse(req.query);
+  const rawQuery = {
+    ...req.query,
+    ...(req.query.days !== undefined ? { days: Number(req.query.days) } : {}),
+  };
+  const parsed = GetPortfolioPnlQueryParams.safeParse(rawQuery);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
     return;

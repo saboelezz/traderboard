@@ -7,11 +7,12 @@ import {
   ChevronLeft, ChevronRight, PanelLeft, LayoutTemplate,
   TrendingUp, TrendingDown,
   ShieldAlert, PieChart, LineChart, FileText, Newspaper, Info,
-  CalendarDays, Target, LayoutGrid, Receipt,
+  CalendarDays, Target, LayoutGrid, Receipt, LogOut,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
+import { useClerk } from "@clerk/react";
 import type { NavMode } from "./AppLayout";
 
 interface SidebarProps {
@@ -181,6 +182,7 @@ export function Sidebar({ navMode, collapsed, onToggleNavMode, onToggleCollapsed
     () => new Set(NAV_GROUPS.map(g => g.groupLabel))
   );
   const { t, dir } = useI18n();
+  const { signOut } = useClerk();
 
   const toggleGroup = (label: string) => setExpandedGroups(prev => {
     const next = new Set(prev);
@@ -239,6 +241,13 @@ export function Sidebar({ navMode, collapsed, onToggleNavMode, onToggleCollapsed
           })}
         </nav>
         <div className="mt-auto pt-4 border-t border-sidebar-border/50 space-y-0.5">
+          <button
+            onClick={() => signOut()}
+            className="flex items-center gap-3 w-full px-3 py-2 rounded-md text-sm text-rose-400 hover:bg-rose-500/10 transition-colors"
+          >
+            <LogOut className="h-4 w-4 shrink-0" />
+            <span>Sign Out</span>
+          </button>
         </div>
       </div>
     </div>
@@ -374,6 +383,18 @@ export function Sidebar({ navMode, collapsed, onToggleNavMode, onToggleCollapsed
           >
             <LayoutTemplate className="h-4 w-4 shrink-0" />
             {!collapsed && <span>{t("nav.bannerMode")}</span>}
+          </button>
+          <button
+            onClick={() => signOut()}
+            title={collapsed ? "Sign Out" : undefined}
+            className={cn(
+              "flex items-center gap-3 px-3 py-2 rounded-md w-full text-sm transition-colors",
+              "text-rose-400 hover:bg-rose-500/10",
+              collapsed && "justify-center px-2"
+            )}
+          >
+            <LogOut className="h-4 w-4 shrink-0" />
+            {!collapsed && <span>Sign Out</span>}
           </button>
         </div>
       </aside>
