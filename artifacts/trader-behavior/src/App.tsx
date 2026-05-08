@@ -26,6 +26,9 @@ import News from "@/pages/News";
 import Fundamentals from "@/pages/Fundamentals";
 import SourceHealth from "@/pages/SourceHealth";
 import Settings from "@/pages/Settings";
+import Positions from "@/pages/Positions";
+import Backtest from "@/pages/Backtest";
+import Plans from "@/pages/Plans";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient();
@@ -192,6 +195,9 @@ function AppRoutes() {
             <Route path="/fundamentals" component={Fundamentals} />
             <Route path="/health" component={SourceHealth} />
             <Route path="/settings" component={Settings} />
+            <Route path="/positions" component={Positions} />
+            <Route path="/backtest" component={Backtest} />
+            <Route path="/plans" component={Plans} />
             <Route component={NotFound} />
           </Switch>
         </AppLayout>

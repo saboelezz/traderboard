@@ -12,9 +12,10 @@ const T = {
       pnlBreakdown: "PnL Breakdown", incomeStatement: "Income Statement", trends: "Trends", reports: "Reports",
       news: "News", fundamentals: "Fundamentals",
       import: "Import", sourceHealth: "Source Health", settings: "Settings",
+      positions: "Positions", backtest: "Backtest", plans: "Plans",
       collapse: "Collapse sidebar", expand: "Expand sidebar",
       sidebarMode: "Sidebar", bannerMode: "Top Bar",
-      analytics: "Analytics", trading: "Trading", data: "Data", other: "Other"
+      analytics: "Analytics", trading: "Trading", data: "Data", portfolio: "Portfolio", other: "Other"
     },
     lang: { en: "English", es: "Español", ar: "العربية", zh: "中文", ru: "Русский" },
     dashboard: {
@@ -309,9 +310,10 @@ const T = {
       pnlBreakdown: "تحليل ر/خ", incomeStatement: "قائمة الدخل", trends: "الاتجاهات", reports: "التقارير",
       news: "الأخبار", fundamentals: "الأساسيات",
       import: "استيراد", sourceHealth: "صحة المصدر", settings: "الإعدادات",
+      positions: "المراكز", backtest: "الاختبار", plans: "الخطط",
       collapse: "طي الشريط", expand: "توسيع الشريط",
       sidebarMode: "شريط جانبي", bannerMode: "شريط علوي",
-      analytics: "التحليلات", trading: "التداول", data: "البيانات", other: "أخرى"
+      analytics: "التحليلات", trading: "التداول", data: "البيانات", portfolio: "المحفظة", other: "أخرى"
     },
     lang: { en: "English", es: "Español", ar: "العربية", zh: "中文", ru: "Русский" },
     dashboard: {
@@ -435,9 +437,10 @@ const T = {
       pnlBreakdown: "盈亏分解", incomeStatement: "损益表", trends: "趋势", reports: "报告",
       news: "新闻", fundamentals: "基本面",
       import: "导入", sourceHealth: "数据源", settings: "设置",
+      positions: "持仓", backtest: "回测", plans: "方案",
       collapse: "收起侧边栏", expand: "展开侧边栏",
       sidebarMode: "侧边栏", bannerMode: "顶部栏",
-      analytics: "分析", trading: "交易", data: "数据", other: "其他"
+      analytics: "分析", trading: "交易", data: "数据", portfolio: "投资组合", other: "其他"
     },
     lang: { en: "English", es: "Español", ar: "العربية", zh: "中文", ru: "Русский" },
     dashboard: {
@@ -561,9 +564,10 @@ const T = {
       pnlBreakdown: "Анализ P&L", incomeStatement: "Отчёт о доходах", trends: "Тренды", reports: "Отчеты",
       news: "Новости", fundamentals: "Фундаментал",
       import: "Импорт", sourceHealth: "Источник данных", settings: "Настройки",
+      positions: "Позиции", backtest: "Бэктест", plans: "Тарифы",
       collapse: "Свернуть панель", expand: "Развернуть панель",
       sidebarMode: "Боковая панель", bannerMode: "Верхняя панель",
-      analytics: "Аналитика", trading: "Трейдинг", data: "Данные", other: "Прочее"
+      analytics: "Аналитика", trading: "Трейдинг", data: "Данные", portfolio: "Портфель", other: "Прочее"
     },
     lang: { en: "English", es: "Español", ar: "العربية", zh: "中文", ru: "Русский" },
     dashboard: {
@@ -687,9 +691,10 @@ const T = {
       pnlBreakdown: "Desglose P&L", incomeStatement: "Estado de Ingresos", trends: "Tendencias", reports: "Informes",
       news: "Noticias", fundamentals: "Fundamentos",
       import: "Importar", sourceHealth: "Estado de fuente", settings: "Ajustes",
+      positions: "Posiciones", backtest: "Backtesting", plans: "Planes",
       collapse: "Contraer barra", expand: "Expandir barra",
       sidebarMode: "Barra lateral", bannerMode: "Barra superior",
-      analytics: "Analítica", trading: "Trading", data: "Datos", other: "Otros"
+      analytics: "Analítica", trading: "Trading", data: "Datos", portfolio: "Portafolio", other: "Otros"
     },
     lang: { en: "English", es: "Español", ar: "العربية", zh: "中文", ru: "Русский" },
     dashboard: {

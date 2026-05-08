@@ -8,6 +8,7 @@ import {
   TrendingUp, TrendingDown,
   ShieldAlert, PieChart, LineChart, FileText, Newspaper, Info,
   CalendarDays, Target, LayoutGrid, Receipt, LogOut,
+  Layers, FlaskConical, Zap,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -48,6 +49,14 @@ const NAV_GROUPS = [
     items: [
       { href: "/import", labelKey: "nav.import", icon: Download },
       { href: "/health", labelKey: "nav.sourceHealth", icon: Activity },
+    ]
+  },
+  {
+    groupLabel: "nav.portfolio",
+    items: [
+      { href: "/positions", labelKey: "nav.positions", icon: Layers },
+      { href: "/backtest", labelKey: "nav.backtest", icon: FlaskConical },
+      { href: "/plans", labelKey: "nav.plans", icon: Zap },
     ]
   },
   {
