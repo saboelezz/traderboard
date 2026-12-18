@@ -1,22 +1,22 @@
 import { useState, useEffect, useMemo } from "react";
+import { getJson } from "@/lib/get-json";
 import { Link } from "wouter";
 import {
   format, addMonths, subMonths, startOfMonth, endOfMonth,
   eachDayOfInterval, isToday, addYears, subYears,
 } from "date-fns";
 import {
-  ChevronLeft, ChevronRight, BrainCircuit, Flame,
+  ChevronLeft, ChevronRight,
   CalendarDays, ArrowLeft,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { useGetTbaCalendar, useGetTbaBehaviorInsights } from "@workspace/api-client-react";
+import { useGetTbaCalendar } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import TimeRangePicker, { useTimeRange } from "@/components/TimeRangePicker";
 
-type CalView = "score" | "pnl";
 type DashView = "year" | "month";
 
 interface DayEntry {
@@ -26,7 +26,6 @@ interface DayEntry {
   tradeCount: number;
   winCount: number;
   lossCount: number;
-  behaviorScore: number | null;
   topTags: string[];
 }
 
@@ -34,24 +33,6 @@ function fmt$(n: number): string {
   const abs = Math.abs(n);
   const s = abs >= 1000 ? `${(abs / 1000).toFixed(1)}k` : abs.toFixed(0);
   return (n < 0 ? "-$" : "$") + s;
-}
-function scoreLabel(score: number | null | undefined): string {
-  if (score == null) return "";
-  if (score >= 75) return "disciplined";
-  if (score >= 55) return "mixed";
-  return "reactive";
-}
-function scoreColor(score: number | null | undefined): string {
-  if (score == null) return "text-muted-foreground";
-  if (score >= 75) return "text-emerald-600 dark:text-emerald-400";
-  if (score >= 55) return "text-amber-600 dark:text-amber-400";
-  return "text-red-600 dark:text-red-400";
-}
-function scoreBg(score: number | null | undefined): string {
-  if (score == null) return "bg-muted/10 border-border/50";
-  if (score >= 75) return "bg-emerald-50 border-emerald-200 dark:bg-emerald-950/40 dark:border-emerald-800";
-  if (score >= 55) return "bg-amber-50 border-amber-200 dark:bg-amber-950/40 dark:border-amber-800";
-  return "bg-red-50 border-red-200 dark:bg-red-950/40 dark:border-red-800";
 }
 function pnlColor(pnl: number): string {
   return pnl > 0 ? "text-emerald-600 dark:text-emerald-400"
@@ -63,17 +44,10 @@ function pnlBg(pnl: number): string {
     : pnl < 0 ? "bg-red-50 border-red-200 dark:bg-red-950/40 dark:border-red-800"
     : "bg-muted/10 border-border/50";
 }
-function heatColor(score: number | null, pnl: number | null, view: CalView): string {
-  if (view === "pnl") {
-    if (pnl == null) return "bg-slate-100 dark:bg-slate-800";
-    if (pnl > 0) return "bg-emerald-400/80";
-    if (pnl < 0) return "bg-red-400/80";
-    return "bg-slate-200";
-  }
-  if (score == null) return "bg-slate-100 dark:bg-slate-800";
-  if (score >= 75) return "bg-emerald-400/80";
-  if (score >= 55) return "bg-amber-400/80";
-  return "bg-red-400/80";
+function heatColor(pnl: number): string {
+  if (pnl > 0) return "bg-emerald-400/80";
+  if (pnl < 0) return "bg-red-400/80";
+  return "bg-slate-200";
 }
 
 const MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -87,12 +61,11 @@ interface DayTooltip {
 }
 
 function MiniMonthPanel({
-  year, monthIdx, dayMap, calView, onZoomMonth, onTooltipChange,
+  year, monthIdx, dayMap, onZoomMonth, onTooltipChange,
 }: {
   year: number;
   monthIdx: number;
   dayMap: Map<string, DayEntry>;
-  calView: CalView;
   onZoomMonth: (d: Date) => void;
   onTooltipChange: (t: DayTooltip | null) => void;
 }) {
@@ -117,7 +90,7 @@ function MiniMonthPanel({
     <button
       type="button"
       onClick={() => onZoomMonth(first)}
-      className="group text-left w-full bg-card border border-border rounded-xl p-3 hover-elevate transition-all cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-primary/40"
+      className="group text-start w-full bg-card border border-border rounded-xl p-3 hover-elevate transition-all cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-primary/40"
       data-testid={`button-mini-month-${monthIdx}`}
     >
       <div className="flex items-center justify-between mb-2">
@@ -140,7 +113,7 @@ function MiniMonthPanel({
           const entry = dayMap.get(dateStr);
           const hasTrades = !!entry && entry.tradeCount > 0;
           const cls = hasTrades
-            ? heatColor(entry.behaviorScore, entry.netPnl, calView)
+            ? heatColor(entry.netPnl)
             : "bg-muted/30 dark:bg-slate-800/40";
           return (
             <div
@@ -165,9 +138,8 @@ function MiniMonthPanel({
   );
 }
 
-function YearGridView({ year, calView, onZoomMonth }: {
+function YearGridView({ year, onZoomMonth }: {
   year: number;
-  calView: CalView;
   onZoomMonth: (d: Date) => void;
 }) {
   const { t } = useI18n();
@@ -178,7 +150,7 @@ function YearGridView({ year, calView, onZoomMonth }: {
     yearSummary: { totalNetPnl: number; totalTrades: number; winRate: number; tradingDays: number };
   }>({
     queryKey: ["tba-calendar-year", year],
-    queryFn: () => fetch(`/api/tba/calendar-year?year=${year}`).then(r => r.json()),
+    queryFn: () => getJson(`/api/tba/calendar-year?year=${year}`),
     staleTime: 60_000,
   });
 
@@ -224,7 +196,6 @@ function YearGridView({ year, calView, onZoomMonth }: {
             year={year}
             monthIdx={mi}
             dayMap={dayMap}
-            calView={calView}
             onZoomMonth={onZoomMonth}
             onTooltipChange={setTooltip}
           />
@@ -232,20 +203,9 @@ function YearGridView({ year, calView, onZoomMonth }: {
       </div>
 
       <div className="flex items-center gap-3 mt-2 text-[10px] text-muted-foreground flex-wrap">
-        {calView === "score" ? (
-          <>
-            <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-emerald-400/80 inline-block" />{t("calendar.legendDisciplined")}</span>
-            <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-amber-400/80 inline-block" />{t("calendar.legendMixed")}</span>
-            <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-red-400/80 inline-block" />{t("calendar.legendReactive")}</span>
-            <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-muted/30 dark:bg-slate-800/40 inline-block border border-border/40" />{t("calendar.legendNone")}</span>
-          </>
-        ) : (
-          <>
-            <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-emerald-400/80 inline-block" />{t("calendar.legendProfit")}</span>
-            <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-red-400/80 inline-block" />{t("calendar.legendLoss")}</span>
-            <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-muted/30 dark:bg-slate-800/40 inline-block border border-border/40" />{t("calendar.legendNone")}</span>
-          </>
-        )}
+        <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-emerald-400/80 inline-block" />{t("calendar.legendProfit")}</span>
+        <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-red-400/80 inline-block" />{t("calendar.legendLoss")}</span>
+        <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-muted/30 dark:bg-slate-800/40 inline-block border border-border/40" />{t("calendar.legendNone")}</span>
       </div>
 
       {tooltip && (
@@ -254,11 +214,6 @@ function YearGridView({ year, calView, onZoomMonth }: {
           style={{ left: Math.min(tooltip.x + 14, window.innerWidth - 180), top: Math.max(tooltip.y - 80, 8) }}
         >
           <div className="font-semibold text-foreground">{tooltip.day.date}</div>
-          {tooltip.day.behaviorScore != null && (
-            <div className={scoreColor(tooltip.day.behaviorScore)}>
-              {t("calendar.score")} {tooltip.day.behaviorScore} · {scoreLabel(tooltip.day.behaviorScore)}
-            </div>
-          )}
           <div className="text-muted-foreground">{tooltip.day.tradeCount} {t("calendar.tradesShort")}</div>
           <div className={pnlColor(tooltip.day.netPnl)}>{fmt$(tooltip.day.netPnl)} {t("calendar.netShort")}</div>
           {(tooltip.day.fees ?? 0) > 0 && (
@@ -271,10 +226,9 @@ function YearGridView({ year, calView, onZoomMonth }: {
 }
 
 function MonthView({
-  currentDate, calView, calendarData, isLoadingCalendar, rangeFrom, rangeTo, expanded,
+  currentDate, calendarData, isLoadingCalendar, rangeFrom, rangeTo, expanded,
 }: {
   currentDate: Date;
-  calView: CalView;
   calendarData:
     | { days: DayEntry[]; monthSummary: { totalNetPnl: number; totalFees?: number; totalTrades: number; winRate: number; tradingDays: number } }
     | undefined;
@@ -319,10 +273,9 @@ function MonthView({
           const dateStr = format(day, "yyyy-MM-dd");
           const data = dayMap.get(dateStr);
           const hasTrades = !!data && data.tradeCount > 0;
-          const score = hasTrades ? data.behaviorScore : null;
           const pnl = hasTrades ? data.netPnl : null;
           const cellBg = hasTrades
-            ? (calView === "score" ? scoreBg(score) : pnlBg(pnl ?? 0))
+            ? pnlBg(pnl ?? 0)
             : "bg-muted/5 border-border/30 hover:bg-muted/20";
           const winRate = hasTrades && data!.tradeCount > 0
             ? Math.round((data!.winCount / data!.tradeCount) * 100)
@@ -342,15 +295,10 @@ function MonthView({
                     <span className={cn("text-xs font-semibold", isToday(day) ? "text-primary" : "text-muted-foreground")}>
                       {format(day, "d")}
                     </span>
-                    {hasTrades && score != null && (
-                      <span className={cn("text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-background/60", scoreColor(score))}>
-                        {score}
-                      </span>
-                    )}
                   </div>
                   {hasTrades ? (
                     <div className="flex flex-col flex-1 justify-end gap-0.5">
-                      <span className={cn("text-base sm:text-lg font-bold leading-none tabular-nums", pnlColor(pnl ?? 0))}>
+                      <span className={cn("text-[11px] sm:text-lg font-bold leading-none tabular-nums", pnlColor(pnl ?? 0))}>
                         {fmt$(pnl ?? 0)}
                       </span>
                       <div className="flex items-center justify-between text-[10px] text-muted-foreground tabular-nums">
@@ -368,12 +316,7 @@ function MonthView({
             );
           }
 
-          // Compact (non-expanded) cell — preserves original toggleable look
-          const primaryVal = calView === "score"
-            ? (score != null ? String(score) : hasTrades ? `${data!.tradeCount}t` : null)
-            : (pnl != null ? fmt$(pnl) : null);
-          const primaryColor = calView === "score" ? scoreColor(score) : pnlColor(pnl ?? 0);
-
+          // Compact (non-expanded) cell
           return (
             <Link key={dateStr} href={`/day/${dateStr}`}>
               <div className={cn(
@@ -382,12 +325,12 @@ function MonthView({
               )} data-testid={`cell-day-${dateStr}`}>
                 <div className="flex justify-between items-start">
                   <span className={cn("text-xs font-medium", isToday(day) ? "text-primary font-bold" : "text-muted-foreground")}>{format(day, "d")}</span>
-                  {hasTrades && calView === "pnl" && <span className="text-[10px] text-muted-foreground">{data!.tradeCount}t</span>}
+                  {hasTrades && <span className="text-[10px] text-muted-foreground">{data!.tradeCount}t</span>}
                 </div>
-                {primaryVal && (
+                {pnl != null && (
                   <div className="flex flex-col flex-1 justify-between mt-1">
-                    <span className={cn("text-lg font-bold leading-none", primaryColor)}>{primaryVal}</span>
-                    {calView === "score" && data?.topTags?.slice(0, 1).map((tag: string) => (
+                    <span className={cn("text-[11px] sm:text-lg font-bold leading-none", pnlColor(pnl))}>{fmt$(pnl)}</span>
+                    {data?.topTags?.slice(0, 1).map((tag: string) => (
                       <span key={tag} className="text-[8px] px-1 py-0.5 rounded bg-background/40 text-muted-foreground truncate">{tag}</span>
                     ))}
                   </div>
@@ -398,18 +341,8 @@ function MonthView({
         })}
       </div>
       <div className="mt-3 flex items-center gap-4 text-xs text-muted-foreground flex-wrap">
-        {calView === "score" ? (
-          <>
-            <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-emerald-100 border border-emerald-300 inline-block" />Disciplined 75+</span>
-            <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-amber-100 border border-amber-300 inline-block" />Mixed 55–74</span>
-            <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-red-100 border border-red-300 inline-block" />Reactive {"<55"}</span>
-          </>
-        ) : (
-          <>
-            <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-emerald-100 border border-emerald-300 inline-block" />Profit</span>
-            <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-red-100 border border-red-300 inline-block" />Loss</span>
-          </>
-        )}
+        <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-emerald-100 border border-emerald-300 inline-block" />Profit</span>
+        <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-red-100 border border-red-300 inline-block" />Loss</span>
       </div>
     </div>
   );
@@ -418,7 +351,6 @@ function MonthView({
 export default function Calendar() {
   const [dashView, setDashView] = useState<DashView>("month");
   const [zoomedFromYear, setZoomedFromYear] = useState(false);
-  const [calView, setCalView] = useState<CalView>("pnl");
   const [currentDate, setCurrentDate] = useState(new Date());
   const [timeRange, setTimeRange] = useTimeRange("30d");
   const [animKey, setAnimKey] = useState(0);
@@ -436,20 +368,10 @@ export default function Calendar() {
   const monthStr = format(currentDate, "yyyy-MM");
 
   const { data: calendarData, isLoading: isLoadingCalendar } = useGetTbaCalendar({ month: monthStr });
-  const { data: insightsData, isLoading: isLoadingInsights } = useGetTbaBehaviorInsights({ period: "month" });
 
   const days = (calendarData?.days ?? []) as unknown as DayEntry[];
   const tradingDays = days.filter((d: DayEntry) => d.tradeCount > 0);
-  const avgScore = tradingDays.length
-    ? Math.round(tradingDays.reduce((s: number, d: DayEntry) => s + (d.behaviorScore ?? 50), 0) / tradingDays.length)
-    : null;
   const summary = calendarData?.monthSummary;
-
-  const allInsights = insightsData?.insights ?? [];
-  const coachInsights = [
-    ...allInsights.filter((i) => i.severity === "critical" || i.severity === "warning"),
-    ...allInsights.filter((i) => i.severity === "positive"),
-  ].slice(0, 5);
 
   const handleZoomMonth = (date: Date) => {
     setCurrentDate(date);
@@ -493,7 +415,7 @@ export default function Calendar() {
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border bg-card hover:bg-muted/30 transition-colors text-foreground font-medium"
             data-testid="button-back-to-year"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
+            <ArrowLeft className="rtl:-scale-x-100 h-3.5 w-3.5" />
             {t("calendar.backToYear")}
           </button>
           <span className="text-muted-foreground">/</span>
@@ -526,7 +448,7 @@ export default function Calendar() {
                 : setCurrentDate(d => subMonths(d, 1))}
               data-testid="button-prev"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="rtl:-scale-x-100 h-4 w-4" />
             </Button>
             <span className="w-32 text-center font-semibold tracking-tight text-sm">
               {dashView === "year" ? String(year) : format(currentDate, "MMMM yyyy")}
@@ -539,27 +461,9 @@ export default function Calendar() {
                 : setCurrentDate(d => addMonths(d, 1))}
               data-testid="button-next"
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="rtl:-scale-x-100 h-4 w-4" />
             </Button>
           </div>
-          {dashView === "month" && avgScore != null && (
-            <div className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium", scoreBg(avgScore))}>
-              <Flame className={cn("h-3 w-3", scoreColor(avgScore))} />
-              <span className={scoreColor(avgScore)}>avg {avgScore} · {scoreLabel(avgScore)}</span>
-            </div>
-          )}
-        </div>
-        <div className="flex items-center rounded-lg border border-border overflow-hidden text-xs">
-          <button
-            onClick={() => setCalView("score")}
-            className={cn("px-3 py-1.5 font-medium transition-colors", calView === "score" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground hover:bg-muted/30")}
-            data-testid="button-toggle-behavior"
-          >{t("calendar.behaviorToggle")}</button>
-          <button
-            onClick={() => setCalView("pnl")}
-            className={cn("px-3 py-1.5 font-medium transition-colors", calView === "pnl" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground hover:bg-muted/30")}
-            data-testid="button-toggle-pnl"
-          >{t("calendar.pnlToggle")}</button>
         </div>
       </div>
 
@@ -568,7 +472,7 @@ export default function Calendar() {
           key={`year-${animKey}`}
           className="bg-card border border-border rounded-xl p-5 animate-in fade-in-0 zoom-in-95 duration-300"
         >
-          <YearGridView year={year} calView={calView} onZoomMonth={handleZoomMonth} />
+          <YearGridView year={year} onZoomMonth={handleZoomMonth} />
         </div>
       ) : (
         <div
@@ -587,7 +491,6 @@ export default function Calendar() {
             )}
             <MonthView
               currentDate={currentDate}
-              calView={calView}
               calendarData={calendarData as { days: DayEntry[]; monthSummary: { totalNetPnl: number; totalFees?: number; totalTrades: number; winRate: number; tradingDays: number } } | undefined}
               isLoadingCalendar={isLoadingCalendar}
               rangeFrom={timeRange.from}
@@ -596,39 +499,9 @@ export default function Calendar() {
             />
           </div>
           {!zoomedFromYear && (
-            <div className="xl:col-span-1 space-y-3">
-              <div className="flex items-center gap-2">
-                <BrainCircuit className="h-4 w-4 text-primary" />
-                <h2 className="text-sm font-semibold text-foreground">AI Coach</h2>
-              </div>
-              {isLoadingInsights ? (
-                <div className="space-y-3"><Skeleton className="h-20 w-full" /><Skeleton className="h-20 w-full" /></div>
-              ) : coachInsights.length > 0 ? (
-                <div className="space-y-2.5">
-                  {coachInsights.map((insight) => (
-                    <div key={insight.id} className={cn("p-3 rounded-xl border space-y-1",
-                      insight.severity === "critical" ? "bg-red-50 border-red-200 dark:bg-red-950/40 dark:border-red-800"
-                      : insight.severity === "warning" ? "bg-amber-50 border-amber-200 dark:bg-amber-950/40 dark:border-amber-800"
-                      : "bg-emerald-50 border-emerald-200 dark:bg-emerald-950/40 dark:border-emerald-800",
-                    )}>
-                      <p className={cn("font-semibold text-[10px] uppercase tracking-wide",
-                        insight.severity === "critical" ? "text-red-700 dark:text-red-400"
-                        : insight.severity === "warning" ? "text-amber-700 dark:text-amber-400"
-                        : "text-emerald-700 dark:text-emerald-400",
-                      )}>{insight.title}</p>
-                      <p className="text-muted-foreground leading-relaxed text-xs">{insight.description}</p>
-                      {insight.dataPoint && <p className="text-[10px] font-mono text-foreground/60">{insight.dataPoint}</p>}
-                      {insight.action && <p className="text-[10px] text-foreground/70 pt-1 border-t border-border/40">→ {insight.action}</p>}
-                    </div>
-                  ))}
-                </div>
-              ) : tradingDays.length === 0 ? (
-                <p className="text-xs text-muted-foreground leading-relaxed">No trades this month yet. Import trades and tag them to unlock coaching.</p>
-              ) : (
-                <p className="text-xs text-muted-foreground leading-relaxed">Tag your trades to unlock behavioral coaching.</p>
-              )}
-              {summary && tradingDays.length > 0 && (
-                <div className="pt-3 border-t border-border space-y-2">
+            <div className="xl:col-span-1">
+              {summary && tradingDays.length > 0 ? (
+                <div className="space-y-2">
                   <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Month stats</p>
                   <div className="grid grid-cols-2 gap-1.5 text-xs text-center">
                     <div className="p-2 rounded-lg bg-muted/30">
@@ -651,6 +524,8 @@ export default function Calendar() {
                     )}
                   </div>
                 </div>
+              ) : !isLoadingCalendar && (
+                <p className="text-xs text-muted-foreground">{t("dashboard.noTrades")}</p>
               )}
             </div>
           )}

@@ -13,80 +13,68 @@ const FEATURES: { category: string; items: Feature[] }[] = [
   {
     category: "Data & Connections",
     items: [
-      { label: "Account connections", lite: true, pro: true, enterprise: true, note: "Lite: 2 exchanges, Pro: unlimited" },
-      { label: "Manual CSV import", lite: true, pro: true, enterprise: true },
-      { label: "Binance, Bybit, OKX REST API", lite: true, pro: true, enterprise: true },
-      { label: "Real-time price polling (30 s)", lite: true, pro: "soon", enterprise: "soon" },
-      { label: "WebSocket streaming (1 s updates)", lite: false, pro: "soon", enterprise: "soon" },
+      { label: "CSV import", lite: true, pro: true, enterprise: true },
+      { label: "Binance and Bybit import by API key", lite: "partial", pro: "partial", enterprise: "partial", note: "Brings in individual orders, without close times or final results" },
+      { label: "OKX import by API key", lite: "soon", pro: "soon", enterprise: "soon" },
+      { label: "Live prices for open positions", lite: "soon", pro: "soon", enterprise: "soon" },
       { label: "Tick-level historical data", lite: false, pro: false, enterprise: "soon" },
     ],
   },
   {
     category: "Portfolio & PnL",
     items: [
-      { label: "Realized PnL tracking", lite: true, pro: true, enterprise: true },
-      { label: "Unrealized PnL (open positions)", lite: true, pro: true, enterprise: true },
-      { label: "Multi-exchange unified ledger", lite: true, pro: true, enterprise: true },
+      { label: "Realized P&L, before and after fees", lite: true, pro: true, enterprise: true },
+      { label: "Daily P&L calendar and heatmaps", lite: true, pro: true, enterprise: true },
       { label: "Equity curve", lite: true, pro: true, enterprise: true },
-      { label: "Daily PnL with fees & funding", lite: true, pro: true, enterprise: true },
+      { label: "Fee breakdown by exchange", lite: true, pro: true, enterprise: true },
+      { label: "List of open positions", lite: true, pro: true, enterprise: true },
+      { label: "Unrealized P&L on open positions", lite: "soon", pro: "soon", enterprise: "soon" },
+      { label: "Funding costs", lite: "soon", pro: "soon", enterprise: "soon" },
     ],
   },
   {
-    category: "Risk Management",
+    category: "Risk",
     items: [
-      { label: "Drawdown metrics", lite: true, pro: true, enterprise: true },
-      { label: "Sharpe & Sortino ratio", lite: true, pro: true, enterprise: true },
-      { label: "VaR 95% (historical sim)", lite: true, pro: true, enterprise: true },
-      { label: "Concentration risk", lite: true, pro: true, enterprise: true },
-      { label: "Leverage exposure tracking", lite: true, pro: true, enterprise: true },
-      { label: "Funding cost monitoring", lite: true, pro: true, enterprise: true },
+      { label: "Maximum drawdown", lite: true, pro: true, enterprise: true },
+      { label: "Sharpe and Sortino ratios", lite: true, pro: true, enterprise: true, note: "Calculated per trade, not per year" },
+      { label: "Value at risk (95%)", lite: true, pro: true, enterprise: true, note: "Per trade, from your own history" },
+      { label: "Concentration by asset", lite: true, pro: true, enterprise: true },
       { label: "Liquidation heatmaps", lite: false, pro: "soon", enterprise: "soon" },
     ],
   },
   {
-    category: "Behavioral Analytics",
+    category: "Behavior",
     items: [
-      { label: "Win/loss rate & R/R ratio", lite: true, pro: true, enterprise: true },
-      { label: "Fee breakdown by exchange", lite: true, pro: true, enterprise: true },
-      { label: "Behavioral AI insights", lite: "partial", pro: true, enterprise: true },
-      { label: "Trading journal & emotion tags", lite: true, pro: true, enterprise: true },
-      { label: "Peak-performance hour analysis", lite: true, pro: true, enterprise: true },
-      { label: "Streak detection & alerts", lite: "partial", pro: true, enterprise: true },
+      { label: "Behavior score and classification", lite: true, pro: true, enterprise: true, note: "Based on published studies. Needs trades with close times" },
+      { label: "Holding losers and trading bigger after losses", lite: true, pro: true, enterprise: true, note: "Compared with your own history" },
+      { label: "Skill or luck check", lite: true, pro: true, enterprise: true },
+      { label: "Win rate, average win and average loss", lite: true, pro: true, enterprise: true },
+      { label: "Average P&L by hour and weekday", lite: true, pro: true, enterprise: true },
+      { label: "Win and loss streaks", lite: true, pro: true, enterprise: true },
+      { label: "Trading journal, mood and trade tags", lite: true, pro: true, enterprise: true },
     ],
   },
   {
     category: "Backtesting",
     items: [
-      { label: "SMA crossover strategy", lite: false, pro: true, enterprise: true },
-      { label: "RSI mean-reversion strategy", lite: false, pro: true, enterprise: true },
-      { label: "Equity curve & drawdown view", lite: false, pro: true, enterprise: true },
-      { label: "Sharpe, MAE, trade log", lite: false, pro: true, enterprise: true },
+      { label: "Moving average (SMA) crossover", lite: false, pro: true, enterprise: true, note: "Daily prices, up to one year" },
+      { label: "RSI mean reversion", lite: false, pro: true, enterprise: true, note: "Daily prices, up to one year" },
+      { label: "Equity curve, drawdown, Sharpe ratio and trade list", lite: false, pro: true, enterprise: true },
       { label: "Tick-level backtesting", lite: false, pro: false, enterprise: "soon" },
-      { label: "Custom indicator sandbox", lite: false, pro: false, enterprise: "soon" },
+      { label: "Custom indicators", lite: false, pro: false, enterprise: "soon" },
     ],
   },
   {
-    category: "AI & Recommendations",
+    category: "Platform",
     items: [
-      { label: "Win rate & R/R insights", lite: true, pro: true, enterprise: true },
-      { label: "Fee drag alerts", lite: true, pro: true, enterprise: true },
-      { label: "Behavioral pattern detection", lite: "partial", pro: true, enterprise: true },
-      { label: "Carry trade signals", lite: false, pro: true, enterprise: true },
-      { label: "Position sizing AI", lite: false, pro: true, enterprise: true },
-      { label: "GPT-powered trade summaries", lite: false, pro: "soon", enterprise: "soon" },
-    ],
-  },
-  {
-    category: "UX & Platform",
-    items: [
-      { label: "Light / Dark / High-Contrast themes", lite: true, pro: true, enterprise: true },
-      { label: "English, Spanish, Arabic (RTL)", lite: true, pro: true, enterprise: true },
-      { label: "Privacy mode (blur balances)", lite: true, pro: true, enterprise: true },
-      { label: "Responsive web app", lite: true, pro: true, enterprise: true },
+      { label: "Light and dark themes", lite: true, pro: true, enterprise: true },
+      { label: "English, Arabic, Spanish, Chinese and Russian", lite: "partial", pro: "partial", enterprise: "partial", note: "Some text is still in English only" },
+      { label: "Export trades to CSV", lite: true, pro: true, enterprise: true },
+      { label: "Delete your data from the app", lite: "soon", pro: "soon", enterprise: "soon" },
+      { label: "Privacy mode (hide balances)", lite: "soon", pro: "soon", enterprise: "soon" },
+      { label: "High-contrast theme", lite: "soon", pro: "soon", enterprise: "soon" },
       { label: "Customizable dashboard widgets", lite: false, pro: "soon", enterprise: "soon" },
-      { label: "Native mobile app (iOS/Android)", lite: false, pro: "soon", enterprise: "soon" },
-      { label: "API key encryption (local)", lite: true, pro: true, enterprise: true },
-      { label: "Data export & deletion", lite: true, pro: true, enterprise: true },
+      { label: "Mobile app (iOS and Android)", lite: false, pro: "soon", enterprise: "soon" },
     ],
   },
 ];
@@ -101,7 +89,7 @@ const TIERS = [
     color: "text-muted-foreground",
     borderClass: "border-border",
     bgClass: "",
-    desc: "Core portfolio tracking, PnL analysis, behavioral insights, and risk metrics for individual traders.",
+    desc: "Trade tracking, P&L, risk figures, journal and the research-based behavior score.",
     highlight: false,
   },
   {
@@ -109,23 +97,23 @@ const TIERS = [
     label: "Pro",
     icon: Star,
     price: "$29",
-    period: "/month",
+    period: "/month (planned)",
     color: "text-primary",
     borderClass: "border-primary/50",
     bgClass: "bg-primary/5",
-    desc: "Full analytics suite, backtesting, AI recommendations, and advanced behavioral coaching. For serious active traders.",
+    desc: "Everything in Lite, plus backtesting. Not on sale yet.",
     highlight: true,
   },
   {
     id: "enterprise",
-    label: "Enterprise / HFT",
+    label: "Enterprise",
     icon: Building2,
-    price: "Contact us",
+    price: "Planned",
     period: "",
     color: "text-muted-foreground",
     borderClass: "border-border",
     bgClass: "",
-    desc: "Ultra-low-latency feeds, co-location integrations, and institutional-grade infrastructure.",
+    desc: "Planned for tick-level data and custom indicators. Not available yet.",
     highlight: false,
   },
 ];
@@ -143,7 +131,7 @@ export default function Plans() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Pricing Tiers</h1>
         <p className="text-muted-foreground text-sm mt-1">
-          TraderBoard is currently free to use. This page shows what each tier includes as the platform grows.
+          TraderBoard is free for now, and everything marked Available is open to everyone. The table shows how features may be split once paid plans start.
         </p>
       </div>
 
@@ -156,28 +144,15 @@ export default function Plans() {
               key={tier.id}
               className={cn("border rounded-2xl p-6 relative", tier.borderClass, tier.bgClass, tier.highlight && "shadow-lg shadow-primary/10")}
             >
-              {tier.highlight && (
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                  <span className="bg-primary text-primary-foreground text-xs font-bold px-3 py-1 rounded-full">
-                    Most Popular
-                  </span>
-                </div>
-              )}
               <div className="flex items-center gap-2 mb-3">
                 <Icon className={cn("w-5 h-5", tier.color)} />
                 <span className={cn("font-bold text-lg", tier.color)}>{tier.label}</span>
               </div>
               <div className="mb-3">
                 <span className={cn("text-3xl font-black", tier.color)}>{tier.price}</span>
-                <span className="text-muted-foreground text-sm">{tier.period}</span>
+                <span className="text-muted-foreground text-sm ms-1">{tier.period}</span>
               </div>
               <p className="text-sm text-muted-foreground">{tier.desc}</p>
-              {tier.id === "enterprise" && (
-                <div className="mt-3 flex items-center gap-1.5 text-xs text-amber-400">
-                  <Clock className="w-3.5 h-3.5" />
-                  <span>Professional infrastructure required</span>
-                </div>
-              )}
             </div>
           );
         })}
@@ -187,7 +162,7 @@ export default function Plans() {
       <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
         <div className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-emerald-400" /> Available</div>
         <div className="flex items-center gap-1.5"><XCircle className="w-3.5 h-3.5 text-muted-foreground/40" /> Not included</div>
-        <div className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5 text-amber-400" /> Coming Soon</div>
+        <div className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5 text-amber-400" /> Planned</div>
         <div className="flex items-center gap-1.5"><div className="w-3.5 h-3.5 rounded-full border-2 border-amber-400/50" /> Partial</div>
       </div>
 
@@ -242,13 +217,13 @@ export default function Plans() {
         <div className="flex items-start gap-2 p-3 rounded-xl border border-amber-400/20 bg-amber-400/5 text-xs text-muted-foreground">
           <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
           <span>
-            All AI-driven suggestions are <strong className="text-foreground">educational only</strong> and do not constitute regulated financial advice. Always conduct your own research before trading.
+            TraderBoard describes your past trades. It is for <strong className="text-foreground">education only</strong> and is not financial advice.
           </span>
         </div>
         <div className="flex items-start gap-2 p-3 rounded-xl border border-border text-xs text-muted-foreground">
-          <CheckCircle className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+          <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
           <span>
-            Your API keys and trade data are stored locally and <strong className="text-foreground">never transmitted to external servers</strong>. Privacy is a core design principle.
+            Your trades and journal are stored on TraderBoard&apos;s server. Other users can&apos;t see them. They are not encrypted from us: the people who run TraderBoard can access the database. Exchange API keys are sent to our server for each import and are not saved.
           </span>
         </div>
       </div>

@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { useI18n, Lang } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme-context";
 import { Sidebar } from "./Sidebar";
+import { NoTradesNotice } from "@/components/Guide";
 import { cn } from "@/lib/utils";
 import {
   Globe, Moon, Sun, ChevronDown, X, Settings, Pencil, LogOut,
@@ -254,7 +255,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
     <div
       dir={dir}
       className={`flex min-h-[100dvh] bg-background text-foreground ${
-        isBanner ? "flex-col" : dir === "rtl" ? "flex-row-reverse" : "flex-row"
+        isBanner ? "flex-col" : "flex-col md:flex-row"
       }`}
     >
       <Sidebar
@@ -267,6 +268,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         <TopBar />
         <main className="flex-1 p-4 md:p-8">
           <div className="mx-auto max-w-6xl w-full h-full">
+            <NoTradesNotice />
             {children}
           </div>
         </main>

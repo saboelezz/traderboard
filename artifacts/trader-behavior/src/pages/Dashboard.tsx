@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { getJson } from "@/lib/get-json";
 import { Link } from "wouter";
 import {
   format, subDays,
@@ -8,7 +9,7 @@ import {
   startOfQuarter, endOfQuarter, subQuarters, getQuarter,
 } from "date-fns";
 import {
-  ChevronRight, BrainCircuit,
+  ChevronRight,
   TrendingUp, TrendingDown, Minus, ArrowUpRight,
   X, Columns, LineChart as LineChartIcon,
 } from "lucide-react";
@@ -17,7 +18,7 @@ import {
   ResponsiveContainer, BarChart, Bar,
 } from "recharts";
 import { useQuery, useQueries } from "@tanstack/react-query";
-import { useGetTbaBehaviorInsights } from "@workspace/api-client-react";
+import { Guide, useGuide } from "@/components/Guide";
 import { useI18n } from "@/lib/i18n";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -35,7 +36,6 @@ interface DayEntry {
   tradeCount: number;
   winCount: number;
   lossCount: number;
-  behaviorScore: number | null;
   topTags: string[];
 }
 
@@ -46,7 +46,6 @@ interface PeriodSummary {
   winRate: number;
   tradeCount: number;
   tradingDays: number;
-  avgBehaviorScore: number | null;
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -68,20 +67,15 @@ function aggregateDays(days: DayEntry[], from: string, to: string): PeriodSummar
   const netPnl = filtered.reduce((s, d) => s + d.netPnl, 0);
   const totalFees = filtered.reduce((s, d) => s + (d.fees ?? 0), 0);
   const grossPnl = netPnl + totalFees;
-  const scoredDays = filtered.filter(d => d.behaviorScore != null);
-  const avgScore = scoredDays.length > 0
-    ? Math.round(scoredDays.reduce((s, d) => s + d.behaviorScore!, 0) / scoredDays.length)
-    : null;
   return {
     netPnl, grossPnl, totalFees,
     tradingDays: filtered.length, tradeCount: totalTrades,
     winRate: totalTrades > 0 ? (winCount / totalTrades) * 100 : 0,
-    avgBehaviorScore: avgScore,
   };
 }
 
 function emptyPeriod(): PeriodSummary {
-  return { netPnl: 0, grossPnl: 0, totalFees: 0, winRate: 0, tradeCount: 0, tradingDays: 0, avgBehaviorScore: null };
+  return { netPnl: 0, grossPnl: 0, totalFees: 0, winRate: 0, tradeCount: 0, tradingDays: 0 };
 }
 
 // ── KPI Tile ─────────────────────────────────────────────────────────────────
@@ -337,7 +331,7 @@ function TradesByPairPanel({ label, dateRange, onClose }: {
 
   const { data, isLoading } = useQuery<{ byPair: PairRow[] }>({
     queryKey: ["trades-by-pair", dateRange.from, dateRange.to],
-    queryFn: () => fetch(`/api/tba/trades/summary?from=${dateRange.from}&to=${dateRange.to}`).then(r => r.json()),
+    queryFn: () => getJson(`/api/tba/trades/summary?from=${dateRange.from}&to=${dateRange.to}`),
     staleTime: 60_000,
   });
 
@@ -442,7 +436,7 @@ function TradesByPairPanel({ label, dateRange, onClose }: {
                   onClick={() => toggleGroup(key)}
                 >
                   <div className="flex items-center gap-2">
-                    <ChevronRight className={cn("h-3.5 w-3.5 text-muted-foreground transition-transform duration-150", isExpanded && "rotate-90")} />
+                    <ChevronRight className={cn("h-3.5 w-3.5 text-muted-foreground transition-transform duration-150", isExpanded ? "rotate-90" : "rtl:rotate-180")} />
                     <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{groupLbl}</span>
                     <span className="text-[10px] text-muted-foreground/60">{totTrades} trade{totTrades !== 1 ? "s" : ""}</span>
                   </div>
@@ -858,6 +852,27 @@ function TrendsTab({ allDays }: { allDays: DayEntry[] }) {
 // ── Main Dashboard ────────────────────────────────────────────────────────────
 
 export default function Dashboard() {
+  const { t } = useI18n();
+  const { data: guide, isPending } = useGuide();
+  if (isPending) return <Skeleton className="h-64 w-full rounded-xl" />;
+  // Before the first trade every tile would read $0, so the guide is the page.
+  if (guide && guide.trades === 0 && !guide.hidden) {
+    return (
+      <div className="space-y-5 pb-10">
+        <h1 className="text-2xl font-bold tracking-tight">{t("nav.dashboard")}</h1>
+        <Guide />
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-6">
+      <Guide />
+      <Overview />
+    </div>
+  );
+}
+
+function Overview() {
   const [activeTab, setActiveTab] = useState<DashTab>("overview");
   const [selectedCard, setSelectedCard] = useState<string | null>(null);
   const [periodMode, setPeriodMode] = useState<PeriodMode>(
@@ -865,8 +880,6 @@ export default function Dashboard() {
   );
   const [timeRange, setTimeRange] = useTimeRange("1y");
   const { t } = useI18n();
-
-  const { data: insightsData, isLoading: isLoadingInsights } = useGetTbaBehaviorInsights({ period: "month" });
 
   const fromYear = new Date(timeRange.from + "T12:00:00").getFullYear();
   const toYear = new Date(timeRange.to + "T12:00:00").getFullYear();
@@ -879,7 +892,7 @@ export default function Dashboard() {
   const yearQueries = useQueries({
     queries: yearsToFetch.map(y => ({
       queryKey: ["tba-calendar-year", y],
-      queryFn: () => fetch(`/api/tba/calendar-year?year=${y}`).then(r => r.json()) as Promise<{ days: DayEntry[] }>,
+      queryFn: () => getJson(`/api/tba/calendar-year?year=${y}`) as Promise<{ days: DayEntry[] }>,
       staleTime: 60_000,
     })),
   });
@@ -909,12 +922,6 @@ export default function Dashboard() {
     })),
     [allDays, periodCards]
   );
-
-  const allInsights = insightsData?.insights ?? [];
-  const coachInsights = [
-    ...allInsights.filter(i => i.severity === "critical" || i.severity === "warning"),
-    ...allInsights.filter(i => i.severity === "positive"),
-  ].slice(0, 5);
 
   return (
     <div className="space-y-0 pb-10">
@@ -1004,32 +1011,6 @@ export default function Dashboard() {
 
           {/* ── Capital Efficiency Card */}
           <CapitalEfficiencyCard />
-
-          {/* ── AI Coach */}
-          <div>
-            <div className="flex items-center gap-2 mb-3">
-              <BrainCircuit className="h-4 w-4 text-primary" />
-              <h2 className="text-sm font-semibold text-foreground">AI Coach — This Month</h2>
-            </div>
-            {isLoadingInsights ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {[1,2,3,4].map(i => <Skeleton key={i} className="h-20 w-full rounded-xl" />)}
-              </div>
-            ) : coachInsights.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {coachInsights.map(insight => (
-                  <div key={insight.id} className={cn("p-3 rounded-xl border space-y-1", insight.severity === "critical" ? "bg-red-50 border-red-200 dark:bg-red-950/40 dark:border-red-800" : insight.severity === "warning" ? "bg-amber-50 border-amber-200 dark:bg-amber-950/40 dark:border-amber-800" : "bg-emerald-50 border-emerald-200 dark:bg-emerald-950/40 dark:border-emerald-800")}>
-                    <p className={cn("font-semibold text-[10px] uppercase tracking-wide", insight.severity === "critical" ? "text-red-700 dark:text-red-400" : insight.severity === "warning" ? "text-amber-700 dark:text-amber-400" : "text-emerald-700 dark:text-emerald-400")}>{insight.title}</p>
-                    <p className="text-muted-foreground leading-relaxed text-xs">{insight.description}</p>
-                    {insight.dataPoint && <p className="text-[10px] font-mono text-foreground/60">{insight.dataPoint}</p>}
-                    {insight.action && <p className="text-[10px] text-foreground/70 pt-1 border-t border-border/40">→ {insight.action}</p>}
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-xs text-muted-foreground leading-relaxed">Tag your trades to unlock behavioral coaching insights.</p>
-            )}
-          </div>
         </div>
       )}
 

@@ -14,8 +14,6 @@ export interface TbaCalendarDay {
   tradeCount: number;
   winCount: number;
   lossCount: number;
-  /** 0-100 behavior score for the day */
-  behaviorScore?: number | null;
   topTags: string[];
   hasMacroEvent: boolean;
 }

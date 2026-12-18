@@ -1,10 +1,13 @@
 import { Router, type IRouter } from "express";
 import { db, tradesTable } from "@workspace/db";
+import { eq } from "drizzle-orm";
+
+import { currentUser } from "../middlewares/requireUser";
 
 const router: IRouter = Router();
 
 router.get("/risk", async (_req, res): Promise<void> => {
-  const allTrades = await db.select().from(tradesTable);
+  const allTrades = await db.select().from(tradesTable).where(eq(tradesTable.userId, currentUser(res)));
   const closedTrades = allTrades
     .filter((t) => !t.isOpen && t.realizedPnl != null)
     .sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());

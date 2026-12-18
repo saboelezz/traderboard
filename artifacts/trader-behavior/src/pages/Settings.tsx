@@ -3,6 +3,9 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useGetSettings, useUpdateSettings } from "@workspace/api-client-react";
+import { GuideSetting } from "@/components/Guide";
+import { AlertSettings } from "@/components/AlertSettings";
+import { AccountSection } from "@/components/AccountSection";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -11,18 +14,20 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useTheme } from "@/lib/theme-context";
 import { useI18n } from "@/lib/i18n";
 
 const settingsSchema = z.object({
   language: z.enum(["en", "es", "ar", "zh", "ru"]),
-  theme: z.enum(["light", "dark", "high-contrast"]),
+  theme: z.enum(["light", "dark"]),
   currency: z.string().min(2).max(5),
   privacyMode: z.boolean(),
   alertUnrealizedPnlThreshold: z.coerce.number().optional().nullable(),
 });
 
 export default function Settings() {
-  const { t, setLang } = useI18n();
+  const { t, lang, setLang } = useI18n();
+  const { theme } = useTheme();
   const { toast } = useToast();
   const { data: settings, isLoading } = useGetSettings();
   const updateSettings = useUpdateSettings();
@@ -30,8 +35,8 @@ export default function Settings() {
   const form = useForm<z.infer<typeof settingsSchema>>({
     resolver: zodResolver(settingsSchema),
     defaultValues: {
-      language: "en",
-      theme: "dark",
+      language: lang as any,
+      theme,
       currency: "USD",
       privacyMode: false,
       alertUnrealizedPnlThreshold: null,
@@ -41,14 +46,15 @@ export default function Settings() {
   useEffect(() => {
     if (settings) {
       form.reset({
-        language: settings.language as any,
-        theme: settings.theme,
+        // Show what is on screen now; the saved copy can be older than a change made in the top bar.
+        language: lang as any,
+        theme,
         currency: settings.currency,
         privacyMode: settings.privacyMode,
         alertUnrealizedPnlThreshold: settings.alertUnrealizedPnlThreshold,
       });
     }
-  }, [settings, form]);
+  }, [settings, form, lang, theme]);
 
   const onSubmit = (data: z.infer<typeof settingsSchema>) => {
     updateSettings.mutate(
@@ -57,12 +63,10 @@ export default function Settings() {
         onSuccess: () => {
           toast({ title: t("settings.saved"), description: t("settings.savedDesc") });
           setLang(data.language as any);
-          if (data.theme !== "high-contrast") {
-            const root = window.document.documentElement;
-            root.classList.remove("light", "dark");
-            root.classList.add(data.theme);
-            localStorage.setItem("theme", data.theme);
-          }
+          const root = window.document.documentElement;
+          root.classList.remove("light", "dark");
+          root.classList.add(data.theme);
+          localStorage.setItem("theme", data.theme);
         },
         onError: () => {
           toast({ title: t("settings.error"), description: t("settings.errorDesc"), variant: "destructive" });
@@ -111,7 +115,6 @@ export default function Settings() {
                       <SelectContent>
                         <SelectItem value="light">{t("settings.themeLight")}</SelectItem>
                         <SelectItem value="dark">{t("settings.themeDark")}</SelectItem>
-                        <SelectItem value="high-contrast">{t("settings.themeHigh")}</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -203,6 +206,10 @@ export default function Settings() {
           </Form>
         </CardContent>
       </Card>
+
+      <AlertSettings />
+      <GuideSetting />
+      <AccountSection />
     </div>
   );
 }

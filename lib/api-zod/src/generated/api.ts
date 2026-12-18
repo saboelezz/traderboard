@@ -113,6 +113,13 @@ export const GetTradesResponse = zod.object({
       expiry: zod.string().nullish().describe("Options expiry date"),
       strikePrice: zod.number().nullish().describe("Options strike price"),
       optionType: zod.enum(["call", "put"]).nullish(),
+      closedAt: zod.coerce.date().nullish(),
+      addedByHand: zod
+        .boolean()
+        .optional()
+        .describe(
+          "True for trades typed in by the customer; only these can be changed or deleted.",
+        ),
     }),
   ),
   total: zod.number(),
@@ -121,11 +128,87 @@ export const GetTradesResponse = zod.object({
 });
 
 /**
- * @summary Create a new trade manually
+ * @summary Add a trade by hand
  */
-export const createTradeBodyLeverageDefault = 1;
+export const createTradeBodySymbolMax = 30;
 
-export const CreateTradeBody = zod.object({
+export const createTradeBodyLeverageDefault = 1;
+export const createTradeBodyFeesDefault = 0;
+export const createTradeBodyNotesMax = 1000;
+
+export const CreateTradeBody = zod
+  .object({
+    exchange: zod.enum(["binance", "bybit", "okx", "manual"]),
+    market: zod.enum(["spot", "futures"]),
+    side: zod.enum(["long", "short"]).describe("Spot trades are long only."),
+    symbol: zod.string().max(createTradeBodySymbolMax),
+    openedAt: zod.coerce.date(),
+    quantity: zod
+      .number()
+      .describe("How many coins or contracts, not dollars."),
+    entryPrice: zod.number(),
+    leverage: zod
+      .number()
+      .default(createTradeBodyLeverageDefault)
+      .describe("1 for spot."),
+    closedAt: zod.coerce.date().nullish(),
+    exitPrice: zod.number().nullish(),
+    fees: zod
+      .number()
+      .default(createTradeBodyFeesDefault)
+      .describe("Trading and funding fees paid, in dollars."),
+    pnl: zod.number().nullish(),
+    notes: zod.string().max(createTradeBodyNotesMax).nullish(),
+  })
+  .describe(
+    "A trade typed in by the customer. Leave closedAt and exitPrice out for a trade that is still open. pnl is the result before fees as the exchange showed it; without it, it is worked out from the prices.\n",
+  );
+
+/**
+ * @summary Change a trade that was added by hand
+ */
+export const UpdateTradeParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const updateTradeBodySymbolMax = 30;
+
+export const updateTradeBodyLeverageDefault = 1;
+export const updateTradeBodyFeesDefault = 0;
+export const updateTradeBodyNotesMax = 1000;
+
+export const UpdateTradeBody = zod
+  .object({
+    exchange: zod.enum(["binance", "bybit", "okx", "manual"]),
+    market: zod.enum(["spot", "futures"]),
+    side: zod.enum(["long", "short"]).describe("Spot trades are long only."),
+    symbol: zod.string().max(updateTradeBodySymbolMax),
+    openedAt: zod.coerce.date(),
+    quantity: zod
+      .number()
+      .describe("How many coins or contracts, not dollars."),
+    entryPrice: zod.number(),
+    leverage: zod
+      .number()
+      .default(updateTradeBodyLeverageDefault)
+      .describe("1 for spot."),
+    closedAt: zod.coerce.date().nullish(),
+    exitPrice: zod.number().nullish(),
+    fees: zod
+      .number()
+      .default(updateTradeBodyFeesDefault)
+      .describe("Trading and funding fees paid, in dollars."),
+    pnl: zod.number().nullish(),
+    notes: zod.string().max(updateTradeBodyNotesMax).nullish(),
+  })
+  .describe(
+    "A trade typed in by the customer. Leave closedAt and exitPrice out for a trade that is still open. pnl is the result before fees as the exchange showed it; without it, it is worked out from the prices.\n",
+  );
+
+export const updateTradeResponseLeverageDefault = 1;
+
+export const UpdateTradeResponse = zod.object({
+  id: zod.number(),
   timestamp: zod.coerce.date(),
   exchange: zod.enum(["binance", "bybit", "okx", "manual"]),
   instrumentType: zod.enum(["spot", "futures", "options"]),
@@ -146,15 +229,23 @@ export const CreateTradeBody = zod.object({
   fundingRate: zod.number().nullish(),
   realizedPnl: zod.number().nullish(),
   remarks: zod.string().nullish(),
-  leverage: zod.number().nullish().default(createTradeBodyLeverageDefault),
+  leverage: zod.number().default(updateTradeResponseLeverageDefault),
   marginUsed: zod.number().nullish(),
-  expiry: zod.string().nullish(),
-  strikePrice: zod.number().nullish(),
+  isOpen: zod.boolean(),
+  expiry: zod.string().nullish().describe("Options expiry date"),
+  strikePrice: zod.number().nullish().describe("Options strike price"),
   optionType: zod.enum(["call", "put"]).nullish(),
+  closedAt: zod.coerce.date().nullish(),
+  addedByHand: zod
+    .boolean()
+    .optional()
+    .describe(
+      "True for trades typed in by the customer; only these can be changed or deleted.",
+    ),
 });
 
 /**
- * @summary Delete a trade
+ * @summary Delete a trade that was added by hand
  */
 export const DeleteTradeParams = zod.object({
   id: zod.coerce.number(),
@@ -167,12 +258,46 @@ export const ImportTradesBody = zod.object({
   csvData: zod.string().describe("Raw CSV content as a string"),
   exchange: zod.enum(["binance", "bybit", "okx", "manual"]),
   instrumentType: zod.enum(["spot", "futures", "options"]),
+  dryRun: zod
+    .boolean()
+    .optional()
+    .describe("Check the file and return a preview without saving"),
+  timeZone: zod
+    .string()
+    .optional()
+    .describe("IANA zone of the times in the file, if the file does not say"),
+  dateOrder: zod
+    .enum(["dmy", "mdy"])
+    .optional()
+    .describe("How to read dates such as 05\/11\/2026"),
+  columns: zod
+    .record(zod.string(), zod.string())
+    .optional()
+    .describe(
+      "Field name to column header, for columns that were not recognised",
+    ),
 });
 
 export const ImportTradesResponse = zod.object({
   imported: zod.number(),
+  updated: zod.number(),
+  duplicates: zod.number().describe("Rows that were already in the account"),
+  skipped: zod.number().describe("Rows that are not trades"),
   failed: zod.number(),
-  errors: zod.array(zod.string()),
+  issues: zod
+    .array(
+      zod.object({
+        row: zod.number(),
+        code: zod.string(),
+        value: zod.string().optional(),
+      }),
+    )
+    .describe("Rows that could not be read, as codes the site translates"),
+  missing: zod
+    .array(zod.string())
+    .optional()
+    .describe("Columns the customer has to point out"),
+  question: zod.string().nullish().describe("A date that can be read two ways"),
 });
 
 /**
@@ -322,10 +447,6 @@ export const GetTbaCalendarResponse = zod.object({
       tradeCount: zod.number(),
       winCount: zod.number(),
       lossCount: zod.number(),
-      behaviorScore: zod
-        .number()
-        .nullish()
-        .describe("0-100 behavior score for the day"),
       topTags: zod.array(zod.string()),
       hasMacroEvent: zod.boolean(),
     }),
@@ -358,7 +479,6 @@ export const GetTbaDayDetailResponse = zod.object({
     tradeCount: zod.number(),
     winCount: zod.number(),
     lossCount: zod.number(),
-    behaviorScore: zod.number().nullish(),
   }),
   trades: zod.array(
     zod.object({
@@ -392,10 +512,6 @@ export const GetTbaDayDetailResponse = zod.object({
       createdAt: zod.coerce.date().nullish(),
     })
     .nullish(),
-  aiReview: zod
-    .string()
-    .nullish()
-    .describe("AI-generated day review based on trade data"),
 });
 
 /**
@@ -411,25 +527,25 @@ export const GetTbaBehaviorQueryParams = zod.object({
 
 export const GetTbaBehaviorResponse = zod.object({
   period: zod.string(),
-  overallScore: zod.number().describe("0-100 overall behavior score"),
+  overallScore: zod
+    .number()
+    .nullable()
+    .describe("0-100 behavior score, null until there is enough evidence"),
   metrics: zod.object({
     winRate: zod.number(),
     profitFactor: zod.number(),
     expectancy: zod.number(),
     avgWinner: zod.number(),
     avgLoser: zod.number(),
-    avgHoldingWinnerHours: zod.number(),
-    avgHoldingLoserHours: zod.number(),
+    avgHoldingWinnerHours: zod
+      .number()
+      .nullable()
+      .describe("Median holding time, null when close times are missing"),
+    avgHoldingLoserHours: zod
+      .number()
+      .nullable()
+      .describe("Median holding time, null when close times are missing"),
     tradesPerDay: zod.number(),
-    postLossSizeIncrease: zod
-      .number()
-      .describe("Percentage increase in trade size after a loss"),
-    revengeTradeRate: zod
-      .number()
-      .describe("Percentage of trades that are likely revenge trades"),
-    overtradingScore: zod
-      .number()
-      .describe("0-100 score, higher means more overtrading"),
   }),
   tagStats: zod.array(
     zod.object({
@@ -443,14 +559,10 @@ export const GetTbaBehaviorResponse = zod.object({
         .describe("Descriptive impact label e.g. -$420 this month"),
     }),
   ),
-  patterns: zod.array(
-    zod.object({
-      id: zod.string(),
-      label: zod.string(),
-      value: zod.string(),
-      severity: zod.enum(["positive", "warning", "critical", "info"]),
-    }),
-  ),
+  evidence: zod
+    .object({})
+    .passthrough()
+    .describe("Evidence-based analysis, see docs\/BEHAVIOR_METHOD.md"),
   bestPerformingHour: zod
     .number()
     .nullish()
@@ -563,43 +675,4 @@ export const GetTbaSourceHealthResponse = zod.object({
   ),
   checkedAt: zod.coerce.date(),
   overallStatus: zod.enum(["operational", "degraded", "outage"]),
-});
-
-/**
- * @summary Get AI-powered behavior coaching insights
- */
-export const getTbaBehaviorInsightsQueryPeriodDefault = `month`;
-
-export const GetTbaBehaviorInsightsQueryParams = zod.object({
-  period: zod
-    .enum(["week", "month", "all"])
-    .default(getTbaBehaviorInsightsQueryPeriodDefault),
-});
-
-export const GetTbaBehaviorInsightsResponse = zod.object({
-  insights: zod.array(
-    zod.object({
-      id: zod.string(),
-      category: zod.enum([
-        "pattern",
-        "warning",
-        "positive",
-        "opportunity",
-        "coaching",
-      ]),
-      severity: zod.enum(["info", "warning", "critical", "positive"]),
-      title: zod.string(),
-      description: zod.string(),
-      dataPoint: zod
-        .string()
-        .nullish()
-        .describe("Key metric or number supporting this insight"),
-      action: zod
-        .string()
-        .nullish()
-        .describe("Recommended action for the trader"),
-    }),
-  ),
-  generatedAt: zod.coerce.date(),
-  disclaimer: zod.string(),
 });

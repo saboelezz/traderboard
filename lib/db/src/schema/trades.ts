@@ -5,16 +5,22 @@ import {
   timestamp,
   real,
   boolean,
-  integer,
+  doublePrecision,
+  index,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
 export const tradesTable = pgTable("trades", {
   id: serial("id").primaryKey(),
+  /** Clerk user ID. Null only on rows saved before accounts were separated; nobody sees those. */
+  userId: text("user_id"),
   timestamp: timestamp("timestamp", { withTimezone: true }).notNull().defaultNow(),
   exchange: text("exchange").notNull().default("manual"),
   instrumentType: text("instrument_type").notNull().default("spot"),
+  /** When the position was closed. Null if the source did not provide it. */
+  closedAt: timestamp("closed_at", { withTimezone: true }),
   asset: text("asset").notNull(),
   symbol: text("symbol").notNull(),
   direction: text("direction").notNull(),
@@ -31,9 +37,44 @@ export const tradesTable = pgTable("trades", {
   expiry: text("expiry"),
   strikePrice: real("strike_price"),
   optionType: text("option_type"),
+  /** Identifies an imported trade, so importing the same file twice adds nothing. Null for trades added by hand. */
+  sourceKey: text("source_key"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (t) => [
+  index("trades_user_timestamp_idx").on(t.userId, t.timestamp),
+  uniqueIndex("trades_user_source_idx").on(t.userId, t.sourceKey),
+]);
+
+/**
+ * Single buys and sells as the exchange recorded them. Trades are built from these
+ * (artifacts/api-server/src/lib/round-trips.ts), so files can overlap or arrive in any order.
+ */
+export const tradeFillsTable = pgTable("trade_fills", {
+  id: serial("id").primaryKey(),
+  /** Clerk user ID. */
+  userId: text("user_id").notNull(),
+  key: text("fill_key").notNull(),
+  exchange: text("exchange").notNull(),
+  market: text("market").notNull(),
+  symbol: text("symbol").notNull(),
+  asset: text("asset").notNull(),
+  positionSide: text("position_side").notNull().default(""),
+  executedAt: timestamp("executed_at", { withTimezone: true }).notNull(),
+  side: text("side").notNull(),
+  quantity: doublePrecision("quantity").notNull(),
+  price: doublePrecision("price").notNull(),
+  fee: doublePrecision("fee").notNull().default(0),
+  feeInCoin: doublePrecision("fee_in_coin").notNull().default(0),
+  pnl: doublePrecision("pnl"),
+  closes: boolean("closes").notNull().default(false),
+  leverage: doublePrecision("leverage"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  uniqueIndex("trade_fills_user_key_idx").on(t.userId, t.key),
+  index("trade_fills_user_symbol_idx").on(t.userId, t.exchange, t.market, t.symbol),
+]);
 
 export const insertTradeSchema = createInsertSchema(tradesTable).omit({ id: true, createdAt: true });
 export type InsertTrade = z.infer<typeof insertTradeSchema>;
 export type Trade = typeof tradesTable.$inferSelect;
+export type TradeFill = typeof tradeFillsTable.$inferSelect;

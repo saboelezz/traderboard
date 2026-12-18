@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { getJson } from "@/lib/get-json";
 import { useQuery } from "@tanstack/react-query";
 import { Target, TrendingUp, TrendingDown, Activity, ArrowUpRight, Layers } from "lucide-react";
 import { Link } from "wouter";
@@ -106,7 +107,7 @@ export default function StrategyAssets() {
   const queryParam = days === 9999 ? "" : `?days=${days}`;
   const { data, isLoading } = useQuery<{ byPair: PairStats[]; totalTrades: number }>({
     queryKey: ["tba-trades-summary", days],
-    queryFn: () => fetch(`/api/tba/trades/summary${queryParam}`).then(r => r.json()),
+    queryFn: () => getJson(`/api/tba/trades/summary${queryParam}`),
     staleTime: 60_000,
   });
 

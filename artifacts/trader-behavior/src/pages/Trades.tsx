@@ -1,6 +1,7 @@
 import { useState, useMemo, useCallback, useEffect } from "react";
 import { format } from "date-fns";
-import { Search, SlidersHorizontal, X, ChevronDown, ChevronUp, BarChart3, MessageSquareText } from "lucide-react";
+import { Search, SlidersHorizontal, X, ChevronDown, ChevronUp, BarChart3, MessageSquareText, Plus } from "lucide-react";
+import { useLocation, useSearch } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import TimeRangePicker, { useTimeRange } from "@/components/TimeRangePicker";
 import { Card, CardContent } from "@/components/ui/card";
@@ -12,9 +13,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Pagination, PaginationContent, PaginationItem } from "@/components/ui/pagination";
 import { useI18n } from "@/lib/i18n";
+import { TradeActions, TradeForm, type EditableTrade } from "@/components/TradeForm";
+import { useTradeFormText } from "@/lib/trade-form-text";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
 
-const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 interface TradeItem {
   id: number;
@@ -28,7 +30,9 @@ interface TradeItem {
   entryPrice: number;
   exitPrice: number | null;
   fees: number;
-  realizedPnl: number | null;
+  realizedPnl?: number | null;
+  /** After fees. Missing while the trade is open. */
+  netPnl?: number | null;
   leverage: number;
   isOpen: boolean;
   durationMinutes: number | null;
@@ -39,6 +43,9 @@ interface TradeItem {
   expiry: string | null;
   strikePrice: number | null;
   optionType: string | null;
+  closedAt: string | null;
+  /** Typed in by the customer, so it can be changed or deleted here. */
+  addedByHand: boolean;
 }
 
 interface TradesResponse {
@@ -176,10 +183,11 @@ function pivotData(trades: TradeItem[], dimension: PivotDimension, labels?: Pivo
         break;
       }
     }
+    if (t.netPnl == null) continue; // still open
     if (!groups[key]) groups[key] = { pnl: 0, count: 0, wins: 0 };
-    groups[key].pnl += t.realizedPnl ?? 0;
+    groups[key].pnl += t.netPnl;
     groups[key].count++;
-    if ((t.realizedPnl ?? 0) > 0) groups[key].wins++;
+    if (t.netPnl > 0) groups[key].wins++;
   }
 
   return Object.entries(groups).map(([name, data]) => ({
@@ -199,7 +207,34 @@ export default function Trades() {
   const [showFilters, setShowFilters] = useState(false);
   const [pivotDim, setPivotDim] = useState<PivotDimension>("asset");
   const [timeRange, setTimeRange] = useTimeRange("30d");
+  // A link may ask for a range, such as the one after an import.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const from = q.get("from"), to = q.get("to");
+    if (from && to) setTimeRange({ from, to, preset: "custom" });
+  }, []);
   const limit = 20;
+
+  // The form for adding a trade by hand, or changing one. "?add=1" opens it, as the guide's link does.
+  const tx = useTradeFormText();
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<EditableTrade | undefined>();
+  const search = useSearch();
+  const [, go] = useLocation();
+  useEffect(() => {
+    if (new URLSearchParams(search).get("add") !== "1") return;
+    setEditing(undefined);
+    setFormOpen(true);
+    go("/trades", { replace: true });
+  }, [search, go]);
+  const addTrade = () => { setEditing(undefined); setFormOpen(true); };
+  const editTrade = (trade: EditableTrade) => { setEditing(trade); setFormOpen(true); };
+  // A saved trade outside the chosen dates would seem to vanish, so the dates widen to take it in.
+  const showSaved = (openedAt: Date) => {
+    const day = format(openedAt, "yyyy-MM-dd");
+    if (day >= timeRange.from && day <= timeRange.to) return;
+    setTimeRange({ from: day < timeRange.from ? day : timeRange.from, to: day > timeRange.to ? day : timeRange.to, preset: "custom" });
+  };
 
   useEffect(() => {
     setFilters(prev => ({ ...prev, dateFrom: timeRange.from, dateTo: timeRange.to }));
@@ -223,7 +258,7 @@ export default function Trades() {
   const { data, isLoading } = useQuery<TradesResponse>({
     queryKey: ["trades-advanced", qs],
     queryFn: async () => {
-      const resp = await fetch(`${BASE}/api/trades?${qs}`);
+      const resp = await fetch(`/api/trades?${qs}`);
       if (!resp.ok) throw new Error("Failed to fetch trades");
       return resp.json();
     },
@@ -239,7 +274,7 @@ export default function Trades() {
   const { data: narrativeData, isLoading: narrativeLoading } = useQuery<NarrativeResponse>({
     queryKey: ["trades-narrative", filterQs],
     queryFn: async () => {
-      const resp = await fetch(`${BASE}/api/trades/narrative?${filterQs}`);
+      const resp = await fetch(`/api/trades/narrative?${filterQs}`);
       if (!resp.ok) throw new Error("Failed to fetch narrative");
       return resp.json();
     },
@@ -259,7 +294,7 @@ export default function Trades() {
   const { data: analyticsData } = useQuery<{ items: AnalyticsItem[]; total: number }>({
     queryKey: ["trades-analytics", filterQs],
     queryFn: async () => {
-      const resp = await fetch(`${BASE}/api/trades/analytics?${filterQs}`);
+      const resp = await fetch(`/api/trades/analytics?${filterQs}`);
       if (!resp.ok) throw new Error("Failed to fetch analytics");
       return resp.json();
     },
@@ -290,7 +325,7 @@ export default function Trades() {
       ...i,
       id: 0, exchange: "", instrumentType: "", symbol: "", positionSize: 0,
       entryPrice: 0, exitPrice: null, fees: 0, remarks: null, fundingRate: null,
-      marginUsed: null, expiry: null, strikePrice: null, optionType: null, tags: [],
+      marginUsed: null, expiry: null, strikePrice: null, optionType: null, tags: [], closedAt: null, addedByHand: false,
     } as TradeItem));
     return pivotData(adapted, pivotDim, pivotLabels);
   }, [analyticsData, pivotDim, pivotLabels]);
@@ -302,13 +337,20 @@ export default function Trades() {
           <h1 className="text-3xl font-bold tracking-tight">{t("trades.title")}</h1>
           <p className="text-muted-foreground">{t("trades.subtitle")}</p>
         </div>
-        <TimeRangePicker
-          value={timeRange}
-          onChange={setTimeRange}
-          presets={["7d", "30d", "3m", "6m", "1y", "all"]}
-          compact
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <TimeRangePicker
+            value={timeRange}
+            onChange={setTimeRange}
+            presets={["7d", "30d", "3m", "6m", "1y", "all"]}
+            compact
+          />
+          <Button size="sm" className="gap-1.5" onClick={addTrade}>
+            <Plus className="h-4 w-4" />
+            {tx("add")}
+          </Button>
+        </div>
       </div>
+      <TradeForm open={formOpen} onOpenChange={setFormOpen} trade={editing} onSaved={showSaved} />
 
       <Card>
         <CardContent className="p-4 space-y-4">
@@ -316,10 +358,10 @@ export default function Trades() {
             <div className="flex-1 w-full space-y-1.5">
               <label className="text-sm font-medium">{t("trades.asset")}</label>
               <div className="relative">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Search className="absolute start-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
                   placeholder={t("trades.searchAsset")}
-                  className="pl-9"
+                  className="ps-9"
                   value={filters.asset}
                   onChange={(e) => updateFilter("asset", e.target.value)}
                 />
@@ -352,7 +394,7 @@ export default function Trades() {
                 <SlidersHorizontal className="h-4 w-4" />
                 {showFilters ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
                 {activeFilterCount > 0 && (
-                  <Badge variant="default" className="ml-1 text-[10px] px-1.5 py-0">
+                  <Badge variant="default" className="ms-1 text-[10px] px-1.5 py-0">
                     {activeFilterCount}
                   </Badge>
                 )}
@@ -489,7 +531,7 @@ export default function Trades() {
                 </p>
                 {narrativeData?.stats && (
                   <div className="flex flex-wrap gap-3 mt-3">
-                    <StatBadge label={t("trades.statNetPnl")} value={`${narrativeData.stats.netPnl >= 0 ? "+" : ""}$${narrativeData.stats.netPnl.toFixed(2)}`} positive={narrativeData.stats.netPnl >= 0} />
+                    <StatBadge label={t("trades.statNetPnl")} value={`${narrativeData.stats.netPnl >= 0 ? "+" : "-"}$${Math.abs(narrativeData.stats.netPnl).toFixed(2)}`} positive={narrativeData.stats.netPnl >= 0} />
                     <StatBadge label={t("trades.statWinRate")} value={`${narrativeData.stats.winRate.toFixed(0)}%`} positive={narrativeData.stats.winRate >= 50} />
                     <StatBadge label={t("trades.statTrades")} value={String(narrativeData.stats.totalTrades)} />
                   </div>
@@ -531,7 +573,7 @@ export default function Trades() {
                   <YAxis tick={{ fontSize: 11 }} className="fill-muted-foreground" tickFormatter={(v) => `$${v}`} />
                   <Tooltip
                     contentStyle={{ fontSize: 12, borderRadius: 8, border: "1px solid hsl(var(--border))", background: "hsl(var(--card))" }}
-                    formatter={(value: number) => [`$${value.toFixed(2)}`, t("trades.chartPnl")]}
+                    formatter={(value: number) => [`${value < 0 ? "-" : ""}$${Math.abs(value).toFixed(2)}`, t("trades.chartPnl")]}
                   />
                   <Bar dataKey="pnl" radius={[4, 4, 0, 0]}>
                     {chartData.map((entry, index) => (
@@ -559,17 +601,18 @@ export default function Trades() {
                   <TableHead>{t("trades.size")}</TableHead>
                   <TableHead>{t("trades.entryExit")}</TableHead>
                   <TableHead>{t("trades.leverage")}</TableHead>
-                  <TableHead>{t("trades.pnl")}</TableHead>
+                  <TableHead>{t("dayview.netPnl")}</TableHead>
                   <TableHead>{t("trades.fees")}</TableHead>
                   <TableHead>{t("trades.duration")}</TableHead>
                   <TableHead>{t("trades.tags")}</TableHead>
+                  <TableHead><span className="sr-only">{tx("edit")}</span></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {isLoading ? (
                   Array.from({ length: 5 }).map((_, i) => (
                     <TableRow key={i}>
-                      <TableCell colSpan={12} className="py-4"><Skeleton className="h-6 w-full" /></TableCell>
+                      <TableCell colSpan={13} className="py-4"><Skeleton className="h-6 w-full" /></TableCell>
                     </TableRow>
                   ))
                 ) : trades.length > 0 ? (
@@ -599,9 +642,9 @@ export default function Trades() {
                         })()}
                       </TableCell>
                       <TableCell>
-                        {trade.realizedPnl != null ? (
-                          <span className={`font-medium ${trade.realizedPnl >= 0 ? "text-green-500" : "text-red-500"}`}>
-                            ${trade.realizedPnl.toFixed(2)}
+                        {trade.realizedPnl != null && !trade.isOpen ? (
+                          <span dir="ltr" className={`font-medium ${trade.realizedPnl - trade.fees > 0 ? "text-green-500" : "text-red-500"}`}>
+                            {trade.realizedPnl - trade.fees < 0 ? "-" : ""}${Math.abs(trade.realizedPnl - trade.fees).toFixed(2)}
                           </span>
                         ) : "-"}
                       </TableCell>
@@ -627,11 +670,14 @@ export default function Trades() {
                           <span className="text-muted-foreground text-xs">-</span>
                         )}
                       </TableCell>
+                      <TableCell className="py-1">
+                        {trade.addedByHand && <TradeActions trade={trade} onEdit={editTrade} />}
+                      </TableCell>
                     </TableRow>
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={12} className="text-center py-12 text-muted-foreground">
+                    <TableCell colSpan={13} className="text-center py-12 text-muted-foreground">
                       {t("trades.noResults")}
                     </TableCell>
                   </TableRow>

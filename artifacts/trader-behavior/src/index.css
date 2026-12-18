@@ -129,6 +129,25 @@ html[lang="ar"] {
   --app-font-sans: 'Cairo', 'Noto Sans Arabic', 'Arial', sans-serif;
 }
 
+/* ── RIGHT-TO-LEFT (Arabic) ────────────────────────────────────────────────── */
+[dir="rtl"] body { text-align: right; }
+[dir="rtl"] .text-start { text-align: right; }
+[dir="rtl"] .text-end { text-align: left; }
+
+/* Text picks its own reading direction, so "-$163" and "60 trades" keep their order.
+   Only elements without children: mixed ones must keep the page's direction.
+   An element that sets its own dir keeps it: "47%" has no letters to pick a direction from. */
+[dir="rtl"] body :not(:has(*)):not([dir]) { unicode-bidi: plaintext; }
+
+/* Arabic letters join, so spacing them out breaks words. */
+html[lang="ar"] body * { letter-spacing: normal; }
+
+/* Number boxes: keep the minus sign in front, still aligned to the right. */
+[dir="rtl"] input[type="number"] { direction: ltr; text-align: right; }
+
+/* Charts keep time running left to right, with axis labels outside the plot. */
+[dir="rtl"] .recharts-wrapper { direction: ltr; text-align: left; }
+
 html[lang="zh"] {
   --app-font-sans: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
 }
@@ -157,6 +176,7 @@ html[lang="zh"] {
 
 /* ── DARK MODE ─────────────────────────────────────────────────────────────── */
 .dark {
+  color-scheme: dark;
   --button-outline: rgba(255,255,255, .10);
   --badge-outline: rgba(255,255,255, .05);
   --opaque-button-border-intensity: 9;

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { getJson } from "@/lib/get-json";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -78,7 +79,7 @@ export default function IncomeStatement() {
 
   const { data, isLoading } = useQuery<IncomeData>({
     queryKey: ["income-statement", period],
-    queryFn: () => fetch(`/api/tba/income-statement?period=${period}`).then(r => r.json()),
+    queryFn: () => getJson(`/api/tba/income-statement?period=${period}`),
     staleTime: 60_000,
   });
 

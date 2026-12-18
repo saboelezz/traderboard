@@ -22,6 +22,7 @@
 import { createProxyMiddleware } from "http-proxy-middleware";
 import type { RequestHandler } from "express";
 import type { IncomingHttpHeaders } from "http";
+import { clerkProxyOn } from "../lib/site";
 
 const CLERK_FAPI = "https://frontend-api.clerk.dev";
 export const CLERK_PROXY_PATH = "/api/__clerk";
@@ -53,13 +54,9 @@ export function getClerkProxyHost(req: {
 }
 
 export function clerkProxyMiddleware(): RequestHandler {
-  // Only run proxy in production — Clerk proxying doesn't work for dev instances
-  if (process.env.NODE_ENV !== "production") {
-    return (_req, _res, next) => next();
-  }
-
+  // Only with live keys in production: Clerk proxying does not work for development instances.
   const secretKey = process.env.CLERK_SECRET_KEY;
-  if (!secretKey) {
+  if (!secretKey || !clerkProxyOn()) {
     return (_req, _res, next) => next();
   }
 

@@ -19,7 +19,7 @@ const STRATEGIES = [
 const SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT"];
 
 function fmt(n: number) {
-  return `$${Math.abs(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `${n < 0 ? "-" : ""}$${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 function pnlColor(v: number) {
@@ -43,15 +43,26 @@ interface BacktestResult {
     totalPnl: number;
     totalFees: number;
     maxDrawdownPct: number;
-    sharpeRatio: number;
-    winRate: number;
+    /** Null when there is nothing to measure. */
+    sharpeRatio: number | null;
+    winRate: number | null;
     totalTrades: number;
     wins: number;
     losses: number;
+    stillOpen: boolean;
+    entered: boolean;
+    days: number;
   };
   equityCurve: { date: string; equity: number; price: number }[];
-  trades: { date: string; action: "buy" | "sell"; price: number; pnl: number }[];
+  trades: { date: string; action: "buy" | "sell"; price: number; pnl: number | null }[];
   disclaimer: string;
+}
+
+/** Next round number away from zero, for a readable chart scale: -523.95 becomes -600. */
+function roundOut(v: number) {
+  if (!v || !Number.isFinite(v)) return 0;
+  const step = 10 ** Math.floor(Math.log10(Math.abs(v)));
+  return Math.sign(v) * Math.ceil(Math.abs(v) / step) * step;
 }
 
 export default function Backtest() {
@@ -63,12 +74,13 @@ export default function Backtest() {
     initialCapital: 10000,
     days: 90,
   });
-  const [enabled, setEnabled] = useState(false);
-  const [runKey, setRunKey] = useState(0);
+  // Results always belong to the settings that were run, not to later edits.
+  const [run, setRun] = useState<(BacktestParams & { id: number }) | null>(null);
 
   const { data, isLoading, error } = useQuery<BacktestResult>({
-    queryKey: ["backtest", params, runKey],
+    queryKey: ["backtest", run],
     queryFn: async () => {
+      const params = run!;
       const qs = new URLSearchParams({
         symbol: params.symbol,
         strategy: params.strategy,
@@ -84,7 +96,7 @@ export default function Backtest() {
       }
       return r.json();
     },
-    enabled,
+    enabled: run !== null,
     staleTime: Infinity,
     retry: false,
   });
@@ -92,11 +104,11 @@ export default function Backtest() {
   const strategy = STRATEGIES.find((s) => s.value === params.strategy);
 
   const handleRun = () => {
-    setRunKey((k) => k + 1);
-    setEnabled(true);
+    setRun({ ...params, id: Date.now() });
   };
 
-  const sellTrades = data?.trades.filter((t) => t.action === "sell") ?? [];
+  const sellTrades = data?.trades.flatMap((t) => (t.pnl === null ? [] : [{ ...t, pnl: t.pnl }])) ?? [];
+  const lead = data ? data.summary.totalReturn - data.summary.buyHoldReturn : 0;
 
   return (
     <div className="space-y-6">
@@ -207,13 +219,13 @@ export default function Backtest() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {[
               { label: "Total Return", value: `${data.summary.totalReturn >= 0 ? "+" : ""}${data.summary.totalReturn.toFixed(2)}%`, icon: TrendingUp, color: pnlColor(data.summary.totalReturn) },
-              { label: "vs Buy & Hold", value: `${(data.summary.totalReturn - data.summary.buyHoldReturn).toFixed(2)}%`, icon: BarChart2, color: pnlColor(data.summary.totalReturn - data.summary.buyHoldReturn) },
+              { label: "vs Buy & Hold", value: data.summary.entered ? `${lead >= 0 ? "+" : ""}${lead.toFixed(2)}%` : "—", icon: BarChart2, color: data.summary.entered ? pnlColor(lead) : "" },
               { label: "Max Drawdown", value: `${data.summary.maxDrawdownPct.toFixed(1)}%`, icon: TrendingDown, color: "text-red-400" },
-              { label: "Sharpe Ratio", value: data.summary.sharpeRatio.toFixed(2), icon: Zap, color: data.summary.sharpeRatio > 1 ? "text-emerald-400" : "text-amber-400" },
-              { label: "Win Rate", value: `${data.summary.winRate.toFixed(1)}%`, icon: Trophy, color: data.summary.winRate >= 50 ? "text-emerald-400" : "text-red-400" },
+              { label: "Sharpe Ratio", value: data.summary.sharpeRatio?.toFixed(2) ?? "—", icon: Zap, color: data.summary.sharpeRatio === null ? "" : data.summary.sharpeRatio > 1 ? "text-emerald-400" : "text-amber-400" },
+              { label: "Win Rate", value: data.summary.winRate === null ? "—" : `${data.summary.winRate.toFixed(1)}%`, icon: Trophy, color: data.summary.winRate === null ? "" : data.summary.winRate >= 50 ? "text-emerald-400" : "text-red-400" },
               { label: "Final Equity", value: fmt(data.summary.finalEquity), icon: TrendingUp, color: pnlColor(data.summary.totalReturn) },
               { label: "Total PnL", value: fmt(data.summary.totalPnl), icon: BarChart2, color: pnlColor(data.summary.totalPnl) },
-              { label: "Trades", value: `${data.summary.totalTrades} (${data.summary.wins}W/${data.summary.losses}L)`, icon: Trophy, color: "" },
+              { label: "Finished Trades", value: `${data.summary.totalTrades} (${data.summary.wins}W/${data.summary.losses}L)`, icon: Trophy, color: "" },
             ].map((m) => (
               <div key={m.label} className="bg-card border border-border rounded-xl p-3">
                 <div className="flex items-center justify-between mb-1">
@@ -229,14 +241,16 @@ export default function Backtest() {
           <div
             className={cn(
               "flex items-center gap-3 p-3 rounded-xl border text-sm font-medium",
-              data.summary.totalReturn > data.summary.buyHoldReturn
+              !data.summary.entered
+                ? "border-border bg-muted/40 text-muted-foreground"
+                : lead > 0
                 ? "border-emerald-400/30 bg-emerald-400/5 text-emerald-400"
                 : "border-amber-400/30 bg-amber-400/5 text-amber-400"
             )}
           >
-            {data.summary.totalReturn > data.summary.buyHoldReturn
-              ? `Strategy outperformed Buy & Hold by ${(data.summary.totalReturn - data.summary.buyHoldReturn).toFixed(2)}% over ${params.days} days.`
-              : `Strategy underperformed Buy & Hold by ${Math.abs(data.summary.totalReturn - data.summary.buyHoldReturn).toFixed(2)}%. Buy & Hold returned ${data.summary.buyHoldReturn.toFixed(2)}%.`}
+            {!data.summary.entered
+              ? `The strategy gave no buy signal in these ${data.summary.days} days, so there is no result to compare. Buy & Hold returned ${data.summary.buyHoldReturn.toFixed(2)}%.`
+              : `The strategy returned ${data.summary.totalReturn.toFixed(2)}% and Buy & Hold ${data.summary.buyHoldReturn.toFixed(2)}% over the same ${data.summary.days} days.${data.summary.stillOpen ? " The last position is still open and valued at the latest price." : ""}`}
           </div>
 
           {/* Charts */}
@@ -262,7 +276,7 @@ export default function Backtest() {
                 <ResponsiveContainer width="100%" height={200}>
                   <BarChart data={sellTrades} barSize={14}>
                     <XAxis dataKey="date" tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} tickFormatter={(v: string) => v.slice(5)} />
-                    <YAxis tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} tickFormatter={(v: number) => `$${v}`} />
+                    <YAxis domain={[(min: number) => Math.min(0, roundOut(min)), (max: number) => Math.max(0, roundOut(max))]} width={70} tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} tickFormatter={(v: number) => fmt(v).replace(/\.00$/, "")} />
                     <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px", fontSize: "11px" }} formatter={(v: number) => [fmt(v), "Trade PnL"]} />
                     <ReferenceLine y={0} stroke="hsl(var(--border))" />
                     <Bar dataKey="pnl" radius={[3, 3, 0, 0]}>
@@ -284,7 +298,7 @@ export default function Backtest() {
           {data.trades.length > 0 && (
             <div className="bg-card border border-border rounded-xl overflow-hidden">
               <div className="px-4 py-3 border-b border-border">
-                <h3 className="text-sm font-semibold">Simulated Trades ({data.trades.length})</h3>
+                <h3 className="text-sm font-semibold">Simulated Buys and Sells ({data.trades.length})</h3>
               </div>
               <div className="overflow-x-auto max-h-72 overflow-y-auto">
                 <table className="w-full text-xs">
@@ -313,8 +327,8 @@ export default function Backtest() {
                           </span>
                         </td>
                         <td className="px-4 py-2 text-end font-mono">{fmt(t.price)}</td>
-                        <td className={cn("px-4 py-2 text-end font-mono font-semibold", t.pnl !== 0 ? pnlColor(t.pnl) : "text-muted-foreground")}>
-                          {t.pnl !== 0 ? fmt(t.pnl) : "—"}
+                        <td className={cn("px-4 py-2 text-end font-mono font-semibold", t.pnl !== null ? pnlColor(t.pnl) : "text-muted-foreground")}>
+                          {t.pnl !== null ? fmt(t.pnl) : "—"}
                         </td>
                       </tr>
                     ))}

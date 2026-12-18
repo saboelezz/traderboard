@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
+import { getJson } from "@/lib/get-json";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, subMonths, addMonths, isToday } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -17,12 +18,11 @@ interface DayEntry {
   tradeCount: number;
   winCount: number;
   lossCount: number;
-  behaviorScore: number | null;
   topTags: string[];
 }
 
-type HeatSection = "yearly" | "monthly" | "weekly" | "behavior" | "risk";
-type YearMetric = "pnl" | "score" | "count" | "winrate";
+type HeatSection = "yearly" | "monthly" | "weekly";
+type YearMetric = "pnl" | "count" | "winrate";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -48,13 +48,6 @@ function cellColorForMetric(d: DayEntry | undefined, metric: YearMetric): string
         return intensity > 0.5 ? "bg-red-500" : "bg-red-300";
       }
       return "bg-slate-200";
-    case "score": {
-      const s = d.behaviorScore;
-      if (s == null) return "bg-slate-200 dark:bg-slate-700";
-      if (s >= 75) return "bg-emerald-400";
-      if (s >= 55) return "bg-amber-400";
-      return "bg-red-400";
-    }
     case "count": {
       const c = d.tradeCount;
       if (c >= 10) return "bg-blue-500";
@@ -73,7 +66,6 @@ function cellColorForMetric(d: DayEntry | undefined, metric: YearMetric): string
 function tooltipValue(d: DayEntry, metric: YearMetric): string {
   switch (metric) {
     case "pnl": return fmt$(d.netPnl);
-    case "score": return d.behaviorScore != null ? `Score ${d.behaviorScore}` : "No score";
     case "count": return `${d.tradeCount} trades`;
     case "winrate": return `${Math.round((d.winCount / d.tradeCount) * 100)}% win`;
   }
@@ -86,7 +78,6 @@ const DAY_LABELS  = ["","M","","W","","F",""];
 
 const YEAR_METRIC_LABELS: { key: YearMetric; label: string }[] = [
   { key: "pnl",     label: "Net P&L"     },
-  { key: "score",   label: "Behavior"    },
   { key: "count",   label: "Trade Count" },
   { key: "winrate", label: "Win Rate"    },
 ];
@@ -96,7 +87,7 @@ function YearHeatmap({ year, metric, onDrillDay, rangeFrom, rangeTo }: { year: n
 
   const { data, isLoading } = useQuery<{ year: string; days: DayEntry[]; yearSummary: { totalNetPnl: number; totalTrades: number; winRate: number; tradingDays: number } }>({
     queryKey: ["tba-calendar-year", year],
-    queryFn: () => fetch(`/api/tba/calendar-year?year=${year}`).then(r => r.json()),
+    queryFn: () => getJson(`/api/tba/calendar-year?year=${year}`),
     staleTime: 60_000,
   });
 
@@ -141,15 +132,15 @@ function YearHeatmap({ year, metric, onDrillDay, rangeFrom, rangeTo }: { year: n
       )}
       <div className="overflow-x-auto">
         <div className="inline-block">
-          <div className="flex mb-1" style={{ paddingLeft: 20 }}>
+          <div className="flex mb-1" style={{ paddingInlineStart: 20 }}>
             {weeks.map((_, wi) => {
               const lbl = monthCols.find(m => m.col === wi);
-              return <div key={wi} className="text-[9px] text-muted-foreground uppercase shrink-0" style={{ width: 15, marginRight: 2 }}>{lbl?.label ?? ""}</div>;
+              return <div key={wi} className="text-[9px] text-muted-foreground uppercase shrink-0" style={{ width: 15, marginInlineEnd: 2 }}>{lbl?.label ?? ""}</div>;
             })}
           </div>
           <div className="flex gap-0.5">
-            <div className="flex flex-col gap-0.5 mr-1 shrink-0">
-              {DAY_LABELS.map((d, i) => <div key={i} className="text-[9px] text-muted-foreground/50 flex items-center justify-end pr-0.5" style={{ width: 14, height: 15 }}>{d}</div>)}
+            <div className="flex flex-col gap-0.5 me-1 shrink-0">
+              {DAY_LABELS.map((d, i) => <div key={i} className="text-[9px] text-muted-foreground/50 flex items-center justify-end pe-0.5" style={{ width: 14, height: 15 }}>{d}</div>)}
             </div>
             {weeks.map((week, wi) => (
               <div key={wi} className="flex flex-col gap-0.5 shrink-0">
@@ -170,12 +161,11 @@ function YearHeatmap({ year, metric, onDrillDay, rangeFrom, rangeTo }: { year: n
               </div>
             ))}
           </div>
-          <div className="flex items-center gap-4 mt-3 text-[10px] text-muted-foreground flex-wrap" style={{ paddingLeft: 20 }}>
+          <div className="flex items-center gap-4 mt-3 text-[10px] text-muted-foreground flex-wrap" style={{ paddingInlineStart: 20 }}>
             {metric === "pnl" && (<><span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-emerald-400 inline-block" />Profit</span><span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-red-400 inline-block" />Loss</span><span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-slate-100 dark:bg-slate-800 inline-block border" />No trades</span></>)}
-            {metric === "score" && (<><span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-emerald-400 inline-block" />75+</span><span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-amber-400 inline-block" />55–74</span><span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-red-400 inline-block" />{"<55"}</span></>)}
             {metric === "count" && (<><span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-blue-500 inline-block" />10+ trades</span><span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-blue-300 inline-block" />5–9</span><span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-blue-200 inline-block" />1–4</span></>)}
             {metric === "winrate" && (<><span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-emerald-400 inline-block" />60%+</span><span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-amber-400 inline-block" />40–60%</span><span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-red-400 inline-block" />{"<40%"}</span></>)}
-            <span className="text-muted-foreground/60 ml-2">Click any cell → day view</span>
+            <span className="text-muted-foreground/60 ms-2">Click any cell → day view</span>
           </div>
         </div>
       </div>
@@ -196,7 +186,7 @@ function MonthHeatmap({ month, metric, rangeFrom, rangeTo }: { month: Date; metr
   const monthStr = format(month, "yyyy-MM");
   const { data, isLoading } = useQuery<{ days: DayEntry[]; monthSummary: { totalNetPnl: number; totalTrades: number; winRate: number; tradingDays: number } }>({
     queryKey: ["tba-calendar-month-heatmap", monthStr],
-    queryFn: () => fetch(`/api/tba/calendar?month=${monthStr}`).then(r => r.json()),
+    queryFn: () => getJson(`/api/tba/calendar?month=${monthStr}`),
     staleTime: 60_000,
   });
 
@@ -235,7 +225,7 @@ function MonthHeatmap({ month, metric, rangeFrom, rangeTo }: { month: Date; metr
                 <span className={cn("text-xs font-medium", isToday(day) ? "text-primary font-bold" : hasTrades ? "text-white/80" : "text-muted-foreground")}>{format(day, "d")}</span>
                 {hasTrades && d && (
                   <span className={cn("text-[10px] font-bold mt-auto", hasTrades ? "text-white" : "text-foreground")}>
-                    {metric === "pnl" ? fmt$(d.netPnl) : metric === "score" ? (d.behaviorScore ?? "—") : metric === "count" ? `${d.tradeCount}t` : `${Math.round((d.winCount / d.tradeCount) * 100)}%`}
+                    {metric === "pnl" ? fmt$(d.netPnl) : metric === "count" ? `${d.tradeCount}t` : `${Math.round((d.winCount / d.tradeCount) * 100)}%`}
                   </span>
                 )}
               </div>
@@ -260,10 +250,10 @@ function MonthHeatmap({ month, metric, rangeFrom, rangeTo }: { month: Date; metr
 function WeeklyInYear({ year }: { year: number }) {
   const { data, isLoading } = useQuery<{ days: DayEntry[] }>({
     queryKey: ["tba-calendar-year", year],
-    queryFn: () => fetch(`/api/tba/calendar-year?year=${year}`).then(r => r.json()),
+    queryFn: () => getJson(`/api/tba/calendar-year?year=${year}`),
     staleTime: 60_000,
   });
-  const [sortBy, setSortBy] = useState<"week" | "pnl" | "score" | "trades">("week");
+  const [sortBy, setSortBy] = useState<"week" | "pnl" | "trades">("week");
   const [sortAsc, setSortAsc] = useState(true);
 
   const weeks = useMemo(() => {
@@ -274,7 +264,7 @@ function WeeklyInYear({ year }: { year: number }) {
     let cur = new Date(jan1.getTime() - offset * 86400000);
     const result: {
       weekNum: number; dateRange: string; netPnl: number;
-      tradeCount: number; winRate: number; avgScore: number | null;
+      tradeCount: number; winRate: number;
       tradingDays: number;
     }[] = [];
     for (let w = 0; w < 53; w++) {
@@ -290,15 +280,12 @@ function WeeklyInYear({ year }: { year: number }) {
         const netPnl = days.reduce((s, d) => s + d.netPnl, 0);
         const totalTrades = days.reduce((s, d) => s + d.tradeCount, 0);
         const wins = days.reduce((s, d) => s + d.winCount, 0);
-        const scoredDays = days.filter(d => d.behaviorScore != null);
-        const avgScore = scoredDays.length > 0 ? Math.round(scoredDays.reduce((s, d) => s + d.behaviorScore!, 0) / scoredDays.length) : null;
         if (days.length > 0) {
           result.push({
             weekNum: w + 1,
             dateRange: `${format(weekStart, "MMM d")}–${format(weekEnd, "MMM d")}`,
             netPnl, tradeCount: totalTrades, tradingDays: days.length,
             winRate: totalTrades > 0 ? (wins / totalTrades) * 100 : 0,
-            avgScore,
           });
         }
       }
@@ -313,7 +300,6 @@ function WeeklyInYear({ year }: { year: number }) {
       let av: number, bv: number;
       switch (sortBy) {
         case "pnl":    av = a.netPnl; bv = b.netPnl; break;
-        case "score":  av = a.avgScore ?? -1; bv = b.avgScore ?? -1; break;
         case "trades": av = a.tradeCount; bv = b.tradeCount; break;
         default:       av = a.weekNum; bv = b.weekNum;
       }
@@ -326,7 +312,7 @@ function WeeklyInYear({ year }: { year: number }) {
     else { setSortBy(col); setSortAsc(true); }
   }
 
-  const th = "text-left text-[10px] uppercase tracking-wider text-muted-foreground font-medium px-3 py-2 cursor-pointer hover:text-foreground select-none whitespace-nowrap";
+  const th = "text-start text-[10px] uppercase tracking-wider text-muted-foreground font-medium px-3 py-2 cursor-pointer hover:text-foreground select-none whitespace-nowrap";
   const td = "px-3 py-2 text-sm";
 
   if (isLoading) return <Skeleton className="h-48 w-full" />;
@@ -342,7 +328,6 @@ function WeeklyInYear({ year }: { year: number }) {
             <th className={th} onClick={() => toggleSort("pnl")}>Net P&L {sortBy === "pnl" ? (sortAsc ? "↑" : "↓") : ""}</th>
             <th className={th} onClick={() => toggleSort("trades")}>Trades {sortBy === "trades" ? (sortAsc ? "↑" : "↓") : ""}</th>
             <th className={th}>Win Rate</th>
-            <th className={th} onClick={() => toggleSort("score")}>Behavior {sortBy === "score" ? (sortAsc ? "↑" : "↓") : ""}</th>
           </tr>
         </thead>
         <tbody>
@@ -353,171 +338,10 @@ function WeeklyInYear({ year }: { year: number }) {
               <td className={cn(td, "font-bold", w.netPnl >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400")}>{fmt$(w.netPnl)}</td>
               <td className={td}>{w.tradeCount}</td>
               <td className={td}>{w.winRate.toFixed(0)}%</td>
-              <td className={td}>
-                {w.avgScore != null ? (
-                  <span className={cn("font-medium", w.avgScore >= 75 ? "text-emerald-600 dark:text-emerald-400" : w.avgScore >= 55 ? "text-amber-600 dark:text-amber-400" : "text-red-600 dark:text-red-400")}>{w.avgScore}</span>
-                ) : <span className="text-muted-foreground">—</span>}
-              </td>
             </tr>
           ))}
         </tbody>
       </table>
-    </div>
-  );
-}
-
-// ── Behavior Heatmap ──────────────────────────────────────────────────────────
-
-function BehaviorHeatmap({ year }: { year: number }) {
-  const [view, setView] = useState<"hour" | "weekday">("weekday");
-  const { data, isLoading } = useQuery<{ days: DayEntry[] }>({
-    queryKey: ["tba-calendar-year", year],
-    queryFn: () => fetch(`/api/tba/calendar-year?year=${year}`).then(r => r.json()),
-    staleTime: 60_000,
-  });
-
-  const weekdayData = useMemo(() => {
-    if (!data?.days) return Array(7).fill(null);
-    const days = data.days.filter(d => d.tradeCount > 0 && d.behaviorScore != null);
-    return Array.from({ length: 7 }, (_, wd) => {
-      const dayEntries = days.filter(d => new Date(d.date + "T12:00:00").getDay() === wd);
-      if (dayEntries.length === 0) return null;
-      const avgScore = Math.round(dayEntries.reduce((s, d) => s + d.behaviorScore!, 0) / dayEntries.length);
-      const avgPnl = dayEntries.reduce((s, d) => s + d.netPnl, 0) / dayEntries.length;
-      return { avgScore, avgPnl, count: dayEntries.length };
-    });
-  }, [data]);
-
-  const WEEKDAY_LABELS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-
-  if (isLoading) return <Skeleton className="h-40 w-full" />;
-
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-2">
-        <button onClick={() => setView("weekday")} className={cn("px-3 py-1.5 rounded-lg text-xs font-medium transition-colors", view === "weekday" ? "bg-primary text-primary-foreground" : "bg-muted/50 text-muted-foreground hover:bg-muted")}>By Day of Week</button>
-        <button onClick={() => setView("hour")} className={cn("px-3 py-1.5 rounded-lg text-xs font-medium transition-colors", view === "hour" ? "bg-primary text-primary-foreground" : "bg-muted/50 text-muted-foreground hover:bg-muted")}>By Hour</button>
-      </div>
-      {view === "weekday" && (
-        <div className="grid grid-cols-7 gap-2">
-          {WEEKDAY_LABELS.map((label, wd) => {
-            const d = weekdayData[wd];
-            const scoreColor = d ? (d.avgScore >= 75 ? "bg-emerald-400" : d.avgScore >= 55 ? "bg-amber-400" : "bg-red-400") : "bg-slate-100 dark:bg-slate-800";
-            return (
-              <div key={wd} className={cn("rounded-xl p-3 flex flex-col gap-1", scoreColor, d ? "text-white" : "")}>
-                <p className={cn("text-[10px] font-medium", d ? "text-white/80" : "text-muted-foreground")}>{label.slice(0, 3)}</p>
-                {d ? (
-                  <>
-                    <p className="text-xl font-bold">{d.avgScore}</p>
-                    <p className="text-[10px] text-white/70">{d.count} days</p>
-                    <p className={cn("text-[10px] font-medium", d.avgPnl >= 0 ? "text-white" : "text-white/70")}>{d.avgPnl >= 0 ? "+" : ""}{fmt$(d.avgPnl)} avg</p>
-                  </>
-                ) : <p className="text-xs text-muted-foreground mt-1">No data</p>}
-              </div>
-            );
-          })}
-        </div>
-      )}
-      {view === "hour" && (
-        <div className="flex flex-col items-center justify-center py-12 gap-2">
-          <p className="text-sm text-muted-foreground">Hourly behavior analysis requires trade timestamp data.</p>
-          <p className="text-xs text-muted-foreground">Import trades with exact timestamps to unlock this view.</p>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ── Risk Heatmap ─────────────────────────────────────────────────────────────
-
-function RiskHeatmap({ year }: { year: number }) {
-  const [tooltip, setTooltip] = useState<{ day: DayEntry; x: number; y: number } | null>(null);
-
-  const { data, isLoading } = useQuery<{ days: DayEntry[] }>({
-    queryKey: ["tba-calendar-year", year],
-    queryFn: () => fetch(`/api/tba/calendar-year?year=${year}`).then(r => r.json()),
-    staleTime: 60_000,
-  });
-
-  if (isLoading) return <Skeleton className="h-28 w-full" />;
-
-  const dayMap: Map<string, DayEntry> = new Map((data?.days ?? []).map(d => [d.date, d] as [string, DayEntry]));
-
-  function riskColor(d: DayEntry | undefined): string {
-    if (!d || d.tradeCount === 0) return "bg-slate-100 dark:bg-slate-800";
-    const winRate = d.tradeCount > 0 ? d.winCount / d.tradeCount : 0;
-    const isHighFreq = d.tradeCount >= 10;
-    if (d.netPnl < -200 || (winRate < 0.3 && d.tradeCount >= 3)) return "bg-red-500";
-    if (d.netPnl < -50 || isHighFreq) return "bg-amber-400";
-    if (d.netPnl >= 0 && winRate >= 0.5) return "bg-emerald-400";
-    return "bg-slate-300 dark:bg-slate-600";
-  }
-
-  const jan1 = new Date(year, 0, 1);
-  const startOffset = jan1.getDay();
-  const cells: (string | null)[] = Array(startOffset).fill(null);
-  const dec31 = new Date(year, 11, 31);
-  let cur = new Date(jan1);
-  while (cur <= dec31) { cells.push(format(cur, "yyyy-MM-dd")); cur = new Date(cur.getTime() + 86400000); }
-  while (cells.length % 7 !== 0) cells.push(null);
-  const weeks: (string | null)[][] = [];
-  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
-  const monthCols: { label: string; col: number }[] = [];
-  let lastMonth = -1;
-  weeks.forEach((week, wi) => {
-    const first = week.find(d => d !== null);
-    if (!first) return;
-    const m = new Date(first).getMonth();
-    if (m !== lastMonth) { monthCols.push({ label: MONTH_NAMES[m], col: wi }); lastMonth = m; }
-  });
-
-  return (
-    <div className="space-y-3">
-      <div className="overflow-x-auto">
-        <div className="inline-block">
-          <div className="flex mb-1" style={{ paddingLeft: 20 }}>
-            {weeks.map((_, wi) => {
-              const lbl = monthCols.find(m => m.col === wi);
-              return <div key={wi} className="text-[9px] text-muted-foreground uppercase shrink-0" style={{ width: 15, marginRight: 2 }}>{lbl?.label ?? ""}</div>;
-            })}
-          </div>
-          <div className="flex gap-0.5">
-            <div className="flex flex-col gap-0.5 mr-1 shrink-0">
-              {DAY_LABELS.map((d, i) => <div key={i} className="text-[9px] text-muted-foreground/50 flex items-center justify-end pr-0.5" style={{ width: 14, height: 15 }}>{d}</div>)}
-            </div>
-            {weeks.map((week, wi) => (
-              <div key={wi} className="flex flex-col gap-0.5 shrink-0">
-                {week.map((dateStr, di) => {
-                  if (!dateStr) return <div key={di} style={{ width: 13, height: 13 }} />;
-                  const d = dayMap.get(dateStr);
-                  return (
-                    <button key={di} className={cn("rounded-sm transition-all hover:scale-125 hover:z-10", riskColor(d))}
-                      style={{ width: 13, height: 13 }}
-                      onClick={() => dateStr && (window.location.href = `/trader-behavior/day/${dateStr}`)}
-                      onMouseEnter={e => d && d.tradeCount > 0 && setTooltip({ day: d, x: e.clientX, y: e.clientY })}
-                      onMouseLeave={() => setTooltip(null)}
-                    />
-                  );
-                })}
-              </div>
-            ))}
-          </div>
-          <div className="flex items-center gap-4 mt-3 text-[10px] text-muted-foreground flex-wrap" style={{ paddingLeft: 20 }}>
-            <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-red-500 inline-block" />High risk</span>
-            <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-amber-400 inline-block" />Elevated</span>
-            <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-emerald-400 inline-block" />Clean</span>
-            <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-slate-100 dark:bg-slate-800 inline-block border" />No trades</span>
-          </div>
-        </div>
-      </div>
-      {tooltip && (
-        <div className="fixed z-50 pointer-events-none bg-popover border border-border rounded-lg px-3 py-2 text-xs shadow-xl space-y-0.5" style={{ left: tooltip.x + 14, top: tooltip.y - 72 }}>
-          <div className="font-semibold">{tooltip.day.date}</div>
-          <div className="text-muted-foreground">{tooltip.day.tradeCount} trades</div>
-          <div className={tooltip.day.netPnl >= 0 ? "text-emerald-600" : "text-red-600"}>{fmt$(tooltip.day.netPnl)}</div>
-          <div className="text-muted-foreground">{Math.round((tooltip.day.winCount / tooltip.day.tradeCount) * 100)}% win</div>
-        </div>
-      )}
     </div>
   );
 }
@@ -528,8 +352,6 @@ const SECTIONS: { key: HeatSection; label: string }[] = [
   { key: "yearly",   label: "Yearly"         },
   { key: "monthly",  label: "Monthly"        },
   { key: "weekly",   label: "Weekly in Year" },
-  { key: "behavior", label: "Behavior"       },
-  { key: "risk",     label: "Risk"           },
 ];
 
 export default function Heatmaps() {
@@ -578,9 +400,9 @@ export default function Heatmaps() {
         <div className="space-y-5">
           <div className="flex items-center justify-between flex-wrap gap-3">
             <div className="flex items-center gap-1 bg-card border border-border rounded-lg p-1">
-              <Button variant="ghost" size="icon" onClick={() => setViewYear(y => y - 1)}><ChevronLeft className="h-4 w-4" /></Button>
+              <Button variant="ghost" size="icon" onClick={() => setViewYear(y => y - 1)}><ChevronLeft className="rtl:-scale-x-100 h-4 w-4" /></Button>
               <span className="w-20 text-center font-semibold text-sm">{viewYear}</span>
-              <Button variant="ghost" size="icon" onClick={() => setViewYear(y => y + 1)}><ChevronRight className="h-4 w-4" /></Button>
+              <Button variant="ghost" size="icon" onClick={() => setViewYear(y => y + 1)}><ChevronRight className="rtl:-scale-x-100 h-4 w-4" /></Button>
             </div>
             <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
               {YEAR_METRIC_LABELS.map(({ key, label }) => (
@@ -602,9 +424,9 @@ export default function Heatmaps() {
         <div className="space-y-5">
           <div className="flex items-center justify-between flex-wrap gap-3">
             <div className="flex items-center gap-1 bg-card border border-border rounded-lg p-1">
-              <Button variant="ghost" size="icon" onClick={() => setViewMonth(d => subMonths(d, 1))}><ChevronLeft className="h-4 w-4" /></Button>
+              <Button variant="ghost" size="icon" onClick={() => setViewMonth(d => subMonths(d, 1))}><ChevronLeft className="rtl:-scale-x-100 h-4 w-4" /></Button>
               <span className="w-36 text-center font-semibold text-sm">{format(viewMonth, "MMMM yyyy")}</span>
-              <Button variant="ghost" size="icon" onClick={() => setViewMonth(d => addMonths(d, 1))}><ChevronRight className="h-4 w-4" /></Button>
+              <Button variant="ghost" size="icon" onClick={() => setViewMonth(d => addMonths(d, 1))}><ChevronRight className="rtl:-scale-x-100 h-4 w-4" /></Button>
             </div>
             <div className="flex items-center gap-1">
               {YEAR_METRIC_LABELS.map(({ key, label }) => (
@@ -625,44 +447,11 @@ export default function Heatmaps() {
       {section === "weekly" && (
         <div className="space-y-5">
           <div className="flex items-center gap-1 bg-card border border-border rounded-lg p-1 w-fit">
-            <Button variant="ghost" size="icon" onClick={() => setViewYear(y => y - 1)}><ChevronLeft className="h-4 w-4" /></Button>
+            <Button variant="ghost" size="icon" onClick={() => setViewYear(y => y - 1)}><ChevronLeft className="rtl:-scale-x-100 h-4 w-4" /></Button>
             <span className="w-20 text-center font-semibold text-sm">{viewYear}</span>
-            <Button variant="ghost" size="icon" onClick={() => setViewYear(y => y + 1)}><ChevronRight className="h-4 w-4" /></Button>
+            <Button variant="ghost" size="icon" onClick={() => setViewYear(y => y + 1)}><ChevronRight className="rtl:-scale-x-100 h-4 w-4" /></Button>
           </div>
           <WeeklyInYear year={viewYear} />
-        </div>
-      )}
-
-      {/* Behavior */}
-      {section === "behavior" && (
-        <div className="space-y-5">
-          <div className="flex items-center gap-1 bg-card border border-border rounded-lg p-1 w-fit">
-            <Button variant="ghost" size="icon" onClick={() => setViewYear(y => y - 1)}><ChevronLeft className="h-4 w-4" /></Button>
-            <span className="w-20 text-center font-semibold text-sm">{viewYear}</span>
-            <Button variant="ghost" size="icon" onClick={() => setViewYear(y => y + 1)}><ChevronRight className="h-4 w-4" /></Button>
-          </div>
-          <div className="bg-card border border-border rounded-xl p-5">
-            <h3 className="text-sm font-semibold text-foreground mb-4">Behavior by Day of Week</h3>
-            <BehaviorHeatmap year={viewYear} />
-          </div>
-        </div>
-      )}
-
-      {/* Risk */}
-      {section === "risk" && (
-        <div className="space-y-5">
-          <div className="flex items-center gap-1 bg-card border border-border rounded-lg p-1 w-fit">
-            <Button variant="ghost" size="icon" onClick={() => setViewYear(y => y - 1)}><ChevronLeft className="h-4 w-4" /></Button>
-            <span className="w-20 text-center font-semibold text-sm">{viewYear}</span>
-            <Button variant="ghost" size="icon" onClick={() => setViewYear(y => y + 1)}><ChevronRight className="h-4 w-4" /></Button>
-          </div>
-          <div className="bg-card border border-border rounded-xl p-5">
-            <div className="mb-3">
-              <h3 className="text-sm font-semibold text-foreground">Risk Heatmap {viewYear}</h3>
-              <p className="text-xs text-muted-foreground mt-0.5">Red = high-loss or low win-rate days. Amber = elevated frequency or drawdown. Green = clean execution.</p>
-            </div>
-            <RiskHeatmap year={viewYear} />
-          </div>
         </div>
       )}
 

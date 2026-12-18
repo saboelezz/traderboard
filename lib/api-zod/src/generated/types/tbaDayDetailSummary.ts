@@ -14,5 +14,4 @@ export type TbaDayDetailSummary = {
   tradeCount: number;
   winCount: number;
   lossCount: number;
-  behaviorScore?: number | null;
 };

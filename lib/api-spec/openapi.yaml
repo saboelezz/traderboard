@@ -131,13 +131,13 @@ paths:
     post:
       operationId: createTrade
       tags: [trades]
-      summary: Create a new trade manually
+      summary: Add a trade by hand
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CreateTradeRequest"
+              $ref: "#/components/schemas/ManualTradeRequest"
       responses:
         "201":
           description: Created trade
@@ -145,12 +145,43 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Trade"
+        "400":
+          description: The trade is not valid
 
   /trades/{id}:
+    put:
+      operationId: updateTrade
+      tags: [trades]
+      summary: Change a trade that was added by hand
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ManualTradeRequest"
+      responses:
+        "200":
+          description: Changed trade
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Trade"
+        "400":
+          description: The trade is not valid
+        "404":
+          description: No such trade
+        "409":
+          description: The trade came from a file; import a corrected file instead
     delete:
       operationId: deleteTrade
       tags: [trades]
-      summary: Delete a trade
+      summary: Delete a trade that was added by hand
       parameters:
         - name: id
           in: path
@@ -160,6 +191,10 @@ paths:
       responses:
         "204":
           description: Deleted
+        "404":
+          description: No such trade
+        "409":
+          description: The trade came from a file; importing it again would bring it back
 
   /trades/import:
     post:
@@ -444,26 +479,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/TbaSourceHealth"
 
-  /tba/behavior/insights:
-    get:
-      operationId: getTbaBehaviorInsights
-      tags: [tba]
-      summary: Get AI-powered behavior coaching insights
-      parameters:
-        - name: period
-          in: query
-          schema:
-            type: string
-            enum: [week, month, all]
-            default: month
-      responses:
-        "200":
-          description: Behavioral coaching insights
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/TbaBehaviorInsightList"
-
 components:
   schemas:
     HealthStatus:
@@ -610,6 +625,13 @@ components:
           type: string
           nullable: true
           enum: [call, put]
+        closedAt:
+          type: string
+          format: date-time
+          nullable: true
+        addedByHand:
+          type: boolean
+          description: True for trades typed in by the customer; only these can be changed or deleted.
       required:
         - id
         - timestamp
@@ -639,70 +661,59 @@ components:
           type: integer
       required: [trades, total, page, limit]
 
-    CreateTradeRequest:
+    ManualTradeRequest:
       type: object
+      description: >
+        A trade typed in by the customer. Leave closedAt and exitPrice out for a trade that is
+        still open. pnl is the result before fees as the exchange showed it; without it, it is
+        worked out from the prices.
+      additionalProperties: false
       properties:
-        timestamp:
-          type: string
-          format: date-time
         exchange:
           type: string
           enum: [binance, bybit, okx, manual]
-        instrumentType:
+        market:
           type: string
-          enum: [spot, futures, options]
-        asset:
+          enum: [spot, futures]
+        side:
           type: string
+          enum: [long, short]
+          description: Spot trades are long only.
         symbol:
           type: string
-        direction:
+          maxLength: 30
+          example: BTCUSDT
+        openedAt:
           type: string
-          enum: [buy, sell, open_long, open_short, close_long, close_short]
-        positionSize:
+          format: date-time
+        quantity:
           type: number
+          description: How many coins or contracts, not dollars.
         entryPrice:
           type: number
+        leverage:
+          type: number
+          default: 1
+          description: 1 for spot.
+        closedAt:
+          type: string
+          format: date-time
+          nullable: true
         exitPrice:
           type: number
           nullable: true
         fees:
           type: number
-        fundingRate:
+          default: 0
+          description: Trading and funding fees paid, in dollars.
+        pnl:
           type: number
           nullable: true
-        realizedPnl:
-          type: number
-          nullable: true
-        remarks:
+        notes:
           type: string
+          maxLength: 1000
           nullable: true
-        leverage:
-          type: number
-          nullable: true
-          default: 1
-        marginUsed:
-          type: number
-          nullable: true
-        expiry:
-          type: string
-          nullable: true
-        strikePrice:
-          type: number
-          nullable: true
-        optionType:
-          type: string
-          nullable: true
-          enum: [call, put]
-      required:
-        - timestamp
-        - exchange
-        - instrumentType
-        - asset
-        - symbol
-        - direction
-        - positionSize
-        - entryPrice
-        - fees
+      required: [exchange, market, side, symbol, openedAt, quantity, entryPrice]
 
     ImportTradesRequest:
       type: object
@@ -716,6 +727,21 @@ components:
         instrumentType:
           type: string
           enum: [spot, futures, options]
+        dryRun:
+          type: boolean
+          description: Check the file and return a preview without saving
+        timeZone:
+          type: string
+          description: IANA zone of the times in the file, if the file does not say
+        dateOrder:
+          type: string
+          enum: [dmy, mdy]
+          description: How to read dates such as 05/11/2026
+        columns:
+          type: object
+          additionalProperties:
+            type: string
+          description: Field name to column header, for columns that were not recognised
       required: [csvData, exchange, instrumentType]
 
     ImportResult:
@@ -723,13 +749,39 @@ components:
       properties:
         imported:
           type: integer
+        updated:
+          type: integer
+        duplicates:
+          type: integer
+          description: Rows that were already in the account
+        skipped:
+          type: integer
+          description: Rows that are not trades
         failed:
           type: integer
-        errors:
+        issues:
           type: array
+          description: Rows that could not be read, as codes the site translates
+          items:
+            type: object
+            properties:
+              row:
+                type: integer
+              code:
+                type: string
+              value:
+                type: string
+            required: [row, code]
+        missing:
+          type: array
+          description: Columns the customer has to point out
           items:
             type: string
-      required: [imported, failed, errors]
+        question:
+          type: string
+          nullable: true
+          description: A date that can be read two ways
+      required: [imported, updated, duplicates, skipped, failed, issues]
 
     Position:
       type: object
@@ -953,10 +1005,6 @@ components:
           type: integer
         lossCount:
           type: integer
-        behaviorScore:
-          type: number
-          nullable: true
-          description: 0-100 behavior score for the day
         topTags:
           type: array
           items:
@@ -1059,9 +1107,6 @@ components:
               type: integer
             lossCount:
               type: integer
-            behaviorScore:
-              type: number
-              nullable: true
           required: [netPnl, realizedPnl, fees, fundingCosts, tradeCount, winCount, lossCount]
         trades:
           type: array
@@ -1070,10 +1115,6 @@ components:
         journal:
           $ref: "#/components/schemas/TbaJournalEntry"
           nullable: true
-        aiReview:
-          type: string
-          nullable: true
-          description: AI-generated day review based on trade data
       required: [date, summary, trades]
 
     TbaBehaviorTagStat:
@@ -1101,7 +1142,8 @@ components:
           type: string
         overallScore:
           type: number
-          description: 0-100 overall behavior score
+          nullable: true
+          description: 0-100 behavior score, null until there is enough evidence
         metrics:
           type: object
           properties:
@@ -1117,39 +1159,22 @@ components:
               type: number
             avgHoldingWinnerHours:
               type: number
+              nullable: true
+              description: Median holding time, null when close times are missing
             avgHoldingLoserHours:
               type: number
+              nullable: true
+              description: Median holding time, null when close times are missing
             tradesPerDay:
               type: number
-            postLossSizeIncrease:
-              type: number
-              description: Percentage increase in trade size after a loss
-            revengeTradeRate:
-              type: number
-              description: Percentage of trades that are likely revenge trades
-            overtradingScore:
-              type: number
-              description: 0-100 score, higher means more overtrading
-          required: [winRate, profitFactor, expectancy, avgWinner, avgLoser, avgHoldingWinnerHours, avgHoldingLoserHours, tradesPerDay, postLossSizeIncrease, revengeTradeRate, overtradingScore]
+          required: [winRate, profitFactor, expectancy, avgWinner, avgLoser, avgHoldingWinnerHours, avgHoldingLoserHours, tradesPerDay]
         tagStats:
           type: array
           items:
             $ref: "#/components/schemas/TbaBehaviorTagStat"
-        patterns:
-          type: array
-          items:
-            type: object
-            properties:
-              id:
-                type: string
-              label:
-                type: string
-              value:
-                type: string
-              severity:
-                type: string
-                enum: [positive, warning, critical, info]
-            required: [id, label, value, severity]
+        evidence:
+          type: object
+          description: "Evidence-based analysis, see docs/BEHAVIOR_METHOD.md"
         bestPerformingHour:
           type: integer
           nullable: true
@@ -1157,7 +1182,7 @@ components:
         worstPerformingHour:
           type: integer
           nullable: true
-      required: [period, overallScore, metrics, tagStats, patterns]
+      required: [period, overallScore, metrics, tagStats, evidence]
 
     TbaAddTagRequest:
       type: object
@@ -1267,45 +1292,6 @@ components:
           type: string
           enum: [operational, degraded, outage]
       required: [sources, checkedAt, overallStatus]
-
-    TbaBehaviorInsight:
-      type: object
-      properties:
-        id:
-          type: string
-        category:
-          type: string
-          enum: [pattern, warning, positive, opportunity, coaching]
-        severity:
-          type: string
-          enum: [info, warning, critical, positive]
-        title:
-          type: string
-        description:
-          type: string
-        dataPoint:
-          type: string
-          nullable: true
-          description: Key metric or number supporting this insight
-        action:
-          type: string
-          nullable: true
-          description: Recommended action for the trader
-      required: [id, category, severity, title, description]
-
-    TbaBehaviorInsightList:
-      type: object
-      properties:
-        insights:
-          type: array
-          items:
-            $ref: "#/components/schemas/TbaBehaviorInsight"
-        generatedAt:
-          type: string
-          format: date-time
-        disclaimer:
-          type: string
-      required: [insights, generatedAt, disclaimer]
 
     UpdateSettingsRequest:
       type: object

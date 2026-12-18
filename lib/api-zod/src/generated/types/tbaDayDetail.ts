@@ -14,6 +14,4 @@ export interface TbaDayDetail {
   summary: TbaDayDetailSummary;
   trades: TbaTaggedTrade[];
   journal?: TbaJournalEntry | null;
-  /** AI-generated day review based on trade data */
-  aiReview?: string | null;
 }

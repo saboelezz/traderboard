@@ -17,12 +17,10 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
-  CreateTradeRequest,
   ExchangeStatusList,
   GetExchangePricesParams,
   GetPortfolioPnlParams,
   GetPositionsParams,
-  GetTbaBehaviorInsightsParams,
   GetTbaBehaviorParams,
   GetTbaCalendarParams,
   GetTradesParams,
@@ -30,13 +28,13 @@ import type {
   ImportResult,
   ImportTradesRequest,
   InsightList,
+  ManualTradeRequest,
   PnlHistory,
   PortfolioSummary,
   PositionList,
   PriceList,
   Settings,
   TbaAddTagRequest,
-  TbaBehaviorInsightList,
   TbaBehaviorReport,
   TbaCalendar,
   TbaDayDetail,
@@ -397,39 +395,39 @@ export function useGetTrades<
 }
 
 /**
- * @summary Create a new trade manually
+ * @summary Add a trade by hand
  */
 export const getCreateTradeUrl = () => {
   return `/api/trades`;
 };
 
 export const createTrade = async (
-  createTradeRequest: CreateTradeRequest,
+  manualTradeRequest: ManualTradeRequest,
   options?: RequestInit,
 ): Promise<Trade> => {
   return customFetch<Trade>(getCreateTradeUrl(), {
     ...options,
     method: "POST",
     headers: { "Content-Type": "application/json", ...options?.headers },
-    body: JSON.stringify(createTradeRequest),
+    body: JSON.stringify(manualTradeRequest),
   });
 };
 
 export const getCreateTradeMutationOptions = <
-  TError = ErrorType<unknown>,
+  TError = ErrorType<void>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof createTrade>>,
     TError,
-    { data: BodyType<CreateTradeRequest> },
+    { data: BodyType<ManualTradeRequest> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
   Awaited<ReturnType<typeof createTrade>>,
   TError,
-  { data: BodyType<CreateTradeRequest> },
+  { data: BodyType<ManualTradeRequest> },
   TContext
 > => {
   const mutationKey = ["createTrade"];
@@ -443,7 +441,7 @@ export const getCreateTradeMutationOptions = <
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof createTrade>>,
-    { data: BodyType<CreateTradeRequest> }
+    { data: BodyType<ManualTradeRequest> }
   > = (props) => {
     const { data } = props ?? {};
 
@@ -456,34 +454,121 @@ export const getCreateTradeMutationOptions = <
 export type CreateTradeMutationResult = NonNullable<
   Awaited<ReturnType<typeof createTrade>>
 >;
-export type CreateTradeMutationBody = BodyType<CreateTradeRequest>;
-export type CreateTradeMutationError = ErrorType<unknown>;
+export type CreateTradeMutationBody = BodyType<ManualTradeRequest>;
+export type CreateTradeMutationError = ErrorType<void>;
 
 /**
- * @summary Create a new trade manually
+ * @summary Add a trade by hand
  */
 export const useCreateTrade = <
-  TError = ErrorType<unknown>,
+  TError = ErrorType<void>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof createTrade>>,
     TError,
-    { data: BodyType<CreateTradeRequest> },
+    { data: BodyType<ManualTradeRequest> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
   Awaited<ReturnType<typeof createTrade>>,
   TError,
-  { data: BodyType<CreateTradeRequest> },
+  { data: BodyType<ManualTradeRequest> },
   TContext
 > => {
   return useMutation(getCreateTradeMutationOptions(options));
 };
 
 /**
- * @summary Delete a trade
+ * @summary Change a trade that was added by hand
+ */
+export const getUpdateTradeUrl = (id: number) => {
+  return `/api/trades/${id}`;
+};
+
+export const updateTrade = async (
+  id: number,
+  manualTradeRequest: ManualTradeRequest,
+  options?: RequestInit,
+): Promise<Trade> => {
+  return customFetch<Trade>(getUpdateTradeUrl(id), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(manualTradeRequest),
+  });
+};
+
+export const getUpdateTradeMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateTrade>>,
+    TError,
+    { id: number; data: BodyType<ManualTradeRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateTrade>>,
+  TError,
+  { id: number; data: BodyType<ManualTradeRequest> },
+  TContext
+> => {
+  const mutationKey = ["updateTrade"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateTrade>>,
+    { id: number; data: BodyType<ManualTradeRequest> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateTrade(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateTradeMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateTrade>>
+>;
+export type UpdateTradeMutationBody = BodyType<ManualTradeRequest>;
+export type UpdateTradeMutationError = ErrorType<void>;
+
+/**
+ * @summary Change a trade that was added by hand
+ */
+export const useUpdateTrade = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateTrade>>,
+    TError,
+    { id: number; data: BodyType<ManualTradeRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateTrade>>,
+  TError,
+  { id: number; data: BodyType<ManualTradeRequest> },
+  TContext
+> => {
+  return useMutation(getUpdateTradeMutationOptions(options));
+};
+
+/**
+ * @summary Delete a trade that was added by hand
  */
 export const getDeleteTradeUrl = (id: number) => {
   return `/api/trades/${id}`;
@@ -500,7 +585,7 @@ export const deleteTrade = async (
 };
 
 export const getDeleteTradeMutationOptions = <
-  TError = ErrorType<unknown>,
+  TError = ErrorType<void>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -541,13 +626,13 @@ export type DeleteTradeMutationResult = NonNullable<
   Awaited<ReturnType<typeof deleteTrade>>
 >;
 
-export type DeleteTradeMutationError = ErrorType<unknown>;
+export type DeleteTradeMutationError = ErrorType<void>;
 
 /**
- * @summary Delete a trade
+ * @summary Delete a trade that was added by hand
  */
 export const useDeleteTrade = <
-  TError = ErrorType<unknown>,
+  TError = ErrorType<void>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1840,109 +1925,6 @@ export function useGetTbaSourceHealth<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetTbaSourceHealthQueryOptions(options);
-
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-    queryKey: QueryKey;
-  };
-
-  return { ...query, queryKey: queryOptions.queryKey };
-}
-
-/**
- * @summary Get AI-powered behavior coaching insights
- */
-export const getGetTbaBehaviorInsightsUrl = (
-  params?: GetTbaBehaviorInsightsParams,
-) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : value.toString());
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/api/tba/behavior/insights?${stringifiedParams}`
-    : `/api/tba/behavior/insights`;
-};
-
-export const getTbaBehaviorInsights = async (
-  params?: GetTbaBehaviorInsightsParams,
-  options?: RequestInit,
-): Promise<TbaBehaviorInsightList> => {
-  return customFetch<TbaBehaviorInsightList>(
-    getGetTbaBehaviorInsightsUrl(params),
-    {
-      ...options,
-      method: "GET",
-    },
-  );
-};
-
-export const getGetTbaBehaviorInsightsQueryKey = (
-  params?: GetTbaBehaviorInsightsParams,
-) => {
-  return [`/api/tba/behavior/insights`, ...(params ? [params] : [])] as const;
-};
-
-export const getGetTbaBehaviorInsightsQueryOptions = <
-  TData = Awaited<ReturnType<typeof getTbaBehaviorInsights>>,
-  TError = ErrorType<unknown>,
->(
-  params?: GetTbaBehaviorInsightsParams,
-  options?: {
-    query?: UseQueryOptions<
-      Awaited<ReturnType<typeof getTbaBehaviorInsights>>,
-      TError,
-      TData
-    >;
-    request?: SecondParameter<typeof customFetch>;
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey =
-    queryOptions?.queryKey ?? getGetTbaBehaviorInsightsQueryKey(params);
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof getTbaBehaviorInsights>>
-  > = ({ signal }) =>
-    getTbaBehaviorInsights(params, { signal, ...requestOptions });
-
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof getTbaBehaviorInsights>>,
-    TError,
-    TData
-  > & { queryKey: QueryKey };
-};
-
-export type GetTbaBehaviorInsightsQueryResult = NonNullable<
-  Awaited<ReturnType<typeof getTbaBehaviorInsights>>
->;
-export type GetTbaBehaviorInsightsQueryError = ErrorType<unknown>;
-
-/**
- * @summary Get AI-powered behavior coaching insights
- */
-
-export function useGetTbaBehaviorInsights<
-  TData = Awaited<ReturnType<typeof getTbaBehaviorInsights>>,
-  TError = ErrorType<unknown>,
->(
-  params?: GetTbaBehaviorInsightsParams,
-  options?: {
-    query?: UseQueryOptions<
-      Awaited<ReturnType<typeof getTbaBehaviorInsights>>,
-      TError,
-      TData
-    >;
-    request?: SecondParameter<typeof customFetch>;
-  },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-  const queryOptions = getGetTbaBehaviorInsightsQueryOptions(params, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

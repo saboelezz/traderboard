@@ -99,13 +99,13 @@ export default function TimeRangePicker({
   if (compact) {
     return (
       <div className={cn("flex items-center gap-1", className)}>
-        <div className="flex items-center gap-0.5 bg-muted/50 rounded-lg p-0.5">
+        <div className="flex items-center gap-0.5 bg-muted/50 rounded-lg p-0.5 flex-wrap">
           {presets.map(key => (
             <button
               key={key}
               onClick={() => handlePreset(key)}
               className={cn(
-                "px-2 py-1 rounded-md text-xs font-medium transition-colors",
+                "px-2 py-1 rounded-md text-xs font-medium whitespace-nowrap transition-colors",
                 value.preset === key
                   ? "bg-background text-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
@@ -144,13 +144,13 @@ export default function TimeRangePicker({
 
   return (
     <div className={cn("flex items-center gap-1.5 flex-wrap", className)}>
-      <div className="flex items-center gap-0.5 bg-muted/50 rounded-lg p-0.5">
+      <div className="flex items-center gap-0.5 bg-muted/50 rounded-lg p-0.5 flex-wrap">
         {presets.map(key => (
           <button
             key={key}
             onClick={() => handlePreset(key)}
             className={cn(
-              "px-3 py-1.5 rounded-md text-xs font-medium transition-colors",
+              "px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors",
               value.preset === key
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground"

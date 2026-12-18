@@ -1,13 +1,12 @@
-import { Router, type IRouter } from "express";
+import { Router, type IRouter, type Request, type Response } from "express";
 import { db, tradesTable, tradeTagsTable } from "@workspace/db";
-import { eq, and, gte, lte, desc, inArray, sql, count } from "drizzle-orm";
-import {
-  CreateTradeBody,
-  DeleteTradeParams,
-  ImportTradesBody,
-  ImportTradesResponse,
-} from "@workspace/api-zod";
+import { eq, and, gte, lt, lte, desc, inArray, isNull, sql, count } from "drizzle-orm";
 import { z } from "zod";
+
+import { currentUser } from "../middlewares/requireUser";
+import { requestClock, type Clock } from "../lib/user-time";
+import { isSettled, netPnl as netOf } from "../lib/trade-result";
+import { ManualTradeBody, manualTradeProblems, manualTradeRow } from "../lib/manual-trade";
 
 const router: IRouter = Router();
 
@@ -15,8 +14,8 @@ const AdvancedTradesQuery = z.object({
   exchange: z.string().optional(),
   instrumentType: z.enum(["spot", "futures", "options"]).optional(),
   asset: z.string().optional(),
-  dateFrom: z.string().optional(),
-  dateTo: z.string().optional(),
+  dateFrom: z.string().date().optional(),
+  dateTo: z.string().date().optional(),
   direction: z.string().optional(),
   leverageMin: z.coerce.number().optional(),
   leverageMax: z.coerce.number().optional(),
@@ -27,19 +26,13 @@ const AdvancedTradesQuery = z.object({
   limit: z.coerce.number().default(50),
 });
 
-function buildFilterConditions(params: z.infer<typeof AdvancedTradesQuery>) {
-  const conditions = [];
+function buildFilterConditions(params: z.infer<typeof AdvancedTradesQuery>, userId: string, clock: Clock) {
+  const conditions = [eq(tradesTable.userId, userId)];
   if (params.exchange) conditions.push(eq(tradesTable.exchange, params.exchange));
   if (params.instrumentType) conditions.push(eq(tradesTable.instrumentType, params.instrumentType));
   if (params.asset) conditions.push(sql`UPPER(${tradesTable.asset}) LIKE ${'%' + params.asset.toUpperCase() + '%'}`);
-  if (params.dateFrom) {
-    const d = new Date(params.dateFrom);
-    if (!isNaN(d.getTime())) conditions.push(gte(tradesTable.timestamp, d));
-  }
-  if (params.dateTo) {
-    const d = new Date(params.dateTo + "T23:59:59Z");
-    if (!isNaN(d.getTime())) conditions.push(lte(tradesTable.timestamp, d));
-  }
+  if (params.dateFrom) conditions.push(gte(tradesTable.timestamp, clock.startOfDay(params.dateFrom)));
+  if (params.dateTo) conditions.push(lt(tradesTable.timestamp, clock.endOfDay(params.dateTo)));
   if (params.direction) {
     if (params.direction === "long") {
       conditions.push(sql`${tradesTable.direction} IN ('buy', 'long', 'open_long')`);
@@ -49,19 +42,20 @@ function buildFilterConditions(params: z.infer<typeof AdvancedTradesQuery>) {
   }
   if (params.leverageMin != null) conditions.push(gte(tradesTable.leverage, params.leverageMin));
   if (params.leverageMax != null) conditions.push(lte(tradesTable.leverage, params.leverageMax));
-  if (params.pnlMin != null) conditions.push(gte(tradesTable.realizedPnl, params.pnlMin));
-  if (params.pnlMax != null) conditions.push(lte(tradesTable.realizedPnl, params.pnlMax));
+  if (params.pnlMin != null) conditions.push(gte(sql`${tradesTable.realizedPnl} - ${tradesTable.fees}`, params.pnlMin));
+  if (params.pnlMax != null) conditions.push(lte(sql`${tradesTable.realizedPnl} - ${tradesTable.fees}`, params.pnlMax));
   return conditions;
 }
 
-async function applyTagFilter(conditions: ReturnType<typeof buildFilterConditions>, tagsParam: string | undefined) {
+async function applyTagFilter(conditions: ReturnType<typeof buildFilterConditions>, tagsParam: string | undefined, userId: string) {
   if (!tagsParam) return;
   const tags = tagsParam.split(",").map(t => t.trim()).filter(Boolean);
   if (tags.length === 0) return;
   const tagRows = await db
     .select({ tradeId: tradeTagsTable.tradeId })
     .from(tradeTagsTable)
-    .where(inArray(tradeTagsTable.tag, tags));
+    .innerJoin(tradesTable, eq(tradesTable.id, tradeTagsTable.tradeId))
+    .where(and(eq(tradesTable.userId, userId), inArray(tradeTagsTable.tag, tags)));
   const tradeIds = [...new Set(tagRows.map(r => r.tradeId))];
   if (tradeIds.length === 0) {
     conditions.push(sql`1 = 0`);
@@ -70,15 +64,9 @@ async function applyTagFilter(conditions: ReturnType<typeof buildFilterCondition
   }
 }
 
-function computeDuration(t: { timestamp: Date; createdAt: Date; isOpen: boolean; exitPrice: number | null }): number | null {
-  if (t.isOpen) return null;
-  if (t.exitPrice == null) return null;
-  const entryTime = t.timestamp.getTime();
-  const createdTime = t.createdAt.getTime();
-  if (createdTime <= entryTime) return null;
-  const diffMs = createdTime - entryTime;
-  if (diffMs < 60000) return null;
-  return Math.round(diffMs / 60000);
+function computeDuration(t: { timestamp: Date; closedAt: Date | null }): number | null {
+  if (!t.closedAt || t.closedAt <= t.timestamp) return null;
+  return Math.round((t.closedAt.getTime() - t.timestamp.getTime()) / 60000);
 }
 
 router.get("/trades", async (req, res): Promise<void> => {
@@ -90,10 +78,10 @@ router.get("/trades", async (req, res): Promise<void> => {
 
   const params = parsed.data;
   const { page, limit } = params;
-  const conditions = buildFilterConditions(params);
-  await applyTagFilter(conditions, params.tags);
+  const conditions = buildFilterConditions(params, currentUser(res), requestClock(req));
+  await applyTagFilter(conditions, params.tags, currentUser(res));
 
-  const finalWhere = conditions.length > 0 ? and(...conditions) : undefined;
+  const finalWhere = and(...conditions);
   const offset = (page - 1) * limit;
 
   const [trades, countResult] = await Promise.all([
@@ -139,6 +127,7 @@ router.get("/trades", async (req, res): Promise<void> => {
     fees: t.fees,
     fundingRate: t.fundingRate ?? null,
     realizedPnl: t.realizedPnl ?? null,
+    netPnl: isSettled(t) ? netOf(t) : null,
     remarks: t.remarks ?? null,
     leverage: t.leverage ?? 1,
     marginUsed: t.marginUsed ?? null,
@@ -148,6 +137,8 @@ router.get("/trades", async (req, res): Promise<void> => {
     optionType: t.optionType ?? null,
     durationMinutes: computeDuration(t),
     tags: tagsMap[t.id] ?? [],
+    closedAt: t.closedAt?.toISOString() ?? null,
+    addedByHand: t.sourceKey == null,
   }));
 
   res.json({
@@ -166,23 +157,22 @@ router.get("/trades/analytics", async (req, res): Promise<void> => {
   }
 
   const params = parsed.data;
-  const conditions = buildFilterConditions(params);
-  await applyTagFilter(conditions, params.tags);
-  const finalWhere = conditions.length > 0 ? and(...conditions) : undefined;
+  const conditions = buildFilterConditions(params, currentUser(res), requestClock(req));
+  await applyTagFilter(conditions, params.tags, currentUser(res));
+  const finalWhere = and(...conditions);
 
   const trades = await db
     .select()
     .from(tradesTable)
     .where(finalWhere)
-    .orderBy(desc(tradesTable.timestamp))
-    .limit(500);
+    .orderBy(desc(tradesTable.timestamp));
 
   const items = trades.map(t => ({
     asset: t.asset,
     direction: t.direction,
     timestamp: t.timestamp.toISOString(),
     leverage: t.leverage ?? 1,
-    realizedPnl: t.realizedPnl ?? null,
+    netPnl: isSettled(t) ? netOf(t) : null,
     isOpen: t.isOpen,
     durationMinutes: computeDuration(t),
   }));
@@ -198,16 +188,15 @@ router.get("/trades/narrative", async (req, res): Promise<void> => {
   }
 
   const params = parsed.data;
-  const conditions = buildFilterConditions(params);
-  await applyTagFilter(conditions, params.tags);
-  const finalWhere = conditions.length > 0 ? and(...conditions) : undefined;
+  const conditions = buildFilterConditions(params, currentUser(res), requestClock(req));
+  await applyTagFilter(conditions, params.tags, currentUser(res));
+  const finalWhere = and(...conditions);
 
   const trades = await db
     .select()
     .from(tradesTable)
     .where(finalWhere)
-    .orderBy(desc(tradesTable.timestamp))
-    .limit(200);
+    .orderBy(desc(tradesTable.timestamp));
 
   if (trades.length === 0) {
     res.json({ narrative: "No trades match the current filters.", stats: null });
@@ -215,12 +204,12 @@ router.get("/trades/narrative", async (req, res): Promise<void> => {
   }
 
   const totalTrades = trades.length;
-  const closedTrades = trades.filter(t => !t.isOpen && t.realizedPnl != null);
+  const closedTrades = trades.filter(isSettled);
   const openTrades = trades.filter(t => t.isOpen);
-  const winners = closedTrades.filter(t => (t.realizedPnl ?? 0) > 0);
-  const losers = closedTrades.filter(t => (t.realizedPnl ?? 0) <= 0);
+  const winners = closedTrades.filter(t => netOf(t) > 0);
+  const losers = closedTrades.filter(t => netOf(t) <= 0);
   const totalPnl = closedTrades.reduce((s, t) => s + (t.realizedPnl ?? 0), 0);
-  const totalFees = trades.reduce((s, t) => s + t.fees, 0);
+  const totalFees = closedTrades.reduce((s, t) => s + t.fees, 0);
   const netPnl = totalPnl - totalFees;
   const winRate = closedTrades.length > 0 ? (winners.length / closedTrades.length * 100) : 0;
 
@@ -239,7 +228,7 @@ router.get("/trades/narrative", async (req, res): Promise<void> => {
   parts.push(`Across ${totalTrades} trade${totalTrades !== 1 ? "s" : ""}, you have ${closedTrades.length} closed and ${openTrades.length} open position${openTrades.length !== 1 ? "s" : ""}.`);
 
   if (closedTrades.length > 0) {
-    parts.push(`Your net P&L is ${netPnl >= 0 ? "+" : ""}$${netPnl.toFixed(2)} (${totalFees > 0 ? `$${totalFees.toFixed(2)} in fees` : "no fees"}).`);
+    parts.push(`Your P&L after fees is ${netPnl >= 0 ? "+" : "-"}$${Math.abs(netPnl).toFixed(2)} (${totalFees > 0 ? `$${totalFees.toFixed(2)} in fees` : "no fees"}).`);
     parts.push(`Win rate: ${winRate.toFixed(0)}% (${winners.length}W / ${losers.length}L).`);
   }
 
@@ -257,8 +246,8 @@ router.get("/trades/narrative", async (req, res): Promise<void> => {
   }
 
   if (winners.length > 0) {
-    const bestTrade = winners.reduce((best, t) => (t.realizedPnl ?? 0) > (best.realizedPnl ?? 0) ? t : best);
-    parts.push(`Best trade: ${bestTrade.symbol} at +$${(bestTrade.realizedPnl ?? 0).toFixed(2)}.`);
+    const bestTrade = winners.reduce((best, t) => netOf(t) > netOf(best) ? t : best);
+    parts.push(`Best trade: ${bestTrade.symbol} at +$${netOf(bestTrade).toFixed(2)} after fees.`);
   }
 
   res.json({
@@ -278,139 +267,91 @@ router.get("/trades/narrative", async (req, res): Promise<void> => {
   });
 });
 
-router.post("/trades", async (req, res): Promise<void> => {
-  const parsed = CreateTradeBody.safeParse(req.body);
+type Row = typeof tradesTable.$inferSelect;
+const shown = (t: Row) => ({
+  ...t,
+  timestamp: t.timestamp.toISOString(),
+  closedAt: t.closedAt?.toISOString() ?? null,
+  createdAt: t.createdAt.toISOString(),
+  addedByHand: t.sourceKey == null,
+});
+
+/** Reads a typed-in trade, or answers 400 with what is wrong. */
+function readManual(req: Request, res: Response) {
+  const parsed = ManualTradeBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: "Some fields are missing or not valid.", fields: parsed.error.issues.map(i => i.path.join(".")) });
+    return null;
+  }
+  const problems = manualTradeProblems(parsed.data, new Date());
+  if (problems.length > 0) {
+    res.status(400).json({ error: "The trade does not add up.", problems });
+    return null;
+  }
+  return parsed.data;
+}
+
+const TradeId = z.coerce.number().int().positive();
+
+/**
+ * A trade of this customer that may be changed here, or an answer already sent.
+ * Trades from a file are rebuilt from it on every import, so changes would not last.
+ */
+async function ownManualTrade(rawId: unknown, userId: string, res: Response) {
+  const id = TradeId.safeParse(Array.isArray(rawId) ? rawId[0] : rawId);
+  if (!id.success) {
+    res.status(400).json({ error: "Not a trade number." });
+    return null;
+  }
+  const [trade] = await db.select({ id: tradesTable.id, sourceKey: tradesTable.sourceKey }).from(tradesTable)
+    .where(and(eq(tradesTable.id, id.data), eq(tradesTable.userId, userId)));
+  if (!trade) {
+    res.status(404).json({ error: "Trade not found" });
+    return null;
+  }
+  if (trade.sourceKey != null) {
+    res.status(409).json({ error: "This trade came from an imported file. Import a corrected file instead." });
+    return null;
+  }
+  return trade.id;
+}
+
+router.post("/trades", async (req, res): Promise<void> => {
+  const body = readManual(req, res);
+  if (!body) return;
+  const [trade] = await db.insert(tradesTable).values(manualTradeRow(body, currentUser(res))).returning();
+  res.status(201).json(shown(trade));
+});
+
+router.put("/trades/:id", async (req, res): Promise<void> => {
+  const userId = currentUser(res);
+  const body = readManual(req, res);
+  if (!body) return;
+  const id = await ownManualTrade(req.params.id, userId, res);
+  if (id == null) return;
+  const { userId: _owner, ...change } = manualTradeRow(body, userId);
+  const [trade] = await db.update(tradesTable).set(change)
+    .where(and(eq(tradesTable.id, id), eq(tradesTable.userId, userId), isNull(tradesTable.sourceKey)))
+    .returning();
+  if (!trade) {
+    res.status(404).json({ error: "Trade not found" });
     return;
   }
-
-  const data = parsed.data;
-  const [trade] = await db
-    .insert(tradesTable)
-    .values({
-      timestamp: new Date(data.timestamp),
-      exchange: data.exchange,
-      instrumentType: data.instrumentType,
-      asset: data.asset.toUpperCase(),
-      symbol: data.symbol.toUpperCase(),
-      direction: data.direction,
-      positionSize: data.positionSize,
-      entryPrice: data.entryPrice,
-      exitPrice: data.exitPrice ?? null,
-      fees: data.fees,
-      fundingRate: data.fundingRate ?? null,
-      realizedPnl: data.realizedPnl ?? null,
-      remarks: data.remarks ?? null,
-      leverage: data.leverage ?? 1,
-      marginUsed: data.marginUsed ?? null,
-      isOpen: data.exitPrice == null,
-      expiry: data.expiry ?? null,
-      strikePrice: data.strikePrice ?? null,
-      optionType: data.optionType ?? null,
-    })
-    .returning();
-
-  res.status(201).json({
-    ...trade,
-    timestamp: trade.timestamp.toISOString(),
-  });
+  res.json(shown(trade));
 });
 
 router.delete("/trades/:id", async (req, res): Promise<void> => {
-  const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-  const parsed = DeleteTradeParams.safeParse({ id: raw });
-  if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
-    return;
-  }
-
-  const [deleted] = await db
-    .delete(tradesTable)
-    .where(eq(tradesTable.id, parsed.data.id))
-    .returning();
-
+  const userId = currentUser(res);
+  const id = await ownManualTrade(req.params.id, userId, res);
+  if (id == null) return;
+  const [deleted] = await db.delete(tradesTable)
+    .where(and(eq(tradesTable.id, id), eq(tradesTable.userId, userId), isNull(tradesTable.sourceKey)))
+    .returning({ id: tradesTable.id });
   if (!deleted) {
     res.status(404).json({ error: "Trade not found" });
     return;
   }
-
   res.sendStatus(204);
-});
-
-router.post("/trades/import", async (req, res): Promise<void> => {
-  const parsed = ImportTradesBody.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
-    return;
-  }
-
-  const { csvData, exchange, instrumentType } = parsed.data;
-  const lines = csvData.trim().split("\n");
-  if (lines.length < 2) {
-    res.json(ImportTradesResponse.parse({ imported: 0, failed: 0, errors: ["CSV has no data rows"] }));
-    return;
-  }
-
-  const headers = lines[0].split(",").map((h) => h.trim().toLowerCase().replace(/\s+/g, "_"));
-  let imported = 0;
-  let failed = 0;
-  const errors: string[] = [];
-
-  for (let i = 1; i < lines.length; i++) {
-    const line = lines[i].trim();
-    if (!line) continue;
-
-    try {
-      const values = line.split(",").map((v) => v.trim().replace(/^"|"$/g, ""));
-      const row: Record<string, string> = {};
-      headers.forEach((h, idx) => { row[h] = values[idx] ?? ""; });
-
-      const timestamp = row["timestamp"] || row["date"] || row["time"] || new Date().toISOString();
-      const asset = (row["asset"] || row["coin"] || row["symbol"] || "").toUpperCase().replace(/USDT?$/, "").replace(/USD$/, "");
-      const symbol = (row["symbol"] || row["pair"] || `${asset}USDT`).toUpperCase();
-      const direction = (row["direction"] || row["side"] || row["type"] || "buy").toLowerCase();
-      const positionSize = parseFloat(row["quantity"] || row["amount"] || row["position_size"] || "0");
-      const entryPrice = parseFloat(row["entry_price"] || row["price"] || row["open_price"] || "0");
-      const exitPrice = row["exit_price"] || row["close_price"] ? parseFloat(row["exit_price"] || row["close_price"]) : null;
-      const fees = parseFloat(row["fees"] || row["fee"] || row["commission"] || "0");
-      const realizedPnl = row["realized_pnl"] || row["pnl"] ? parseFloat(row["realized_pnl"] || row["pnl"]) : null;
-      const remarks = row["remarks"] || row["notes"] || null;
-      const leverage = row["leverage"] ? parseFloat(row["leverage"]) : 1;
-      const marginUsed = row["margin_used"] || row["margin"] ? parseFloat(row["margin_used"] || row["margin"]) : null;
-
-      if (!asset || isNaN(positionSize) || isNaN(entryPrice)) {
-        errors.push(`Row ${i}: Missing required fields (asset, quantity, entry_price)`);
-        failed++;
-        continue;
-      }
-
-      await db.insert(tradesTable).values({
-        timestamp: new Date(timestamp),
-        exchange,
-        instrumentType,
-        asset,
-        symbol,
-        direction,
-        positionSize,
-        entryPrice,
-        exitPrice,
-        fees,
-        realizedPnl,
-        remarks,
-        leverage: isNaN(leverage) ? 1 : leverage,
-        marginUsed: marginUsed != null && !isNaN(marginUsed) ? marginUsed : null,
-        isOpen: exitPrice == null,
-      });
-
-      imported++;
-    } catch (err) {
-      errors.push(`Row ${i}: ${err instanceof Error ? err.message : "Parse error"}`);
-      failed++;
-    }
-  }
-
-  res.json(ImportTradesResponse.parse({ imported, failed, errors }));
 });
 
 export default router;

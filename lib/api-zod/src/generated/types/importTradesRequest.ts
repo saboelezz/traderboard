@@ -5,6 +5,8 @@
  * Crypto Portfolio Tracker API
  * OpenAPI spec version: 0.1.0
  */
+import type { ImportTradesRequestColumns } from "./importTradesRequestColumns";
+import type { ImportTradesRequestDateOrder } from "./importTradesRequestDateOrder";
 import type { ImportTradesRequestExchange } from "./importTradesRequestExchange";
 import type { ImportTradesRequestInstrumentType } from "./importTradesRequestInstrumentType";
 
@@ -13,4 +15,12 @@ export interface ImportTradesRequest {
   csvData: string;
   exchange: ImportTradesRequestExchange;
   instrumentType: ImportTradesRequestInstrumentType;
+  /** Check the file and return a preview without saving */
+  dryRun?: boolean;
+  /** IANA zone of the times in the file, if the file does not say */
+  timeZone?: string;
+  /** How to read dates such as 05/11/2026 */
+  dateOrder?: ImportTradesRequestDateOrder;
+  /** Field name to column header, for columns that were not recognised */
+  columns?: ImportTradesRequestColumns;
 }

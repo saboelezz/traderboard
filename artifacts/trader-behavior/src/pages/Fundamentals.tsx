@@ -1,9 +1,7 @@
-import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertCircle, Bitcoin, TrendingUp, TrendingDown, Activity, Globe, Fuel, BarChart2, CalendarDays } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
-import TimeRangePicker, { useTimeRange } from "@/components/TimeRangePicker";
 
 interface MacroEvent {
   date: string;
@@ -36,17 +34,11 @@ function formatLargeNumber(n: number): string {
 
 export default function Fundamentals() {
   const { t } = useI18n();
-  const [timeRange, setTimeRange] = useTimeRange("30d");
   const { data, isLoading, isError } = useQuery<FundamentalsData>({
     queryKey: ["fundamentals"],
     queryFn: async () => { const r = await fetch("/api/tba/fundamentals"); if (!r.ok) throw new Error("Failed to fetch fundamentals"); return r.json(); },
     refetchInterval: 60 * 1000,
   });
-
-  const filteredMacroEvents = useMemo(() => {
-    if (!data?.macroEvents) return [];
-    return data.macroEvents.filter(e => e.date >= timeRange.from && e.date <= timeRange.to);
-  }, [data?.macroEvents, timeRange.from, timeRange.to]);
 
   if (isLoading) {
     return (
@@ -103,12 +95,6 @@ export default function Fundamentals() {
           <h1 className="text-3xl font-bold tracking-tight">{t("fundamentals.title")}</h1>
           <p className="text-muted-foreground mt-1">{t("fundamentals.subtitle")}</p>
         </div>
-        <TimeRangePicker
-          value={timeRange}
-          onChange={setTimeRange}
-          presets={["7d", "30d", "3m", "6m", "1y"]}
-          compact
-        />
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
@@ -120,7 +106,7 @@ export default function Fundamentals() {
           <p className="text-2xl font-bold">{formatLargeNumber(data.overview.totalMarketCap)}</p>
           <div className={`flex items-center gap-1 text-xs ${changeColor(data.overview.marketCapChange24h)}`}>
             {changeIcon(data.overview.marketCapChange24h)}
-            {data.overview.marketCapChange24h >= 0 ? "+" : ""}{data.overview.marketCapChange24h}%
+            <span dir="ltr">{data.overview.marketCapChange24h >= 0 ? "+" : ""}{data.overview.marketCapChange24h}%</span>
           </div>
         </div>
 
@@ -170,7 +156,7 @@ export default function Fundamentals() {
             <span className="text-3xl font-bold">${data.btc.price.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
             <span className={`flex items-center gap-1 text-sm font-medium ${changeColor(data.btc.change24h)}`}>
               {changeIcon(data.btc.change24h)}
-              {data.btc.change24h >= 0 ? "+" : ""}{data.btc.change24h}%
+              <span dir="ltr">{data.btc.change24h >= 0 ? "+" : ""}{data.btc.change24h}%</span>
             </span>
           </div>
           <p className="text-xs text-muted-foreground">Market Cap: {formatLargeNumber(data.btc.marketCap)}</p>
@@ -182,30 +168,30 @@ export default function Fundamentals() {
             <span className="text-3xl font-bold">${data.eth.price.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
             <span className={`flex items-center gap-1 text-sm font-medium ${changeColor(data.eth.change24h)}`}>
               {changeIcon(data.eth.change24h)}
-              {data.eth.change24h >= 0 ? "+" : ""}{data.eth.change24h}%
+              <span dir="ltr">{data.eth.change24h >= 0 ? "+" : ""}{data.eth.change24h}%</span>
             </span>
           </div>
         </div>
       </div>
 
-      {filteredMacroEvents.length > 0 && (
+      {data.macroEvents.length > 0 && (
         <div className="card p-5 space-y-3">
           <div className="flex items-center gap-2">
             <CalendarDays className="h-4 w-4 text-muted-foreground" />
             <h2 className="text-sm font-semibold">{t("fundamentals.macroCalendar")}</h2>
           </div>
           <div className="space-y-2">
-            {filteredMacroEvents.map((ev, i) => {
+            {data.macroEvents.map((ev, i) => {
               const impactColors = {
                 high: "bg-rose-500/10 text-rose-400 border-rose-500/20",
                 medium: "bg-amber-500/10 text-amber-400 border-amber-500/20",
                 low: "bg-muted text-muted-foreground border-border",
               };
-              const daysAway = Math.ceil((new Date(ev.date).getTime() - Date.now()) / 86400000);
+              const daysAway = Math.round((Date.parse(ev.date) - Date.parse(new Date().toLocaleDateString("en-CA"))) / 86400000);
               return (
                 <div key={i} className="flex items-center gap-3 p-2.5 rounded-lg bg-muted/30">
                   <div className="text-center min-w-[50px]">
-                    <p className="text-xs font-bold">{new Date(ev.date + "T12:00:00Z").toLocaleDateString(undefined, { month: "short", day: "numeric" })}</p>
+                    <p className="text-xs font-bold">{new Date(ev.date + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" })}</p>
                     <p className="text-[10px] text-muted-foreground">{daysAway <= 0 ? "Today" : `${daysAway}d`}</p>
                   </div>
                   <div className="flex-1 min-w-0">

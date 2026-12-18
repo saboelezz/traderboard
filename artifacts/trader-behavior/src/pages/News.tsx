@@ -53,6 +53,14 @@ export default function News() {
     refetchInterval: 5 * 60 * 1000,
   });
 
+  const articles = useMemo(() =>
+    (data?.articles ?? []).filter(a => {
+      const pubDate = a.publishedAt.split("T")[0];
+      return pubDate >= timeRange.from && pubDate <= timeRange.to;
+    }),
+    [data, timeRange.from, timeRange.to]
+  );
+
   if (isLoading) {
     return (
       <div className="space-y-6">
@@ -81,14 +89,6 @@ export default function News() {
     );
   }
 
-  const allArticles = data?.articles ?? [];
-  const articles = useMemo(() =>
-    allArticles.filter(a => {
-      const pubDate = a.publishedAt.split("T")[0];
-      return pubDate >= timeRange.from && pubDate <= timeRange.to;
-    }),
-    [allArticles, timeRange.from, timeRange.to]
-  );
   const activeAssets = data?.activeAssets ?? [];
 
   return (
@@ -133,7 +133,7 @@ export default function News() {
                 href={article.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`card p-4 flex gap-4 hover:bg-muted/30 transition-colors group ${article.isRelevant ? "border-l-2 border-l-primary" : ""}`}
+                className={`card p-4 flex gap-4 hover:bg-muted/30 transition-colors group ${article.isRelevant ? "border-s-2 border-s-primary" : ""}`}
               >
                 {article.imageUrl && (
                   <img

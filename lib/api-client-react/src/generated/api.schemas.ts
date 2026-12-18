@@ -108,6 +108,9 @@ export interface Trade {
   /** Options strike price */
   strikePrice?: number | null;
   optionType?: TradeOptionType;
+  closedAt?: string | null;
+  /** True for trades typed in by the customer; only these can be changed or deleted. */
+  addedByHand?: boolean;
 }
 
 export interface TradeList {
@@ -117,65 +120,59 @@ export interface TradeList {
   limit: number;
 }
 
-export type CreateTradeRequestExchange =
-  (typeof CreateTradeRequestExchange)[keyof typeof CreateTradeRequestExchange];
+export type ManualTradeRequestExchange =
+  (typeof ManualTradeRequestExchange)[keyof typeof ManualTradeRequestExchange];
 
-export const CreateTradeRequestExchange = {
+export const ManualTradeRequestExchange = {
   binance: "binance",
   bybit: "bybit",
   okx: "okx",
   manual: "manual",
 } as const;
 
-export type CreateTradeRequestInstrumentType =
-  (typeof CreateTradeRequestInstrumentType)[keyof typeof CreateTradeRequestInstrumentType];
+export type ManualTradeRequestMarket =
+  (typeof ManualTradeRequestMarket)[keyof typeof ManualTradeRequestMarket];
 
-export const CreateTradeRequestInstrumentType = {
+export const ManualTradeRequestMarket = {
   spot: "spot",
   futures: "futures",
-  options: "options",
 } as const;
 
-export type CreateTradeRequestDirection =
-  (typeof CreateTradeRequestDirection)[keyof typeof CreateTradeRequestDirection];
+/**
+ * Spot trades are long only.
+ */
+export type ManualTradeRequestSide =
+  (typeof ManualTradeRequestSide)[keyof typeof ManualTradeRequestSide];
 
-export const CreateTradeRequestDirection = {
-  buy: "buy",
-  sell: "sell",
-  open_long: "open_long",
-  open_short: "open_short",
-  close_long: "close_long",
-  close_short: "close_short",
+export const ManualTradeRequestSide = {
+  long: "long",
+  short: "short",
 } as const;
 
-export type CreateTradeRequestOptionType =
-  | (typeof CreateTradeRequestOptionType)[keyof typeof CreateTradeRequestOptionType]
-  | null;
+/**
+ * A trade typed in by the customer. Leave closedAt and exitPrice out for a trade that is still open. pnl is the result before fees as the exchange showed it; without it, it is worked out from the prices.
 
-export const CreateTradeRequestOptionType = {
-  call: "call",
-  put: "put",
-} as const;
-
-export interface CreateTradeRequest {
-  timestamp: string;
-  exchange: CreateTradeRequestExchange;
-  instrumentType: CreateTradeRequestInstrumentType;
-  asset: string;
+ */
+export interface ManualTradeRequest {
+  exchange: ManualTradeRequestExchange;
+  market: ManualTradeRequestMarket;
+  /** Spot trades are long only. */
+  side: ManualTradeRequestSide;
+  /** @maxLength 30 */
   symbol: string;
-  direction: CreateTradeRequestDirection;
-  positionSize: number;
+  openedAt: string;
+  /** How many coins or contracts, not dollars. */
+  quantity: number;
   entryPrice: number;
+  /** 1 for spot. */
+  leverage?: number;
+  closedAt?: string | null;
   exitPrice?: number | null;
-  fees: number;
-  fundingRate?: number | null;
-  realizedPnl?: number | null;
-  remarks?: string | null;
-  leverage?: number | null;
-  marginUsed?: number | null;
-  expiry?: string | null;
-  strikePrice?: number | null;
-  optionType?: CreateTradeRequestOptionType;
+  /** Trading and funding fees paid, in dollars. */
+  fees?: number;
+  pnl?: number | null;
+  /** @maxLength 1000 */
+  notes?: string | null;
 }
 
 export type ImportTradesRequestExchange =
@@ -197,17 +194,57 @@ export const ImportTradesRequestInstrumentType = {
   options: "options",
 } as const;
 
+/**
+ * How to read dates such as 05/11/2026
+ */
+export type ImportTradesRequestDateOrder =
+  (typeof ImportTradesRequestDateOrder)[keyof typeof ImportTradesRequestDateOrder];
+
+export const ImportTradesRequestDateOrder = {
+  dmy: "dmy",
+  mdy: "mdy",
+} as const;
+
+/**
+ * Field name to column header, for columns that were not recognised
+ */
+export type ImportTradesRequestColumns = { [key: string]: string };
+
 export interface ImportTradesRequest {
   /** Raw CSV content as a string */
   csvData: string;
   exchange: ImportTradesRequestExchange;
   instrumentType: ImportTradesRequestInstrumentType;
+  /** Check the file and return a preview without saving */
+  dryRun?: boolean;
+  /** IANA zone of the times in the file, if the file does not say */
+  timeZone?: string;
+  /** How to read dates such as 05/11/2026 */
+  dateOrder?: ImportTradesRequestDateOrder;
+  /** Field name to column header, for columns that were not recognised */
+  columns?: ImportTradesRequestColumns;
 }
+
+export type ImportResultIssuesItem = {
+  row: number;
+  code: string;
+  value?: string;
+};
 
 export interface ImportResult {
   imported: number;
+  updated: number;
+  /** Rows that were already in the account */
+  duplicates: number;
+  /** Rows that are not trades */
+  skipped: number;
   failed: number;
-  errors: string[];
+  /** Rows that could not be read, as codes the site translates */
+  issues: ImportResultIssuesItem[];
+  /** Columns the customer has to point out */
+  missing?: string[];
+  /** A date that can be read two ways */
+  question?: string | null;
 }
 
 export type PositionInstrumentType =
@@ -371,8 +408,6 @@ export interface TbaCalendarDay {
   tradeCount: number;
   winCount: number;
   lossCount: number;
-  /** 0-100 behavior score for the day */
-  behaviorScore?: number | null;
   topTags: string[];
   hasMacroEvent: boolean;
 }
@@ -420,7 +455,6 @@ export type TbaDayDetailSummary = {
   tradeCount: number;
   winCount: number;
   lossCount: number;
-  behaviorScore?: number | null;
 };
 
 export type TbaJournalEntryEmotionalState =
@@ -460,8 +494,6 @@ export interface TbaDayDetail {
   summary: TbaDayDetailSummary;
   trades: TbaTaggedTrade[];
   journal?: TbaJournalEntry | null;
-  /** AI-generated day review based on trade data */
-  aiReview?: string | null;
 }
 
 export interface TbaBehaviorTagStat {
@@ -480,41 +512,26 @@ export type TbaBehaviorReportMetrics = {
   expectancy: number;
   avgWinner: number;
   avgLoser: number;
-  avgHoldingWinnerHours: number;
-  avgHoldingLoserHours: number;
+  /** Median holding time, null when close times are missing */
+  avgHoldingWinnerHours: number | null;
+  /** Median holding time, null when close times are missing */
+  avgHoldingLoserHours: number | null;
   tradesPerDay: number;
-  /** Percentage increase in trade size after a loss */
-  postLossSizeIncrease: number;
-  /** Percentage of trades that are likely revenge trades */
-  revengeTradeRate: number;
-  /** 0-100 score, higher means more overtrading */
-  overtradingScore: number;
 };
 
-export type TbaBehaviorReportPatternsItemSeverity =
-  (typeof TbaBehaviorReportPatternsItemSeverity)[keyof typeof TbaBehaviorReportPatternsItemSeverity];
-
-export const TbaBehaviorReportPatternsItemSeverity = {
-  positive: "positive",
-  warning: "warning",
-  critical: "critical",
-  info: "info",
-} as const;
-
-export type TbaBehaviorReportPatternsItem = {
-  id: string;
-  label: string;
-  value: string;
-  severity: TbaBehaviorReportPatternsItemSeverity;
-};
+/**
+ * Evidence-based analysis, see docs/BEHAVIOR_METHOD.md
+ */
+export type TbaBehaviorReportEvidence = { [key: string]: unknown };
 
 export interface TbaBehaviorReport {
   period: string;
-  /** 0-100 overall behavior score */
-  overallScore: number;
+  /** 0-100 behavior score, null until there is enough evidence */
+  overallScore: number | null;
   metrics: TbaBehaviorReportMetrics;
   tagStats: TbaBehaviorTagStat[];
-  patterns: TbaBehaviorReportPatternsItem[];
+  /** Evidence-based analysis, see docs/BEHAVIOR_METHOD.md */
+  evidence: TbaBehaviorReportEvidence;
   /** UTC hour with best average PnL (0-23) */
   bestPerformingHour?: number | null;
   worstPerformingHour?: number | null;
@@ -596,45 +613,6 @@ export interface TbaSourceHealth {
   sources: TbaSourceStatus[];
   checkedAt: string;
   overallStatus: TbaSourceHealthOverallStatus;
-}
-
-export type TbaBehaviorInsightCategory =
-  (typeof TbaBehaviorInsightCategory)[keyof typeof TbaBehaviorInsightCategory];
-
-export const TbaBehaviorInsightCategory = {
-  pattern: "pattern",
-  warning: "warning",
-  positive: "positive",
-  opportunity: "opportunity",
-  coaching: "coaching",
-} as const;
-
-export type TbaBehaviorInsightSeverity =
-  (typeof TbaBehaviorInsightSeverity)[keyof typeof TbaBehaviorInsightSeverity];
-
-export const TbaBehaviorInsightSeverity = {
-  info: "info",
-  warning: "warning",
-  critical: "critical",
-  positive: "positive",
-} as const;
-
-export interface TbaBehaviorInsight {
-  id: string;
-  category: TbaBehaviorInsightCategory;
-  severity: TbaBehaviorInsightSeverity;
-  title: string;
-  description: string;
-  /** Key metric or number supporting this insight */
-  dataPoint?: string | null;
-  /** Recommended action for the trader */
-  action?: string | null;
-}
-
-export interface TbaBehaviorInsightList {
-  insights: TbaBehaviorInsight[];
-  generatedAt: string;
-  disclaimer: string;
 }
 
 export type UpdateSettingsRequestLanguage =
@@ -746,18 +724,5 @@ export const GetTbaBehaviorPeriod = {
   week: "week",
   month: "month",
   quarter: "quarter",
-  all: "all",
-} as const;
-
-export type GetTbaBehaviorInsightsParams = {
-  period?: GetTbaBehaviorInsightsPeriod;
-};
-
-export type GetTbaBehaviorInsightsPeriod =
-  (typeof GetTbaBehaviorInsightsPeriod)[keyof typeof GetTbaBehaviorInsightsPeriod];
-
-export const GetTbaBehaviorInsightsPeriod = {
-  week: "week",
-  month: "month",
   all: "all",
 } as const;

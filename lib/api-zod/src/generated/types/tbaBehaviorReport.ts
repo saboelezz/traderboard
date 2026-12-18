@@ -5,17 +5,18 @@
  * Crypto Portfolio Tracker API
  * OpenAPI spec version: 0.1.0
  */
+import type { TbaBehaviorReportEvidence } from "./tbaBehaviorReportEvidence";
 import type { TbaBehaviorReportMetrics } from "./tbaBehaviorReportMetrics";
-import type { TbaBehaviorReportPatternsItem } from "./tbaBehaviorReportPatternsItem";
 import type { TbaBehaviorTagStat } from "./tbaBehaviorTagStat";
 
 export interface TbaBehaviorReport {
   period: string;
-  /** 0-100 overall behavior score */
-  overallScore: number;
+  /** 0-100 behavior score, null until there is enough evidence */
+  overallScore: number | null;
   metrics: TbaBehaviorReportMetrics;
   tagStats: TbaBehaviorTagStat[];
-  patterns: TbaBehaviorReportPatternsItem[];
+  /** Evidence-based analysis, see docs/BEHAVIOR_METHOD.md */
+  evidence: TbaBehaviorReportEvidence;
   /** UTC hour with best average PnL (0-23) */
   bestPerformingHour?: number | null;
   worstPerformingHour?: number | null;

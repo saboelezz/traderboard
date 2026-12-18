@@ -33,4 +33,7 @@ export interface Trade {
   /** Options strike price */
   strikePrice?: number | null;
   optionType?: TradeOptionType;
+  closedAt?: Date | null;
+  /** True for trades typed in by the customer; only these can be changed or deleted. */
+  addedByHand?: boolean;
 }

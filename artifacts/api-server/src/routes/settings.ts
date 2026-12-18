@@ -1,18 +1,20 @@
 import { Router, type IRouter } from "express";
 import { db, settingsTable } from "@workspace/db";
+import { eq } from "drizzle-orm";
 import { GetSettingsResponse, UpdateSettingsBody, UpdateSettingsResponse } from "@workspace/api-zod";
+
+import { currentUser } from "../middlewares/requireUser";
 
 const router: IRouter = Router();
 
-async function getOrCreateSettings() {
-  const existing = await db.select().from(settingsTable).limit(1);
-  if (existing.length > 0) return existing[0];
-  const [created] = await db.insert(settingsTable).values({}).returning();
-  return created;
+async function getOrCreateSettings(userId: string) {
+  await db.insert(settingsTable).values({ userId }).onConflictDoNothing();
+  const [settings] = await db.select().from(settingsTable).where(eq(settingsTable.userId, userId));
+  return settings;
 }
 
 router.get("/settings", async (_req, res): Promise<void> => {
-  const settings = await getOrCreateSettings();
+  const settings = await getOrCreateSettings(currentUser(res));
   res.json(
     GetSettingsResponse.parse({
       language: settings.language,
@@ -32,7 +34,7 @@ router.put("/settings", async (req, res): Promise<void> => {
     return;
   }
 
-  const settings = await getOrCreateSettings();
+  const { id } = await getOrCreateSettings(currentUser(res));
   const [updated] = await db
     .update(settingsTable)
     .set({
@@ -40,6 +42,7 @@ router.put("/settings", async (req, res): Promise<void> => {
       alertUnrealizedPnlThreshold: parsed.data.alertUnrealizedPnlThreshold ?? null,
       alertFundingCostThreshold: parsed.data.alertFundingCostThreshold ?? null,
     })
+    .where(eq(settingsTable.id, id))
     .returning();
 
   res.json(

@@ -16,6 +16,8 @@ import Heatmaps from "@/pages/Heatmaps";
 import DayView from "@/pages/DayView";
 import Trades from "@/pages/Trades";
 import Behavior from "@/pages/Behavior";
+import Review from "@/pages/Review";
+import CheckIn from "@/pages/CheckIn";
 import Risk from "@/pages/Risk";
 import PnlBreakdown from "@/pages/PnlBreakdown";
 import Trends from "@/pages/Trends";
@@ -30,15 +32,15 @@ import Positions from "@/pages/Positions";
 import Backtest from "@/pages/Backtest";
 import Plans from "@/pages/Plans";
 import NotFound from "@/pages/not-found";
+import { Privacy, Terms } from "@/pages/Legal";
+import { clerkProxyUrl, clerkPublishableKey } from "@/lib/runtime-config";
 
 const queryClient = new QueryClient();
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
-const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
-
-const clerkPubKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY as string;
+const clerkPubKey = clerkPublishableKey;
 
 if (!clerkPubKey) {
-  throw new Error("Missing VITE_CLERK_PUBLISHABLE_KEY");
+  throw new Error("Missing the sign-in key: set CLERK_PUBLISHABLE_KEY on the server (or VITE_CLERK_PUBLISHABLE_KEY in development).");
 }
 
 function stripBase(path: string): string {
@@ -123,14 +125,14 @@ function LandingPage() {
           <h1 className="text-5xl font-bold text-white tracking-tight">TraderBoard</h1>
           <p className="text-[#8b97a9] text-lg leading-relaxed">
             Behavioral analytics and performance tracking for serious traders.
-            Understand your edge, fix your leaks, grow consistently.
+            See your habits, measured against your own history.
           </p>
         </div>
         <div className="grid grid-cols-3 gap-4 py-2">
           {[
             { label: "Track P&L", desc: "Gross, net, fees" },
-            { label: "Behavior AI", desc: "Patterns & coaching" },
-            { label: "Multi-Exchange", desc: "Binance, Bybit, OKX" },
+            { label: "Behavior Score", desc: "Based on published studies" },
+            { label: "Multi-Exchange", desc: "Import by CSV" },
           ].map(item => (
             <div key={item.label} className="p-3 rounded-xl border border-[#2a3444] bg-[#1a2233] space-y-1">
               <p className="text-white text-sm font-semibold">{item.label}</p>
@@ -152,6 +154,10 @@ function LandingPage() {
             Sign In
           </a>
         </div>
+        <nav className="flex justify-center gap-4 text-sm text-[#8b97a9]">
+          <a href={`${basePath}/privacy`} className="hover:text-white">Privacy · الخصوصية</a>
+          <a href={`${basePath}/terms`} className="hover:text-white">Terms · الشروط</a>
+        </nav>
       </div>
     </div>
   );
@@ -185,6 +191,10 @@ function AppRoutes() {
             <Route path="/day/:date" component={DayView} />
             <Route path="/trades" component={Trades} />
             <Route path="/behavior" component={Behavior} />
+            <Route path="/review" component={Review} />
+            <Route path="/check-in" component={CheckIn} />
+            <Route path="/privacy" component={Privacy} />
+            <Route path="/terms" component={Terms} />
             <Route path="/risk" component={Risk} />
             <Route path="/pnl-breakdown" component={PnlBreakdown} />
             <Route path="/income" component={IncomeStatement} />
@@ -205,6 +215,8 @@ function AppRoutes() {
       <Show when="signed-out">
         <Switch>
           <Route path="/" component={LandingPage} />
+          <Route path="/privacy" component={Privacy} />
+          <Route path="/terms" component={Terms} />
           <Route component={() => <Redirect to="/sign-in" />} />
         </Switch>
       </Show>

@@ -28,6 +28,8 @@ interface RiskData {
 
 const PIE_COLORS = ["#06b6d4", "#8b5cf6", "#f59e0b", "#ef4444", "#22c55e", "#ec4899", "#6366f1", "#14b8a6"];
 
+const dollars = (n: number) => `${n < 0 ? "-" : ""}$${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
 export default function Risk() {
   const { t } = useI18n();
   const [timeRange, setTimeRange] = useTimeRange("30d");
@@ -44,7 +46,7 @@ export default function Risk() {
         {icon}
         {label}
       </div>
-      <p className={`text-2xl font-bold ${color}`}>{value}</p>
+      <p className={`text-2xl font-bold ${color}`}><bdi dir="ltr">{value}</bdi></p>
     </div>
   );
 
@@ -79,9 +81,12 @@ export default function Risk() {
   if (!data || data.totalTrades === 0) {
     return (
       <div className="space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">{t("risk.title")}</h1>
-          <p className="text-muted-foreground mt-1">{t("risk.subtitle")}</p>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">{t("risk.title")}</h1>
+            <p className="text-muted-foreground mt-1">{t("risk.subtitle")}</p>
+          </div>
+          <TimeRangePicker value={timeRange} onChange={setTimeRange} presets={["7d", "30d", "3m", "1y", "all"]} compact />
         </div>
         <div className="card p-8 flex items-center justify-center min-h-[400px]">
           <div className="text-center space-y-2">
@@ -109,27 +114,28 @@ export default function Risk() {
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        {metricCard(t("risk.maxDrawdown"), `${data.maxDrawdown.toFixed(1)}%`, <TrendingDown className="h-3.5 w-3.5" />, "text-rose-400")}
+        {metricCard(t("risk.maxDrawdown"), dollars(data.maxDrawdown), <TrendingDown className="h-3.5 w-3.5" />, "text-rose-400")}
         {metricCard(t("risk.sharpe"), data.sharpeRatio.toFixed(3), <Activity className="h-3.5 w-3.5" />, data.sharpeRatio > 0 ? "text-cyan-400" : "text-rose-400")}
         {metricCard(t("risk.sortino"), data.sortinoRatio.toFixed(3), <Shield className="h-3.5 w-3.5" />, data.sortinoRatio > 0 ? "text-cyan-400" : "text-rose-400")}
-        {metricCard(t("risk.var95"), `${data.var95.toFixed(2)}`, <Target className="h-3.5 w-3.5" />, "text-amber-400")}
-        {metricCard(t("risk.cvar95"), `${data.cvar95.toFixed(2)}`, <Target className="h-3.5 w-3.5" />, "text-amber-400")}
+        {metricCard(t("risk.var95"), dollars(data.var95), <Target className="h-3.5 w-3.5" />, "text-amber-400")}
+        {metricCard(t("risk.cvar95"), dollars(data.cvar95), <Target className="h-3.5 w-3.5" />, "text-amber-400")}
         {metricCard(t("risk.dailySharpe"), data.dailySharpe.toFixed(3), <BarChart2 className="h-3.5 w-3.5" />, data.dailySharpe > 0 ? "text-cyan-400" : "text-rose-400")}
-        {metricCard(t("risk.stdDev"), data.stdDev.toFixed(2), <Activity className="h-3.5 w-3.5" />, "text-muted-foreground")}
+        {metricCard(t("risk.stdDev"), dollars(data.stdDev), <Activity className="h-3.5 w-3.5" />, "text-muted-foreground")}
         {metricCard(t("risk.maxConsecLosses"), data.maxConsecutiveLosses, <AlertCircle className="h-3.5 w-3.5" />, data.maxConsecutiveLosses >= 5 ? "text-rose-400" : "text-foreground")}
       </div>
 
       {data.drawdownCurve.length > 0 && (
         <div className="card p-5 space-y-3">
           <h2 className="text-sm font-semibold">{t("risk.drawdownCurve")}</h2>
+          <p className="text-xs text-muted-foreground">{t("risk.drawdownDesc")}</p>
           <ResponsiveContainer width="100%" height={280}>
             <AreaChart data={data.drawdownCurve}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="trade" tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
-              <YAxis tickFormatter={v => `${v.toFixed(0)}%`} tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
+              <YAxis tickFormatter={v => `${v < 0 ? "-" : ""}$${Math.abs(v).toFixed(0)}`} tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
               <Tooltip
                 contentStyle={{ backgroundColor: "hsl(var(--popover))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }}
-                formatter={(v: number) => [`${v.toFixed(2)}%`, "Drawdown"]}
+                formatter={(v: number) => [dollars(v), t("risk.belowPeak")]}
               />
               <Area type="monotone" dataKey="drawdown" stroke="#ef4444" fill="rgba(239,68,68,0.15)" strokeWidth={1.5} />
             </AreaChart>
@@ -152,7 +158,7 @@ export default function Risk() {
                   <div className="flex-1 bg-muted rounded-full h-2">
                     <div className={`h-2 rounded-full ${barColor}`} style={{ width: `${absCorr * 100}%` }} />
                   </div>
-                  <span className={`text-xs font-bold w-14 text-right ${corrColor}`}>{c.correlation.toFixed(3)}</span>
+                  <span className={`text-xs font-bold w-14 text-end ${corrColor}`}>{c.correlation.toFixed(3)}</span>
                 </div>
               );
             })}
@@ -195,8 +201,8 @@ export default function Risk() {
                   <div className="w-3 h-3 rounded-full" style={{ backgroundColor: PIE_COLORS[i % PIE_COLORS.length] }} />
                   <span className="text-sm font-medium flex-1">{c.asset}</span>
                   <span className="text-xs text-muted-foreground">{c.count} trades</span>
-                  <span className="text-xs font-medium w-14 text-right">{c.pct.toFixed(1)}%</span>
-                  <span className={`text-xs font-medium w-20 text-right ${c.pnl >= 0 ? "text-cyan-400" : "text-rose-400"}`}>
+                  <span className="text-xs font-medium w-14 text-end">{c.pct.toFixed(1)}%</span>
+                  <span className={`text-xs font-medium w-20 text-end ${c.pnl >= 0 ? "text-cyan-400" : "text-rose-400"}`}>
                     {c.pnl >= 0 ? "+" : ""}{c.pnl.toFixed(2)}
                   </span>
                 </div>

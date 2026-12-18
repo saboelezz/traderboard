@@ -1,14 +1,17 @@
 import React, { useState } from "react";
+import { getJson } from "@/lib/get-json";
 import { useQuery } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AlertCircle, TrendingUp, Clock, BrainCircuit, Zap, Timer, BarChart2, Activity, User, Flame, Heart, Target, Grid3x3, MessageSquare } from "lucide-react";
+import { Timer, BarChart2, Activity, Flame, Heart, Target, Grid3x3 } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell,
   LineChart, Line, CartesianGrid, ReferenceLine,
 } from "recharts";
 import { useI18n } from "@/lib/i18n";
+import { useReportSeen } from "@/components/Guide";
 import { cn } from "@/lib/utils";
+import BehaviorEvidence, { type Evidence } from "@/components/BehaviorEvidence";
 import TimeRangePicker, { useTimeRange, buildRangeQuery } from "@/components/TimeRangePicker";
 
 /* ── Fear & Greed ─────────────────────────────────────────────────────── */
@@ -225,16 +228,14 @@ interface HourlySlot {
 
 interface BehaviorData {
   period: string;
-  overallScore: number;
+  evidence: Evidence;
   metrics: {
     winRate: number; profitFactor: number; expectancy: number;
     avgWinner: number; avgLoser: number;
-    avgHoldingWinnerHours: number; avgHoldingLoserHours: number;
-    tradesPerDay: number; postLossSizeIncrease: number;
-    revengeTradeRate: number; overtradingScore: number;
+    avgHoldingWinnerHours: number | null; avgHoldingLoserHours: number | null;
+    tradesPerDay: number;
   };
   tagStats: { tag: string; tradeCount: number; totalPnl: number; avgPnl: number; winRate: number; pnlImpact: string }[];
-  patterns: { id: string; label: string; severity: "critical" | "warning" | "positive"; value: string; description?: string; recommendation?: string }[];
   hourlyBreakdown?: HourlySlot[];
   bestPerformingHour: number | null;
   worstPerformingHour: number | null;
@@ -242,7 +243,6 @@ interface BehaviorData {
 
 interface DeepBehaviorData {
   period: string;
-  archetype: { id: string; name: string; description: string; traits: string[] };
   streakAnalysis: {
     longestWinStreak: number;
     longestLossStreak: number;
@@ -261,14 +261,11 @@ interface DeepBehaviorData {
     coverage: number;
   };
   strategyConsistency: {
-    score: number;
     tagRate: number;
     weeklyTagConsistency: { week: string; tagRate: number; tradeCount: number }[];
     topTags: { tag: string; count: number }[];
   };
   heatmap: { day: number; dayName: string; hour: number; avgPnl: number; winRate: number; tradeCount: number }[];
-  scoreTrend: { week: string; score: number; tradeCount: number; winRate: number; revengeRate: number }[];
-  coachingNotes: string[];
 }
 
 /* ── helpers ──────────────────────────────────────────────────────────── */
@@ -344,34 +341,13 @@ function HourlyChart({ breakdown }: { breakdown: HourlySlot[] }) {
             </Bar>
           </BarChart>
         </ResponsiveContainer>
-        <div className="flex flex-wrap gap-2 pt-1">
-          {breakdown.length > 0 && (() => {
-            const sorted = [...breakdown].sort((a, b) => b.avgPnl - a.avgPnl);
-            const best = sorted[0];
-            const worst = sorted[sorted.length - 1];
-            return (
-              <>
-                {best && (
-                  <span className="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-400">
-                    <Zap className="h-3 w-3" /> {t("behavior.peak")}: {formatHour(best.hour)}
-                  </span>
-                )}
-                {worst && worst.hour !== best?.hour && (
-                  <span className="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-rose-500/10 border border-rose-500/20 text-rose-400">
-                    <Clock className="h-3 w-3" /> {t("behavior.danger")}: {formatHour(worst.hour)}
-                  </span>
-                )}
-              </>
-            );
-          })()}
-        </div>
       </div>
     </div>
   );
 }
 
 /* ── Avg hold time ────────────────────────────────────────────────────── */
-function HoldTimeCards({ winner, loser }: { winner: number; loser: number }) {
+function HoldTimeCards({ winner, loser }: { winner: number | null; loser: number | null }) {
   const { t } = useI18n();
   return (
     <div className="space-y-3">
@@ -384,14 +360,14 @@ function HoldTimeCards({ winner, loser }: { winner: number; loser: number }) {
         <div className="bg-cyan-500/5 border border-cyan-500/20 rounded-xl p-4 space-y-1">
           <p className="text-xs text-muted-foreground font-medium">{t("behavior.winHold")}</p>
           <p className="text-2xl font-bold text-cyan-400">
-            {winner > 0 ? winner.toFixed(1) : "—"}<span className="text-sm font-normal ms-1">{t("behavior.hours")}</span>
+            {winner != null ? winner.toFixed(1) : "—"}<span className="text-sm font-normal ms-1">{t("behavior.hours")}</span>
           </p>
           <p className="text-xs text-muted-foreground">{t("behavior.winners")}</p>
         </div>
         <div className="bg-rose-500/5 border border-rose-500/20 rounded-xl p-4 space-y-1">
           <p className="text-xs text-muted-foreground font-medium">{t("behavior.lossHold")}</p>
           <p className="text-2xl font-bold text-rose-400">
-            {loser > 0 ? loser.toFixed(1) : "—"}<span className="text-sm font-normal ms-1">{t("behavior.hours")}</span>
+            {loser != null ? loser.toFixed(1) : "—"}<span className="text-sm font-normal ms-1">{t("behavior.hours")}</span>
           </p>
           <p className="text-xs text-muted-foreground">{t("behavior.losers")}</p>
         </div>
@@ -419,37 +395,6 @@ function tagBehaviorLabel(winRate: number, avgPnl: number, t: (k: string) => str
   if (winRate >= 55 && avgPnl > 0) return { label: t("behavior.edgeAmplifier"), cls: "text-cyan-400 bg-cyan-500/10 border-cyan-500/20" };
   if (winRate < 45 || avgPnl < 0) return { label: t("behavior.costlyHabit"), cls: "text-rose-400 bg-rose-500/10 border-rose-500/20" };
   return { label: t("behavior.neutral"), cls: "text-muted-foreground bg-muted/20 border-border" };
-}
-
-/* ── Archetype Card ───────────────────────────────────────────────────── */
-function ArchetypeCard({ archetype }: { archetype: DeepBehaviorData["archetype"] }) {
-  const { t } = useI18n();
-  const iconMap: Record<string, string> = {
-    scalper: "⚡", day_trader: "📊", swing: "🎯", strategist: "♟️", position: "🏔️",
-  };
-  return (
-    <div className="bg-card border border-primary/20 rounded-xl p-6 space-y-4 relative overflow-hidden">
-      <div className="absolute top-0 end-0 w-32 h-32 rounded-full bg-primary/5 blur-3xl pointer-events-none" />
-      <div className="flex items-start gap-4 relative z-10">
-        <div className="text-4xl">{iconMap[archetype.id] ?? "🤖"}</div>
-        <div className="flex-1 min-w-0 space-y-2">
-          <div className="flex items-center gap-2">
-            <User className="h-4 w-4 text-primary" />
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">{t("behavior.archetype")}</h2>
-          </div>
-          <p className="text-xl font-bold">{archetype.name}</p>
-          <p className="text-sm text-muted-foreground leading-relaxed">{archetype.description}</p>
-          <div className="flex flex-wrap gap-2 pt-1">
-            {archetype.traits.map(trait => (
-              <span key={trait} className="text-xs px-2.5 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary font-medium">
-                {trait}
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
 }
 
 /* ── Streak Analysis ──────────────────────────────────────────────────── */
@@ -524,7 +469,7 @@ function StreakSection({ streaks }: { streaks: DeepBehaviorData["streakAnalysis"
           <div className={`rounded-xl border p-4 space-y-1 ${streaks.avgPnlAfterWinStreak >= 0 ? "bg-cyan-500/5 border-cyan-500/20" : "bg-rose-500/5 border-rose-500/20"}`}>
             <p className="text-xs text-muted-foreground font-medium">{t("behavior.afterWinStreak")}</p>
             <p className={`text-xl font-bold ${streaks.avgPnlAfterWinStreak >= 0 ? "text-cyan-400" : "text-rose-400"}`}>
-              {streaks.avgPnlAfterWinStreak >= 0 ? "+" : ""}${streaks.avgPnlAfterWinStreak.toFixed(2)}
+              {streaks.avgPnlAfterWinStreak >= 0 ? "+" : "-"}${Math.abs(streaks.avgPnlAfterWinStreak).toFixed(2)}
             </p>
           </div>
         )}
@@ -532,7 +477,7 @@ function StreakSection({ streaks }: { streaks: DeepBehaviorData["streakAnalysis"
           <div className={`rounded-xl border p-4 space-y-1 ${streaks.avgPnlAfterLossStreak >= 0 ? "bg-cyan-500/5 border-cyan-500/20" : "bg-rose-500/5 border-rose-500/20"}`}>
             <p className="text-xs text-muted-foreground font-medium">{t("behavior.afterLossStreak")}</p>
             <p className={`text-xl font-bold ${streaks.avgPnlAfterLossStreak >= 0 ? "text-cyan-400" : "text-rose-400"}`}>
-              {streaks.avgPnlAfterLossStreak >= 0 ? "+" : ""}${streaks.avgPnlAfterLossStreak.toFixed(2)}
+              {streaks.avgPnlAfterLossStreak >= 0 ? "+" : "-"}${Math.abs(streaks.avgPnlAfterLossStreak).toFixed(2)}
             </p>
           </div>
         )}
@@ -589,7 +534,7 @@ function EmotionalCorrelation({ data }: { data: DeepBehaviorData["emotionalCorre
                 </div>
                 <div className="flex items-center gap-3">
                   <span className={`text-lg font-bold ${e.avgPnl >= 0 ? "text-cyan-400" : "text-rose-400"}`}>
-                    {e.avgPnl >= 0 ? "+" : ""}${e.avgPnl.toFixed(2)}
+                    {e.avgPnl >= 0 ? "+" : "-"}${Math.abs(e.avgPnl).toFixed(2)}
                   </span>
                   <span className="text-xs opacity-70">{(e.winRate * 100).toFixed(0)}% WR</span>
                 </div>
@@ -608,7 +553,7 @@ function EmotionalCorrelation({ data }: { data: DeepBehaviorData["emotionalCorre
                 <span className="text-sm font-semibold capitalize">{s.quality}</span>
                 <div className="flex items-center gap-2">
                   <span className={`text-lg font-bold ${s.avgPnl >= 0 ? "text-cyan-400" : "text-rose-400"}`}>
-                    {s.avgPnl >= 0 ? "+" : ""}${s.avgPnl.toFixed(2)}
+                    {s.avgPnl >= 0 ? "+" : "-"}${Math.abs(s.avgPnl).toFixed(2)}
                   </span>
                 </div>
                 <p className="text-xs opacity-70">{s.tradeCount} {t("behavior.tradesLabel")} · {(s.winRate * 100).toFixed(0)}% WR</p>
@@ -626,7 +571,7 @@ function EmotionalCorrelation({ data }: { data: DeepBehaviorData["emotionalCorre
               <div key={p.adherence} className={`rounded-xl border p-4 space-y-1 ${p.adherence === "followed" ? "bg-cyan-500/5 border-cyan-500/20" : "bg-rose-500/5 border-rose-500/20"}`}>
                 <p className="text-xs text-muted-foreground font-medium">{p.adherence === "followed" ? t("behavior.followed") : t("behavior.deviated")}</p>
                 <p className={`text-2xl font-bold ${p.avgPnl >= 0 ? "text-cyan-400" : "text-rose-400"}`}>
-                  {p.avgPnl >= 0 ? "+" : ""}${p.avgPnl.toFixed(2)}
+                  {p.avgPnl >= 0 ? "+" : "-"}${Math.abs(p.avgPnl).toFixed(2)}
                 </p>
                 <p className="text-xs text-muted-foreground">{p.tradeCount} {t("behavior.tradesLabel")} · {(p.winRate * 100).toFixed(0)}% WR</p>
               </div>
@@ -641,16 +586,11 @@ function EmotionalCorrelation({ data }: { data: DeepBehaviorData["emotionalCorre
 /* ── Strategy Consistency ─────────────────────────────────────────────── */
 function StrategyConsistency({ data }: { data: DeepBehaviorData["strategyConsistency"] }) {
   const { t } = useI18n();
-  const scoreColor = data.score >= 70 ? "text-cyan-400 bg-cyan-500/10 border-cyan-500/20"
-    : data.score >= 40 ? "text-amber-400 bg-amber-500/10 border-amber-500/20"
-    : "text-rose-400 bg-rose-500/10 border-rose-500/20";
-
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2">
         <Target className="h-4 w-4 text-primary" />
         <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">{t("behavior.consistency")}</h2>
-        <div className={`ms-auto px-2 py-0.5 rounded text-xs font-bold border ${scoreColor}`}>{data.score}/100</div>
       </div>
       <p className="text-xs text-muted-foreground -mt-1">{t("behavior.consistencySubtitle")}</p>
 
@@ -774,108 +714,23 @@ function ProfitabilityHeatmap({ data }: { data: DeepBehaviorData["heatmap"] }) {
   );
 }
 
-/* ── Behavior Score Trend ─────────────────────────────────────────────── */
-function ScoreTrendChart({ data }: { data: DeepBehaviorData["scoreTrend"] }) {
-  const { t } = useI18n();
-  if (data.length < 2) return null;
-
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-2">
-        <TrendingUp className="h-4 w-4 text-primary" />
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">{t("behavior.scoreTrend")}</h2>
-      </div>
-      <p className="text-xs text-muted-foreground -mt-1">{t("behavior.scoreTrendSubtitle")}</p>
-      <div className="bg-card border border-border rounded-xl p-4">
-        <ResponsiveContainer width="100%" height={180}>
-          <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
-            <XAxis dataKey="week" tick={{ fontSize: 9 }} tickLine={false} axisLine={false} tickFormatter={v => v.slice(5)} />
-            <YAxis domain={[0, 100]} tick={{ fontSize: 9 }} tickLine={false} axisLine={false} width={28} />
-            <ReferenceLine y={50} stroke="hsl(var(--muted-foreground))" strokeDasharray="3 3" strokeWidth={0.8} />
-            <ReferenceLine y={75} stroke="hsl(180 60% 50%)" strokeDasharray="2 4" strokeWidth={0.6} />
-            <Tooltip
-              content={({ active, payload }) => {
-                if (!active || !payload?.length) return null;
-                const d = payload[0].payload as typeof data[number];
-                return (
-                  <div className="bg-popover border border-border rounded-lg px-3 py-2 text-xs shadow-lg space-y-1">
-                    <p className="font-medium">Week of {d.week}</p>
-                    <p className={d.score >= 75 ? "text-cyan-400" : d.score >= 50 ? "text-amber-400" : "text-rose-400"}>
-                      Score: {d.score}/100
-                    </p>
-                    <p className="text-muted-foreground">{d.tradeCount} trades · {(d.winRate * 100).toFixed(0)}% WR</p>
-                    {d.revengeRate > 0 && <p className="text-rose-400">Revenge: {(d.revengeRate * 100).toFixed(0)}%</p>}
-                  </div>
-                );
-              }}
-            />
-            <Line
-              type="monotone"
-              dataKey="score"
-              stroke="hsl(var(--primary))"
-              strokeWidth={2}
-              dot={{ r: 3, fill: "hsl(var(--primary))" }}
-              activeDot={{ r: 5 }}
-            />
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
-    </div>
-  );
-}
-
-/* ── AI Coaching Notes ────────────────────────────────────────────────── */
-function CoachingNotes({ notes }: { notes: string[] }) {
-  const { t } = useI18n();
-  if (notes.length === 0) {
-    return (
-      <div className="space-y-3">
-        <div className="flex items-center gap-2">
-          <MessageSquare className="h-4 w-4 text-primary" />
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">{t("behavior.coaching")}</h2>
-        </div>
-        <div className="bg-muted/10 border border-border rounded-xl p-6 text-center">
-          <p className="text-sm text-muted-foreground">{t("behavior.noCoaching")}</p>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-2">
-        <MessageSquare className="h-4 w-4 text-primary" />
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">{t("behavior.coaching")}</h2>
-      </div>
-      <p className="text-xs text-muted-foreground -mt-1">{t("behavior.coachingSubtitle")}</p>
-      <div className="space-y-2">
-        {notes.map((note, i) => (
-          <div key={i} className="bg-card border border-primary/15 rounded-xl p-4 flex gap-3">
-            <BrainCircuit className="h-4 w-4 text-primary shrink-0 mt-0.5" />
-            <p className="text-sm leading-relaxed text-muted-foreground">{note}</p>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /* ── Main page ────────────────────────────────────────────────────────── */
 export default function Behavior() {
-  const [timeRange, setTimeRange] = useTimeRange("30d");
+  // The guide links here with ?range=all, so trades older than a year are in the report too.
+  const [timeRange, setTimeRange] = useTimeRange(new URLSearchParams(window.location.search).get("range") === "all" ? "all" : "1y");
+  useReportSeen();
   const { t } = useI18n();
 
   const rangeParams = buildRangeQuery(timeRange);
 
   const { data, isLoading } = useQuery<BehaviorData>({
     queryKey: ["behavior", rangeParams],
-    queryFn: () => fetch(`/api/tba/behavior?${rangeParams}`).then(r => r.json()),
+    queryFn: () => getJson(`/api/tba/behavior?${rangeParams}&tzOffset=${-new Date().getTimezoneOffset()}`),
   });
 
   const { data: deep } = useQuery<DeepBehaviorData>({
     queryKey: ["behavior-deep", rangeParams],
-    queryFn: () => fetch(`/api/tba/behavior/deep?${rangeParams}`).then(r => r.json()),
+    queryFn: () => getJson(`/api/tba/behavior/deep?${rangeParams}`),
   });
 
   return (
@@ -907,50 +762,7 @@ export default function Behavior() {
         </div>
       ) : data ? (
         <>
-          {/* Trader Archetype */}
-          {deep && <ArchetypeCard archetype={deep.archetype} />}
-
-          {/* Behavioral Report */}
-          <div className="bg-card border border-primary/20 rounded-xl p-6 space-y-4 relative overflow-hidden">
-            <div className="absolute top-0 end-0 w-48 h-48 rounded-full bg-primary/5 blur-3xl pointer-events-none" />
-            <div className="flex items-start gap-3 relative z-10">
-              <div className="mt-1 p-2 rounded-lg bg-primary/10 shrink-0">
-                <BrainCircuit className="h-5 w-5 text-primary" />
-              </div>
-              <div className="space-y-2 flex-1 min-w-0">
-                <div className="flex items-center gap-3 flex-wrap">
-                  <h2 className="text-base font-semibold">{t("behavior.report")}</h2>
-                  <div className={`px-2 py-0.5 rounded text-xs font-bold border ${
-                    data.overallScore >= 75 ? "text-cyan-400 bg-cyan-500/10 border-cyan-500/20"
-                    : data.overallScore >= 50 ? "text-amber-400 bg-amber-500/10 border-amber-500/20"
-                    : "text-rose-400 bg-rose-500/10 border-rose-500/20"
-                  }`}>
-                    {data.overallScore}/100
-                  </div>
-                </div>
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  {buildNarrative(data, deep)}
-                </p>
-              </div>
-            </div>
-            {(data.bestPerformingHour != null || data.worstPerformingHour != null) && (
-              <div className="flex flex-wrap gap-3 pt-2 border-t border-border/50 relative z-10">
-                {data.bestPerformingHour != null && (
-                  <span className="flex items-center gap-2 text-xs px-3 py-1.5 rounded-lg bg-cyan-500/10 border border-cyan-500/20 text-cyan-400">
-                    <Zap className="h-3.5 w-3.5" /> {t("behavior.peak")}: {formatHour(data.bestPerformingHour)}
-                  </span>
-                )}
-                {data.worstPerformingHour != null && (
-                  <span className="flex items-center gap-2 text-xs px-3 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-400">
-                    <Clock className="h-3.5 w-3.5" /> {t("behavior.danger")}: {formatHour(data.worstPerformingHour)}
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Behavior Score Trend */}
-          {deep && <ScoreTrendChart data={deep.scoreTrend} />}
+          <BehaviorEvidence evidence={data.evidence} />
 
           {/* Streak Analysis */}
           {deep && deep.streakAnalysis.totalStreaks > 0 && <StreakSection streaks={deep.streakAnalysis} />}
@@ -974,52 +786,6 @@ export default function Behavior() {
             winner={data.metrics.avgHoldingWinnerHours}
             loser={data.metrics.avgHoldingLoserHours}
           />
-
-          {/* Detected Patterns */}
-          {data.patterns.length > 0 && (
-            <div className="space-y-3">
-              <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                {t("behavior.patterns")}
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {data.patterns.map(pattern => (
-                  <div
-                    key={pattern.id}
-                    className={`rounded-xl border p-5 space-y-3 ${
-                      pattern.severity === "critical" ? "bg-rose-500/5 border-rose-500/20"
-                      : pattern.severity === "warning" ? "bg-amber-500/5 border-amber-500/20"
-                      : "bg-cyan-500/5 border-cyan-500/20"
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-2">
-                        {pattern.severity === "critical" && <AlertCircle className="h-4 w-4 text-rose-400 shrink-0" />}
-                        {pattern.severity === "warning" && <AlertCircle className="h-4 w-4 text-amber-400 shrink-0" />}
-                        {pattern.severity === "positive" && <TrendingUp className="h-4 w-4 text-cyan-400 shrink-0" />}
-                        <span className="font-semibold text-sm">{pattern.label}</span>
-                      </div>
-                      <Badge
-                        variant="outline"
-                        className={`shrink-0 text-xs ${
-                          pattern.severity === "critical" ? "border-rose-500/40 text-rose-400"
-                          : pattern.severity === "warning" ? "border-amber-500/40 text-amber-400"
-                          : "border-cyan-500/40 text-cyan-400"
-                        }`}
-                      >
-                        {pattern.value}
-                      </Badge>
-                    </div>
-                    {pattern.description && (
-                      <p className="text-sm text-muted-foreground leading-relaxed">{pattern.description}</p>
-                    )}
-                    {pattern.recommendation && (
-                      <p className="text-xs text-foreground/70 pt-2 border-t border-border/40">→ {pattern.recommendation}</p>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
 
           {/* Tag Attribution */}
           {data.tagStats.length > 0 && (
@@ -1047,7 +813,7 @@ export default function Behavior() {
                         </div>
                         <div>
                           <p className={`text-lg font-bold leading-none ${stat.avgPnl >= 0 ? "text-cyan-400" : "text-rose-400"}`}>
-                            ${stat.avgPnl.toFixed(0)}
+                            {stat.avgPnl < 0 ? "-" : ""}${Math.abs(stat.avgPnl).toFixed(0)}
                           </p>
                           <p className="text-muted-foreground mt-0.5">{t("behavior.avgPnl")}</p>
                         </div>
@@ -1059,17 +825,12 @@ export default function Behavior() {
             </div>
           )}
 
-          {/* AI Coaching Notes */}
-          {deep && <CoachingNotes notes={deep.coachingNotes} />}
-
-          {/* Discipline Signals */}
+          {/* Trading Results */}
           <div className="space-y-3">
             <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
               {t("behavior.signals")}
             </h2>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <SignalBar label={t("behavior.revenge")} value={data.metrics.revengeTradeRate * 100} suffix="%" bad={data.metrics.revengeTradeRate > 0.15} />
-              <SignalBar label={t("behavior.overtrading")} value={data.metrics.overtradingScore} raw bad={data.metrics.overtradingScore > 60} />
+            <div className="grid grid-cols-2 gap-3">
               <SignalBar label={t("behavior.profitFactor")} value={data.metrics.profitFactor} raw good={data.metrics.profitFactor >= 1.5} />
               <SignalBar label={t("behavior.expectancy")} value={data.metrics.expectancy} prefix="$" raw good={data.metrics.expectancy > 0} />
             </div>
@@ -1080,38 +841,4 @@ export default function Behavior() {
       )}
     </div>
   );
-}
-
-/* ── narrative builder ────────────────────────────────────────────────── */
-function buildNarrative(data: BehaviorData, deep?: DeepBehaviorData | null): string {
-  const { metrics, overallScore } = data;
-  const parts: string[] = [];
-
-  if (overallScore >= 75) {
-    parts.push(`Your behavior this period shows strong discipline — a ${overallScore}/100 score driven by consistent execution.`);
-  } else if (overallScore >= 50) {
-    parts.push(`Your behavior this period is mixed at ${overallScore}/100, showing promise but with identifiable patterns holding you back.`);
-  } else {
-    parts.push(`Your behavior this period scored ${overallScore}/100, flagging several psychological patterns that are reducing your edge.`);
-  }
-
-  if (deep?.archetype) {
-    parts.push(`You're classified as a ${deep.archetype.name}.`);
-  }
-
-  if (metrics.revengeTradeRate > 0.15) {
-    parts.push(`Revenge trading appears in ${(metrics.revengeTradeRate * 100).toFixed(0)}% of your sessions — a significant edge leak.`);
-  }
-  if (metrics.overtradingScore > 60) {
-    parts.push(`Your overtrading score is ${metrics.overtradingScore.toFixed(0)}/100, suggesting volume is masking selectivity.`);
-  }
-  if (metrics.profitFactor >= 1.5) {
-    parts.push(`Your profit factor of ${metrics.profitFactor.toFixed(2)}x shows a real statistical edge when you execute with discipline.`);
-  }
-
-  if (deep?.streakAnalysis.longestLossStreak && deep.streakAnalysis.longestLossStreak >= 4) {
-    parts.push(`Watch your streaks — ${deep.streakAnalysis.longestLossStreak} consecutive losses is a tilt risk.`);
-  }
-
-  return parts.join(" ");
 }

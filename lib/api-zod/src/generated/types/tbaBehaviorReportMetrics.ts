@@ -12,13 +12,9 @@ export type TbaBehaviorReportMetrics = {
   expectancy: number;
   avgWinner: number;
   avgLoser: number;
-  avgHoldingWinnerHours: number;
-  avgHoldingLoserHours: number;
+  /** Median holding time, null when close times are missing */
+  avgHoldingWinnerHours: number | null;
+  /** Median holding time, null when close times are missing */
+  avgHoldingLoserHours: number | null;
   tradesPerDay: number;
-  /** Percentage increase in trade size after a loss */
-  postLossSizeIncrease: number;
-  /** Percentage of trades that are likely revenge trades */
-  revengeTradeRate: number;
-  /** 0-100 score, higher means more overtrading */
-  overtradingScore: number;
 };

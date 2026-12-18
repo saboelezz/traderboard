@@ -5,9 +5,20 @@
  * Crypto Portfolio Tracker API
  * OpenAPI spec version: 0.1.0
  */
+import type { ImportResultIssuesItem } from "./importResultIssuesItem";
 
 export interface ImportResult {
   imported: number;
+  updated: number;
+  /** Rows that were already in the account */
+  duplicates: number;
+  /** Rows that are not trades */
+  skipped: number;
   failed: number;
-  errors: string[];
+  /** Rows that could not be read, as codes the site translates */
+  issues: ImportResultIssuesItem[];
+  /** Columns the customer has to point out */
+  missing?: string[];
+  /** A date that can be read two ways */
+  question?: string | null;
 }

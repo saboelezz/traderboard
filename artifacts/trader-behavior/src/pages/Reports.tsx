@@ -28,10 +28,10 @@ interface ReportData {
 function defaultFrom() {
   const d = new Date();
   d.setDate(d.getDate() - 30);
-  return d.toISOString().split("T")[0];
+  return d.toLocaleDateString("en-CA");
 }
 function defaultTo() {
-  return new Date().toISOString().split("T")[0];
+  return new Date().toLocaleDateString("en-CA");
 }
 
 export default function Reports() {
@@ -210,19 +210,19 @@ export default function Reports() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-border text-xs text-muted-foreground">
-                      <th className="text-left py-2 px-3">Asset</th>
-                      <th className="text-right py-2 px-3">Trades</th>
-                      <th className="text-right py-2 px-3">Win Rate</th>
-                      <th className="text-right py-2 px-3">P&L</th>
+                      <th className="text-start py-2 px-3">Asset</th>
+                      <th className="text-end py-2 px-3">Trades</th>
+                      <th className="text-end py-2 px-3">Win Rate</th>
+                      <th className="text-end py-2 px-3">P&L</th>
                     </tr>
                   </thead>
                   <tbody>
                     {data.byAsset.map(a => (
                       <tr key={a.asset} className="border-b border-border/50 hover:bg-muted/30">
                         <td className="py-2 px-3 font-medium">{a.asset}</td>
-                        <td className="text-right py-2 px-3 text-muted-foreground">{a.tradeCount}</td>
-                        <td className="text-right py-2 px-3">{a.winRate}%</td>
-                        <td className={`text-right py-2 px-3 font-medium ${a.pnl >= 0 ? "text-cyan-400" : "text-rose-400"}`}>
+                        <td className="text-end py-2 px-3 text-muted-foreground">{a.tradeCount}</td>
+                        <td className="text-end py-2 px-3">{a.winRate}%</td>
+                        <td className={`text-end py-2 px-3 font-medium ${a.pnl >= 0 ? "text-cyan-400" : "text-rose-400"}`}>
                           {a.pnl >= 0 ? "+" : ""}{a.pnl.toFixed(2)}
                         </td>
                       </tr>

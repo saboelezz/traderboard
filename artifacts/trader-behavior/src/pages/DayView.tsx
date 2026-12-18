@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useParams, Link } from "wouter";
 import { format, parseISO } from "date-fns";
-import { ArrowLeft, Plus, X, BrainCircuit, BookOpen, Layers } from "lucide-react";
+import { ArrowLeft, Plus, X, BarChart2, BookOpen, Layers } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -22,6 +22,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { useI18n } from "@/lib/i18n";
+import { GUIDE_KEY } from "@/components/Guide";
 
 const journalSchema = z.object({
   emotionalState: z.enum(["focused", "distracted", "confident", "anxious", "neutral"]).nullable().optional(),
@@ -61,14 +62,6 @@ const PRESET_TAGS = [
   { tag: "Mean-rev",      color: "bg-muted/30 text-muted-foreground border-border hover:bg-muted/50" },
 ] as const;
 
-function behaviorScoreDisplay(score: number | null | undefined) {
-  if (score == null) return null;
-  const color = score >= 75 ? "text-cyan-400 border-cyan-500/40 bg-cyan-500/10"
-    : score >= 55 ? "text-amber-400 border-amber-500/40 bg-amber-500/10"
-    : "text-rose-400 border-rose-500/40 bg-rose-500/10";
-  return { score, color };
-}
-
 export default function DayView() {
   const { date } = useParams<{ date: string }>();
   const { t } = useI18n();
@@ -90,7 +83,7 @@ export default function DayView() {
 
   const form = useForm<z.infer<typeof journalSchema>>({
     resolver: zodResolver(journalSchema),
-    defaultValues: { emotionalState: null, sleepQuality: null, planFollowed: false, notes: "", marketContext: "" },
+    defaultValues: { emotionalState: null, sleepQuality: null, planFollowed: null, notes: "", marketContext: "" },
   });
 
   useEffect(() => {
@@ -98,7 +91,7 @@ export default function DayView() {
       form.reset({
         emotionalState: journal.emotionalState || null,
         sleepQuality: journal.sleepQuality || null,
-        planFollowed: journal.planFollowed || false,
+        planFollowed: journal.planFollowed ?? null,
         notes: journal.notes || "",
         marketContext: journal.marketContext || "",
       });
@@ -114,6 +107,7 @@ export default function DayView() {
     upsertJournal.mutate({ date: date!, data }, {
       onSuccess: () => {
         toast({ title: t("dayview.journalSaved") });
+        queryClient.invalidateQueries({ queryKey: GUIDE_KEY });
         queryClient.invalidateQueries({ queryKey: getGetTbaJournalQueryKey(date!) });
         queryClient.invalidateQueries({ queryKey: getGetTbaDayDetailQueryKey(date!) });
       },
@@ -145,7 +139,6 @@ export default function DayView() {
 
   const displayDate = format(parseISO(date), "EEEE, MMMM d, yyyy");
   const summary = dayDetail?.summary;
-  const scoreDisplay = behaviorScoreDisplay(summary?.behaviorScore);
 
   const badTags = new Set(["fomo", "revenge", "oversizing", "overconfidence", "stress", "fatigue"]);
   const detectedMistakes = dayDetail?.trades?.flatMap(tr =>
@@ -157,32 +150,36 @@ export default function DayView() {
       {/* Header */}
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <Link href="/"><Button variant="outline" size="icon"><ArrowLeft className="h-4 w-4" /></Button></Link>
+          <Link href="/"><Button variant="outline" size="icon"><ArrowLeft className="rtl:-scale-x-100 h-4 w-4" /></Button></Link>
           <div>
             <h1 className="text-xl font-bold tracking-tight">{displayDate}</h1>
-            {summary && (
+            {summary && summary.tradeCount > 0 && (
               <p className="text-sm text-muted-foreground">{summary.tradeCount} trades · {summary.winCount}W {summary.lossCount}L</p>
             )}
           </div>
         </div>
-        {scoreDisplay && (
-          <div className={`px-4 py-2 rounded-xl border text-2xl font-bold ${scoreDisplay.color}`}>
-            {scoreDisplay.score}<span className="text-sm font-normal ml-1 opacity-70">/ 100</span>
-          </div>
-        )}
       </div>
 
-      {/* 1. AI COACHING REVIEW */}
+      {/* 1. DAY SUMMARY */}
       <section className="space-y-3">
         <div className="flex items-center gap-2">
-          <BrainCircuit className="h-4 w-4 text-primary" />
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-primary">{t("dayview.aiReview")}</h2>
+          <BarChart2 className="h-4 w-4 text-primary" />
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-primary">{t("dayview.summary")}</h2>
         </div>
         {isLoadingDetail ? (
           <Skeleton className="h-32 w-full" />
-        ) : dayDetail?.aiReview ? (
+        ) : summary && summary.tradeCount > 0 ? (
           <div className="bg-primary/5 border border-primary/20 rounded-xl p-6 space-y-3">
-            <p className="text-sm leading-loose text-foreground/90">{dayDetail.aiReview}</p>
+            <div className="flex flex-wrap gap-x-10 gap-y-3">
+              <div>
+                <p className="text-xs text-muted-foreground">{t("dayview.netPnl")}</p>
+                <p className="text-xl font-bold" dir="ltr">{summary.netPnl >= 0 ? "+" : "-"}${Math.abs(summary.netPnl).toFixed(2)}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">{t("dayview.feesPaid")}</p>
+                <p className="text-xl font-bold" dir="ltr">${summary.fees.toFixed(2)}</p>
+              </div>
+            </div>
             {detectedMistakes.length > 0 && (
               <div className="pt-3 border-t border-border/50 space-y-2">
                 <p className="text-xs font-semibold text-rose-400 uppercase tracking-wide">{t("dayview.mistakesDetected")}</p>
@@ -200,9 +197,7 @@ export default function DayView() {
         ) : (
           <div className="bg-muted/10 border border-border rounded-xl p-6 text-center space-y-2">
             <p className="text-sm text-muted-foreground">
-              {summary && summary.tradeCount > 0
-                ? t("dayview.tagPrompt")
-                : t("dayview.noTradesAdd")}
+              {t(dayDetail?.trades?.length ? "dayview.onlyOpen" : "dayview.noTradesAdd")}
             </p>
           </div>
         )}
@@ -242,9 +237,15 @@ export default function DayView() {
             </div>
             <div className="flex items-center justify-between">
               <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{t("dayview.planLabel")}</label>
-              <button type="button" onClick={() => form.setValue("planFollowed", !watchedPlan)}
-                className={`px-4 py-1.5 rounded-lg border text-sm font-semibold transition-all ${watchedPlan ? "border-cyan-500/50 bg-cyan-500/10 text-cyan-400 ring-1 ring-cyan-500/40" : "border-border bg-muted/10 text-muted-foreground hover:border-foreground/20"}`}
-              >{watchedPlan ? t("dayview.yes") : t("dayview.no")}</button>
+              {/* No answer is saved as no answer, never as "no". */}
+              <div className="flex gap-2">
+                {([true, false] as const).map(answer => (
+                  <button key={String(answer)} type="button" aria-pressed={watchedPlan === answer}
+                    onClick={() => form.setValue("planFollowed", watchedPlan === answer ? null : answer)}
+                    className={`px-4 py-1.5 rounded-lg border text-sm font-semibold transition-all ${watchedPlan === answer ? "border-cyan-500/50 bg-cyan-500/10 text-cyan-400 ring-1 ring-cyan-500/40" : "border-border bg-muted/10 text-muted-foreground hover:border-foreground/20"}`}
+                  >{t(answer ? "dayview.yes" : "dayview.no")}</button>
+                ))}
+              </div>
             </div>
             <div className="space-y-2">
               <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{t("dayview.marketLabel")}</label>
@@ -266,7 +267,7 @@ export default function DayView() {
         <div className="flex items-center gap-2">
           <Layers className="h-4 w-4 text-muted-foreground" />
           <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{t("dayview.tradeEvidence")}</h2>
-          <span className="text-xs text-muted-foreground ml-auto">{t("dayview.tagHint")}</span>
+          <span className="text-xs text-muted-foreground ms-auto">{t("dayview.tagHint")}</span>
         </div>
 
         {isLoadingDetail ? (
@@ -286,9 +287,9 @@ export default function DayView() {
                     <p>{t("dayview.entry")} {trade.entryPrice}</p>
                     {trade.exitPrice && <p>{t("dayview.exit")} {trade.exitPrice}</p>}
                   </div>
-                  {trade.realizedPnl != null && (
-                    <p className={`text-sm font-bold ml-auto ${trade.realizedPnl >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
-                      {trade.realizedPnl >= 0 ? "+" : ""}${trade.realizedPnl.toFixed(2)}
+                  {trade.realizedPnl != null && !trade.isOpen && (
+                    <p dir="ltr" title={t("dayview.netPnl")} className={`text-sm font-bold ms-auto ${trade.realizedPnl - trade.fees > 0 ? "text-emerald-400" : "text-rose-400"}`}>
+                      {trade.realizedPnl - trade.fees >= 0 ? "+" : "-"}${Math.abs(trade.realizedPnl - trade.fees).toFixed(2)}
                     </p>
                   )}
                 </div>

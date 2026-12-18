@@ -7,10 +7,12 @@ import {
   GetPortfolioPnlQueryParams,
 } from "@workspace/api-zod";
 
+import { currentUser } from "../middlewares/requireUser";
+
 const router: IRouter = Router();
 
 router.get("/portfolio/summary", async (_req, res): Promise<void> => {
-  const allTrades = await db.select().from(tradesTable);
+  const allTrades = await db.select().from(tradesTable).where(eq(tradesTable.userId, currentUser(res)));
 
   const closedTrades = allTrades.filter((t) => !t.isOpen && t.realizedPnl != null);
   const openTrades = allTrades.filter((t) => t.isOpen);
@@ -81,13 +83,7 @@ router.get("/portfolio/pnl", async (req, res): Promise<void> => {
   const cutoff = new Date();
   cutoff.setDate(cutoff.getDate() - days);
 
-  let query = db
-    .select()
-    .from(tradesTable)
-    .where(gte(tradesTable.timestamp, cutoff))
-    .$dynamic();
-
-  const conditions = [gte(tradesTable.timestamp, cutoff)];
+  const conditions = [eq(tradesTable.userId, currentUser(res)), gte(tradesTable.timestamp, cutoff)];
   if (exchange) conditions.push(eq(tradesTable.exchange, exchange));
   if (instrumentType) conditions.push(eq(tradesTable.instrumentType, instrumentType));
   if (asset) conditions.push(eq(tradesTable.asset, asset));

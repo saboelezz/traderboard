@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from "react";
+import { getJson } from "@/lib/get-json";
 import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -7,7 +8,7 @@ import {
   ChevronLeft, ChevronRight, PanelLeft, LayoutTemplate,
   TrendingUp, TrendingDown,
   ShieldAlert, PieChart, LineChart, FileText, Newspaper, Info,
-  CalendarDays, Target, LayoutGrid, Receipt, LogOut,
+  CalendarDays, Target, LayoutGrid, Receipt, LogOut, ClipboardCheck,
   Layers, FlaskConical, Zap,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -28,6 +29,7 @@ const NAV_GROUPS = [
     groupLabel: "nav.analytics",
     items: [
       { href: "/",         labelKey: "nav.dashboard",     icon: LayoutDashboard },
+      { href: "/review",   labelKey: "nav.review",        icon: ClipboardCheck },
       { href: "/calendar", labelKey: "nav.calendar",      icon: CalendarDays },
       { href: "/strategy", labelKey: "nav.strategyAssets", icon: Target },
       { href: "/heatmaps", labelKey: "nav.heatmaps",      icon: LayoutGrid },
@@ -72,18 +74,20 @@ const NAV_GROUPS = [
 
 
 
-// ── Candlestick logo icon ─────────────────────────────────────────────────────
+// ── Logo: three rising candles, white on the brand navy (same drawing as public/favicon.svg) ──
 
 function TraderBoardIcon({ size = 28 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" className="shrink-0 rounded-[7px] ring-1 ring-inset ring-white/10" xmlns="http://www.w3.org/2000/svg">
       <rect width="32" height="32" rx="7" fill="#032670"/>
-      <line x1="7.5" y1="7" x2="7.5" y2="23" stroke="#f87171" strokeWidth="1.5" strokeLinecap="round"/>
-      <rect x="5" y="11" width="5" height="8" rx="1" fill="#f87171"/>
-      <line x1="16" y1="5" x2="16" y2="22" stroke="#4ade80" strokeWidth="1.5" strokeLinecap="round"/>
-      <rect x="13.5" y="8" width="5" height="9" rx="1" fill="#4ade80"/>
-      <line x1="24.5" y1="8" x2="24.5" y2="25" stroke="#60A5FA" strokeWidth="1.5" strokeLinecap="round"/>
-      <rect x="22" y="13" width="5" height="7" rx="1" fill="#60A5FA"/>
+      <g fill="#ffffff">
+        <rect x="8.7" y="16" width="1.6" height="10" rx="0.8"/>
+        <rect x="6.75" y="18.5" width="5.5" height="5.5" rx="1.1"/>
+        <rect x="15.2" y="10.5" width="1.6" height="12.5" rx="0.8"/>
+        <rect x="13.25" y="13" width="5.5" height="7.5" rx="1.1"/>
+        <rect x="21.7" y="5" width="1.6" height="13" rx="0.8"/>
+        <rect x="19.75" y="7.5" width="5.5" height="7.5" rx="1.1"/>
+      </g>
     </svg>
   );
 }
@@ -93,9 +97,8 @@ function BrandLogo({ collapsed = false }: { collapsed?: boolean }) {
     <div className="flex items-center gap-2.5 min-w-0">
       <TraderBoardIcon size={28} />
       {!collapsed && (
-        <span className="font-bold text-sm tracking-tight truncate">
-          <span className="text-sidebar-foreground">Trader</span>
-          <span style={{ color: '#60A5FA' }}>Board</span>
+        <span className="text-sm tracking-tight truncate text-sidebar-foreground" dir="ltr">
+          <span className="font-bold">Trader</span><span className="font-medium opacity-70">Board</span>
         </span>
       )}
     </div>
@@ -106,15 +109,15 @@ function BrandLogo({ collapsed = false }: { collapsed?: boolean }) {
 // ── Live stat chips (banner mode only) ───────────────────────────────────────
 
 function TodayStatChip() {
-  const today = new Date().toISOString().split("T")[0];
+  const today = new Date().toLocaleDateString("en-CA");
   const { data: dayData } = useQuery({
     queryKey: ["banner-today", today],
-    queryFn: () => fetch(`/api/tba/day/${today}`).then(r => r.json()),
+    queryFn: () => getJson(`/api/tba/day/${today}`),
     staleTime: 3 * 60 * 1000, retry: false,
   });
   const { data: behaviorData } = useQuery({
     queryKey: ["banner-behavior"],
-    queryFn: () => fetch("/api/tba/behavior?period=month").then(r => r.json()),
+    queryFn: () => getJson("/api/tba/behavior?period=year&tzOffset=" + -new Date().getTimezoneOffset()),
     staleTime: 5 * 60 * 1000, retry: false,
   });
 
@@ -238,7 +241,7 @@ export function Sidebar({ navMode, collapsed, onToggleNavMode, onToggleCollapsed
                   className="flex items-center justify-between w-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-sidebar-foreground/35 hover:text-sidebar-foreground/60 transition-colors rounded-md"
                 >
                   <span>{t(group.groupLabel)}</span>
-                  <ChevronRight className={cn("h-3 w-3 transition-transform duration-200 shrink-0", isExpanded && "rotate-90")} />
+                  <ChevronRight className={cn("h-3 w-3 transition-transform duration-200 shrink-0", isExpanded ? "rotate-90" : "rtl:rotate-180")} />
                 </button>
                 {isExpanded && group.items.map(({ href, labelKey, icon }) => (
                   <div key={href} onClick={() => setMobileOpen(false)}>
@@ -365,7 +368,7 @@ export function Sidebar({ navMode, collapsed, onToggleNavMode, onToggleCollapsed
                     className="flex items-center justify-between w-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-sidebar-foreground/35 hover:text-sidebar-foreground/60 transition-colors rounded-md"
                   >
                     <span>{t(group.groupLabel)}</span>
-                    <ChevronRight className={cn("h-3 w-3 transition-transform duration-200 shrink-0", isExpanded && "rotate-90")} />
+                    <ChevronRight className={cn("h-3 w-3 transition-transform duration-200 shrink-0", isExpanded ? "rotate-90" : "rtl:rotate-180")} />
                   </button>
                 )}
                 {(collapsed || isExpanded) && group.items.map(({ href, labelKey, icon }) => (

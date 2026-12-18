@@ -6,10 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type CreateTradeRequestExchange =
-  (typeof CreateTradeRequestExchange)[keyof typeof CreateTradeRequestExchange];
+export type ManualTradeRequestExchange =
+  (typeof ManualTradeRequestExchange)[keyof typeof ManualTradeRequestExchange];
 
-export const CreateTradeRequestExchange = {
+export const ManualTradeRequestExchange = {
   binance: "binance",
   bybit: "bybit",
   okx: "okx",

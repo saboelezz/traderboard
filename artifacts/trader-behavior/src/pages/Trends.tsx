@@ -63,9 +63,12 @@ export default function Trends() {
   if (!hasData) {
     return (
       <div className="space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">{t("trends.title")}</h1>
-          <p className="text-muted-foreground mt-1">{t("trends.subtitle")}</p>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">{t("trends.title")}</h1>
+            <p className="text-muted-foreground mt-1">{t("trends.subtitle")}</p>
+          </div>
+          <TimeRangePicker value={timeRange} onChange={setTimeRange} presets={["7d", "30d", "3m"]} compact />
         </div>
         <div className="card p-8 flex items-center justify-center min-h-[400px]">
           <div className="text-center space-y-2">

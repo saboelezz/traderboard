@@ -3,6 +3,8 @@ import { db, tradesTable } from "@workspace/db";
 import { and, eq } from "drizzle-orm";
 import { GetPositionsQueryParams, GetPositionsResponse } from "@workspace/api-zod";
 
+import { currentUser } from "../middlewares/requireUser";
+
 const router: IRouter = Router();
 
 router.get("/positions", async (req, res): Promise<void> => {
@@ -14,7 +16,7 @@ router.get("/positions", async (req, res): Promise<void> => {
 
   const { exchange, instrumentType } = parsed.data;
 
-  const conditions = [eq(tradesTable.isOpen, true)];
+  const conditions = [eq(tradesTable.userId, currentUser(res)), eq(tradesTable.isOpen, true)];
   if (exchange) conditions.push(eq(tradesTable.exchange, exchange));
   if (instrumentType) conditions.push(eq(tradesTable.instrumentType, instrumentType));
 

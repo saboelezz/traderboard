@@ -5,6 +5,7 @@ import {
   timestamp,
   boolean,
   integer,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { tradesTable } from "./trades";
 
@@ -21,7 +22,9 @@ export type TradeTag = typeof tradeTagsTable.$inferSelect;
 
 export const dayNotesTable = pgTable("day_notes", {
   id: serial("id").primaryKey(),
-  date: text("date").notNull().unique(),
+  /** Clerk user ID. Null only on rows saved before accounts were separated; nobody sees those. */
+  userId: text("user_id"),
+  date: text("date").notNull(),
   notes: text("notes"),
   emotionalState: text("emotional_state"),
   planFollowed: boolean("plan_followed"),
@@ -29,6 +32,6 @@ export const dayNotesTable = pgTable("day_notes", {
   marketContext: text("market_context"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (t) => [uniqueIndex("day_notes_user_date_idx").on(t.userId, t.date)]);
 
 export type DayNote = typeof dayNotesTable.$inferSelect;

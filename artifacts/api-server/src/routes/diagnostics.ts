@@ -1,6 +1,8 @@
 import { Router, type IRouter } from "express";
 import { db, tradesTable, settingsTable } from "@workspace/db";
-import { desc } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
+
+import { currentUser } from "../middlewares/requireUser";
 
 const router: IRouter = Router();
 
@@ -15,7 +17,7 @@ router.get("/diagnostics", async (_req, res): Promise<void> => {
   let dbLatencyMs: number | null = null;
   let lastTradeAt: string | null = null;
   try {
-    const [lastTrade] = await db.select().from(tradesTable).orderBy(desc(tradesTable.timestamp)).limit(1);
+    const [lastTrade] = await db.select().from(tradesTable).where(eq(tradesTable.userId, currentUser(res))).orderBy(desc(tradesTable.timestamp)).limit(1);
     dbLatencyMs = Date.now() - dbStart;
     lastTradeAt = lastTrade ? lastTrade.timestamp.toISOString() : null;
   } catch {
