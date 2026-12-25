@@ -345,7 +345,7 @@ function Experts({ data }: { data: Expert }) {
     { k: "ex_stdDev", label: t("risk.stdDev"), v: <Ltr>{amt(e.stdDev)}</Ltr> },
   ] : [];
   return (
-    <details className="group rounded-xl border border-border bg-card">
+    <details open className="group rounded-xl border border-border bg-card">
       <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-semibold">{tx("expertsTitle")}<ChevronDown aria-hidden className="h-4 w-4 transition-transform group-open:rotate-180" /></summary>
       <div className="space-y-3 px-4 pb-4">
         <p className="text-xs text-muted-foreground">{tx("expertsIntro")}</p>

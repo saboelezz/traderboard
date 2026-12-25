@@ -12,6 +12,8 @@ export const settingsTable = pgTable("settings", {
   alertUnrealizedPnlThreshold: real("alert_unrealized_pnl_threshold"),
   alertFundingCostThreshold: real("alert_funding_cost_threshold"),
   privacyMode: boolean("privacy_mode").notNull().default(false),
+  /** "lite" or "advanced": how much of the site is shown. Null until it is first decided (trader-behavior/src/lib/view.ts). */
+  view: text("view"),
   /** Getting-started guide: first time the behaviour report was opened with enough trades, and when the guide was hidden. */
   reportSeenAt: timestamp("report_seen_at", { withTimezone: true }),
   guideHiddenAt: timestamp("guide_hidden_at", { withTimezone: true }),

@@ -12,8 +12,9 @@ from .currency import CODES
 router = APIRouter()
 # Column: its name on the site, and what a new customer starts with.
 FIELDS = {"language": ("language", "en"), "theme": ("theme", "dark"), "currency": ("currency", "USD"), "alert_unrealized_pnl_threshold": ("alertUnrealizedPnlThreshold", None),
-          "alert_funding_cost_threshold": ("alertFundingCostThreshold", None), "privacy_mode": ("privacyMode", False)}
-CHOICES = {"language": ("en", "ar", "tr", "es", "zh", "ru", "ko"), "theme": ("light", "dark", "high-contrast"), "currency": CODES}
+          "alert_funding_cost_threshold": ("alertFundingCostThreshold", None), "privacy_mode": ("privacyMode", False),
+          "view": ("view", None)}
+CHOICES = {"language": ("en", "ar", "tr", "es", "zh", "ru", "ko"), "theme": ("light", "dark", "high-contrast"), "currency": CODES, "view": ("lite", "advanced")}
 MOST = 1e12
 
 

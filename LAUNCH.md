@@ -12,7 +12,7 @@ The simplest path is **GitHub → Render**, below. Every later update is then ju
 
 ## 1. Put the code on GitHub
 
-This folder is already linked to the GitHub repository `saboelezz/traderboard`. Make it private first (GitHub → the repository → **Settings → General → Danger Zone → Change visibility**), or anyone can read the code. The changes need to be committed and pushed (Claude can do this for you when you say so).
+This folder is already linked to the GitHub repository `saboelezz/traderboard`. It is public, so anyone can read the code; keys, passwords and trades are never in it. To hide the code later: GitHub → the repository → **Settings → General → Danger Zone → Change visibility**. The changes need to be committed and pushed (Claude can do this for you when you say so).
 
 ## 2. Sign-in: create a Clerk account (free to start)
 

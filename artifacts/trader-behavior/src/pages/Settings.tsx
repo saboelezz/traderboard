@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Bell, CalendarRange, Check, Coins, LayoutDashboard, MousePointerClick, Palette, UserRound, type LucideIcon } from "lucide-react";
 import { useLocationProperty } from "wouter/use-browser-location";
 import { AccountSection } from "@/components/AccountSection";
+import { ViewSwitch } from "@/components/layout/ViewSwitch";
 import { AlertSettings } from "@/components/AlertSettings";
 import { GuideSetting } from "@/components/Guide";
 import { LanguageButtons } from "@/components/Languages";
@@ -142,6 +143,7 @@ function LookSettings() {
   return (
     <Section id="look">
       <Row title={say("Colors")} stacked><div className="grid max-w-lg grid-cols-2 gap-4"><ThemeCard id="light" /><ThemeCard id="dark" /></div></Row>
+      <Row title={say("How much to show")} about={say("Lite shows the main things in plain words. Advanced shows every page, number and filter. Both use the same numbers.")}><ViewSwitch /></Row>
       <Row title={say("Text size")} about={say("For the whole site.")}><TextSize /></Row>
       <Row title={t("settings.language")} stacked><LanguageButtons label={t("settings.language")} /></Row>
     </Section>

@@ -19,11 +19,12 @@ import { LatestTrades } from "@/components/LatestTrades";
 import { useReviewSeen } from "@/components/Guide";
 import { around, datesOf, datesQuery, named, type DateRange } from "@/lib/dates";
 import { useI18n } from "@/lib/i18n";
-import { daysWith, useDayNames, useReviewData, type Highlight, type Pattern, type PatternId, type ReviewData } from "@/lib/review-data";
+import { daysWith, useDayNames, useReviewData, type Highlight, type PatternId, type ReviewData } from "@/lib/review-data";
 import { spansOf, type Span } from "@/lib/review-parts";
 import { useReviewText } from "@/lib/review-text";
 import { say, percent } from "@/lib/say";
 import { tradesLink, type Where } from "@/lib/source";
+import { mainHabit, TRY } from "@/lib/try-rule";
 import { useDates } from "@/lib/use-dates";
 
 /**
@@ -139,23 +140,12 @@ function Highlights({ data, good }: { data: ReviewData; good?: boolean }) {
   );
 }
 
-/** One rule to try for each habit, in the trader's own hands and easy to check afterwards. */
-const TRY: Record<PatternId, (p: Pattern) => string> = {
-  quick_after_loss: () => say("After a loss, take a 30-minute break before your next trade."),
-  bigger_after_loss: () => say("After a loss, stay with your usual size."),
-  held_losers: () => say("Choose your exit before you open a trade, and close it there."),
-  busy_days: p => (p.detail.usualPerDay ? say("Decide how many trades you want before the day starts. Your usual is {n}.", { n: Math.round(p.detail.usualPerDay) }) : say("Decide how many trades you want before the day starts.")),
-  late_night: () => say("Leave trades between midnight and 6 am for the morning."),
-  chasing: () => say("When a coin has just jumped, give it a day before you buy."),
-  lottery: () => say("Keep coins that jump a lot to a small part of your money."),
-  liquidated: () => say("Use less leverage, and set your exit well before the liquidation price."),
-};
 /** Habits the Rule Test page can try out on the trader's own past trades. */
 const TESTABLE: PatternId[] = ["quick_after_loss", "bigger_after_loss", "busy_days", "late_night"];
 
 function NextTime({ data }: { data: ReviewData }) {
   const rx = useReviewText();
-  const main = data.patterns.find(p => p.id === (data.costliest ?? data.improve.find(r => r.kind === "habit")?.key));
+  const main = mainHabit(data);
   return (
     <Panel icon={Lightbulb} title={say("One thing for next time")} className="border-primary/50">
       {main ? (

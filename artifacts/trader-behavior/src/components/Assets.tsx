@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils";
 const dayText = (d: string) => when(d + "T12:00:00Z", { day: "numeric", month: "short", timeZone: "UTC" });
 const fullDay = (d: string) => when(d.slice(0, 10) + "T12:00:00Z", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const units = (n: number, digits = 6) => <bdi dir="ltr" className="tabular-nums">{Math.abs(n) < 1e-8 ? 0 : n.toLocaleString("en-US", { maximumSignificantDigits: digits })}</bdi>;
-const coinName = (c: string) => (c === "$" ? say("Dollar coins") : c || say("Other coins"));
+export const coinName = (c: string) => (c === "$" ? say("Dollar coins") : c || say("Other coins"));
 const Logo = ({ coin, size }: { coin: string; size: number }) => <CoinLogo symbol={coin === "$" ? "USDT" : coin} size={size} className="me-2" />;
 const Pct = ({ v, className }: { v: number | null; className?: string }) => <bdi dir="ltr" className={cn("tabular-nums", v != null && Math.abs(v) >= 0.00005 && moneyTone(v * 1e6), className)}>{v == null ? "–" : percent((Math.abs(v) * 100).toFixed(Math.abs(v) < 0.1 ? 2 : 1))}</bdi>;
 const Trend = ({ v, className }: { v: number; className?: string }) => {
@@ -61,6 +61,21 @@ const reasons = (c: Change): TipLine[] => [
   ...(small(c.other) ? [] : [{ name: say("Not explained"), value: <Amount v={c.other} /> }]), { name: say("At the end"), value: <Money v={c.end} />, strong: true },
 ];
 
+/** Before the first balance is read: what to do. */
+export const NoBalance = ({ connected, onStrategies }: { connected: boolean; onStrategies?: () => void }) => (
+  <div className="flex flex-col items-center gap-2 rounded-xl border border-border bg-card p-8 text-center">
+    <Wallet aria-hidden className="h-8 w-8 text-muted-foreground/50" />
+    <h2 className="font-semibold">{connected ? say("Your balance has not been read yet") : say("See your real balance here")}</h2>
+    <p className="max-w-md text-sm text-muted-foreground">{connected
+      ? say("We read it together with your trades. If it stays empty, make a new read-only key that may also read your account, then connect again.")
+      : say("Connect your exchange with a read-only key. A file of trades does not include your balance.")}</p>
+    <div className="flex gap-4 text-sm">
+      <Link href={connected ? "/import" : "/import?way=api"} className="text-primary hover:underline">{connected ? say("Check your connection") : say("Connect an exchange")}</Link>
+      {onStrategies && <button type="button" onClick={onStrategies} className="text-primary hover:underline">{say("See what your trades did")}</button>}
+    </div>
+  </div>
+);
+
 export function AssetsView({ from, to, onDates, onStrategies }: { from: string; to: string; onDates: (r: DateRange) => void; onStrategies: () => void }) {
   const { data, isLoading, isError, refetch } = useBalance(from, to);
   dollar = data?.dollar ?? 1;
@@ -71,20 +86,7 @@ export function AssetsView({ from, to, onDates, onStrategies }: { from: string; 
       <Button size="sm" variant="outline" onClick={() => refetch()}>{say("Try again")}</Button>
     </div>
   );
-  if (!data.accounts.length) return (<div className="space-y-3">
-    <div className="flex flex-col items-center gap-2 rounded-xl border border-border bg-card p-8 text-center">
-      <Wallet aria-hidden className="h-8 w-8 text-muted-foreground/50" />
-      <h2 className="font-semibold">{data.connected ? say("Your balance has not been read yet") : say("See your real balance here")}</h2>
-      <p className="max-w-md text-sm text-muted-foreground">{data.connected
-        ? say("We read it together with your trades. If it stays empty, make a new read-only key that may also read your account, then connect again.")
-        : say("Connect your exchange with a read-only key. A file of trades does not include your balance.")}</p>
-      <div className="flex gap-4 text-sm">
-        <Link href={data.connected ? "/import" : "/import?way=api"} className="text-primary hover:underline">{data.connected ? say("Check your connection") : say("Connect an exchange")}</Link>
-        <button type="button" onClick={onStrategies} className="text-primary hover:underline">{say("See what your trades did")}</button>
-      </div>
-    </div>
-    <MoneyMoves from={from} to={to} />
-  </div>);
+  if (!data.accounts.length) return <div className="space-y-3"><NoBalance connected={data.connected} onStrategies={onStrategies} /><MoneyMoves from={from} to={to} /></div>;
   return (
     <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_19rem]">
       <div className="min-w-0 space-y-3">

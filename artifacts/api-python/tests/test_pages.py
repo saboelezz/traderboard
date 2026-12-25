@@ -194,11 +194,11 @@ def test_rules_are_kept_within_what_makes_sense():
 
 def test_only_settings_that_make_sense_are_saved_and_the_others_stay():
     assert asked_preferences({"theme": "light", "privacyMode": True, "alertUnrealizedPnlThreshold": -500, "unknown": 1}) == {"theme": "light", "alert_unrealized_pnl_threshold": -500, "privacy_mode": True}
-    assert asked_preferences({"alertFundingCostThreshold": None}) == {"alert_funding_cost_threshold": None} and asked_preferences({}) == {}
-    for wrong in (None, [], {"theme": "pink"}, {"language": None}, {"currency": "XYZ"}, {"currency": ["USD"]}, {"privacyMode": 1}, {"alertFundingCostThreshold": True},
+    assert asked_preferences({"alertFundingCostThreshold": None}) == {"alert_funding_cost_threshold": None} and asked_preferences({}) == {} and asked_preferences({"view": "lite"}) == {"view": "lite"}
+    for wrong in (None, [], {"theme": "pink"}, {"view": "tiny"}, {"view": None}, {"language": None}, {"currency": "XYZ"}, {"currency": ["USD"]}, {"privacyMode": 1}, {"alertFundingCostThreshold": True},
                   {"alertFundingCostThreshold": float("nan")}, {"alertFundingCostThreshold": 1e300}, {"alertFundingCostThreshold": "5"}):
         assert asked_preferences(wrong) is None, wrong
 
 
 def test_a_new_customer_starts_with_the_usual_settings():
-    assert shown(None) == {"language": "en", "theme": "dark", "currency": "USD", "alertUnrealizedPnlThreshold": None, "alertFundingCostThreshold": None, "privacyMode": False}
+    assert shown(None) == {"language": "en", "theme": "dark", "currency": "USD", "alertUnrealizedPnlThreshold": None, "alertFundingCostThreshold": None, "privacyMode": False, "view": None}

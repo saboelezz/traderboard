@@ -1,0 +1,108 @@
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "wouter";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Amount } from "@/components/Amount";
+import { hover } from "@/components/FollowTip";
+import { LatestTrades } from "@/components/LatestTrades";
+import { ShareBar } from "@/components/Panel";
+import { TradesTip } from "@/components/Tips";
+import { Skeleton } from "@/components/ui/skeleton";
+import { coinPage, perCoin } from "@/lib/coins";
+import { cellAmt } from "@/lib/currency";
+import { addDays, around, localDay, startOf, type DateRange } from "@/lib/dates";
+import { heat, most } from "@/lib/heat";
+import { useI18n } from "@/lib/i18n";
+import type { ReportTrade } from "@/lib/report";
+import { useDayNames, useReviewData } from "@/lib/review-data";
+import { say, when } from "@/lib/say";
+import { MEASURES } from "@/lib/source";
+import { useDates } from "@/lib/use-dates";
+import { useTrades } from "@/lib/use-trades";
+import { cn } from "@/lib/utils";
+import { Big, CARD, CoinLabel, LITE_START, LiteHead, LoadFailed, madeText, MoreInAdvanced } from "./parts";
+
+/** Profit & Loss in Lite, for both of its addresses: what came in, what went out, what is left, and a month of days. */
+export default function LiteProfit() {
+  const { t } = useI18n(), [dates, setDates] = useDates(LITE_START), { trades, isError, refetch } = useTrades(dates.from, dates.to);
+  return (
+    <div className="space-y-4 pb-10">
+      <LiteHead title={t("nav.pnl")} dates={dates} onDates={setDates} />
+      {isError ? <LoadFailed onRetry={() => refetch()} /> : !trades ? <Skeleton className="h-72 rounded-2xl" />
+        : !trades.length ? <LatestTrades dates={dates} onGo={d => setDates(around(dates, d))}><p className={CARD}>{say("No finished trades in these dates.")}</p></LatestTrades>
+        : <div className="grid gap-4 lg:grid-cols-2"><Sum trades={trades} dates={dates} /><Coins trades={trades} dates={dates} /></div>}
+      <Month day={dates.to} />
+      <MoreInAdvanced>{say("For every line of the statement, and for weeks and years:")}</MoreInAdvanced>
+    </div>
+  );
+}
+
+function Sum({ trades, dates }: { trades: ReportTrade[]; dates: DateRange }) {
+  const of = (m: "won" | "lost" | "fees" | "net") => MEASURES[m].of(MEASURES[m].only?.(trades) ?? trades) ?? 0;
+  const net = of("net"), rows: [string, number][] = [[say("Winning trades brought"), of("won")], [say("Losing trades took"), of("lost")], [say("Fees took"), of("fees")]];
+  const top = most(rows.map(([, v]) => v));
+  return (
+    <section className={cn(CARD, "space-y-5")}>
+      <Big label={madeText(dates, net)}><Amount v={net} /></Big>
+      <ul className="space-y-3.5">{rows.map(([name, v]) => <li key={name}><ShareBar name={<span className="text-[15px]">{name}</span>} v={v} most={top} value={<Amount v={v} className="text-lg" />} /></li>)}</ul>
+      <p className="flex items-baseline justify-between gap-3 border-t border-border pt-3 text-[15px] font-semibold">{net < 0 ? say("Result after fees") : say("What you keep")}<Amount v={net} className="text-xl font-bold" /></p>
+    </section>
+  );
+}
+
+const FEW = 6;
+function Coins({ trades, dates }: { trades: ReportTrade[]; dates: DateRange }) {
+  const [all, setAll] = useState(false);
+  const rows = useMemo(() => perCoin(trades, coin => ({ coin, net: 0, n: 0 }), (a, x) => { a.net += x.net; a.n++; }).sort((a, b) => Math.abs(b.net) - Math.abs(a.net)), [trades]), top = most(rows.map(r => r.net));
+  return (
+    <section className={CARD}>
+      <h2 className="mb-3 text-lg font-bold">{say("Which coins made it")}</h2>
+      <ul className="space-y-1">
+        {(all ? rows : rows.slice(0, FEW)).map(r => (
+          <li key={r.coin}>
+            <Link href={coinPage(r.coin, dates.from, dates.to)} className="-mx-2 block rounded-lg px-2 py-1.5 hover:bg-muted/50">
+              <ShareBar v={r.net} most={top} value={<Amount v={r.net} className="text-base" />} note={say("[n|# trade|# trades]", { n: r.n })}
+                name={<CoinLabel coin={r.coin} />} />
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {rows.length > FEW && <button type="button" onClick={() => setAll(!all)} className="mt-3 text-sm font-semibold text-primary hover:underline">{all ? say("Show fewer") : say("Show all {n}", { n: rows.length })}</button>}
+    </section>
+  );
+}
+
+/** One month, a square for each day. It starts with the month the chosen dates end in. */
+function Month({ day }: { day: string }) {
+  const [first, setFirst] = useState(startOf("month", day)), f = useDayNames(), today = localDay();
+  useEffect(() => setFirst(startOf("month", day)), [day]);
+  const last = addDays(startOf("month", first, 1), -1), { data, isError, refetch } = useReviewData({ from: first, to: last > today ? today : last });
+  const by = new Map(data?.days.filter(d => d.finished).map(d => [d.date, d])), top = most([...by.values()].map(d => d.net)), total = [...by.values()].reduce((a, d) => a + d.net, 0);
+  const start = startOf("week", first), cells = Array.from({ length: Math.ceil((Date.parse(last) - Date.parse(start) + 86_400_000) / (7 * 86_400_000)) * 7 }, (_, i) => addDays(start, i));
+  const arrow = (by: 1 | -1) => {
+    const to = startOf("month", first, by), Icon = by < 0 ? ChevronLeft : ChevronRight, label = by < 0 ? say("Previous month") : say("Next month");
+    return <button type="button" onClick={() => setFirst(to)} disabled={to > today} aria-label={label} title={label} className="btn btn-outline grid h-9 w-9 place-items-center rounded-full disabled:opacity-35"><Icon aria-hidden className="h-4 w-4 rtl:rotate-180" /></button>;
+  };
+  return (
+    <section className={CARD}>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-bold">{when(`${first}T12:00:00`, { month: "long", year: "numeric" })}{by.size > 0 && <span className="ms-3"><Amount v={total} /></span>}</h2>
+        <div className="flex gap-1.5">{arrow(-1)}{arrow(1)}</div>
+      </div>
+      {isError ? <LoadFailed onRetry={() => refetch()} /> : (
+        <div className={cn("grid grid-cols-7 gap-1.5 transition-opacity", !data && "opacity-50")}>
+          {[0, 1, 2, 3, 4, 5, 6].map(i => <span key={i} className="truncate pb-1 text-center text-[13px] text-muted-foreground">{when(new Date(2023, 0, 1 + i), { weekday: "short" })}</span>)}
+          {cells.map(d => {
+            if (d < first || d > last) return <span key={d} />;
+            const e = by.get(d), hot = e && heat(e.net, top), box = "flex h-16 min-w-0 flex-col justify-between rounded-lg p-2 text-[13px]", number = <span className={cn(d === today && "font-bold text-primary", !hot && d !== today && "text-muted-foreground")}>{Number(d.slice(8))}</span>;
+            if (!e) return <span key={d} className={cn(box, "bg-muted/40")}>{number}</span>;
+            return (
+              <Link key={d} href={`/day/${d}`} aria-label={f.full(d)} style={hot?.style} {...hover(() => <TradesTip title={f.full(d)} from={d} to={d} hint={say("Click to open the day")} />)}
+                className={cn(box, "transition hover:ring-2 hover:ring-primary/50", hot ? hot.className : "bg-muted/40")}>{number}<bdi dir="ltr" className="truncate text-end text-[15px] font-bold leading-tight tabular-nums">{cellAmt(e.net, 11)}</bdi></Link>
+            );
+          })}
+        </div>
+      )}
+      <p className="mt-3 text-[13px] text-muted-foreground">{say("Green days made money, red days lost some. Click a day to open it.")}</p>
+    </section>
+  );
+}

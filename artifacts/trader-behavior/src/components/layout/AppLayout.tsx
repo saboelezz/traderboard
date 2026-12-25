@@ -1,10 +1,11 @@
 import { COMPANY } from "@/lib/company";
 import { say } from "@/lib/say";
 import { lazy, ReactNode, Suspense, useState, useEffect, useRef } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme-context";
 import { Sidebar } from "./Sidebar";
+import { FullPageNote, useSavedView } from "./ViewSwitch";
 
 import { Bell } from "./Bell";
 import { CurrencyPicker } from "./CurrencyPicker";
@@ -19,6 +20,7 @@ import Hints from "@/components/Hints";
 import { useOpenSource } from "@/lib/source-view";
 import { inExample } from "@/lib/example";
 import { useScrollMemory } from "@/lib/use-scroll";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import {
   BookMarked, MessageSquare, Moon, Sun, ChevronDown, X, Settings, Pencil, LogOut, Zap,
@@ -184,8 +186,13 @@ function Source() {
 
 // ── AppLayout ─────────────────────────────────────────────────────────────────
 
+/** Pages to read or fill in, which stay narrow on a wide screen. */
+const NARROW = ["/settings", "/plans", "/feedback", "/about", "/privacy", "/terms", "/import", "/health", "/research", "/library"];
+
 export function AppLayout({ children }: { children: ReactNode }) {
-  const { dir } = useI18n();
+  const { dir } = useI18n(), [path] = useLocation(), view = useSavedView();
+  // Advanced uses the whole screen; Lite keeps its few things close together.
+  const width = view === "advanced" && !NARROW.includes(path) ? "max-w-[120rem]" : "max-w-6xl";
   useSavedLanguage();
   useScrollMemory();
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem("tb_nav_collapsed") === "true");
@@ -205,13 +212,14 @@ export function AppLayout({ children }: { children: ReactNode }) {
       <div className="flex-1 min-w-0 overflow-x-clip flex flex-col">
         <TopBar />
         <main className="flex-1 p-4 md:p-8">
-          <div className="page mx-auto max-w-6xl w-full h-full">
+          <div className={cn("page mx-auto w-full h-full", width)}>
             {inExample ? <ExampleBar /> : <NoTradesNotice />}
-            {children}
+            <FullPageNote />
+            {view ? children : <div className="space-y-4" aria-busy="true"><Skeleton className="h-9 w-48" /><Skeleton className="h-64 rounded-xl" /></div>}
           </div>
         </main>
         <footer className="border-t border-border/60 px-4 py-4 text-xs text-muted-foreground md:px-8">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2">
+          <div className={cn("mx-auto flex flex-wrap items-center justify-between gap-x-6 gap-y-2", width)}>
             <p>{say("TraderBoard is a platform of {company}", { company: COMPANY })}</p>
             <nav aria-label={say("About TraderBoard")} className="flex gap-4">
               {([["/about", say("About")], ["/privacy", say("Privacy")], ["/terms", say("Terms")]] as const).map(([to, label]) => <Link key={to} href={to} className="hover:text-primary hover:underline">{label}</Link>)}

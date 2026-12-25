@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type CSSProperties, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useMemo, type MouseEvent, type CSSProperties, type ReactNode } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, ChevronLeft, ChevronRight, Coins, Scale } from "lucide-react";
@@ -25,6 +25,7 @@ import type { ReportTrade } from "@/lib/report";
 import { say, percent as sign } from "@/lib/say";
 import { sorted } from "@/lib/sort";
 import type { Unit } from "@/lib/source";
+import { heat, most } from "@/lib/heat";
 import { useTrades } from "@/lib/use-trades";
 import { cn } from "@/lib/utils";
 
@@ -67,12 +68,6 @@ function sumOf(days: (DayEntry | undefined)[]): Sum {
   }
   return s;
 }
-/** The colour of a result. The root lets small results show beside one very big day. */
-function heat(net: number, most: number): { className: string; style: CSSProperties } | null {
-  if (Math.abs(net) < LEAST) return null;
-  return { className: net > 0 ? "heat-up" : "heat-down", style: { "--heat": Math.min(1, Math.sqrt(Math.abs(net) / (most || 1))).toFixed(3) } as CSSProperties };
-}
-const most = (nets: number[]) => nets.reduce((a, n) => Math.max(a, Math.abs(n)), 0);
 const top = <T,>(list: T[], of: (x: T) => number, way: 1 | -1): T | null => list.reduce<T | null>((a, x) => (!a || way * of(x) > way * of(a) ? x : a), null);
 
 /** A month's weeks, Sunday first, as rows of 7 day numbers (null outside the month). `from` and `to` stay inside the month, so the weeks add up to it. */

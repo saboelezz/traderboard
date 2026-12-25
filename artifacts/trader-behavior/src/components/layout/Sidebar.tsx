@@ -13,6 +13,8 @@ import { useI18n } from "@/lib/i18n";
 import { useClerk } from "@clerk/react";
 import { inExample, leaveExample } from "@/lib/example";
 import { Logo, LogoMark } from "@/components/Logo";
+import { useView } from "@/lib/view";
+import { ViewButton, ViewSwitch } from "./ViewSwitch";
 
 interface SidebarProps {
   collapsed: boolean;
@@ -20,7 +22,7 @@ interface SidebarProps {
 }
 
 interface Item { href: string; labelKey: string; icon: LucideIcon; /** Another page behind the same name. */ also?: string; /** Where the one of the two used last is kept. */ last?: string }
-// Grouped by what the customer came to do. Every section stays in the menu; each page should earn its place with real substance.
+// Advanced: grouped by what the customer came to do. Every section stays in the menu; each page should earn its place with real substance.
 // A page's title is its name here, with the same icon. Plans, Feedback and About are in the account menu (AppLayout.tsx).
 const HOME: Item[] = [{ href: "/", labelKey: "nav.dashboard", icon: LayoutDashboard }];
 const NAV_GROUPS: { label: string; items: Item[] }[] = [
@@ -49,6 +51,8 @@ const NAV_GROUPS: { label: string; items: Item[] }[] = [
     { href: "/fundamentals", labelKey: "nav.fundamentals", icon: Globe },
   ] },
 ];
+/** The short menu of Lite (lib/view.ts). */
+const LITE: Item[] = ["/", "/income", "/trades", "/behavior", "/assets", "/news"].map(href => [...HOME, ...NAV_GROUPS.flatMap(g => g.items)].find(i => i.href === href)!);
 // Always in view under the groups. The example account has nothing to import, so it opens on what its data covers.
 const FOOT: Item[] = [
   { href: inExample ? "/health" : "/import", also: inExample ? "/import" : "/health", labelKey: "nav.myData", icon: Database },
@@ -72,6 +76,7 @@ function NavList({ location, collapsed, closed, onToggle, onPick }: {
   onToggle: (label: string) => void; onPick?: () => void;
 }) {
   const { t } = useI18n();
+  if (useView() === "lite") return <Items items={LITE} location={location} collapsed={collapsed} onPick={onPick} />;
   return (
     <>
       <div className="mb-1"><Items items={HOME} location={location} collapsed={collapsed} onPick={onPick} /></div>
@@ -107,7 +112,8 @@ const Items = ({ items, location, collapsed, onPick }: { items: Item[]; location
 
 /** What stays at the foot of the menu. Admin is shown only to admins; the server checks too. */
 function Foot(props: { location: string; collapsed: boolean; onPick?: () => void }) {
-  return <Items items={useIsAdmin() ? [ADMIN, ...FOOT] : FOOT} {...props} />;
+  const foot = useView() === "lite" ? FOOT.filter(i => i.href !== "/research") : FOOT;
+  return <Items items={useIsAdmin() ? [ADMIN, ...foot] : foot} {...props} />;
 }
 
 function BrandLogo({ collapsed = false }: { collapsed?: boolean }) {
@@ -214,6 +220,7 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps) {
             <X className="h-4 w-4" />
           </button>
         </div>
+        <ViewSwitch menu className="mb-4" />
         <nav className="flex-1 overflow-y-auto">
           <NavList location={location} collapsed={false} closed={closed} onToggle={toggleGroup} onPick={() => setMobileOpen(false)} />
         </nav>
@@ -279,6 +286,8 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps) {
             </button>
           )}
         </div>
+
+        <div className={cn("shrink-0", collapsed ? "px-2 pt-2" : "px-3 pb-1.5 pt-3")}>{collapsed ? <ViewButton /> : <ViewSwitch menu />}</div>
 
         {/* Nav groups */}
         <nav className="flex-1 px-2 py-1 overflow-y-auto overflow-x-hidden">

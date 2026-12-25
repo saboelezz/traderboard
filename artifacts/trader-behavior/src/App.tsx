@@ -1,6 +1,6 @@
 import { say } from "@/lib/say";
-import { lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
-import { Switch, Route, Redirect, useLocation, Router as WouterRouter } from "wouter";
+import { lazy, Suspense, useEffect, useRef, type ComponentType, type ReactNode } from "react";
+import { Switch, Route, Redirect, useLocation, useSearch, Router as WouterRouter } from "wouter";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Toaster } from "@/components/ui/toaster";
@@ -17,6 +17,7 @@ import { OwnAccountOnly } from "@/components/Example";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { inExample, leaveExample } from "@/lib/example";
 import { clerkProxyUrl, clerkPublishableKey } from "@/lib/runtime-config";
+import { fullOnly, useView } from "@/lib/view";
 
 // Each page loads when it is first opened, so the site starts fast on a phone.
 const CoinPage = lazy(() => import("@/pages/CoinPage"));
@@ -48,6 +49,12 @@ const Backtest = lazy(() => import("@/pages/Backtest"));
 const Plans = lazy(() => import("@/pages/Plans"));
 const Feedback = lazy(() => import("@/pages/Feedback"));
 const NotFound = lazy(() => import("@/pages/not-found"));
+const LiteDashboard = lazy(() => import("@/lite/LiteDashboard"));
+const LiteProfit = lazy(() => import("@/lite/LiteProfit"));
+const LiteTrades = lazy(() => import("@/lite/LiteTrades"));
+const LiteBehavior = lazy(() => import("@/lite/LiteBehavior"));
+const LiteAssets = lazy(() => import("@/lite/LiteAssets"));
+const LiteNews = lazy(() => import("@/lite/LiteNews"));
 const Privacy = lazy(() => import("@/pages/Legal").then(m => ({ default: m.Privacy })));
 const Landing = lazy(() => import("@/pages/Landing"));
 const Terms = lazy(() => import("@/pages/Legal").then(m => ({ default: m.Terms })));
@@ -197,6 +204,13 @@ function OldStrategy() {
   return <Redirect to={`${view === "assets" || view === "balance" ? "/assets" : "/strategies"}${q.size ? `?${q}` : ""}`} replace />;
 }
 
+/** One address, drawn for the view the customer chose (lib/view.ts). A link that asks for more than Lite shows gets the full page. */
+const inView = (Lite: ComponentType, Full: ComponentType) => function InView() {
+  const lite = useView() === "lite", [path] = useLocation(), search = useSearch();
+  return lite && !fullOnly(path, search) ? <Lite /> : <Full />;
+};
+const HOME = inView(LiteDashboard, Dashboard), PNL = inView(LiteProfit, PnlBreakdown), CALENDAR = inView(LiteProfit, Calendar), TRADES = inView(LiteTrades, Trades), BEHAVIOR = inView(LiteBehavior, Behavior), ASSETS = inView(LiteAssets, Assets), NEWS = inView(LiteNews, News);
+
 function SignedInApp() {
   const [location] = useLocation();
   return (
@@ -204,18 +218,18 @@ function SignedInApp() {
       <ErrorBoundary page={location}>
       <Suspense fallback={<PageLoading />}>
       <Switch>
-        <Route path="/" component={Dashboard} />
-        <Route path="/calendar" component={Calendar} />
+        <Route path="/" component={HOME} />
+        <Route path="/calendar" component={CALENDAR} />
         <Route path="/strategies" component={Strategies} />
-        <Route path="/assets" component={Assets} />
+        <Route path="/assets" component={ASSETS} />
         <Route path="/strategy" component={OldStrategy} />
         {/* The heat maps are the year view of Profit & Loss, Calendar; old links open it. */}
         <Route path="/heatmaps">{() => <Redirect to="/calendar?view=year" />}</Route>
         <Route path="/day/:date" component={DayView} />
-        <Route path="/trades" component={Trades} />
+        <Route path="/trades" component={TRADES} />
         <Route path="/trade/:id" component={TradeView} />
         <Route path="/coin/:coin" component={CoinPage} />
-        <Route path="/behavior" component={Behavior} />
+        <Route path="/behavior" component={BEHAVIOR} />
         <Route path="/review" component={Review} />
         {/* The two questions before trading are at the top of the dashboard since 2026-12-25; phone alerts open this address. */}
         <Route path="/check-in">{() => <Redirect to="/?check-in=1" replace />}</Route>
@@ -223,12 +237,12 @@ function SignedInApp() {
         <Route path="/terms" component={Terms} />
         <Route path="/risk" component={Risk} />
         <Route path="/pnl-breakdown">{() => <Redirect to={`/income${window.location.search}`} replace />}</Route>
-        <Route path="/income"><PnlBreakdown /></Route>
+        <Route path="/income" component={PNL} />
         <Route path="/trends" component={Trends} />
         <Route path="/import" component={Import} />
         <Route path="/reports" component={Reports} />
         <Route path="/payments" component={Payments} />
-        <Route path="/news" component={News} />
+        <Route path="/news" component={NEWS} />
         <Route path="/fundamentals" component={Fundamentals} />
         <Route path="/research" component={Research} />
         <Route path="/library"><Library /></Route>

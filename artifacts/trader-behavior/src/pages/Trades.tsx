@@ -2,7 +2,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } f
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useSearch } from "wouter";
 import { format } from "date-fns";
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronUp, ListOrdered, Plus, Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronUp, Columns3, ListOrdered, Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import { Amount, moneyTone } from "@/components/Amount";
 import { CoinLogo } from "@/components/CoinLogo";
 import DateChooser from "@/components/DateChooser";
@@ -19,7 +19,9 @@ import TradeNotes from "@/components/TradeNotes";
 import TradesAside from "@/components/TradesAside";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { amt, displayCurrency, settleAmount, settleText, tinted } from "@/lib/currency";
@@ -27,10 +29,13 @@ import { getJson } from "@/lib/get-json";
 import { useI18n } from "@/lib/i18n";
 import { press } from "@/lib/press";
 import { say, spanText, when, percent } from "@/lib/say";
-import type { FeeParts } from "@/lib/source";
+import { namedHabit, type FeeParts } from "@/lib/source";
 import { useTradeFormText } from "@/lib/trade-form-text";
 import { byDay, ends, GROUPINGS, isLong, LEVERAGE, type Grouping, type ListedTrade } from "@/lib/trade-groups";
-import { oneOf, useKept } from "@/lib/use-kept";
+import type { ReportTrade } from "@/lib/report";
+import { useReviewText, type ReviewKey } from "@/lib/review-text";
+import { oneOf, someOf, useKept } from "@/lib/use-kept";
+import { useTrades } from "@/lib/use-trades";
 import { useDates } from "@/lib/use-dates";
 import { cn } from "@/lib/utils";
 
@@ -180,7 +185,7 @@ const tradeTip = (x: TradeItem) => <TradeTip hint={say("Click to open the trade"
 const price = (n: number) => <bdi dir="ltr">{n.toLocaleString("en-US", { maximumSignificantDigits: 7 })}</bdi>;
 
 export default function Trades() {
-  const { t } = useI18n();
+  const { t } = useI18n(), rx = useReviewText();
   const [page, setPage] = useState(1);
   const [filters, setFilters] = useState<Filters>(() => {
     const q = new URLSearchParams(window.location.search);
@@ -311,6 +316,40 @@ export default function Trades() {
       {by.map(([k, label], i) => <span key={k} className={cn("block", i > 0 && "text-[11px]")}>{sortButton(k, label)}</span>)}
     </th>
   );
+
+  // What the server's list leaves out (habit, mood and plan) comes from the trades every page shares, only when a column needs it.
+  const [picked, setPicked] = useKept<string[] | null>("tb_trades_columns", null, someOf), on = picked ?? usualColumns();
+  const { trades: shared } = useTrades(timeRange.from, timeRange.to, ["habit", "mood", "plan"].some(k => on.includes(k)));
+  const more = useMemo(() => new Map(shared?.map(x => [x.id, x])), [shared]);
+  const fromShared = (x: TradeItem, of: (more: ReportTrade) => ReactNode) => { const m = more.get(x.id); return m ? of(m) ?? NONE : x.isOpen || shared ? NONE : <Skeleton className="h-4 w-12" />; };
+  const columns: Column[] = [
+    { key: "opened", name: say("Opened"), by: [["opened", say("Opened")], ["held", t("trades.duration")]], look: "whitespace-nowrap", cell: x => <>
+      {daily ? when(x.timestamp, { timeStyle: "short" }) : when(x.timestamp, { dateStyle: "medium" })}
+      <span className="block text-[11px] leading-4 text-muted-foreground">{!daily && <>{when(x.timestamp, { timeStyle: "short" })} · </>}{x.isOpen ? say("Still open") : formatDuration(x.durationMinutes, false, t("trades.open"))}</span></> },
+    { key: "closed", name: say("Closed"), by: [["closed", say("Closed")]], look: "whitespace-nowrap", cell: x => (x.isOpen || !x.closedAt ? NONE : <>{when(x.closedAt, { month: "short", day: "numeric" })}<span className="block text-[11px] leading-4 text-muted-foreground">{when(x.closedAt, { timeStyle: "short" })}</span></>) },
+    { key: "coin", name: say("Coin"), always: true, by: [["symbol", say("Coin")]], look: "whitespace-nowrap", cell: x => (
+      <span className="flex items-center gap-2"><CoinLogo symbol={x.symbol} size={22} />
+        <span className="leading-tight"><Link href={`/trade/${x.id}`} className="font-semibold text-primary hover:underline"><bdi dir="ltr">{x.symbol}</bdi></Link>
+          <span className="block text-[11px] text-muted-foreground"><span className="capitalize">{x.exchange === "manual" ? say("Manual") : x.exchange}</span> · {say(x.instrumentType)}</span></span></span>) },
+    { key: "value", name: say("Amount"), by: [["value", say("Amount")], ["side", t("trades.direction")]],
+      // Binance does not say which leverage a past trade used.
+      title: x => ((x.leverage ?? 1) <= 1 && /futures|margin/.test(x.instrumentType) && !x.addedByHand ? say("The exchange did not give the leverage of this trade.") : undefined),
+      cell: x => <AmountSide value={x.positionSize * x.entryPrice} side={t(isLong(x.direction) ? "trades.long" : "trades.short")} leverage={x.leverage} size={x.positionSize} coin={x.asset} /> },
+    { key: "margin", name: say("Margin used"), look: "whitespace-nowrap", cell: x => (x.marginUsed ? amt(x.marginUsed) : NONE) },
+    { key: "prices", name: t("trades.entryExit"), look: "text-xs tabular-nums", cell: x => <><span className="block">{price(x.entryPrice)}</span>{x.exitPrice != null && <span className="block text-muted-foreground">{price(x.exitPrice)}</span>}</> },
+    { key: "gross", name: say("Before fees"), look: "whitespace-nowrap", cell: x => (x.isOpen || x.netPnl == null ? NONE : <Amount v={x.netPnl + x.fees} />) },
+    { key: "net", name: say("Net P&L"), always: true, by: [["net", say("Net P&L")]], look: "whitespace-nowrap leading-tight", cell: x => <Net trade={x} /> },
+    { key: "return", name: say("Result in %"), look: "whitespace-nowrap", title: () => say("The result after fees, out of the amount traded."), cell: x => {
+      const share = x.isOpen || x.netPnl == null || !x.positionSize || !x.entryPrice ? null : (x.netPnl / (x.positionSize * x.entryPrice)) * 100;
+      return share == null ? NONE : <bdi dir="ltr" className={cn("tabular-nums", moneyTone(x.netPnl!))}>{percent(Math.abs(share).toFixed(Math.abs(share) < 10 ? 2 : 1))}</bdi>;
+    } },
+    { key: "fees", name: t("trades.fees"), by: [["fees", t("trades.fees")]], look: "whitespace-nowrap text-muted-foreground", cell: x => <><Fees fees={x.fees} parts={x.feeParts} funding={x.funding}>{amt(x.fees)}</Fees>{x.liquidated && <Liquidated className="ms-1.5" />}</> },
+    { key: "habit", name: say("Habit"), look: "text-xs", cell: x => fromShared(x, m => { const h = namedHabit(m); return h && rx(h as ReviewKey); }) },
+    { key: "mood", name: say("Mood"), look: "text-xs", cell: x => fromShared(x, m => m.mood && t(`dayview.${m.mood}`)) },
+    { key: "plan", name: say("On plan?"), look: "text-xs", cell: x => fromShared(x, m => (m.planFollowed == null ? null : m.planFollowed ? say("Yes") : say("No"))) },
+    { key: "notes", name: say("Tags and note"), cell: x => <TradeNotes id={x.id} symbol={x.symbol} tags={x.tags} note={x.remarks} suggestions={usedTags} /> },
+  ];
+  const cols = columns.filter(c => c.always || on.includes(c.key));
 
   const inList = (key: "result" | "direction", options: [string, string][]) => (
     <div className="seg" role="group" aria-label={key === "result" ? say("Result") : t("trades.direction")}>{([["", say("All")], ...options] as [string, string][]).map(([k, name]) => {
@@ -477,7 +516,10 @@ export default function Trades() {
           <section className="overflow-hidden rounded-xl border border-border bg-card">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5">
               <h2 className="text-sm font-semibold">{data && overview ? say("Showing {n} of {total} trades", { n: data.total.toLocaleString("en-US"), total: overview.total.toLocaleString("en-US") }) : " "}</h2>
-              {!daily && <button type="button" onClick={() => { setSort({ key: "opened", dir: "desc" }); setPage(1); }} className="text-xs font-semibold text-primary hover:underline">{say("Back to day by day")}</button>}
+              <div className="flex items-center gap-4">
+                {!daily && <button type="button" onClick={() => { setSort({ key: "opened", dir: "desc" }); setPage(1); }} className="text-xs font-semibold text-primary hover:underline">{say("Back to day by day")}</button>}
+                <ColumnPicker columns={columns} on={on} onChange={setPicked} />
+              </div>
             </div>
           {/* Phone: one easy card per trade. Wider screens: the full table. */}
           <ul className="md:hidden divide-y divide-border">
@@ -511,23 +553,20 @@ export default function Trades() {
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-sm">
               <thead className="border-b border-border bg-muted/30 text-xs text-muted-foreground"><tr>
-                {sortHead(["opened", say("Opened")], ["held", t("trades.duration")])}
-                {sortHead(["symbol", say("Coin")])}
-                {sortHead(["value", say("Amount")], ["side", t("trades.direction")])}
-                <th className={HEAD}>{t("trades.entryExit")}</th>
-                {sortHead(["net", say("Net P&L")])}
-                {sortHead(["fees", t("trades.fees")])}
-                <th className={HEAD}>{say("Tags and note")}</th>
+                {cols.map(c => c.by ? sortHead(...c.by) : <th key={c.key} className={cn(HEAD, "whitespace-nowrap")}>{c.name}</th>)}
                 <th className={HEAD}><span className="sr-only">{tx("edit")}</span></th>
               </tr></thead>
               <tbody>
-                {isLoading ? Array.from({ length: 6 }, (_, i) => <tr key={i}><td colSpan={8} className="px-4 py-3"><Skeleton className="h-6 w-full" /></td></tr>)
+                {isLoading ? Array.from({ length: 6 }, (_, i) => <tr key={i}><td colSpan={cols.length + 1} className="px-4 py-3"><Skeleton className="h-6 w-full" /></td></tr>)
                   : trades.length === 0 ? (
-                    <tr><td colSpan={8} className="space-y-2 px-4 py-12 text-center text-muted-foreground"><p>{t("trades.noResults")}</p>{activeFilterCount > 0 && <button type="button" onClick={clearFilters} className="font-semibold text-primary hover:underline">{t("trades.clearFilters")}</button>}</td></tr>
+                    <tr><td colSpan={cols.length + 1} className="space-y-2 px-4 py-12 text-center text-muted-foreground"><p>{t("trades.noResults")}</p>{activeFilterCount > 0 && <button type="button" onClick={clearFilters} className="font-semibold text-primary hover:underline">{t("trades.clearFilters")}</button>}</td></tr>
                   ) : trades.map((trade, i) => (
                     <Fragment key={trade.id}>
-                      {daily && trade.day !== trades[i - 1]?.day && <DayHead day={trade.day} sum={days.get(trade.day)} />}
-                      <TradeRow trade={trade} timeOnly={daily} usedTags={usedTags} onOpen={() => go(`/trade/${trade.id}`)} onEdit={editTrade} />
+                      {daily && trade.day !== trades[i - 1]?.day && <DayHead day={trade.day} sum={days.get(trade.day)} before={cols.findIndex(c => c.key === "net")} after={cols.length - cols.findIndex(c => c.key === "net") + 1} />}
+                      <tr className="group border-b border-border/50 last:border-0 hover:bg-muted/40" {...hover(() => tradeTip(trade))} {...press(() => go(`/trade/${trade.id}`))}>
+                        {cols.map(c => <td key={c.key} className={cn(CELL, c.look)} title={c.title?.(trade)}>{c.cell(trade)}</td>)}
+                        <td className={cn(CELL, "py-1")}>{trade.addedByHand && <TradeActions trade={trade} onEdit={editTrade} />}</td>
+                      </tr>
                     </Fragment>
                   ))}
               </tbody>
@@ -589,41 +628,50 @@ function Summary({ st, items, from, to }: { st: NonNullable<NarrativeResponse["s
 }
 
 /** A day of the list, with what all its trades gave (also those on another page) in the result column. */
-const DayHead = ({ day, sum }: { day: string; sum?: { n: number; net: number | null } }) => (
+const DayHead = ({ day, sum, before, after }: { day: string; sum?: { n: number; net: number | null }; /** Columns before the result, and from it on. */ before: number; after: number }) => (
   <tr className="border-b border-border/50 bg-muted/40 text-xs">
-    <td colSpan={4} className="py-1.5 pe-2 ps-4">
+    <td colSpan={before} className="py-1.5 pe-2 ps-4">
       <Link href={`/day/${day}`} className="font-semibold hover:text-primary hover:underline">{when(`${day}T12:00:00`, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</Link>
       {sum && <span className="ms-2 text-muted-foreground">{say("Trades: {n}", { n: sum.n })}</span>}
     </td>
-    <td colSpan={4} className="px-2 py-1.5">{sum?.net != null && <Amount v={sum.net} className="text-sm font-bold" />}</td>
+    <td colSpan={after} className="px-2 py-1.5">{sum?.net != null && <Amount v={sum.net} className="text-sm font-bold" />}</td>
   </tr>
 );
 
-function TradeRow({ trade, timeOnly, usedTags, onOpen, onEdit }: { trade: TradeItem; timeOnly: boolean; usedTags: string[]; onOpen: () => void; onEdit: (trade: EditableTrade) => void }) {
+/** The result, and under it the same in the coin the trade settled in. */
+function Net({ trade }: { trade: TradeItem }) {
   const { t } = useI18n(), net = trade.isOpen ? null : trade.netPnl ?? null, own = net == null ? null : settleAmount(trade);
-  // Binance does not say which leverage a past trade used.
-  const unknown = (trade.leverage ?? 1) <= 1 && /futures|margin/.test(trade.instrumentType) && !trade.addedByHand;
   return (
-    <tr className="group border-b border-border/50 last:border-0 hover:bg-muted/40" {...hover(() => tradeTip(trade))} {...press(onOpen)}>
-      <td className={cn(CELL, "whitespace-nowrap")}>
-        {timeOnly ? when(trade.timestamp, { timeStyle: "short" }) : when(trade.timestamp, { dateStyle: "medium" })}
-        <span className="block text-[11px] leading-4 text-muted-foreground">{!timeOnly && <>{when(trade.timestamp, { timeStyle: "short" })} · </>}{trade.isOpen ? say("Still open") : formatDuration(trade.durationMinutes, false, t("trades.open"))}</span>
-      </td>
-      <td className={cn(CELL, "whitespace-nowrap")}>
-        <span className="flex items-center gap-2"><CoinLogo symbol={trade.symbol} size={22} />
-          <span className="leading-tight"><Link href={`/trade/${trade.id}`} className="font-semibold text-primary hover:underline"><bdi dir="ltr">{trade.symbol}</bdi></Link>
-            <span className="block text-[11px] text-muted-foreground"><span className="capitalize">{trade.exchange === "manual" ? say("Manual") : trade.exchange}</span> · {say(trade.instrumentType)}</span></span></span>
-      </td>
-      <td className={CELL} title={unknown ? say("The exchange did not give the leverage of this trade.") : undefined}><AmountSide value={trade.positionSize * trade.entryPrice} side={t(isLong(trade.direction) ? "trades.long" : "trades.short")} leverage={trade.leverage} size={trade.positionSize} coin={trade.asset} /></td>
-      <td className={cn(CELL, "text-xs tabular-nums")}><span className="block">{price(trade.entryPrice)}</span>{trade.exitPrice != null && <span className="block text-muted-foreground">{price(trade.exitPrice)}</span>}</td>
-      <td className={cn(CELL, "whitespace-nowrap leading-tight")}>
-        {net == null ? <Badge variant="outline" className="text-[10px]">{t("trades.open")}</Badge> : <Amount v={net} className="font-semibold" />}
-        {own && Number.isFinite(own.amount) && own.coin !== displayCurrency() && <bdi dir="ltr" className={cn("block text-[10px]", moneyTone(own.amount))} title={say("In the coin this trade settled in")}>{settleText(own)}</bdi>}
-      </td>
-      <td className={cn(CELL, "whitespace-nowrap text-muted-foreground")}><Fees fees={trade.fees} parts={trade.feeParts} funding={trade.funding}>{amt(trade.fees)}</Fees>{trade.liquidated && <Liquidated className="ms-1.5" />}</td>
-      <td className={CELL}><TradeNotes id={trade.id} symbol={trade.symbol} tags={trade.tags} note={trade.remarks} suggestions={usedTags} /></td>
-      <td className={cn(CELL, "py-1")}>{trade.addedByHand && <TradeActions trade={trade} onEdit={onEdit} />}</td>
-    </tr>
+    <>
+      {net == null ? <Badge variant="outline" className="text-[10px]">{t("trades.open")}</Badge> : <Amount v={net} className="font-semibold" />}
+      {own && Number.isFinite(own.amount) && own.coin !== displayCurrency() && <bdi dir="ltr" className={cn("block text-[10px]", moneyTone(own.amount))} title={say("In the coin this trade settled in")}>{settleText(own)}</bdi>}
+    </>
+  );
+}
+
+// ── the columns of the list ─────────────────────────────────────────────────
+interface Column { key: string; name: string; /** Can't be put away. */ always?: boolean; /** What its heading sorts by. */ by?: [SortKey, string][]; look?: string; title?: (x: TradeItem) => string | undefined; cell: (x: TradeItem) => ReactNode }
+const NONE = <span className="text-muted-foreground">–</span>;
+const BASE = ["opened", "coin", "value", "prices", "net", "fees", "notes"];
+/** Until the customer chooses: the usual ones, and on a wide screen as many as fit. */
+const usualColumns = () => (window.innerWidth >= 1700 ? [...BASE, "gross", "return", "habit", "mood", "plan"] : BASE);
+
+function ColumnPicker({ columns, on, onChange }: { columns: Column[]; on: string[]; onChange: (keys: string[] | null) => void }) {
+  const all = columns.map(c => c.key);
+  return (
+    <Popover>
+      <PopoverTrigger className="hidden items-center gap-1.5 text-xs font-semibold text-primary hover:underline md:inline-flex"><Columns3 aria-hidden className="h-4 w-4" />{say("Columns")}</PopoverTrigger>
+      <PopoverContent align="end" className="w-64 space-y-3 p-3">
+        <ul className="grid gap-0.5">{columns.map(c => (
+          <li key={c.key}><label className={cn("flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm", c.always ? "text-muted-foreground" : "cursor-pointer hover:bg-muted")}>
+            <Checkbox checked={c.always || on.includes(c.key)} disabled={c.always} onCheckedChange={yes => onChange(all.filter(k => (k === c.key ? yes === true : on.includes(k))))} />{c.name}</label></li>
+        ))}</ul>
+        <div className="flex justify-between gap-3 border-t border-border pt-2.5 text-xs font-semibold text-primary">
+          <button type="button" onClick={() => onChange(all)} className="hover:underline">{say("Show all")}</button>
+          <button type="button" onClick={() => onChange(null)} className="hover:underline">{say("Back to the usual ones")}</button>
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 

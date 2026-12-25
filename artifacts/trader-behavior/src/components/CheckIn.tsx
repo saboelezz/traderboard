@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, ChevronUp, HeartPulse } from "lucide-react";
@@ -53,18 +53,56 @@ const slept = (x: string) => (x === "good" ? say("Slept well") : x === "average"
 const aDate = (x: unknown) => (typeof x === "string" ? x : null);
 const FRAME = "rounded-xl border bg-card px-4";
 
-export default function CheckIn() {
-  const ax = useAlertText(), raw = useAlertTemplate(), { t } = useI18n(), { toast } = useToast();
-  const qc = useQueryClient(), asked = useCheckInAsked(), [, go] = useLocation(), box = useRef<HTMLElement>(null);
+/** Today's answers, and how to give one. */
+function useCheckIn() {
+  const ax = useAlertText(), { toast } = useToast(), qc = useQueryClient();
   const { data, isPending } = useQuery<CheckInData>({ queryKey: KEY, queryFn: read });
-  // Before the answers the box is open, unless the customer likes it small; after them it is one line, unless it was opened today.
-  const [small, setSmall] = useKept("tb_checkin_small", false, x => (typeof x === "boolean" ? x : null));
-  const [opened, setOpened] = useKept<string | null>("tb_checkin_opened", null, aDate);
   const save = useMutation({
     mutationFn: answer,
     onSuccess: d => { qc.setQueryData(KEY, d); if (!inExample) for (const k of ["review", "guide", "day", "behavior-deep"]) qc.invalidateQueries({ queryKey: [k] }); },
     onError: () => toast({ title: ax("ciSaveFailed"), variant: "destructive" }),
   });
+  return { data, isPending, save };
+}
+
+/** How such days usually go, in one sentence: from the answer that makes the bigger difference. */
+function Usual({ insight }: { insight: CheckInData["insight"] }) {
+  const raw = useAlertTemplate();
+  const usual = [insight.mood && { c: insight.mood, text: raw("ciDays") }, insight.sleep && { c: insight.sleep, text: raw("ciSleepDays") }].filter(x => !!x)
+    .sort((a, b) => apart(b.c) - apart(a.c))[0];
+  return usual ? <Fill text={usual.text} parts={{ n: <bdi dir="ltr">{usual.c.days}</bdi>, a: <Amount v={usual.c.avgNet} className="font-semibold" />, b: <Amount v={usual.c.otherAvgNet} className="font-semibold" /> }} />
+    : <TooEarly n={insight.notedDays} />;
+}
+
+/** The same two questions one after the other, for a card of Lite (lite/LiteDashboard.tsx). */
+export function QuickCheck() {
+  const ax = useAlertText(), { t } = useI18n(), { data, save } = useCheckIn(), asked = useCheckInAsked(), [, go] = useLocation(), box = useRef<HTMLDivElement>(null), [again, setAgain] = useState(false), here = !!data;
+  useEffect(() => {
+    if (!asked || !here) return;
+    go("/", { replace: true });
+    box.current?.scrollIntoView({ block: "center" });
+  }, [asked, here]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!data) return null;
+  const { mood, sleep, insight } = data;
+  return (
+    <div ref={box} aria-live="polite" className="text-[15px]">
+      {!mood || again ? <Choice label={ax("ciMood")} options={MOODS} value={mood} busy={save.isPending} onPick={x => save.mutate({ mood: x }, { onSuccess: () => setAgain(false) })} />
+        : !sleep ? <Choice label={ax("ciSleep")} options={SLEEPS} value={sleep} busy={save.isPending} onPick={x => save.mutate({ sleep: x })} />
+        : <>
+          <p className="font-semibold">{t(`dayview.${mood}`)} · {slept(sleep)} <button type="button" onClick={() => setAgain(true)} className="ms-2 text-sm font-semibold text-primary hover:underline">{say("Change")}</button></p>
+          <p className="mt-1 text-sm text-muted-foreground"><Usual insight={insight} /></p>
+        </>}
+    </div>
+  );
+}
+
+export default function CheckIn() {
+  const ax = useAlertText(), { t } = useI18n();
+  const asked = useCheckInAsked(), [, go] = useLocation(), box = useRef<HTMLElement>(null);
+  const { data, isPending, save } = useCheckIn();
+  // Before the answers the box is open, unless the customer likes it small; after them it is one line, unless it was opened today.
+  const [small, setSmall] = useKept("tb_checkin_small", false, x => (typeof x === "boolean" ? x : null));
+  const [opened, setOpened] = useKept<string | null>("tb_checkin_opened", null, aDate);
 
   const date = data?.date, done = !!data?.mood && !!data.sleep;
   const show = (open: boolean) => (done ? setOpened(open ? date! : null) : setSmall(!open));
@@ -78,11 +116,7 @@ export default function CheckIn() {
   if (!data) return isPending ? <Skeleton className="h-12 rounded-xl" /> : null;
   const { mood, sleep, insight, patterns } = data, pick = (change: Answers) => save.mutate(change);
   const said = [mood && t(`dayview.${mood}`), sleep && slept(sleep)].filter(Boolean).join(" · ");
-  const usual = [insight.mood && { c: insight.mood, text: raw("ciDays") }, insight.sleep && { c: insight.sleep, text: raw("ciSleepDays") }].filter(x => !!x)
-    .sort((a, b) => apart(b.c) - apart(a.c))[0];
-  /** How such days usually go, in one sentence: from the answer that makes the bigger difference. */
-  const sentence = usual ? <Fill text={usual.text} parts={{ n: <bdi dir="ltr">{usual.c.days}</bdi>, a: <Amount v={usual.c.avgNet} className="font-semibold" />, b: <Amount v={usual.c.otherAvgNet} className="font-semibold" /> }} />
-    : <TooEarly n={insight.notedDays} />;
+  const sentence = <Usual insight={insight} />;
 
   if (!(done ? opened === date : !small)) return (
     <section ref={box} aria-label={say("Before you trade")} aria-live="polite" className={cn(FRAME, "flex flex-wrap items-center gap-x-4 gap-y-1 border-border py-2.5 text-sm")}>
