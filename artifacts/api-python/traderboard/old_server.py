@@ -33,7 +33,8 @@ class OldServer:
         port = httpx.URL(settings.OLD_SERVER).port or 3001
         self.process = await asyncio.create_subprocess_exec(*shlex.split(settings.OLD_SERVER_CMD), env={**os.environ, "PORT": str(port)})
         # It sets up the database before it answers. The host must not send customers here before that.
-        for _ in range(240):
+        # A small free host needs minutes for this.
+        for _ in range(1200):
             if self.process.returncode is not None:
                 raise RuntimeError(f"The older server stopped at the start ({self.process.returncode})")
             try:
@@ -43,7 +44,7 @@ class OldServer:
             except httpx.HTTPError:
                 pass
             await asyncio.sleep(0.5)
-        raise RuntimeError("The older server did not start within two minutes")
+        raise RuntimeError("The older server did not start within ten minutes")
 
     async def _stop_together(self, process: asyncio.subprocess.Process) -> None:
         # Half a site helps nobody: the host starts both again.

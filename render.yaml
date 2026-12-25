@@ -5,7 +5,9 @@ services:
     name: traderboard
     runtime: docker
     dockerfilePath: ./Dockerfile
-    # No plan given: Render's smallest paid plan, which stays on so phone alerts go out on time.
+    # The free plan is for the test copy: it sleeps after 15 quiet minutes, so exchange updates and phone alerts stop too.
+    # Before launch take this line and the one of the database away: then both get the smallest paid plan, which stays on.
+    plan: free
     region: frankfurt
     healthCheckPath: /api/healthz
     envVars:
@@ -17,32 +19,22 @@ services:
         sync: false
       - key: CLERK_SECRET_KEY
         sync: false
-      - key: CONTACT_EMAIL
-        sync: false
-      # Who can read and answer customers' comments (Admin page): sign-in email addresses, separated by commas.
+      # Who can read customers' comments and bring in their own account (Admin page): sign-in email addresses, separated by commas.
       - key: ADMIN_EMAILS
-        sync: false
-      # The service's outgoing addresses (Connect > Outbound), separated by commas. Customers enter them at Binance.
-      - key: SERVER_IPS
-        sync: false
-      - key: VAPID_PUBLIC_KEY
-        sync: false
-      - key: VAPID_PRIVATE_KEY
-        sync: false
-      - key: VAPID_SUBJECT
         sync: false
       # Locks the exchange keys customers connect. Render makes a random one; never change it,
       # or every customer has to connect their exchange again.
       - key: EXCHANGE_KEYS_SECRET
         generateValue: true
-      # A paid CoinGecko plan, for the Market Fundamentals page. Leave empty to use the free service.
-      - key: COINGECKO_KEY
-        sync: false
-      # CoinMarketCap's free key: with it, no paid CoinGecko plan is needed.
-      - key: COINMARKETCAP_KEY
-        sync: false
+      # Nobody pays for the test copy, so CoinGecko's free service may be used. Take it away before you charge customers.
+      - key: COINGECKO_FREE
+        value: "on"
+      # Before launch, add by hand under Environment (LAUNCH.md, "All settings"): CONTACT_EMAIL, SERVER_IPS,
+      # VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, COINMARKETCAP_KEY.
 
 databases:
   - name: traderboard-db
+    # Free: Render deletes it some time after 30 days and keeps no backup. Only for the test copy.
+    plan: free
     region: frankfurt
     postgresMajorVersion: "17"

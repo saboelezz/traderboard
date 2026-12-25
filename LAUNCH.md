@@ -12,7 +12,7 @@ The simplest path is **GitHub → Render**, below. Every later update is then ju
 
 ## 1. Put the code on GitHub
 
-This folder is already linked to the GitHub repository `saboelezz/traderboard`. The changes need to be committed and pushed (Claude can do this for you when you say so).
+This folder is already linked to the GitHub repository `saboelezz/traderboard`. Make it private first (GitHub → the repository → **Settings → General → Danger Zone → Change visibility**), or anyone can read the code. The changes need to be committed and pushed (Claude can do this for you when you say so).
 
 ## 2. Sign-in: create a Clerk account (free to start)
 
@@ -41,13 +41,9 @@ It prints `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `ALERTS_RUN_SECRET`. Keep 
 |---|---|
 | `CLERK_PUBLISHABLE_KEY` | from step 2 |
 | `CLERK_SECRET_KEY` | from step 2 |
-| `CONTACT_EMAIL` | the address customers write to about their data (shown on the privacy page) |
 | `ADMIN_EMAILS` | the email address you sign in with. That account sees the **Admin** page, where customers' comments arrive |
-| `SERVER_IPS` | leave empty for now; see step 5 |
-| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | from step 3 |
-| `VAPID_SUBJECT` | `mailto:` followed by an address of yours, e.g. `mailto:support@yourdomain.com` |
 
-4. Confirm. Render builds the program (about 5 to 10 minutes) and creates the database in Frankfurt, the closest region to Saudi Arabia. Both are small paid plans; check render.com/pricing for the current price.
+4. Confirm. Render builds the program (about 5 to 10 minutes) and creates the database in Frankfurt, the closest region to Saudi Arabia. Both are on the **free** plan, for a test copy: the site sleeps after 15 quiet minutes, and Render deletes the free database some time after 30 days, without a backup. Before launch take the two `plan: free` lines out of `render.yaml`; the smallest paid plans were 7 and 6 US dollars a month in December 2026. Then also add, under **Environment**: `CONTACT_EMAIL`, `SERVER_IPS` (step 5), the `VAPID_...` keys from step 3 with `VAPID_SUBJECT` (`mailto:` and an address of yours), and `COINMARKETCAP_KEY`.
 5. Open the address Render gives you (`https://traderboard-....onrender.com`).
 
 ## 5. Try it yourself
