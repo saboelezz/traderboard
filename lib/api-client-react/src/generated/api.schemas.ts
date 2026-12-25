@@ -62,6 +62,7 @@ export const TradeInstrumentType = {
   spot: "spot",
   futures: "futures",
   options: "options",
+  margin: "margin",
 } as const;
 
 export type TradeDirection =
@@ -192,6 +193,7 @@ export const ImportTradesRequestInstrumentType = {
   spot: "spot",
   futures: "futures",
   options: "options",
+  margin: "margin",
 } as const;
 
 /**
@@ -254,6 +256,7 @@ export const PositionInstrumentType = {
   spot: "spot",
   futures: "futures",
   options: "options",
+  margin: "margin",
 } as const;
 
 export type PositionOptionType =
@@ -380,6 +383,9 @@ export const SettingsLanguage = {
   en: "en",
   es: "es",
   ar: "ar",
+  zh: "zh",
+  ru: "ru",
+  ko: "ko",
 } as const;
 
 export type SettingsTheme = (typeof SettingsTheme)[keyof typeof SettingsTheme];
@@ -622,6 +628,9 @@ export const UpdateSettingsRequestLanguage = {
   en: "en",
   es: "es",
   ar: "ar",
+  zh: "zh",
+  ru: "ru",
+  ko: "ko",
 } as const;
 
 export type UpdateSettingsRequestTheme =
@@ -664,6 +673,7 @@ export const GetPortfolioPnlInstrumentType = {
   spot: "spot",
   futures: "futures",
   options: "options",
+  margin: "margin",
 } as const;
 
 export type GetTradesParams = {
@@ -683,6 +693,7 @@ export const GetTradesInstrumentType = {
   spot: "spot",
   futures: "futures",
   options: "options",
+  margin: "margin",
 } as const;
 
 export type GetPositionsParams = {
@@ -697,6 +708,7 @@ export const GetPositionsInstrumentType = {
   spot: "spot",
   futures: "futures",
   options: "options",
+  margin: "margin",
 } as const;
 
 export type GetExchangePricesParams = {

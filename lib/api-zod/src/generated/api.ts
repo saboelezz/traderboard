@@ -43,7 +43,7 @@ export const GetPortfolioPnlQueryParams = zod.object({
     .union([zod.literal(7), zod.literal(30)])
     .default(getPortfolioPnlQueryDaysDefault),
   exchange: zod.coerce.string().optional(),
-  instrumentType: zod.enum(["spot", "futures", "options"]).optional(),
+  instrumentType: zod.enum(["spot", "futures", "options", "margin"]).optional(),
   asset: zod.coerce.string().optional(),
 });
 
@@ -71,7 +71,7 @@ export const getTradesQueryLimitDefault = 50;
 
 export const GetTradesQueryParams = zod.object({
   exchange: zod.coerce.string().optional(),
-  instrumentType: zod.enum(["spot", "futures", "options"]).optional(),
+  instrumentType: zod.enum(["spot", "futures", "options", "margin"]).optional(),
   asset: zod.coerce.string().optional(),
   dateFrom: zod.date().optional(),
   dateTo: zod.date().optional(),
@@ -87,7 +87,7 @@ export const GetTradesResponse = zod.object({
       id: zod.number(),
       timestamp: zod.coerce.date(),
       exchange: zod.enum(["binance", "bybit", "okx", "manual"]),
-      instrumentType: zod.enum(["spot", "futures", "options"]),
+      instrumentType: zod.enum(["spot", "futures", "options", "margin"]),
       asset: zod.string(),
       symbol: zod.string(),
       direction: zod.enum([
@@ -211,7 +211,7 @@ export const UpdateTradeResponse = zod.object({
   id: zod.number(),
   timestamp: zod.coerce.date(),
   exchange: zod.enum(["binance", "bybit", "okx", "manual"]),
-  instrumentType: zod.enum(["spot", "futures", "options"]),
+  instrumentType: zod.enum(["spot", "futures", "options", "margin"]),
   asset: zod.string(),
   symbol: zod.string(),
   direction: zod.enum([
@@ -257,7 +257,7 @@ export const DeleteTradeParams = zod.object({
 export const ImportTradesBody = zod.object({
   csvData: zod.string().describe("Raw CSV content as a string"),
   exchange: zod.enum(["binance", "bybit", "okx", "manual"]),
-  instrumentType: zod.enum(["spot", "futures", "options"]),
+  instrumentType: zod.enum(["spot", "futures", "options", "margin"]),
   dryRun: zod
     .boolean()
     .optional()
@@ -305,7 +305,7 @@ export const ImportTradesResponse = zod.object({
  */
 export const GetPositionsQueryParams = zod.object({
   exchange: zod.coerce.string().optional(),
-  instrumentType: zod.enum(["spot", "futures", "options"]).optional(),
+  instrumentType: zod.enum(["spot", "futures", "options", "margin"]).optional(),
 });
 
 export const GetPositionsResponse = zod.object({
@@ -313,7 +313,7 @@ export const GetPositionsResponse = zod.object({
     zod.object({
       id: zod.number(),
       exchange: zod.string(),
-      instrumentType: zod.enum(["spot", "futures", "options"]),
+      instrumentType: zod.enum(["spot", "futures", "options", "margin"]),
       asset: zod.string(),
       symbol: zod.string(),
       direction: zod.string(),
@@ -398,7 +398,7 @@ export const GetExchangeStatusResponse = zod.object({
 export const getSettingsResponseCurrencyDefault = `USD`;
 
 export const GetSettingsResponse = zod.object({
-  language: zod.enum(["en", "es", "ar"]),
+  language: zod.enum(["en", "es", "ar", "zh", "ru", "ko"]),
   theme: zod.enum(["light", "dark", "high-contrast"]),
   currency: zod.string().default(getSettingsResponseCurrencyDefault),
   alertUnrealizedPnlThreshold: zod.number().nullish(),
@@ -410,7 +410,7 @@ export const GetSettingsResponse = zod.object({
  * @summary Update user settings
  */
 export const UpdateSettingsBody = zod.object({
-  language: zod.enum(["en", "es", "ar"]).optional(),
+  language: zod.enum(["en", "es", "ar", "zh", "ru", "ko"]).optional(),
   theme: zod.enum(["light", "dark", "high-contrast"]).optional(),
   currency: zod.string().optional(),
   alertUnrealizedPnlThreshold: zod.number().nullish(),
@@ -421,7 +421,7 @@ export const UpdateSettingsBody = zod.object({
 export const updateSettingsResponseCurrencyDefault = `USD`;
 
 export const UpdateSettingsResponse = zod.object({
-  language: zod.enum(["en", "es", "ar"]),
+  language: zod.enum(["en", "es", "ar", "zh", "ru", "ko"]),
   theme: zod.enum(["light", "dark", "high-contrast"]),
   currency: zod.string().default(updateSettingsResponseCurrencyDefault),
   alertUnrealizedPnlThreshold: zod.number().nullish(),

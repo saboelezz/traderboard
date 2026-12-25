@@ -69,7 +69,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [spot, futures, options]
+            enum: [spot, futures, options, margin]
         - name: asset
           in: query
           schema:
@@ -96,7 +96,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [spot, futures, options]
+            enum: [spot, futures, options, margin]
         - name: asset
           in: query
           schema:
@@ -229,7 +229,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [spot, futures, options]
+            enum: [spot, futures, options, margin]
       responses:
         "200":
           description: Open positions
@@ -579,7 +579,7 @@ components:
           enum: [binance, bybit, okx, manual]
         instrumentType:
           type: string
-          enum: [spot, futures, options]
+          enum: [spot, futures, options, margin]
         asset:
           type: string
         symbol:
@@ -726,7 +726,7 @@ components:
           enum: [binance, bybit, okx, manual]
         instrumentType:
           type: string
-          enum: [spot, futures, options]
+          enum: [spot, futures, options, margin]
         dryRun:
           type: boolean
           description: Check the file and return a preview without saving
@@ -792,7 +792,7 @@ components:
           type: string
         instrumentType:
           type: string
-          enum: [spot, futures, options]
+          enum: [spot, futures, options, margin]
         asset:
           type: string
         symbol:
@@ -969,7 +969,7 @@ components:
       properties:
         language:
           type: string
-          enum: [en, es, ar]
+          enum: [en, es, ar, zh, ru, ko]
         theme:
           type: string
           enum: [light, dark, high-contrast]
@@ -1298,7 +1298,7 @@ components:
       properties:
         language:
           type: string
-          enum: [en, es, ar]
+          enum: [en, es, ar, zh, ru, ko]
         theme:
           type: string
           enum: [light, dark, high-contrast]

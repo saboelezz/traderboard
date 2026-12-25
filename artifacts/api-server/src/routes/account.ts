@@ -1,11 +1,14 @@
-import { Router, type IRouter } from "express";
-import { eq } from "drizzle-orm";
+import express, { Router, type IRouter } from "express";
+import { eq, sql } from "drizzle-orm";
 import { clerkClient } from "@clerk/express";
 import {
-  db, alertLogTable, alertSettingsTable, dayNotesTable, pushDevicesTable, settingsTable, tradeFillsTable, tradesTable,
+  db, accountFlowsTable, ledgerTotalsTable, alertLogTable, alertSettingsTable, balanceDaysTable, dayNotesTable, exchangeLinksTable, feedbackTable, notificationMarksTable, pushDevicesTable, settingsTable, tradeFillsTable, tradesTable,
 } from "@workspace/db";
 import { currentUser } from "../middlewares/requireUser";
 import { logger } from "../lib/logger";
+import { bringIn } from "../lib/bring-in";
+import { readPacked } from "../lib/packed-account";
+import { isAdmin } from "./library";
 
 const router: IRouter = Router();
 
@@ -20,10 +23,15 @@ router.delete("/account", async (req, res): Promise<void> => {
   }
   const userId = currentUser(res);
   await db.transaction(async tx => {
+    // Waits for an import that is being saved, and stops later ones: they need the connection (trade-store.ts).
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"import:" + userId}))`);
     for (const [table, owner] of [
+      [exchangeLinksTable, exchangeLinksTable.userId], [feedbackTable, feedbackTable.userId],
       [tradeFillsTable, tradeFillsTable.userId], [tradesTable, tradesTable.userId], [dayNotesTable, dayNotesTable.userId],
       [settingsTable, settingsTable.userId], [alertSettingsTable, alertSettingsTable.userId],
       [pushDevicesTable, pushDevicesTable.userId], [alertLogTable, alertLogTable.userId],
+      [balanceDaysTable, balanceDaysTable.userId], [accountFlowsTable, accountFlowsTable.userId],
+      [ledgerTotalsTable, ledgerTotalsTable.userId], [notificationMarksTable, notificationMarksTable.userId],
     ] as const) {
       await tx.delete(table).where(eq(owner, userId));
     }
@@ -36,6 +44,16 @@ router.delete("/account", async (req, res): Promise<void> => {
     logger.error({ err }, "Data deleted, but the sign-in account could not be deleted");
   }
   res.json({ dataDeleted: true, signInDeleted });
+});
+
+/** POST /api/admin/bring-in with a packed account (lib/bring-in.ts) as the body: puts it in the admin's own account. */
+router.post("/admin/bring-in", async (_req, res, next): Promise<void> => {
+  if (await isAdmin(currentUser(res))) next();
+  else res.status(403).json({ error: "Admins only" });
+}, express.raw({ type: "application/gzip", limit: "30mb" }), async (req, res): Promise<void> => {
+  const file = Buffer.isBuffer(req.body) ? await readPacked(req.body) : null;
+  if (!file) { res.status(400).json({ error: "This file could not be read" }); return; }
+  res.json({ added: await bringIn(currentUser(res), file) });
 });
 
 export default router;

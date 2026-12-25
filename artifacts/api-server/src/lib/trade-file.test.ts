@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readTradeFile, type FileOptions } from "./trade-file.ts";
+import { detectSource, readTradeFile, type FileOptions } from "./trade-file.ts";
 import { buildRoundTrips } from "./round-trips.ts";
 import { clockFor, wallToUtc } from "./user-time.ts";
 
@@ -200,4 +200,83 @@ test("the customer's day, not the UTC day", () => {
   const ny = clockFor("America/New_York");
   assert.equal((ny.endOfDay("2026-03-08").getTime() - ny.startOfDay("2026-03-08").getTime()) / 3_600_000, 23);
   assert.equal(new Date(wallToUtc(Date.UTC(2026, 6, 1, 9), "America/New_York")).toISOString(), "2026-07-01T13:00:00.000Z");
+});
+
+test("each exchange's own layout is recognised, whatever the menu says", () => {
+  const of = (header: string, row = "") => { const s = detectSource(header + "\n" + row); return s && `${s.exchange} ${s.market}`; };
+  assert.equal(of("Date(UTC),Pair,Side,Price,Executed,Amount,Fee"), "binance spot");
+  assert.equal(of("Date(UTC),Pair,Base Asset,Quote Asset,Type,Price,Amount,Total,Fee,Fee Coin"), "binance spot");
+  assert.equal(of("Date(UTC),Market,Type,Price,Amount,Total,Fee,Fee Coin"), "binance spot");
+  assert.equal(of("Date(UTC),Pair,Side,Price,Quantity,Amount,Fee,Realized Profit"), "binance futures");
+  assert.equal(of("Time(UTC),Symbol,Side,Price,Quantity,Amount,Fee,Realized Profit"), "binance futures");
+  assert.equal(of("Spot Pairs,Order Type,Direction,feeCoin,ExecFeeV2,Filled Value,Filled Price,Filled Quantity,Fees,Transaction ID,Order No.,Timestamp (UTC)"), "bybit spot");
+  assert.equal(of("Contracts,Closing Direction,Qty,Entry Price,Exit Price,Closed P&L,Exit Type,Filled/Settlement Time(UTC+0)"), "bybit futures");
+  assert.equal(of("Market,Order Quantity,Entry Price,Exit Price,Trade Type,Realized P&L,Trade time"), "bybit futures");
+  assert.equal(of("Contracts,Side,Type,Status,Trade Price,Trade Quantity,Trade Value,Order Price,Order Type,Trade Type,Maker/Taker,Fee Rate,Fee,Trade Time,Closed P&L"), "bybit futures");
+  assert.equal(of("Currency,Contract,Type,Direction,Quantity,Position,Filled Price,Funding,Fee Paid,Cash Flow,Change,Wallet Balance,Action,Time", "USDT,BTCUSDT,TRADE,Open Long,1,1,40000,0,24,0,-24,0,,2026-11-03 10:00:00"), "bybit futures");
+  const okx = "id,Order id,Time,Trade Type,Symbol,Action,Amount,Trading Unit,Filled Price,PnL,Fee,Fee Unit";
+  assert.equal(of("UID: 1,Account Type: Trading,Time zone: UTC+3\n" + okx, "1,1,2026-11-03 10:00:00,Perp,BTC-USDT-SWAP,Open long,0.5,BTC,40000,0,-2,USDT"), "okx futures");
+  assert.equal(of(okx, "1,1,2026-11-03 10:00:00,Spot,BTC-USDT,Buy,0.5,BTC,40000,0,-2,USDT"), "okx spot");
+});
+
+test("a spreadsheet or an unknown layout is left to the customer", () => {
+  for (const h of ["open_time,close_time,symbol,direction,size,entry_price,exit_price,fees,notes", "timestamp,symbol,side,price,amount,fee",
+    "date,symbol,side,quantity,entry_price,exit_price,fees", "Order time,Trading pair,Category,Direction,Price,Amount,Filled quantity,Average price,Trading volume,Status,Order ID,Fees", "", "hello"]) {
+    assert.equal(detectSource(h + "\n1,2,3"), null, h);
+  }
+});
+
+test("Bybit trade history: opening and closing times are both there", () => {
+  const r = read([
+    "Contracts,Side,Type,Status,Trade Price,Trade Quantity,Trade Value,Order Price,Order Type,Trade Type,Maker/Taker,Fee Rate,Fee,Trade Time,Closed P&L",
+    "BTCUSDT,Buy,Market,Filled,40000,0.5,20000,40100,Market,Trade,Taker,0.0005,10,2026-11-03 10:00:00,0",
+    "BTCUSDT,Buy,,,40500,0.5,20250,,,Funding,,0.0001,2,2026-11-03 12:00:00,0",
+    "BTCUSDT,Sell,Market,Filled,41000,0.5,20500,40900,Market,Trade,Taker,0.0005,10,2026-11-03 13:00:00,500",
+  ].join("\n"), { exchange: "bybit", market: "futures" });
+  const { trades } = buildRoundTrips(r.fills);
+  assert.equal(r.skipped, 1);
+  assert.equal(trades.length, 1);
+  assert.equal(trades[0].closedAt!.getTime() - trades[0].timestamp.getTime(), 3 * 3_600_000);
+  near(trades[0].realizedPnl!, 500);
+  near(trades[0].fees, 20);
+});
+
+test("both Bybit closed P&L layouts say that the opening time is missing", () => {
+  for (const csv of ["Contracts,Closing Direction,Qty,Entry Price,Exit Price,Closed P&L,Exit Type,Filled/Settlement Time(UTC+0)\nBTCUSDT,Sell,0.5,40000,41000,477.5,Trade,2026-11-03 10:00",
+    "Market,Order Quantity,Entry Price,Exit Price,Trade Type,Realized P&L,Trade time\nBTCUSDT,0.5,40000,41000,Sell,477.5,2026-11-03 10:00:00"]) {
+    const r = read(csv, { exchange: "bybit", market: "futures" });
+    assert.equal(r.trades[0].direction, "buy");
+    near(r.trades[0].realizedPnl! - r.trades[0].fees, 477.5);
+    assert.deepEqual(r.notes.map(n => n.code), ["bybit_one_time"]);
+  }
+});
+
+test("Bitget orders with the columns its help page lists", () => {
+  const r = read([
+    "Order time,Trading pair,Category,Direction,Price,Amount,Filled quantity,Average price,Trading volume,Status,Order ID,Fees",
+    "2026-11-03 10:00:00,BTCUSDT,USDT-M Futures,Open long,40100,0.5,0.5,40000,20000,Filled,1,-10",
+    "2026-11-03 11:00:00,BTCUSDT,USDT-M Futures,Close long,42000,0.5,0,0,0,Canceled,2,0",
+    "2026-11-03 13:00:00,BTCUSDT,USDT-M Futures,Close long,40900,0.5,0.5,41000,20500,Filled,3,-10",
+  ].join("\n"), { exchange: "bitget", market: "futures" });
+  const { trades } = buildRoundTrips(r.fills);
+  assert.equal(trades.length, 1);
+  near(trades[0].realizedPnl!, 500);
+  near(trades[0].fees, 20);
+});
+
+test("Bybit's newer closed P&L: time before date, own fee columns, direction worked out", () => {
+  const r = read([
+    "Market,Order Quantity,Entry Price,Exit Price,cumClosedPzOpenFeeInfo,cumClosedPzTradeFeeInfo,Trade Type,Realized P&L,Trade time",
+    "BTCUSDT,0.037,78621.81,81279.07,1.599954,1.654029,Trade,95.064450,12:25 2025-01-05",
+    "ETHUSDT,0.825,3409.00,3406.11,1.546834,1.545521,Trade,-5.480838,19:07 2025-02-14",
+    "BTCUSDT,0.1,80000,79000,4,4,Trade,92,09:00 2025-03-01",
+    "BTCUSDT,0.1,80000,80000,4,4,Trade,-8,10:00 2025-03-01",
+  ].join("\n"), { exchange: "bybit", market: "futures" });
+  assert.deepEqual(r.missing, []);
+  assert.deepEqual(r.trades.map(t => t.direction), ["buy", "buy", "sell"]);
+  assert.equal(r.trades[0].timestamp.toISOString(), "2025-01-05T12:25:00.000Z");
+  near(r.trades[0].fees, 3.253983);
+  assert.ok(Math.abs(r.trades[0].realizedPnl! - r.trades[0].fees - 95.06445) < 0.001);
+  assert.ok(Math.abs(r.trades[2].realizedPnl! - r.trades[2].fees - 92) < 0.001);
+  assert.deepEqual(r.issues.map(i => i.code), ["side"]);
 });

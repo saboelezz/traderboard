@@ -1,0 +1,1 @@
+ALTER TABLE "alert_settings" ADD COLUMN "long_open" boolean DEFAULT false NOT NULL;

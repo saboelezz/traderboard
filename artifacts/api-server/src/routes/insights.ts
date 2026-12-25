@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { moneyText } from "../lib/display-currency";
 import { db, tradesTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { GetInsightsResponse } from "@workspace/api-zod";
@@ -91,7 +92,7 @@ router.get("/insights", async (_req, res): Promise<void> => {
         title: `Fee drag: ${feePct.toFixed(1)}% of gross PnL`,
         description:
           feePct > 20
-            ? `Fees are consuming over 20% of your gross PnL ($${totalFees.toFixed(2)} total). Reduce trade frequency, use maker orders, or switch to lower-fee tiers.`
+            ? `Fees are consuming over 20% of your gross PnL (${moneyText(totalFees, false)} total). Reduce trade frequency, use maker orders, or switch to lower-fee tiers.`
             : `Fees represent ${feePct.toFixed(1)}% of gross PnL. Consider using limit orders (maker fees) to reduce this drag.`,
         metric: "Fees / Gross PnL",
         metricValue: `${feePct.toFixed(1)}%`,
@@ -137,9 +138,9 @@ router.get("/insights", async (_req, res): Promise<void> => {
           severity: "warning",
           title: `Funding cost ${changePct > 0 ? "up" : "down"} ${Math.abs(changePct).toFixed(0)}% this week`,
           description:
-            `Your 7-day funding cost is $${recentFunding.toFixed(2)}. ${recentFunding > 50 ? "This is significant — consider whether carry exceeds your edge." : "Monitor closely as this can erode profits in trending markets with high open interest."} When funding rates are extreme, they may signal crowded trades and imminent reversals.`,
+            `Your 7-day funding cost is ${moneyText(recentFunding, false)}. ${recentFunding > 50 ? "This is significant — consider whether carry exceeds your edge." : "Monitor closely as this can erode profits in trending markets with high open interest."} When funding rates are extreme, they may signal crowded trades and imminent reversals.`,
           metric: "7-Day Funding Cost",
-          metricValue: `$${recentFunding.toFixed(2)}`,
+          metricValue: moneyText(recentFunding, false),
         });
       }
     }
@@ -174,7 +175,7 @@ router.get("/insights", async (_req, res): Promise<void> => {
         title: `Top performance on ${bestExchange[0].charAt(0).toUpperCase() + bestExchange[0].slice(1)}`,
         description: `Your realized PnL is strongest on ${bestExchange[0]}${worstExchange && worstExchange[1] < 0 ? `, while ${worstExchange[0]} shows losses` : ""}. Concentrate where you have an edge. AI data used: exchange × PnL breakdown. Not financial advice.`,
         metric: "Best Exchange PnL",
-        metricValue: `$${bestExchange[1].toFixed(2)}`,
+        metricValue: moneyText(bestExchange[1], false),
       });
     }
   }

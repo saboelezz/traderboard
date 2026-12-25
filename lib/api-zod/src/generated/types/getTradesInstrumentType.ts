@@ -13,4 +13,5 @@ export const GetTradesInstrumentType = {
   spot: "spot",
   futures: "futures",
   options: "options",
+  margin: "margin",
 } as const;

@@ -13,4 +13,7 @@ export const UpdateSettingsRequestLanguage = {
   en: "en",
   es: "es",
   ar: "ar",
+  zh: "zh",
+  ru: "ru",
+  ko: "ko",
 } as const;

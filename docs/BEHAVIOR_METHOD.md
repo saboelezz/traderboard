@@ -1,6 +1,6 @@
 # How TraderBoard analyses behaviour
 
-Engine: `artifacts/api-server/src/lib/behavior-evidence.ts`
+Engine: `artifacts/api-python/traderboard/evidence.py`
 
 ## Principles
 
@@ -47,17 +47,18 @@ Profiles ("Holds losers", "Raises risk after losses", "Takes more risk after win
 
 ## Period review
 
-The review page (`artifacts/api-server/src/lib/period-review.ts`) describes one period: a week, month, quarter or any dates. It does not test for a lasting habit; that needs the whole history and is done above. For each behaviour it lists the period's trades that show it, and sets their result after fees beside the trader's other trades in the same period.
+The review page (`artifacts/api-python/traderboard/review.py`, rules in `habits.py`) describes one period: a week, month, quarter or any dates. It does not test for a lasting habit; that needs the whole history and is done above. For each behaviour it lists the period's trades that show it, and sets their result after fees beside the trader's other trades in the same period.
 
 | Behaviour | Rule | Why it is checked |
 |---|---|---|
 | Trading again soon after a loss | Opened within 30 minutes after a losing trade closed | Break-even effect: people who have lost find a chance to get even especially attractive (study 12) |
 | Bigger trades after a loss | At least 1.5 times the median size of the trader's last 20 trades, within a day after a loss | Study 12; afternoon risk after morning losses (study 5) |
-| Holding losers too long | A loser kept open more than twice as long as the period's median winner | Disposition effect (studies 1 and 13) |
+| Holding losers too long | A loser kept open more than twice as long as the trader's median winner of the 90 days before it | Disposition effect (studies 1 and 13) |
 | Unusually busy days | At least twice the trader's usual trades per day, and at least 3 | The most active traders earned the least (study 8) |
 | Late-night trades | Opened between midnight and 6 am, the trader's time | Sleep loss shifted choices towards risk in a lab task (study 14). Not tested on trading, and the study used 49 hours without sleep, so this is the weakest link. The daily note's sleep answer is the direct measure. |
+| Liquidated trades | The exchange reports it closed the position by force (Binance only) | A fact, not a rule of ours. Limits on leverage reduced retail traders' losses (Heimer & Simsek 2019) |
 
-- "Usual" size and trades per day include the 90 days before the period, so a short period is not compared only with itself.
+- "Usual" is always what the trader did in the 90 days before a trade, once there are 5 trades (or 5 trading days) to go by. It never depends on the dates chosen on a page, so a trade shows the same habits everywhere and the months of a statement add up to its total.
 - Groups are set side by side only with at least 5 trades on each side. Below that, the page says it is too early.
 - "Cost you the most" is the behaviour whose trades lost the most in total, when their average was also worse than the other trades'.
 - A period still running is compared with the same number of days of the one before.

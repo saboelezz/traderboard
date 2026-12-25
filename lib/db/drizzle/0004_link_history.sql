@@ -1,0 +1,1 @@
+ALTER TABLE "exchange_links" ADD COLUMN "history" jsonb;

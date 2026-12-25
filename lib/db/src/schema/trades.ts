@@ -29,8 +29,15 @@ export const tradesTable = pgTable("trades", {
   exitPrice: real("exit_price"),
   fees: real("fees").notNull().default(0),
   fundingRate: real("funding_rate"),
+  /** Funding while it was open, in dollars: plus received, minus paid. Already part of realizedPnl. */
+  funding: real("funding").notNull().default(0),
+  /** The exchange closed it by force, fully or partly. */
+  liquidated: boolean("liquidated").notNull().default(false),
   realizedPnl: real("realized_pnl"),
   remarks: text("remarks"),
+  /** The trader's own words on this trade: their mood, and whether it was according to plan. Null until they say. */
+  mood: text("mood"),
+  planFollowed: boolean("plan_followed"),
   leverage: real("leverage").notNull().default(1),
   marginUsed: real("margin_used"),
   isOpen: boolean("is_open").notNull().default(true),

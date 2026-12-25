@@ -1,215 +1,274 @@
-import { useEffect } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
-import { useGetSettings, useUpdateSettings } from "@workspace/api-client-react";
-import { GuideSetting } from "@/components/Guide";
-import { AlertSettings } from "@/components/AlertSettings";
+import { useEffect, useState, type ReactNode } from "react";
+import { Bell, CalendarRange, Check, Coins, LayoutDashboard, MousePointerClick, Palette, UserRound, type LucideIcon } from "lucide-react";
+import { useLocationProperty } from "wouter/use-browser-location";
 import { AccountSection } from "@/components/AccountSection";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
+import { AlertSettings } from "@/components/AlertSettings";
+import { GuideSetting } from "@/components/Guide";
+import { LanguageButtons } from "@/components/Languages";
+import { useNoteChange, useNotes, type NoteKind } from "@/components/layout/Bell";
+import { codeOf, CurrencySign } from "@/components/layout/CurrencyPicker";
+import { TextSize } from "@/components/layout/Look";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { useToast } from "@/hooks/use-toast";
-import { Skeleton } from "@/components/ui/skeleton";
-import { useTheme } from "@/lib/theme-context";
+import { Switch } from "@/components/ui/switch";
+import { CURRENCIES, currencyOf, GROUPS, isCash, type CurCode, type Currency } from "@/lib/currencies";
+import { amountsHidden, currencyInfo, displayCurrency, setAmountsHidden, setDisplayCurrency } from "@/lib/currency";
+import { NumberStyles } from "@/components/NumberStyles";
+import { datesOf } from "@/lib/dates";
+import { DENSITIES, setDensity, useDensity, type Density } from "@/lib/density";
+import { DIM_TITLES } from "@/lib/dim-names";
+import { DIMS, type Dim } from "@/lib/explore";
 import { useI18n } from "@/lib/i18n";
+import { setMainCurrency, useMainCurrencies } from "@/lib/main-currencies";
+import { say } from "@/lib/say";
+import { setShowScores, useShowScores } from "@/lib/score-pref";
+import { openSource, PARTS, setSourcePref, useSourcePref, type Part, type SourcePref } from "@/lib/source-view";
+import { useTheme, type Theme } from "@/lib/theme-context";
+import { sameDates, setSameDates } from "@/lib/use-dates";
+import { cn } from "@/lib/utils";
 
-const settingsSchema = z.object({
-  language: z.enum(["en", "es", "ar", "zh", "ru"]),
-  theme: z.enum(["light", "dark"]),
-  currency: z.string().min(2).max(5),
-  privacyMode: z.boolean(),
-  alertUnrealizedPnlThreshold: z.coerce.number().optional().nullable(),
-});
+/** Settings: every choice in one place, saved the moment it is made. What each one does is in the lib file it calls. */
+const SECTIONS: { id: string; title: string; icon: LucideIcon }[] = [
+  { id: "look", title: "Look", icon: Palette }, { id: "money", title: "Money", icon: Coins }, { id: "numbers", title: "Numbers and their sources", icon: MousePointerClick },
+  { id: "dates", title: "Dates", icon: CalendarRange }, { id: "dashboard", title: "Dashboard", icon: LayoutDashboard }, { id: "notifications", title: "Notifications", icon: Bell },
+  { id: "account", title: "Account and data", icon: UserRound },
+];
 
 export default function Settings() {
-  const { t, lang, setLang } = useI18n();
-  const { theme } = useTheme();
-  const { toast } = useToast();
-  const { data: settings, isLoading } = useGetSettings();
-  const updateSettings = useUpdateSettings();
-
-  const form = useForm<z.infer<typeof settingsSchema>>({
-    resolver: zodResolver(settingsSchema),
-    defaultValues: {
-      language: lang as any,
-      theme,
-      currency: "USD",
-      privacyMode: false,
-      alertUnrealizedPnlThreshold: null,
-    }
-  });
-
+  const hash = useLocationProperty(() => window.location.hash.slice(1));
+  const [at, setAt] = useState(hash || SECTIONS[0].id);
+  useEffect(() => { if (hash) { document.getElementById(hash)?.scrollIntoView(); setAt(hash); } }, [hash]);
+  // The list on the side follows the page.
   useEffect(() => {
-    if (settings) {
-      form.reset({
-        // Show what is on screen now; the saved copy can be older than a change made in the top bar.
-        language: lang as any,
-        theme,
-        currency: settings.currency,
-        privacyMode: settings.privacyMode,
-        alertUnrealizedPnlThreshold: settings.alertUnrealizedPnlThreshold,
-      });
-    }
-  }, [settings, form, lang, theme]);
-
-  const onSubmit = (data: z.infer<typeof settingsSchema>) => {
-    updateSettings.mutate(
-      { data: { ...data, language: data.language as "en" | "es" | "ar" } },
-      {
-        onSuccess: () => {
-          toast({ title: t("settings.saved"), description: t("settings.savedDesc") });
-          setLang(data.language as any);
-          const root = window.document.documentElement;
-          root.classList.remove("light", "dark");
-          root.classList.add(data.theme);
-          localStorage.setItem("theme", data.theme);
-        },
-        onError: () => {
-          toast({ title: t("settings.error"), description: t("settings.errorDesc"), variant: "destructive" });
-        }
-      }
-    );
-  };
-
-  if (isLoading) {
-    return (
-      <div className="max-w-2xl mx-auto space-y-6">
-        <Skeleton className="h-10 w-48" />
-        <Skeleton className="h-96 w-full" />
-      </div>
-    );
-  }
-
+    const seen = new IntersectionObserver(list => { const top = list.filter(e => e.isIntersecting)[0]; if (top) setAt(top.target.id); }, { rootMargin: "-15% 0px -75% 0px" });
+    SECTIONS.forEach(s => { const el = document.getElementById(s.id); if (el) seen.observe(el); });
+    return () => seen.disconnect();
+  }, []);
   return (
-    <div className="space-y-6 max-w-2xl mx-auto">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">{t("settings.title")}</h1>
-        <p className="text-muted-foreground">{t("settings.subtitle")}</p>
+    <div className="space-y-6">
+      <header>
+        <h1 className="text-3xl font-bold tracking-tight">{say("Settings")}</h1>
+        <p className="mt-1 text-muted-foreground">{say("How TraderBoard looks, what its numbers show and what it tells you. Every choice is saved at once.")}</p>
+      </header>
+      <div className="grid items-start gap-6 lg:grid-cols-[13rem_minmax(0,1fr)]">
+        <nav aria-label={say("Settings")} className="hidden lg:sticky lg:top-16 lg:block">
+          <ul className="space-y-1">
+            {SECTIONS.map(({ id, title, icon: Icon }) => (
+              <li key={id}>
+                <a href={`#${id}`} aria-current={at === id ? "true" : undefined}
+                  className={cn("flex items-center gap-2.5 rounded-full px-3.5 py-2 text-sm transition-colors", at === id ? "bg-primary/12 font-semibold text-primary" : "text-muted-foreground hover:bg-primary/8 hover:text-foreground")}>
+                  <Icon aria-hidden className="h-4 w-4 shrink-0" />{say(title)}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className="min-w-0 space-y-5">
+          <LookSettings />
+          <MoneySettings />
+          <NumberSettings />
+          <DateSettings />
+          <DashboardSettings />
+          <div id="notifications" className="scroll-mt-16 space-y-5"><NoteSettings /><AlertSettings /></div>
+          <div id="account" className="scroll-mt-16"><AccountSection /></div>
+        </div>
       </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("settings.general")}</CardTitle>
-          <CardDescription>{t("settings.generalDesc")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-
-              <FormField
-                control={form.control}
-                name="theme"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t("settings.theme")}</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="light">{t("settings.themeLight")}</SelectItem>
-                        <SelectItem value="dark">{t("settings.themeDark")}</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="language"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t("settings.language")}</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="en">{t("lang.en")}</SelectItem>
-                          <SelectItem value="es">{t("lang.es")}</SelectItem>
-                          <SelectItem value="ar">{t("lang.ar")}</SelectItem>
-                          <SelectItem value="zh">{t("lang.zh")}</SelectItem>
-                          <SelectItem value="ru">{t("lang.ru")}</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="currency"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t("settings.currency")}</FormLabel>
-                      <FormControl>
-                        <Input {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              <FormField
-                control={form.control}
-                name="alertUnrealizedPnlThreshold"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t("settings.pnlAlert")}</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="number"
-                        placeholder="-500"
-                        {...field}
-                        value={field.value ?? ""}
-                      />
-                    </FormControl>
-                    <FormDescription>{t("settings.pnlAlertDesc")}</FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="privacyMode"
-                render={({ field }) => (
-                  <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                    <div className="space-y-0.5">
-                      <FormLabel className="text-base">{t("settings.privacyMode")}</FormLabel>
-                      <FormDescription>{t("settings.privacyDesc")}</FormDescription>
-                    </div>
-                    <FormControl>
-                      <Switch checked={field.value} onCheckedChange={field.onChange} />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-
-              <Button type="submit" disabled={updateSettings.isPending}>
-                {updateSettings.isPending ? t("settings.saving") : t("settings.save")}
-              </Button>
-            </form>
-          </Form>
-        </CardContent>
-      </Card>
-
-      <AlertSettings />
-      <GuideSetting />
-      <AccountSection />
     </div>
+  );
+}
+
+// ── The parts a section is made of ───────────────────────────────────────────
+
+function Section({ id, about, children }: { id: string; about?: string; children: ReactNode }) {
+  const s = SECTIONS.find(x => x.id === id)!;
+  return (
+    <section id={id === "notifications" ? undefined : id} aria-labelledby={`${id}-title`} className="scroll-mt-16 rounded-2xl border border-border bg-card p-6">
+      <h2 id={`${id}-title`} className="flex items-center gap-2 text-lg font-semibold"><s.icon aria-hidden className="h-5 w-5 text-primary" />{say(s.title)}</h2>
+      {about && <p className="mt-1 text-sm text-muted-foreground">{about}</p>}
+      <div className="mt-2 divide-y divide-border">{children}</div>
+    </section>
+  );
+}
+const Row = ({ title, about, children, off, stacked }: { title: string; about?: string; children: ReactNode; off?: boolean; stacked?: boolean }) => (
+  <div className={cn("py-4 last:pb-0", stacked ? "space-y-3" : "flex items-center justify-between gap-x-6", off && "pointer-events-none opacity-45")} aria-disabled={off || undefined}>
+    <div className="min-w-0 max-w-2xl space-y-0.5">
+      <p className="font-medium">{title}</p>
+      {about && <p className="text-sm text-muted-foreground">{about}</p>}
+    </div>
+    {children}
+  </div>
+);
+const Toggle = ({ on, set, title, about, off }: { on: boolean; set: (on: boolean) => void; title: string; about?: string; off?: boolean }) => (
+  <Row title={title} about={about} off={off}><Switch checked={on} onCheckedChange={set} disabled={off} aria-label={title} /></Row>
+);
+function Choice<T extends string>({ value, set, options, label }: { value: T; set: (v: T) => void; options: [T, string][]; label: string }) {
+  return (
+    <div className="seg shrink-0 text-sm" role="group" aria-label={label}>
+      {options.map(([k, name]) => <button key={k} type="button" aria-pressed={value === k} onClick={() => set(k)} className="px-3.5 py-1 font-medium text-muted-foreground">{name}</button>)}
+    </div>
+  );
+}
+
+// ── Look ─────────────────────────────────────────────────────────────────────
+
+/** A small drawing of each theme in its own colours, whichever one is on. */
+const THEMES: Record<Theme, { name: string; about: string; page: string; menu: string; card: string; line: string; ink: string; button: string }> = {
+  light: { name: "Light", about: "Ivory page, royal navy", page: "#EEE8DD", menu: "#0B1630", card: "#FEFDFB", line: "#D3CBBB", ink: "#1B2B57", button: "#1B3483" },
+  dark: { name: "Dark", about: "Midnight navy, champagne gold", page: "#080D19", menu: "#050812", card: "#101623", line: "#273148", ink: "#EFE9DA", button: "#E1C585" },
+};
+function ThemeCard({ id }: { id: Theme }) {
+  const { theme, setTheme } = useTheme(), c = THEMES[id], on = theme === id;
+  return (
+    <button type="button" aria-pressed={on} onClick={() => setTheme(id)}
+      className={cn("overflow-hidden rounded-xl border-2 text-start transition-all hover:-translate-y-0.5 hover:shadow-lg", on ? "border-primary shadow-md" : "border-border")}>
+      <svg viewBox="0 0 224 112" aria-hidden className="block w-full">
+        <rect width="224" height="112" fill={c.page} /><rect width="46" height="112" fill={c.menu} />
+        <rect x="9" y="10" width="28" height="6" rx="3" fill="#F1EDE3" />
+        {[0, 1, 2, 3].map(i => <rect key={i} x="9" y={28 + i * 13} width={i === 1 ? 28 : 22} height="5" rx="2.5" fill={i === 1 ? "#E1C585" : "#4A587C"} />)}
+        <rect x="58" y="12" width="48" height="8" rx="4" fill={c.ink} />
+        <rect x="170" y="10" width="42" height="13" rx="6.5" fill={c.button} />
+        {[0, 1, 2].map(i => <g key={i}><rect x={58 + i * 53} y="32" width="47" height="27" rx="5" fill={c.card} stroke={c.line} /><rect x={65 + i * 53} y="43" width="24" height="6" rx="3" fill={i === 1 ? "#CF4B45" : "#22A06B"} /></g>)}
+        <rect x="58" y="67" width="153" height="36" rx="5" fill={c.card} stroke={c.line} />
+        <path d="M66 94 88 87 108 91 130 79 152 84 176 74 203 77" fill="none" stroke={c.button} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      <span className="flex items-center justify-between gap-2 bg-card px-3 py-2.5">
+        <span><span className="block text-sm font-semibold">{say(c.name)}</span><span className="block text-xs text-muted-foreground">{say(c.about)}</span></span>
+        {on && <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"><Check aria-hidden className="h-3 w-3" /></span>}
+      </span>
+    </button>
+  );
+}
+function LookSettings() {
+  const { t } = useI18n();
+  return (
+    <Section id="look">
+      <Row title={say("Colors")} stacked><div className="grid max-w-lg grid-cols-2 gap-4"><ThemeCard id="light" /><ThemeCard id="dark" /></div></Row>
+      <Row title={say("Text size")} about={say("For the whole site.")}><TextSize /></Row>
+      <Row title={t("settings.language")} stacked><LanguageButtons label={t("settings.language")} /></Row>
+    </Section>
+  );
+}
+
+// ── Money ────────────────────────────────────────────────────────────────────
+
+/** One currency to click: the whole site then shows money in it. */
+function CurrencyCard({ c, className }: { c: Currency; className?: string }) {
+  const on = c.code === displayCurrency();
+  return (
+    <button type="button" aria-pressed={on} onClick={() => setDisplayCurrency(c.code as CurCode)}
+      className={cn("flex w-full items-center gap-2.5 rounded-xl border px-3 py-2.5 text-start transition-colors", on ? "border-primary bg-primary/12" : "border-border hover:border-primary/50 hover:bg-primary/8", className)}>
+      <CurrencySign c={c} on={on} big />
+      <span className="min-w-0 flex-1"><span className="block text-sm font-medium leading-tight">{say(c.name)}</span><span className="block text-[11px] text-muted-foreground">{codeOf(c)}</span></span>
+      {on && <Check aria-hidden className="h-4 w-4 shrink-0 text-primary" />}
+    </button>
+  );
+}
+function MoneySettings() {
+  const main = useMainCurrencies();
+  const [group, setGroup] = useState<Currency["group"]>(currencyInfo().group);
+  return (
+    <Section id="money" about={say("Click a currency to see the whole site in it. Finished trades use the rate of the day they closed.")}>
+      <Row title={say("Your three main currencies")} about={say("They are always in the menu at the top of the page. Any currency can take one of the places.")} stacked>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {main.map((code, i) => (
+            <div key={i} className="space-y-1.5">
+              <CurrencyCard c={currencyOf(code)!} />
+              <select value={code} onChange={e => setMainCurrency(i, e.target.value as CurCode)} aria-label={say("Main currency {n}", { n: i + 1 })} className="h-8 w-full border text-xs">
+                {GROUPS.map(([g, name]) => <optgroup key={g} label={say(name)}>{CURRENCIES.filter(c => c.group === g).map(c => <option key={c.code} value={c.code}>{say(c.name)}</option>)}</optgroup>)}
+              </select>
+            </div>
+          ))}
+        </div>
+      </Row>
+      <Row title={say("All currencies")} stacked>
+        <Choice<Currency["group"]> label={say("All currencies")} value={group} set={setGroup} options={GROUPS.map(([g, name]) => [g, say(name)])} />
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">{CURRENCIES.filter(c => c.group === group).map(c => <CurrencyCard key={c.code} c={c} />)}</div>
+      </Row>
+      <Row title={say("How amounts are written")} about={say("K stands for thousands and M for millions; rest the mouse on one to see the full amount. The scale beside a chart stays short. Coins and gold keep their own decimals.")} off={!isCash(currencyInfo())} stacked><NumberStyles className="max-w-lg" /></Row>
+      <Toggle on={amountsHidden()} set={setAmountsHidden} title={say("Hide amounts")} about={say("Every amount of money is shown as dots, so you can open the site with others around. Percentages and counts stay.")} />
+    </Section>
+  );
+}
+
+// ── Numbers and their sources ────────────────────────────────────────────────
+
+const PART_NAMES: Record<Part, [string, string]> = {
+  how: ["How it is calculated", "The calculation, step by step."], made: ["What it is made of", "Bars to click, by day, coin, habit and more."],
+  from: ["Where the trades came from", "Which exchange, which dates, and what is missing."], trades: ["The trades behind it", "The biggest or the newest, each a click away."],
+};
+function NumberSettings() {
+  const p = useSourcePref();
+  const splits: ["auto" | Dim, string][] = [["auto", say("What says most")], ...DIMS.filter(d => d !== "time").map((d): [Dim, string] => [d, say(DIM_TITLES[d])])];
+  const tryIt = () => { const { from, to } = datesOf("last90"); openSource({ name: say("Net P&L"), measure: "net", from, to }); };
+  return (
+    <Section id="numbers" about={say("Click a number or a bar anywhere on the site to see where it comes from.")}>
+      <Row title={say("Click numbers to see their source")}>
+        <div className="flex items-center gap-4">
+          {p.on && <Button size="sm" variant="outline" onClick={tryIt}>{say("Try it")}</Button>}
+          <Switch checked={p.on} onCheckedChange={on => setSourcePref({ on })} aria-label={say("Click numbers to see their source")} />
+        </div>
+      </Row>
+      <Row off={!p.on} title={say("Mark the numbers you can click")} about={say("With a dotted line under them.")}>
+        <Choice<SourcePref["marks"]> label={say("Mark the numbers you can click")} value={p.marks} set={marks => setSourcePref({ marks })} options={[["hover", say("Under the mouse")], ["always", say("Always")]]} />
+      </Row>
+      <Row off={!p.on} title={say("What opens beside the page")} stacked>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {PARTS.map(k => (
+            <label key={k} className={cn("flex cursor-pointer items-start justify-between gap-3 rounded-xl border p-3 transition-colors", p.parts[k] ? "border-primary/40 bg-primary/8" : "border-border hover:bg-primary/8")}>
+              <span><span className="block text-sm font-medium">{say(PART_NAMES[k][0])}</span><span className="block text-xs text-muted-foreground">{say(PART_NAMES[k][1])}</span></span>
+              <Switch checked={p.parts[k]} disabled={!p.on} onCheckedChange={on => setSourcePref({ parts: { ...p.parts, [k]: on } })} aria-label={say(PART_NAMES[k][0])} />
+            </label>
+          ))}
+        </div>
+      </Row>
+      <Row off={!p.on || !p.parts.made} title={say("Split a number first by")} about={say("You can change it in the panel any time.")}>
+        <select value={p.by} onChange={e => setSourcePref({ by: e.target.value as SourcePref["by"] })} aria-label={say("Split a number first by")} className="h-9 border text-sm">
+          {splits.map(([k, name]) => <option key={k} value={k}>{name}</option>)}
+        </select>
+      </Row>
+    </Section>
+  );
+}
+
+// ── Dates and dashboard ──────────────────────────────────────────────────────
+
+function DateSettings() {
+  const [same, setSame] = useState(sameDates);
+  return (
+    <Section id="dates">
+      <Toggle on={same} set={on => { setSameDates(on); setSame(on); }} title={say("Same dates on every page")} about={say("The dates you choose on one page stay when you open another. Turn this off to let each page keep its own.")} />
+    </Section>
+  );
+}
+const VIEWS: Record<Density, string> = { compact: "Compact", standard: "Standard", comfortable: "Comfortable" };
+function DashboardSettings() {
+  const view = useDensity(), scores = useShowScores();
+  return (
+    <Section id="dashboard">
+      <Row stacked title={say("Overview")} about={say("Compact: periods beside their trades. Standard: five cards. Comfortable: one period at a time, larger.")}>
+        <Choice<Density> label={say("Overview")} value={view} set={setDensity} options={DENSITIES.map(d => [d, say(VIEWS[d])])} />
+      </Row>
+      <Toggle on={scores} set={setShowScores} title={say("Discipline and Risk scores")} about={say("Show both scores on each Dashboard card and above its trades.")} />
+      <GuideSetting />
+    </Section>
+  );
+}
+
+// ── Notifications ────────────────────────────────────────────────────────────
+
+const KIND_NAMES: Record<NoteKind, [string, string]> = {
+  connection: ["A connection has stopped", "New trades from an exchange are not arriving."], gaps: ["What your data covers", "What an exchange could not give us, so you know what the numbers cover."],
+  long_open: ["Open longer than your winners", "A trade still open after most of your winning ones had closed."], liquidation: ["Liquidations", "A trade that was liquidated in the last two weeks."],
+  new_trades: ["New trades arrived", "How many were added, and from where."], review: ["Your week or month is ready to review", "On the day after it ends."],
+  reply: ["We answered your message", "Replies to what you send on the Feedback page."], import: ["Time to update your trades", "Once a week, only if you add files yourself."],
+};
+function NoteSettings() {
+  const { data } = useNotes(), change = useNoteChange();
+  return (
+    <Section id="notifications" about={say("What the bell at the top of the page tells you about.")}>
+      {data?.kinds.map(k => (
+        <Toggle key={k} title={say(KIND_NAMES[k][0])} about={say(KIND_NAMES[k][1])} on={!data.off.includes(k)}
+          set={on => change.mutate({ off: on ? data.off.filter(x => x !== k) : [...data.off, k] })} />
+      ))}
+    </Section>
   );
 }

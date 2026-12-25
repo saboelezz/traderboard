@@ -77,3 +77,9 @@ test("the same trade from a file and from the exchange has the same key", async 
   const file = readTradeFile("Date(UTC),Pair,Side,Price,Executed,Amount,Fee\n2026-11-03 10:00:00,BTCUSDT,BUY,40000,0.5BTC,20000USDT,0.0005BTC", { exchange: "binance", market: "spot", userZone: "UTC", now: new Date(NOW) });
   assert.equal(api.fills[0].key, file.fills[0].key);
 });
+
+test("a Binance spot file keeps pairs priced in other coins, with the key the live trade has", async () => {
+  const file = readTradeFile("Date(UTC),Pair,Side,Price,Executed,Amount,Fee\n2026-11-03 10:00:00,ETHBTC,BUY,0.022,2.00ETH,0.044BTC,0.002ETH\n2026-11-03 09:00:00,USDTTRY,BUY,7.4,40USDT,296TRY,0.04USDT", { exchange: "binance", market: "spot", userZone: "UTC", now: new Date(NOW), raw: true });
+  assert.equal(file.issues.length, 0);
+  assert.deepEqual(file.raw.map(r => [r.symbol, r.side, r.quantity, r.price, r.fee, r.feeCoin]), [["USDTTRY", "buy", 40, 7.4, 0.04, "USDT"], ["ETHBTC", "buy", 2, 0.022, 0.002, "ETH"]]);
+});

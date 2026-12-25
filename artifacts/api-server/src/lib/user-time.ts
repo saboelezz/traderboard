@@ -102,9 +102,12 @@ export const requestClock = (req: Request): Clock => clockFor(requestZone(req));
 const validDay = (v: unknown): v is string =>
   typeof v === "string" && DAY.test(v) && !Number.isNaN(Date.parse(v)) && iso(Date.parse(v)) === v;
 
-/** Reads ?from=&to=. `end` is exclusive. Returns null when a date is malformed. */
-export function requestRange(req: Request, clock: Clock): { start: Date | null; end: Date | null } | null {
-  const { from, to } = req.query;
+/**
+ * Reads ?from=&to=, or the dates given (a form sends them in its body; Express does not allow changing
+ * req.query). `end` is exclusive. Returns null when a date is malformed.
+ */
+export function requestRange(req: Pick<Request, "query">, clock: Clock, dates: { from?: unknown; to?: unknown } = req.query): { start: Date | null; end: Date | null } | null {
+  const { from, to } = dates;
   if ((from && !validDay(from)) || (to && !validDay(to))) return null;
   return {
     start: validDay(from) ? clock.startOfDay(from) : null,

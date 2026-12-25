@@ -1,0 +1,50 @@
+import { useEffect } from "react";
+import { Eye } from "lucide-react";
+import { Show } from "@clerk/react";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import { EXAMPLE_LOCKED, enterExample, leaveExample } from "@/lib/example";
+import { say } from "@/lib/say";
+
+/** Opens the example account from a page of the customer's own empty account. */
+export const SeeExample = () => <Button size="sm" variant="outline" onClick={enterExample}>{say("See an example account")}</Button>;
+
+/** The next step for whoever is looking: their own trades, or an account to put them in. */
+export function OwnTrades() {
+  return (
+    <>
+      <Show when="signed-in"><Button size="sm" onClick={() => leaveExample("/import")}>{say("Use my own trades")}</Button></Show>
+      <Show when="signed-out"><Button size="sm" onClick={() => leaveExample("/sign-up")}>{say("Start free")}</Button></Show>
+    </>
+  );
+}
+
+/** Above every page of the example account, so its numbers are never taken for real ones. */
+export function ExampleBar() {
+  const { toast } = useToast();
+  useEffect(() => {
+    const locked = () => { toast({ title: say("This is the example account, so nothing was saved.") }); };
+    window.addEventListener(EXAMPLE_LOCKED, locked);
+    return () => window.removeEventListener(EXAMPLE_LOCKED, locked);
+  }, [toast]);
+  return (
+    <div role="status" className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl bg-brand px-4 py-3 text-sm text-white dark:border dark:border-white/20">
+      <p className="flex min-w-0 flex-1 basis-56 items-start gap-2.5"><Eye className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /><span><strong className="font-semibold">{say("Example account.")}</strong> {say("These trades, payments and balances are invented. Look around freely, nothing here can be changed.")}</span></p>
+      <div className="flex flex-wrap gap-2 [&_button]:border-white/30 [&_button]:bg-white [&_button]:text-brand [&_button]:hover:bg-neutral-200">
+        <OwnTrades />
+        <button type="button" onClick={() => leaveExample()} className="min-h-8 rounded-md border !bg-transparent px-3 text-sm font-medium !text-white hover:!bg-white/10">{say("Leave the example")}</button>
+      </div>
+    </div>
+  );
+}
+
+/** In place of pages that only make sense with an account of your own (import, settings, daily note). */
+export function OwnAccountOnly() {
+  return (
+    <div className="mx-auto max-w-md space-y-4 rounded-xl border border-border bg-card p-6 text-center">
+      <h1 className="text-xl font-bold">{say("This page needs your own account")}</h1>
+      <p className="text-sm text-muted-foreground">{say("Here you would add your trades and choose your settings. The example has neither.")}</p>
+      <div className="flex justify-center"><OwnTrades /></div>
+    </div>
+  );
+}

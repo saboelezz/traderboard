@@ -1,29 +1,34 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { createContext, Fragment, useContext, useState, useEffect, ReactNode } from "react";
+import { setSayLang } from "./say";
+import ko from "./i18n-ko";
+import tr from "./i18n-tr";
+import { EXTRA, fillMissing } from "./i18n-extra";
 
-export type Lang = "en" | "es" | "ar" | "zh" | "ru";
+/** English, Arabic and Turkish are the site's own languages: every text is written in all three. The others fall back to English for new texts. */
+export type Lang = "en" | "ar" | "tr" | "es" | "zh" | "ru" | "ko";
+const LANGS: Lang[] = ["en", "ar", "tr", "es", "zh", "ru", "ko"];
 
 const T = {
   en: {
     appName: "TraderBoard",
     nav: {
       review: "Review",
+      tabHome: "Home", tabCalendar: "Calendar", tabTrades: "Trades", tabBehavior: "Behavior", tabMenu: "Menu",
       dashboard: "Dashboard", calendar: "Calendar", heatmaps: "Heatmaps",
-      strategyAssets: "Strategy & Assets",
+      strategies: "Strategies", assets: "Assets", myData: "My Data",
       trades: "Trades", behavior: "Behavior", risk: "Risk", 
-      pnlBreakdown: "PnL Breakdown", incomeStatement: "Income Statement", trends: "Trends", reports: "Reports",
-      news: "News", fundamentals: "Fundamentals",
+      pnl: "Profit & Loss", incomeStatement: "Statement", trends: "Trends", reports: "Reports",
+      payments: "Money In & Out", news: "News", fundamentals: "Market Fundamentals", research: "Research", library: "Research library", about: "About", feedback: "Feedback", admin: "Admin",
       import: "Import", sourceHealth: "Source Health", settings: "Settings",
-      positions: "Positions", backtest: "Backtest", plans: "Plans",
+      positions: "Open Trades", backtest: "Rule Test", plans: "Plans",
       collapse: "Collapse sidebar", expand: "Expand sidebar",
-      sidebarMode: "Sidebar", bannerMode: "Top Bar",
-      analytics: "Analytics", trading: "Trading", data: "Data", portfolio: "Portfolio", other: "Other"
+      results: "Results", improve: "Improve", money: "Money", market: "Market", more: "More", signOut: "Sign out"
     },
-    lang: { en: "English", es: "Español", ar: "العربية", zh: "中文", ru: "Русский" },
+    lang: { en: "English", es: "Español", ar: "العربية", zh: "中文", ru: "Русский", ko: "한국어" },
     dashboard: {
       tabs: {
         overview: "Overview",
         chart: "Chart",
-        trends: "Trends",
       },
       netPnl: "Net PnL", winRate: "Win Rate",
       disciplineSignal: "Discipline Signal", daysTraded: "days traded",
@@ -95,7 +100,6 @@ const T = {
       },
     },
     behavior: {
-      title: "Behavior Engine",
       subtitle: "Your trading habits, measured against your own history.",
       periods: { "7d": "7D", "30d": "30D", "3m": "3M", "1y": "1Y", all: "All Time" },
       report: "Behavioral Report", patterns: "Detected Patterns",
@@ -120,8 +124,8 @@ const T = {
       avgWinStreak: "Avg Win Streak",
       avgLossStreak: "Avg Loss Streak",
       streakPosition: "Streak Position",
-      afterWinStreak: "Avg P&L After Win Streak",
-      afterLossStreak: "Avg P&L After Loss Streak",
+      afterWinStreak: "Next trade after 2+ wins",
+      afterLossStreak: "Next trade after 2+ losses",
       emotionalCorrelation: "Emotional-P&L Correlation",
       emotionalSubtitle: "How your logged mood, sleep, and plan adherence correlate with trading performance",
       emotion: "Mood",
@@ -147,8 +151,8 @@ const T = {
       darkMode: "Dark Mode", lightMode: "Light Mode",
     },
     trades: {
-      title: "Trades Ledger", subtitle: "View and filter your complete trading history.",
-      asset: "Asset", searchAsset: "Search asset (e.g. BTC)",
+      subtitle: "View and filter your complete trading history.",
+      asset: "Asset", searchAsset: "Search a coin",
       exchange: "Exchange", allExchanges: "All Exchanges",
       date: "Date", symbol: "Symbol", direction: "Direction",
       size: "Size", entryExit: "Entry / Exit", leverage: "Leverage", pnl: "PnL", fees: "Fees",
@@ -182,17 +186,6 @@ const T = {
     timeRange: {
       "7d": "7D", "30d": "30D", "3m": "3M", "6m": "6M", "1y": "1Y",
       ytd: "YTD", all: "All", custom: "Custom Range",
-    },
-    fearGreed: {
-      title: "Crypto Fear & Greed Index",
-      composite: "Composite",
-      sourceLabel: "Sources",
-      sourcesAvailable: "sources available",
-      today: "Today",
-      timeframe24h: "24H", timeframe7d: "7D", timeframe30d: "30D",
-      extremeFear: "Extreme Fear", fear: "Fear",
-      neutral: "Neutral", greed: "Greed", extremeGreed: "Extreme Greed",
-      unavailable: "Unavailable",
     },
     settings: {
       title: "Settings", subtitle: "Manage your application preferences and alert thresholds.",
@@ -233,7 +226,6 @@ const T = {
       tagError: "Failed to add tag.", journalError: "Failed to save journal.",
     },
     risk: {
-      title: "Risk Analysis",
       subtitle: "Understand your exposure, drawdown profile, and risk-adjusted returns.",
       maxDrawdown: "Max Drawdown",
       sharpe: "Sharpe Ratio",
@@ -256,7 +248,6 @@ const T = {
       periods: { "7d": "7D", "30d": "30D", "3m": "3M", "1y": "1Y", all: "All Time" },
     },
     trends: {
-      title: "Trends",
       subtitle: "Track your performance trajectories and identify patterns over time.",
       rollingPnl: "Rolling P&L",
       winRateTrend: "Win Rate Trend",
@@ -267,7 +258,6 @@ const T = {
       daily: "Daily",
     },
     reports: {
-      title: "Reports",
       subtitle: "Generate and export performance summaries for any date range.",
       dateRange: "Date Range",
       from: "From",
@@ -290,7 +280,6 @@ const T = {
       noData: "Select a date range and generate a report.",
     },
     news: {
-      title: "Market News",
       subtitle: "Stay informed with the latest crypto market headlines.",
       noArticles: "No news articles available at this time.",
       tracking: "Tracking your assets",
@@ -318,53 +307,33 @@ const T = {
       jumpToDay: "Click any day to open Day View",
       noTradesYear: "No trades recorded for this year yet.",
     },
-    fundamentals: {
-      title: "Fundamentals",
-      subtitle: "On-chain metrics and macro data for the crypto market.",
-      totalMarketCap: "Total Market Cap",
-      volume24h: "24h Volume",
-      marketCapChange: "24h Change",
-      activeCryptos: "Active Cryptos",
-      btcDominance: "BTC Dominance",
-      ethDominance: "ETH Dominance",
-      btcPrice: "Bitcoin Price",
-      ethPrice: "Ethereum Price",
-      gasTracker: "ETH Gas Tracker",
-      gasSafe: "Safe",
-      gasStandard: "Standard",
-      gasFast: "Fast",
-      gwei: "gwei",
-      macroCalendar: "Macro Calendar",
-      noData: "Unable to load market data at this time.",
-    },
   },
   ar: {
     risk: {
       drawdownDesc: "كم انخفض ربحك عن أعلى نقطة وصل إليها، بالدولار وبعد الرسوم. لا نعرضه كنسبة مئوية لأن رصيد حسابك غير معروف لنا.",
-      belowPeak: "دون أعلى نقطة",
+      belowPeak: "أقل من أعلى نقطة",
     },
     appName: "ترايدر بورد",
     nav: {
       review: "المراجعة",
+      tabHome: "الرئيسية", tabCalendar: "التقويم", tabTrades: "الصفقات", tabBehavior: "السلوك", tabMenu: "القائمة",
       dashboard: "لوحة التحكم", calendar: "التقويم", heatmaps: "خرائط حرارية",
-      strategyAssets: "الاستراتيجية والأصول",
+      strategies: "الاستراتيجيات", assets: "الأصول", myData: "بياناتي",
       trades: "الصفقات", behavior: "السلوك", risk: "المخاطر",
-      pnlBreakdown: "تحليل ر/خ", incomeStatement: "قائمة الدخل", trends: "الاتجاهات", reports: "التقارير",
-      news: "الأخبار", fundamentals: "الأساسيات",
-      import: "استيراد", sourceHealth: "صحة المصدر", settings: "الإعدادات",
-      positions: "المراكز", backtest: "الاختبار", plans: "الخطط",
+      pnl: "الأرباح والخسائر", incomeStatement: "القائمة", payments: "الأموال الداخلة والخارجة", feedback: "رأيك", trends: "الاتجاهات", reports: "التقارير",
+      news: "الأخبار", fundamentals: "أساسيات السوق", research: "الأبحاث", library: "مكتبة الأبحاث", about: "عن TraderBoard", admin: "الإدارة",
+      import: "استيراد", sourceHealth: "سلامة البيانات", settings: "الإعدادات",
+      positions: "الصفقات المفتوحة", backtest: "اختبار القواعد", plans: "الباقات",
       collapse: "طي الشريط", expand: "توسيع الشريط",
-      sidebarMode: "شريط جانبي", bannerMode: "شريط علوي",
-      analytics: "التحليلات", trading: "التداول", data: "البيانات", portfolio: "المحفظة", other: "أخرى"
+      results: "النتائج", improve: "تحسين الأداء", money: "الأموال", market: "السوق", more: "المزيد", signOut: "تسجيل الخروج"
     },
-    lang: { en: "English", es: "Español", ar: "العربية", zh: "中文", ru: "Русский" },
+    lang: { en: "English", es: "Español", ar: "العربية", zh: "中文", ru: "Русский", ko: "한국어" },
     dashboard: {
       tabs: {
         overview: "نظرة عامة",
-        chart: "الرسم البياني",
-        trends: "الاتجاهات",
+        chart: "رسم بياني",
       },
-      netPnl: "صافي ر/خ", winRate: "معدل الفوز",
+      netPnl: "صافي الربح", winRate: "نسبة النجاح",
       disciplineSignal: "إشارة الانضباط", daysTraded: "أيام تداول",
       yearView: "سنة", monthView: "شهر",
       topMistakes: "أبرز الأخطاء", bestPatterns: "أفضل الأنماط",
@@ -372,40 +341,40 @@ const T = {
       noTrades: "لا توجد صفقات هذا الشهر.",
     },
     evidence: {
-      title: "ماذا تُظهر صفقاتك",
-      scoreNote: "100 تعني عدم وجود علامة على أي من الانحيازين. يُحتسب عاملان بالتساوي: التخلي عن الصفقات الخاسرة، والمخاطرة بعد الخسارة. الربح ونسبة الفوز لا يؤثران في الدرجة.",
+      title: "وش تقول صفقاتك",
+      scoreNote: "100 تعني أنه لم يظهر أي من الانحيازين. يُحسب أمران بالتساوي: ترك الصفقات الخاسرة، والمخاطرة بعد الخسارة. الربح ونسبة النجاح لا يؤثران في الدرجة.",
       noScore: "لا توجد بيانات كافية لحساب الدرجة",
-      likelyRange: "النطاق المرجّح",
+      likelyRange: "المدى المرجّح",
       points: "النقاط",
       notScored: "للاطلاع فقط، ولا تدخل في الدرجة.",
       evenIs50: "50% تعني عدم وجود فرق.",
-      needTrades: "يلزم المزيد من الصفقات المغلقة خلال 10 أيام على الأقل.",
-      needDays: "يلزم المزيد من الأيام التي فيها صفقات مبكرة ومتأخرة.",
+      needTrades: "نحتاج صفقات مغلقة أكثر، على 10 أيام على الأقل.",
+      needDays: "نحتاج أيامًا أكثر فيها صفقات مبكرة ومتأخرة.",
       afterLoss: "خسائر:", afterWin: "أرباح:",
       noStudy: "لم نجد دراسة تختبر هذا السلوك مباشرة.",
-      missingClose: "صفقة مغلقة بلا وقت إغلاق، لذلك لا يمكن قياس مدة الاحتفاظ أو السلوك بعد الخسارة فيها. أضف عمود close_time إلى ملف CSV.",
-      status: { detected: "يوجد انحياز", opposite: "النمط المعاكس", minimal: "لا انحياز قوي", inconclusive: "غير واضح بعد", insufficient_data: "يحتاج بيانات" },
+      missingClose: "صفقة مغلقة بدون وقت إغلاق، لذلك لا يمكن قياس مدة الاحتفاظ أو السلوك بعد الخسارة فيها. أضف عمود close_time إلى ملف CSV.",
+      status: { detected: "يوجد انحياز", opposite: "النمط المعاكس", minimal: "لا يوجد انحياز قوي", inconclusive: "غير واضح بعد", insufficient_data: "يحتاج بيانات" },
       loss_holding: {
-        name: "الاحتفاظ بالصفقات الخاسرة مدة أطول",
-        meaning: "من الحالات كانت الصفقة الخاسرة مفتوحة مدة أطول من الرابحة.",
+        name: "التمسك بالصفقات الخاسرة مدة أطول",
+        meaning: "من المرات كانت الصفقة الخاسرة مفتوحة مدة أطول من الرابحة.",
         study: "في دراسة على حسابات وساطة أمريكية، وفي أيام البيع، أغلق الحساب المتوسط 57% من صفقاته الرابحة و36% فقط من الخاسرة. قد ينتج هذا النمط أيضًا عن وقف خسارة بعيد، فراجع خطتك أولًا.",
         opposite: "يغلق الخاسرة أسرع",
       },
       size_later_in_day: {
         name: "صفقات أكبر لاحقًا في اليوم بعد خسارة مبكرة",
-        meaning: "من الحالات كانت الصفقات اللاحقة أكبر في الأيام التي بدأت بخسارة.",
+        meaning: "من المرات كانت الصفقات اللاحقة أكبر في الأيام التي بدأت بخسارة.",
         study: "زاد متداولو العقود الآجلة في شيكاغو مخاطرتهم بعد الظهر عقب خسائر الصباح، بينما زادها متداولو الخيارات في تايوان عقب الأرباح. الناس مختلفون، لذلك نقارنك بنفسك.",
         opposite: "أكبر بعد الأرباح المبكرة",
       },
       size_after_loss: {
         name: "صفقة أكبر بعد الخسارة مباشرة",
-        meaning: "من الحالات كانت الصفقة التالية لخسارة أكبر من التالية لربح.",
+        meaning: "من المرات كانت الصفقة التالية لخسارة أكبر من التالية لربح.",
         study: "في التجارب المعملية قلّل الناس عادةً المخاطرة بعد خسارة محققة، وكذلك فعل المراهنون في سباقات الخيل. لذلك فإن زيادة الحجم بعد الخسارة سلوك غير معتاد.",
         opposite: "أكبر بعد الأرباح",
       },
       reentry_speed: {
-        name: "العودة أسرع إلى السوق بعد الخسارة",
-        meaning: "من الحالات عدت أسرع بعد الخسارة مقارنةً بما بعد الربح.",
+        name: "الرجوع للسوق أسرع بعد الخسارة",
+        meaning: "من المرات رجعت بعد الخسارة أسرع مما ترجع بعد الربح.",
         study: "يُسمى غالبًا التداول الانتقامي. نعرضه لتحكم عليه بنفسك.",
         detected: "أسرع بعد الخسائر", opposite: "أبطأ بعد الخسائر",
       },
@@ -414,40 +383,39 @@ const T = {
         risk_after_loss: "حدّد حجم الصفقة وسقف الرافعة قبل بدء الجلسة. عندما حُدّدت الرافعة تنظيميًا لمتداولي العملات في أمريكا، انخفضت خسائر أصحاب الرافعة العالية بنسبة 40%.",
       },
       profiles: {
-        holds_losers: { name: "يحتفظ بالخاسرة", text: "تُبقي الصفقات الخاسرة مفتوحة مدة أطول من الرابحة، بفارق أكبر مما تفسره الصدفة." },
+        holds_losers: { name: "يتمسك بالخاسرة", text: "تُبقي الصفقات الخاسرة مفتوحة مدة أطول من الرابحة، بفارق أكبر مما تفسره الصدفة." },
         raises_risk_after_losses: { name: "يزيد المخاطرة بعد الخسارة", text: "يكبر حجم صفقاتك بعد الخسائر، بفارق أكبر مما تفسره الصدفة." },
-        both: { name: "يحتفظ بالخاسرة ويزيد المخاطرة", text: "تُبقي الصفقات الخاسرة مدة أطول، ويكبر حجم صفقاتك بعد الخسائر." },
-        more_risk_after_wins: { name: "يزيد المخاطرة بعد الأرباح", text: "صفقاتك بعد الأرباح أكبر منها بعد الخسائر. تسميه الدراسات أثر أموال الكازينو." },
+        both: { name: "يتمسك بالخاسرة ويزيد المخاطرة", text: "تُبقي الصفقات الخاسرة مدة أطول، ويكبر حجم صفقاتك بعد الخسائر." },
+        more_risk_after_wins: { name: "يزيد المخاطرة بعد الأرباح", text: "صفقاتك بعد الأرباح أكبر منها بعد الخسائر. تسميه الدراسات «أثر اللعب بمال الربح»." },
         no_strong_bias: { name: "لا يوجد انحياز قوي", text: "بياناتك كافية لاستبعاد انحياز كبير في الجوانب المقاسة." },
         not_enough_evidence: { name: "لا يوجد نمط واضح بعد", text: "قد تكون نتائجك حتى الآن صدفة. المزيد من الصفقات أو فترة أطول سيوضح الصورة." },
         not_enough_data: { name: "لا توجد بيانات كافية بعد", text: "اختر فترة أطول، أو استورد المزيد من الصفقات المغلقة مع وقتي الفتح والإغلاق." },
       },
       result: {
-        name: "هل نتيجتك مهارة أم حظ؟",
+        name: "هل نتيجتك مهارة أو حظ؟",
         profit_beyond_luck: "ربحك أكبر مما يفسره الحظ عادةً.",
         loss_beyond_luck: "خسائرك أكبر مما يفسره سوء الحظ عادةً.",
         not_distinguishable_from_luck: "لا يمكن حتى الآن تمييز نتيجتك عن الحظ.",
-        insufficient_data: "يلزم 20 صفقة مغلقة على الأقل خلال 10 أيام.",
+        insufficient_data: "نحتاج 20 صفقة مغلقة على الأقل على مدى 10 أيام.",
         perTrade: "المتوسط لكل صفقة بعد الرسوم",
         fees: "ربحت قبل الرسوم، لكن الرسوم حوّلت الربح إلى خسارة.",
         study: "في تايوان، استطاع أقل من 1% من المتداولين اليوميين تحقيق عوائد غير اعتيادية بشكل موثوق بعد الرسوم. وفي أمريكا حققت الأسر الأكثر تداولًا 11.4% سنويًا مقابل 17.9% للسوق.",
       },
     },
     behavior: {
-      title: "محرك السلوك",
       subtitle: "عاداتك في التداول مقيسة بتاريخك أنت.",
-      periods: { "7d": "٧أيام", "30d": "٣٠يوم", "3m": "٣أشهر", "1y": "سنة", all: "كل الوقت" },
+      periods: { "7d": "7 أيام", "30d": "30 يومًا", "3m": "3 أشهر", "1y": "سنة", all: "كل الوقت" },
       report: "التقرير السلوكي", patterns: "الأنماط المكتشفة",
-      tagAttribution: "نسب الوسوم", signals: "نتائج التداول",
-      hourly: "نشاط ٢٤ ساعة", holdTime: "متوسط مدة الاحتفاظ",
-      winners: "رابحون", losers: "خاسرون", hours: "ساعة",
-      tradesLabel: "صفقات", avgPnl: "متوسط ر/خ", winRateLabel: "معدل الفوز",
-      revenge: "معدل الانتقام", overtrading: "الإفراط في التداول",
-      profitFactor: "عامل الربح", expectancy: "التوقع الرياضي",
+      tagAttribution: "النتيجة حسب الوسوم", signals: "نتائج التداول",
+      hourly: "النشاط خلال اليوم", holdTime: "متوسط مدة الاحتفاظ",
+      winners: "رابحة", losers: "خاسرة", hours: "ساعة",
+      tradesLabel: "صفقات", avgPnl: "متوسط النتيجة", winRateLabel: "نسبة النجاح",
+      revenge: "العودة سريعًا بعد الخسارة", overtrading: "الإفراط في التداول",
+      profitFactor: "معامل الربح", expectancy: "متوسط الصفقة",
       noData: "لا توجد بيانات صفقات لهذه الفترة.",
-      hourlyNote: "متوسط الربح/الخسارة وعدد الصفقات لكل ساعة (بتوقيتك)",
+      hourlyNote: "متوسط النتيجة وعدد الصفقات لكل ساعة (بتوقيتك)",
       holdNote: "متوسط مدة الاحتفاظ حسب نتيجة الصفقة",
-      winHold: "احتفاظ الرابحين", lossHold: "احتفاظ الخاسرين",
+      winHold: "مدة الصفقات الرابحة", lossHold: "مدة الصفقات الخاسرة",
       edgeAmplifier: "مُعزِّز الميزة", costlyHabit: "عادة مكلفة", neutral: "محايد",
     },
     common: {
@@ -455,62 +423,55 @@ const T = {
       darkMode: "الوضع الداكن", lightMode: "الوضع الفاتح",
     },
     trades: {
-      title: "سجل الصفقات", subtitle: "عرض وتصفية سجل تداولك الكامل.",
-      asset: "الأصل", searchAsset: "ابحث عن أصل (مثال: BTC)",
-      exchange: "البورصة", allExchanges: "جميع البورصات",
+      subtitle: "عرض وتصفية سجل تداولك الكامل.",
+      asset: "العملة", searchAsset: "ابحث عن عملة",
+      exchange: "المنصة", allExchanges: "كل المنصات",
       date: "التاريخ", symbol: "الرمز", direction: "الاتجاه",
-      size: "الحجم", entryExit: "دخول / خروج", leverage: "الرافعة", pnl: "ر/خ", fees: "العمولات",
-      noResults: "لا توجد صفقات مطابقة للفلتر.",
+      size: "الحجم", entryExit: "الدخول / الخروج", leverage: "الرافعة", pnl: "النتيجة", fees: "الرسوم",
+      noResults: "لا توجد صفقات تطابق التصفية.",
       previous: "السابق", next: "التالي",
     },
     timeRange: {
-      "7d": "٧ أيام", "30d": "٣٠ يوم", "3m": "٣ أشهر", "6m": "٦ أشهر", "1y": "سنة",
+      "7d": "7 أيام", "30d": "30 يومًا", "3m": "3 أشهر", "6m": "6 أشهر", "1y": "سنة",
       ytd: "منذ بداية العام", all: "الكل", custom: "نطاق مخصص",
-    },
-    fearGreed: {
-      title: "مؤشر الخوف والجشع", composite: "مركب", sourceLabel: "المصادر",
-      sourcesAvailable: "مصادر متاحة", today: "اليوم",
-      timeframe24h: "٢٤س", timeframe7d: "٧ أيام", timeframe30d: "٣٠ يوم",
-      extremeFear: "خوف شديد", fear: "خوف", neutral: "محايد", greed: "جشع", extremeGreed: "جشع شديد",
-      unavailable: "غير متاح",
     },
     settings: {
       title: "الإعدادات", subtitle: "إدارة تفضيلات التطبيق وحدود التنبيه.",
       general: "التفضيلات العامة", generalDesc: "تحديث إعدادات العرض والمنطقة.",
       theme: "المظهر", themeLight: "فاتح", themeDark: "داكن", themeHigh: "تباين عالٍ",
       language: "اللغة", currency: "عملة العرض",
-      pnlAlert: "حد تنبيه ر/خ غير المحقق (اختياري)",
-      pnlAlertDesc: "تلقي إشعار عندما تصل صفقة إلى هذا الرقم السلبي.",
+      pnlAlert: "حد التنبيه للخسارة غير المحققة (اختياري)",
+      pnlAlertDesc: "يصلك تنبيه عندما تبلغ خسارة صفقة هذا المبلغ.",
       privacyMode: "وضع الخصوصية", privacyDesc: "إخفاء الأرقام الحساسة في التطبيق.",
-      saving: "جارٍ الحفظ...", save: "حفظ الإعدادات",
-      saved: "تم حفظ الإعدادات", savedDesc: "تم تحديث تفضيلاتك.",
-      error: "خطأ", errorDesc: "فشل حفظ الإعدادات.",
+      saving: "جارٍ الحفظ…", save: "حفظ الإعدادات",
+      saved: "حُفظت الإعدادات", savedDesc: "حُدّثت تفضيلاتك.",
+      error: "خطأ", errorDesc: "تعذّر حفظ الإعدادات.",
     },
     sourceHealth: {
-      title: "صحة النظام", subtitle: "مراقبة حالة الاتصال بالبورصات ومصادر البيانات.",
+      title: "حالة الخدمة", subtitle: "مراقبة حالة الاتصال بالمنصات ومصادر البيانات.",
       systemIs: "النظام", lastChecked: "آخر فحص:",
-      status: "الحالة", latency: "الكمون", delay: "التأخير", realtime: "آني", primary: "أساسي",
+      status: "الحالة", latency: "زمن الاستجابة", delay: "التأخير", realtime: "مباشر", primary: "أساسي",
     },
     dayview: {
-      summary: "ملخص اليوم", netPnl: "صافي الربح/الخسارة بعد الرسوم", feesPaid: "الرسوم", journal: "المذكرة اليومية",
-      tradeEvidence: "أدلة الصفقات", tagHint: "أضف وسمًا لكل صفقة لمقارنة النتائج حسب الوسم",
+      summary: "ملخص اليوم", netPnl: "صافي الربح بعد الرسوم", feesPaid: "الرسوم", journal: "المذكرة اليومية",
+      tradeEvidence: "ملاحظات الصفقات", tagHint: "أضف وسمًا لكل صفقة لمقارنة النتائج حسب الوسم",
       mistakesDetected: "أخطاء وسمتها بنفسك",
-      disclaimer: "لأغراض تعليمية فقط — ليس نصيحة مالية.",
+      disclaimer: "للتعلّم فقط، وليس نصيحة مالية.",
       noTrades: "لا توجد صفقات في هذا اليوم.",
       noTradesAdd: "لا توجد صفقات مسجلة في هذا اليوم.",
       onlyOpen: "صفقات هذا اليوم ما زالت مفتوحة. تظهر النتائج هنا بعد إغلاقها.",
-      moodLabel: "كيف كانت حالتك عند الدخول؟", sleepLabel: "جودة النوم",
-      planLabel: "الالتزام بخطة التداول", marketLabel: "سياق السوق", notesLabel: "ملاحظات",
-      notesPlaceholder: "ماذا حدث اليوم؟ ماذا ستفعل بشكل مختلف؟ ما الذي سار بشكل جيد؟",
-      marketPlaceholder: "مثال: يوم FOMC، فتح متقلب، اتجاه قوي...",
-      saveJournal: "حفظ المذكرة", saving: "جارٍ الحفظ…", journalSaved: "تم حفظ المذكرة",
+      moodLabel: "كيف كانت نفسيتك عند الدخول؟", sleepLabel: "جودة النوم",
+      planLabel: "الالتزام بخطة التداول", marketLabel: "حالة السوق", notesLabel: "ملاحظات",
+      notesPlaceholder: "وش صار اليوم؟ وش كنت بتغيّر؟ ووش كان زين؟",
+      marketPlaceholder: "مثال: يوم قرار الفائدة، افتتاح متذبذب، اتجاه قوي…",
+      saveJournal: "حفظ المذكرة", saving: "جارٍ الحفظ…", journalSaved: "حُفظت المذكرة",
       entry: "دخول:", exit: "خروج:",
       done: "تم", addTag: "+ وسم", customTag: "وسم مخصص",
       focused: "مركّز", confident: "واثق", neutral: "محايد",
       distracted: "مشتت", anxious: "قلق",
       good: "جيد", average: "متوسط", poor: "سيئ",
       yes: "نعم", no: "لا",
-      tagError: "فشل إضافة الوسم.", journalError: "فشل حفظ المذكرة.",
+      tagError: "تعذّرت إضافة الوسم.", journalError: "تعذّر حفظ المذكرة.",
     },
   },
   zh: {
@@ -520,24 +481,24 @@ const T = {
     },
     appName: "交易板",
     nav: {
+      payments: "资金进出", feedback: "反馈",
       review: "复盘",
+      tabHome: "首页", tabCalendar: "日历", tabTrades: "交易", tabBehavior: "行为", tabMenu: "菜单",
       dashboard: "仪表盘", calendar: "日历", heatmaps: "热力图",
-      strategyAssets: "策略与资产",
+      strategies: "策略", assets: "资产", myData: "我的数据",
       trades: "交易", behavior: "行为分析", risk: "风险",
-      pnlBreakdown: "盈亏分解", incomeStatement: "损益表", trends: "趋势", reports: "报告",
-      news: "新闻", fundamentals: "基本面",
+      pnl: "盈亏", incomeStatement: "损益表", trends: "趋势", reports: "报告",
+      news: "新闻", fundamentals: "市场基本面", research: "研究依据", library: "研究资料库", about: "关于", admin: "管理",
       import: "导入", sourceHealth: "数据源", settings: "设置",
-      positions: "持仓", backtest: "回测", plans: "方案",
+      positions: "未平仓交易", backtest: "规则测试", plans: "方案",
       collapse: "收起侧边栏", expand: "展开侧边栏",
-      sidebarMode: "侧边栏", bannerMode: "顶部栏",
-      analytics: "分析", trading: "交易", data: "数据", portfolio: "投资组合", other: "其他"
+      results: "业绩", improve: "提升", money: "资金", market: "市场", more: "更多", signOut: "退出登录"
     },
-    lang: { en: "English", es: "Español", ar: "العربية", zh: "中文", ru: "Русский" },
+    lang: { en: "English", es: "Español", ar: "العربية", zh: "中文", ru: "Русский", ko: "한국어" },
     dashboard: {
       tabs: {
         overview: "概览",
         chart: "图表",
-        trends: "趋势",
       },
       netPnl: "净盈亏", winRate: "胜率",
       disciplineSignal: "纪律信号", daysTraded: "交易天数",
@@ -547,7 +508,6 @@ const T = {
       noTrades: "本月暂无交易。",
     },
     behavior: {
-      title: "行为引擎",
       subtitle: "您的心理优势 — 识别、量化并可操作。",
       periods: { "7d": "7天", "30d": "30天", "3m": "3月", "1y": "1年", all: "全部" },
       report: "行为报告", patterns: "检测到的模式",
@@ -568,8 +528,8 @@ const T = {
       darkMode: "深色模式", lightMode: "浅色模式",
     },
     trades: {
-      title: "交易账本", subtitle: "查看和筛选完整交易记录。",
-      asset: "资产", searchAsset: "搜索资产 (如 BTC)",
+      subtitle: "查看和筛选完整交易记录。",
+      asset: "资产", searchAsset: "搜索币种",
       exchange: "交易所", allExchanges: "全部交易所",
       date: "日期", symbol: "币对", direction: "方向",
       size: "数量", entryExit: "开仓 / 平仓", leverage: "杠杆", pnl: "盈亏", fees: "手续费",
@@ -579,13 +539,6 @@ const T = {
     timeRange: {
       "7d": "7天", "30d": "30天", "3m": "3月", "6m": "6月", "1y": "1年",
       ytd: "今年至今", all: "全部", custom: "自定义范围",
-    },
-    fearGreed: {
-      title: "加密恐惧与贪婪指数", composite: "综合", sourceLabel: "来源",
-      sourcesAvailable: "个来源可用", today: "今天",
-      timeframe24h: "24小时", timeframe7d: "7天", timeframe30d: "30天",
-      extremeFear: "极度恐惧", fear: "恐惧", neutral: "中性", greed: "贪婪", extremeGreed: "极度贪婪",
-      unavailable: "不可用",
     },
     settings: {
       title: "设置", subtitle: "管理应用偏好和提醒阈值。",
@@ -633,24 +586,24 @@ const T = {
     },
     appName: "ТрейдерБорд",
     nav: {
+      payments: "Приход и расход", feedback: "Отзывы",
       review: "Обзор",
+      tabHome: "Главная", tabCalendar: "Календарь", tabTrades: "Сделки", tabBehavior: "Поведение", tabMenu: "Меню",
       dashboard: "Дашборд", calendar: "Календарь", heatmaps: "Тепловые карты",
-      strategyAssets: "Стратегия и активы",
+      strategies: "Стратегии", assets: "Активы", myData: "Мои данные",
       trades: "Сделки", behavior: "Поведение", risk: "Риск",
-      pnlBreakdown: "Анализ P&L", incomeStatement: "Отчёт о доходах", trends: "Тренды", reports: "Отчеты",
-      news: "Новости", fundamentals: "Фундаментал",
+      pnl: "Прибыль и убытки", incomeStatement: "Отчёт", trends: "Тренды", reports: "Отчёты",
+      news: "Новости", fundamentals: "Фундаментал рынка", research: "Исследования", library: "Библиотека исследований", about: "О сервисе", admin: "Админ",
       import: "Импорт", sourceHealth: "Источник данных", settings: "Настройки",
-      positions: "Позиции", backtest: "Бэктест", plans: "Тарифы",
+      positions: "Открытые сделки", backtest: "Тест правил", plans: "Тарифы",
       collapse: "Свернуть панель", expand: "Развернуть панель",
-      sidebarMode: "Боковая панель", bannerMode: "Верхняя панель",
-      analytics: "Аналитика", trading: "Трейдинг", data: "Данные", portfolio: "Портфель", other: "Прочее"
+      results: "Результаты", improve: "Развитие", money: "Деньги", market: "Рынок", more: "Ещё", signOut: "Выйти"
     },
-    lang: { en: "English", es: "Español", ar: "العربية", zh: "中文", ru: "Русский" },
+    lang: { en: "English", es: "Español", ar: "العربية", zh: "中文", ru: "Русский", ko: "한국어" },
     dashboard: {
       tabs: {
         overview: "Обзор",
         chart: "График",
-        trends: "Тренды",
       },
       netPnl: "Чистый P&L", winRate: "Винрейт",
       disciplineSignal: "Дисциплина", daysTraded: "торг. дней",
@@ -660,7 +613,6 @@ const T = {
       noTrades: "Сделок в этом месяце нет.",
     },
     behavior: {
-      title: "Движок поведения",
       subtitle: "Ваше психологическое преимущество — выявлено, измерено, применимо.",
       periods: { "7d": "7Д", "30d": "30Д", "3m": "3М", "1y": "1Г", all: "Всё время" },
       report: "Отчёт о поведении", patterns: "Обнаруженные паттерны",
@@ -681,8 +633,8 @@ const T = {
       darkMode: "Тёмная тема", lightMode: "Светлая тема",
     },
     trades: {
-      title: "Журнал сделок", subtitle: "Просматривайте и фильтруйте полную историю торговли.",
-      asset: "Актив", searchAsset: "Поиск актива (напр. BTC)",
+      subtitle: "Просматривайте и фильтруйте полную историю торговли.",
+      asset: "Актив", searchAsset: "Поиск монеты",
       exchange: "Биржа", allExchanges: "Все биржи",
       date: "Дата", symbol: "Символ", direction: "Направление",
       size: "Объём", entryExit: "Вход / Выход", leverage: "Плечо", pnl: "P&L", fees: "Комиссии",
@@ -692,13 +644,6 @@ const T = {
     timeRange: {
       "7d": "7Д", "30d": "30Д", "3m": "3М", "6m": "6М", "1y": "1Г",
       ytd: "С начала года", all: "Всё", custom: "Свой диапазон",
-    },
-    fearGreed: {
-      title: "Индекс страха и жадности", composite: "Сводный", sourceLabel: "Источники",
-      sourcesAvailable: "источников доступно", today: "Сегодня",
-      timeframe24h: "24Ч", timeframe7d: "7Д", timeframe30d: "30Д",
-      extremeFear: "Крайний страх", fear: "Страх", neutral: "Нейтрально", greed: "Жадность", extremeGreed: "Крайняя жадность",
-      unavailable: "Недоступно",
     },
     settings: {
       title: "Настройки", subtitle: "Управляйте предпочтениями приложения и порогами уведомлений.",
@@ -746,24 +691,24 @@ const T = {
     },
     appName: "TraderBoard",
     nav: {
+      payments: "Dinero que entra y sale", feedback: "Comentarios",
       review: "Revisión",
+      tabHome: "Inicio", tabCalendar: "Calendario", tabTrades: "Operaciones", tabBehavior: "Conducta", tabMenu: "Menú",
       dashboard: "Panel", calendar: "Calendario", heatmaps: "Mapas de calor",
-      strategyAssets: "Estrategia y Activos",
+      strategies: "Estrategias", assets: "Activos", myData: "Mis datos",
       trades: "Operaciones", behavior: "Comportamiento", risk: "Riesgo",
-      pnlBreakdown: "Desglose P&L", incomeStatement: "Estado de Ingresos", trends: "Tendencias", reports: "Informes",
-      news: "Noticias", fundamentals: "Fundamentos",
+      pnl: "Ganancias y pérdidas", incomeStatement: "Estado", trends: "Tendencias", reports: "Informes",
+      news: "Noticias", fundamentals: "Fundamentos", research: "Investigación", library: "Biblioteca de investigación", about: "Acerca de", admin: "Administración",
       import: "Importar", sourceHealth: "Estado de fuente", settings: "Ajustes",
-      positions: "Posiciones", backtest: "Backtesting", plans: "Planes",
+      positions: "Operaciones abiertas", backtest: "Prueba de reglas", plans: "Planes",
       collapse: "Contraer barra", expand: "Expandir barra",
-      sidebarMode: "Barra lateral", bannerMode: "Barra superior",
-      analytics: "Analítica", trading: "Trading", data: "Datos", portfolio: "Portafolio", other: "Otros"
+      results: "Resultados", improve: "Mejorar", money: "Dinero", market: "Mercado", more: "Más", signOut: "Cerrar sesión"
     },
-    lang: { en: "English", es: "Español", ar: "العربية", zh: "中文", ru: "Русский" },
+    lang: { en: "English", es: "Español", ar: "العربية", zh: "中文", ru: "Русский", ko: "한국어" },
     dashboard: {
       tabs: {
         overview: "Resumen",
         chart: "Gráfico",
-        trends: "Tendencias",
       },
       netPnl: "PnL Neto", winRate: "Tasa de acierto",
       disciplineSignal: "Señal de disciplina", daysTraded: "días operados",
@@ -773,7 +718,6 @@ const T = {
       noTrades: "Sin operaciones este mes.",
     },
     behavior: {
-      title: "Motor de Comportamiento",
       subtitle: "Tu ventaja psicológica: identificada, medida y accionable.",
       periods: { "7d": "7D", "30d": "30D", "3m": "3M", "1y": "1A", all: "Todo" },
       report: "Informe de conducta", patterns: "Patrones detectados",
@@ -794,8 +738,8 @@ const T = {
       darkMode: "Modo Oscuro", lightMode: "Modo Claro",
     },
     trades: {
-      title: "Libro de Operaciones", subtitle: "Consulta y filtra el historial completo de tu trading.",
-      asset: "Activo", searchAsset: "Buscar activo (ej. BTC)",
+      subtitle: "Consulta y filtra el historial completo de tu trading.",
+      asset: "Activo", searchAsset: "Buscar moneda",
       exchange: "Exchange", allExchanges: "Todos los Exchanges",
       date: "Fecha", symbol: "Símbolo", direction: "Dirección",
       size: "Tamaño", entryExit: "Entrada / Salida", leverage: "Apalancamiento", pnl: "PnL", fees: "Comisiones",
@@ -805,13 +749,6 @@ const T = {
     timeRange: {
       "7d": "7D", "30d": "30D", "3m": "3M", "6m": "6M", "1y": "1A",
       ytd: "Año actual", all: "Todo", custom: "Rango personalizado",
-    },
-    fearGreed: {
-      title: "Índice de Miedo y Codicia", composite: "Compuesto", sourceLabel: "Fuentes",
-      sourcesAvailable: "fuentes disponibles", today: "Hoy",
-      timeframe24h: "24H", timeframe7d: "7D", timeframe30d: "30D",
-      extremeFear: "Miedo Extremo", fear: "Miedo", neutral: "Neutral", greed: "Codicia", extremeGreed: "Codicia Extrema",
-      unavailable: "No disponible",
     },
     settings: {
       title: "Ajustes", subtitle: "Gestiona las preferencias y umbrales de alerta de la aplicación.",
@@ -854,6 +791,10 @@ const T = {
   },
 } as const;
 
+// Fill translations that are missing from the table above (lib/i18n-extra.ts).
+for (const [lang, extra] of Object.entries(EXTRA)) fillMissing((T as any)[lang], extra);
+
+Object.assign(T, { ko, tr });
 type Translations = typeof T["en"];
 type DeepKeys<T, Prefix extends string = ""> = T extends object
   ? { [K in keyof T & string]: DeepKeys<T[K], Prefix extends "" ? K : `${Prefix}.${K}`> }[keyof T & string]
@@ -883,9 +824,11 @@ const I18nContext = createContext<I18nCtx>({
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(() => {
-    const stored = localStorage.getItem("tb_lang") as Lang | null;
-    return stored && ["en", "es", "ar", "zh", "ru"].includes(stored) ? stored : "en";
+    // The saved choice; on a first visit, the browser's own language when the site speaks it.
+    const wanted = [localStorage.getItem("tb_lang"), ...navigator.languages].map(l => l?.slice(0, 2));
+    return LANGS.find(l => l === wanted.find(w => LANGS.includes(w as Lang))) ?? "en";
   });
+  setSayLang(lang);
 
   const setLang = (l: Lang) => {
     setLangState(l);
@@ -900,14 +843,15 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, [lang, dir]);
 
   const t = (key: string): string => {
-    const text = getNestedValue(T[lang], key) || getNestedValue(T["en"], key) || key;
+    const text = getNestedValue((T as Record<string, unknown>)[lang], key) || getNestedValue(T["en"], key) || key;
     // An Arabic sentence that opens with a Latin word still has to read right to left.
     return dir === "rtl" && /^[^\u0600-\u06ff]*[A-Za-z].*[\u0600-\u06ff]/.test(text) ? "\u200f" + text : text;
   };
 
   return (
     <I18nContext.Provider value={{ lang, setLang, t, dir }}>
-      {children}
+      {/* The key redraws every page when the language changes, for text from say(). */}
+      <Fragment key={lang}>{children}</Fragment>
     </I18nContext.Provider>
   );
 }

@@ -13,4 +13,5 @@ export const GetPortfolioPnlInstrumentType = {
   spot: "spot",
   futures: "futures",
   options: "options",
+  margin: "margin",
 } as const;

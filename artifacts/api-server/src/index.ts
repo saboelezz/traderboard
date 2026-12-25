@@ -1,8 +1,10 @@
 import app from "./app";
 import { logger } from "./lib/logger";
-import { vapidFromEnv } from "./lib/web-push";
-import { startAlertTimer } from "./lib/alert-runner";
+import { startSyncTimer } from "./lib/exchange-sync";
+import { canStoreKeys } from "./lib/secret-box";
 import { migrateDatabase } from "./lib/migrate";
+import { checkSettings } from "./lib/guards";
+import { pool } from "@workspace/db";
 
 const rawPort = process.env["PORT"];
 
@@ -18,6 +20,21 @@ if (Number.isNaN(port) || port <= 0) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
 }
 
+// A missing setting stops the start, so the host keeps the version that works.
+const settings = checkSettings();
+for (const text of settings.advice) logger.warn(text);
+if (settings.missing.length) {
+  logger.error({ missing: settings.missing }, "The site can't start without these settings (LAUNCH.md)");
+  process.exit(1);
+}
+
+// One forgotten error in the background must not take the site down for everyone.
+process.on("unhandledRejection", err => logger.error({ err }, "Unhandled error in the background"));
+process.on("uncaughtException", err => {
+  logger.fatal({ err }, "The server has to restart");
+  setTimeout(() => process.exit(1), 500);
+});
+
 // Tables are created or updated before any request is answered (MIGRATIONS_DIR, see Dockerfile).
 if (process.env["MIGRATIONS_DIR"]) {
   try {
@@ -28,7 +45,7 @@ if (process.env["MIGRATIONS_DIR"]) {
   }
 }
 
-app.listen(port, (err) => {
+const server = app.listen(port, (err) => {
   if (err) {
     logger.error({ err }, "Error listening on port");
     process.exit(1);
@@ -36,8 +53,24 @@ app.listen(port, (err) => {
 
   logger.info({ port }, "Server listening");
 
-  // Phone alerts: checked every minute while awake. A scheduler calling /api/alerts/run covers the rest.
-  const vapid = vapidFromEnv();
-  if (vapid) startAlertTimer(vapid);
-  else logger.info("Phone alerts are off: set VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT to turn them on.");
+  // Connected exchanges: new trades are read every couple of minutes while awake.
+  if (canStoreKeys()) startSyncTimer();
+  else logger.info("Automatic exchange updates are off: set EXCHANGE_KEYS_SECRET (a long random text) to turn them on.");
 });
+
+// Hosts keep connections open for a while; closing them first would show customers a "bad gateway" page.
+server.keepAliveTimeout = 120_000;
+server.headersTimeout = 125_000;
+
+// When a new version replaces this one, finish the requests that are running, then stop.
+let stopping = false;
+const stop = () => {
+  if (stopping) return;
+  stopping = true;
+  logger.info("Stopping");
+  server.close(() => { void pool.end().finally(() => process.exit(0)); });
+  server.closeIdleConnections();
+  setTimeout(() => process.exit(0), 20_000).unref();
+};
+process.on("SIGTERM", stop);
+process.on("SIGINT", stop);

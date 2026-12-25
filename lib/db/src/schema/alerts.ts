@@ -1,7 +1,7 @@
-import { pgTable, serial, text, integer, timestamp, uniqueIndex, index } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, integer, boolean, timestamp, uniqueIndex, index } from "drizzle-orm/pg-core";
 
 /**
- * Phone alerts (artifacts/api-server/src/routes/alerts.ts). Times are "HH:MM" in the trader's
+ * Phone alerts (artifacts/api-python/traderboard/alerts.py). Times are "HH:MM" in the trader's
  * own time zone; null means that alert is off. Days are a bit mask, bit 0 = Sunday.
  */
 export const alertSettingsTable = pgTable("alert_settings", {
@@ -14,6 +14,8 @@ export const alertSettingsTable = pgTable("alert_settings", {
   patternDays: integer("pattern_days").notNull().default(127),
   importTime: text("import_time"),
   importDays: integer("import_days").notNull().default(64),
+  /** Once per futures trade open longer than nine in ten of the trader's winners. Has no set time. */
+  longOpen: boolean("long_open").notNull().default(false),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });
 

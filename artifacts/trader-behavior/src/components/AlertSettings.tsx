@@ -9,15 +9,17 @@ import { getJson } from "@/lib/get-json";
 import { useI18n } from "@/lib/i18n";
 import { useAlertText, type AlertKey } from "@/lib/alerts-text";
 import { currentSubscription, disablePush, enablePush, permission, pushSupport } from "@/lib/push";
+import { say } from "@/lib/say";
 import { cn } from "@/lib/utils";
 
-/** What GET /api/alerts answers (api-server/src/routes/alerts.ts). Days: bit 0 = Sunday. */
+/** What GET /api/alerts answers (api-python/traderboard/alerts.py). Days: bit 0 = Sunday. */
 interface Slot { time: string | null; days: number }
-interface Plan { checkIn: Slot; pattern: Slot; importReminder: Slot }
+interface Plan { checkIn: Slot; pattern: Slot; importReminder: Slot; longOpen: boolean }
 interface AlertState { ready: boolean; publicKey: string | null; plan: Plan; timeZone: string | null; devices: number }
 
 const KEY = ["alerts"];
-const ROWS: { slot: keyof Plan; title: AlertKey; text: AlertKey; defaultTime: string }[] = [
+type Timed = Exclude<keyof Plan, "longOpen">;
+const ROWS: { slot: Timed; title: AlertKey; text: AlertKey; defaultTime: string }[] = [
   { slot: "checkIn", title: "checkIn", text: "checkInText", defaultTime: "08:30" },
   { slot: "pattern", title: "pattern", text: "patternText", defaultTime: "08:00" },
   { slot: "importReminder", title: "importReminder", text: "importText", defaultTime: "18:00" },
@@ -98,10 +100,10 @@ export function AlertSettings() {
   if (!data || !plan) return null;
   const changed = JSON.stringify(plan) !== JSON.stringify(data.plan);
   const noDays = ROWS.some(r => plan[r.slot].time && plan[r.slot].days === 0);
-  const setSlot = (slot: keyof Plan, s: Partial<Slot>) => setPlan({ ...plan, [slot]: { ...plan[slot], ...s } });
+  const setSlot = (slot: Timed, s: Partial<Slot>) => setPlan({ ...plan, [slot]: { ...plan[slot], ...s } });
 
   return (
-    <section className="space-y-5 rounded-xl border border-border bg-card p-6" aria-labelledby="alerts-title">
+    <section className="space-y-5 rounded-2xl border border-border bg-card p-6" aria-labelledby="alerts-title">
       <div className="space-y-1">
         <h2 id="alerts-title" className="flex items-center gap-2 text-lg font-semibold"><BellRing className="h-5 w-5 text-primary" />{ax("title")}</h2>
         <p className="text-sm text-muted-foreground">{ax("intro")}</p>
@@ -162,6 +164,13 @@ export function AlertSettings() {
                 </li>
               );
             })}
+            <li className="flex items-start justify-between gap-3 rounded-lg border border-border p-4">
+              <div className="min-w-0 space-y-0.5">
+                <label htmlFor="alert-longOpen" className="font-medium">{say("Trade open too long")}</label>
+                <p className="text-sm text-muted-foreground">{say("Once per futures trade, when it has been open longer than 9 in 10 of your winning ones. It can come at any hour. It needs a connected exchange, so that we know the trade is still open.")}</p>
+              </div>
+              <Switch id="alert-longOpen" checked={plan.longOpen} onCheckedChange={longOpen => setPlan({ ...plan, longOpen })} />
+            </li>
           </ul>
 
           <div className="flex flex-wrap items-center justify-between gap-3">

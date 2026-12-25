@@ -6,6 +6,24 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  /* The logo's own colours: navy and cream. */
+  --color-brand: #15294F;  --color-brand-cream: #F1EDE3;
+
+  /* Market colours, one source for every page: green = buy, long, profit; red = sell, short, loss.
+     Every emerald/green and red/rose class in the code reads these, so each theme sets them once below. */
+  --color-emerald-50: var(--up-50); --color-emerald-100: var(--up-100); --color-emerald-200: var(--up-200); --color-emerald-300: var(--up-300); --color-emerald-400: var(--up-400); --color-emerald-500: var(--up-500); --color-emerald-600: var(--up-600); --color-emerald-700: var(--up-700); --color-emerald-800: var(--up-800); --color-emerald-900: var(--up-900); --color-emerald-950: var(--up-950);
+  --color-green-50: var(--up-50); --color-green-100: var(--up-100); --color-green-200: var(--up-200); --color-green-300: var(--up-300); --color-green-400: var(--up-400); --color-green-500: var(--up-500); --color-green-600: var(--up-600); --color-green-700: var(--up-700); --color-green-800: var(--up-800); --color-green-900: var(--up-900); --color-green-950: var(--up-950);
+  --color-red-50: var(--down-50); --color-red-100: var(--down-100); --color-red-200: var(--down-200); --color-red-300: var(--down-300); --color-red-400: var(--down-400); --color-red-500: var(--down-500); --color-red-600: var(--down-600); --color-red-700: var(--down-700); --color-red-800: var(--down-800); --color-red-900: var(--down-900); --color-red-950: var(--down-950);
+  --color-rose-50: var(--down-50); --color-rose-100: var(--down-100); --color-rose-200: var(--down-200); --color-rose-300: var(--down-300); --color-rose-400: var(--down-400); --color-rose-500: var(--down-500); --color-rose-600: var(--down-600); --color-rose-700: var(--down-700); --color-rose-800: var(--down-800); --color-rose-900: var(--down-900); --color-rose-950: var(--down-950);
+  /* The other hues, toned the same way, so no page brings its own bright colour. */
+  --color-amber-50: var(--amber-50); --color-amber-100: var(--amber-100); --color-amber-200: var(--amber-200); --color-amber-300: var(--amber-300); --color-amber-400: var(--amber-400); --color-amber-500: var(--amber-500); --color-amber-600: var(--amber-600); --color-amber-700: var(--amber-700); --color-amber-800: var(--amber-800); --color-amber-900: var(--amber-900); --color-amber-950: var(--amber-950);
+  --color-yellow-50: var(--amber-50); --color-yellow-100: var(--amber-100); --color-yellow-200: var(--amber-200); --color-yellow-300: var(--amber-300); --color-yellow-400: var(--amber-400); --color-yellow-500: var(--amber-500); --color-yellow-600: var(--amber-600); --color-yellow-700: var(--amber-700); --color-yellow-800: var(--amber-800); --color-yellow-900: var(--amber-900); --color-yellow-950: var(--amber-950);
+  --color-orange-50: var(--amber-50); --color-orange-100: var(--amber-100); --color-orange-200: var(--amber-200); --color-orange-300: var(--amber-300); --color-orange-400: var(--amber-400); --color-orange-500: var(--amber-500); --color-orange-600: var(--amber-600); --color-orange-700: var(--amber-700); --color-orange-800: var(--amber-800); --color-orange-900: var(--amber-900); --color-orange-950: var(--amber-950);
+  --color-blue-50: var(--blue-50); --color-blue-100: var(--blue-100); --color-blue-200: var(--blue-200); --color-blue-300: var(--blue-300); --color-blue-400: var(--blue-400); --color-blue-500: var(--blue-500); --color-blue-600: var(--blue-600); --color-blue-700: var(--blue-700); --color-blue-800: var(--blue-800); --color-blue-900: var(--blue-900); --color-blue-950: var(--blue-950);
+  --color-sky-50: var(--blue-50); --color-sky-100: var(--blue-100); --color-sky-200: var(--blue-200); --color-sky-300: var(--blue-300); --color-sky-400: var(--blue-400); --color-sky-500: var(--blue-500); --color-sky-600: var(--blue-600); --color-sky-700: var(--blue-700); --color-sky-800: var(--blue-800); --color-sky-900: var(--blue-900); --color-sky-950: var(--blue-950);
+  --color-cyan-50: var(--blue-50); --color-cyan-100: var(--blue-100); --color-cyan-200: var(--blue-200); --color-cyan-300: var(--blue-300); --color-cyan-400: var(--blue-400); --color-cyan-500: var(--blue-500); --color-cyan-600: var(--blue-600); --color-cyan-700: var(--blue-700); --color-cyan-800: var(--blue-800); --color-cyan-900: var(--blue-900); --color-cyan-950: var(--blue-950);
+  --color-violet-50: var(--violet-50); --color-violet-100: var(--violet-100); --color-violet-200: var(--violet-200); --color-violet-300: var(--violet-300); --color-violet-400: var(--violet-400); --color-violet-500: var(--violet-500); --color-violet-600: var(--violet-600); --color-violet-700: var(--violet-700); --color-violet-800: var(--violet-800); --color-violet-900: var(--violet-900); --color-violet-950: var(--violet-950);
+  --color-purple-50: var(--violet-50); --color-purple-100: var(--violet-100); --color-purple-200: var(--violet-200); --color-purple-300: var(--violet-300); --color-purple-400: var(--violet-400); --color-purple-500: var(--violet-500); --color-purple-600: var(--violet-600); --color-purple-700: var(--violet-700); --color-purple-800: var(--violet-800); --color-purple-900: var(--violet-900); --color-purple-950: var(--violet-950);
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
   --color-border: hsl(var(--border));
@@ -67,66 +85,82 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
-/* ── LIGHT MODE ────────────────────────────────────────────────────────────── */
+/* ── THE TWO THEMES ────────────────────────────────────────────────────────────
+   Light and dark, both from the logo's navy and ivory with a quiet gold: on navy buttons it is the rim, at night the button. Every text colour is at least 4.5:1 on the surfaces it sits on. */
+
+/* The riyal and dirham signs, which most computers have no font for yet (made by scripts/make-signs-font.py). */
+@font-face { font-family: "TB Signs"; src: url("./assets/tb-signs.woff") format("woff"); font-display: swap; unicode-range: U+20C1, U+20C3; }
+
+/* ── LIGHT: ivory page, warm white cards, royal navy menu and buttons ───────────── */
 :root {
+  color-scheme: light;
   --button-outline: rgba(0,0,0, .10);
   --badge-outline: rgba(0,0,0, .05);
   --opaque-button-border-intensity: -8;
   --elevate-1: rgba(0,0,0, .03);
   --elevate-2: rgba(0,0,0, .08);
 
-  /* Content area */
-  --background: 220 20% 96%;        /* very light blue-gray #f2f4f7 */
-  --foreground: 224 50% 12%;        /* near-navy text */
-  --border: 220 13% 89%;
-  --card: 0 0% 100%;                /* pure white cards */
-  --card-foreground: 224 50% 12%;
-  --card-border: 220 13% 89%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 224 50% 12%;
-  --popover-border: 220 13% 89%;
-
-  /* Primary: Sellerboard navy — used for buttons/active states in light mode */
-  --primary: 224 94% 22%;           /* #032670 deep navy */
-  --primary-foreground: 210 40% 98%; /* white on navy */
-
-  /* Secondary / muted */
-  --secondary: 220 14% 94%;
-  --secondary-foreground: 220 14% 20%;
-  --muted: 220 14% 94%;
-  --muted-foreground: 220 8% 46%;
-  --accent: 224 94% 22%;            /* navy accent */
-  --accent-foreground: 210 40% 98%;
-  --destructive: 0 84% 60%;
+  --background: 40 32% 90.5%;
+  --foreground: 222 50% 11%;
+  --border: 38 21% 78%;
+  --card: 42 60% 99%;
+  --popover: 42 60% 99%;
+  --primary: 223 66% 31%;
+  --secondary: 40 28% 88%;
+  --muted: 40 32% 92%;
+  --accent: 42 62% 86%;
+  --destructive: 2 70% 41%;
+  --sidebar: 223 60% 11%;
+  --input: 38 16% 66%;
+  --ring: 223 66% 40%;
+  --primary-foreground: 42 60% 97%;
+  --secondary-foreground: 222 46% 16%;
+  --muted-foreground: 222 14% 35%;
+  --accent-foreground: 222 60% 18%;
   --destructive-foreground: 0 0% 100%;
+  --sidebar-foreground: 42 32% 90%;
+  --sidebar-border: 222 44% 19%;
+  --sidebar-primary: 42 62% 68%;
+  --sidebar-primary-foreground: 223 60% 11%;
+  --sidebar-accent: 222 50% 21%;
+  --sidebar-accent-foreground: 42 60% 95%;
+  --sidebar-ring: 42 62% 68%;
+  /* Lines and bars of the Chart tab, in an order colour-blind readers can tell apart. Green and red stay for gain and loss. */
+  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600; --series-5: #ee7fac;
+  --chart-1: 221 70% 46%;
+  --chart-2: 35 88% 42%;
+  --chart-3: 158 72% 32%;
+  --chart-4: 346 68% 48%;
+  --chart-5: 262 54% 54%;
+  --tile-0: 223 60% 15%;
+  --tile-1: 223 54% 27%;
+  --tile-2: 223 60% 15%;
+  --tile-3: 223 54% 27%;
+  --tile-4: 223 60% 15%;
+  --card-foreground: var(--foreground);
+  --card-border: var(--border);
+  --popover-foreground: var(--foreground);
+  --popover-border: var(--border);
 
-  /* Sidebar: light gray in light mode */
-  --sidebar: 220 9% 96%;            /* very light neutral gray */
-  --sidebar-foreground: 224 50% 15%; /* dark navy text */
-  --sidebar-border: 220 13% 91%;    /* subtle light border */
-  --sidebar-primary: 224 94% 22%;   /* navy for active items */
-  --sidebar-primary-foreground: 210 40% 98%; /* white on navy */
-  --sidebar-accent: 216 100% 97%;   /* very light blue hover bg */
-  --sidebar-accent-foreground: 224 50% 15%; /* dark navy text on hover */
-  --sidebar-ring: 224 94% 22%;
+  /* Profit green, loss red, and the few extra hues, all clear but not neon. */
+  --up-50: hsl(156 58% 93%); --up-100: hsl(156 58% 87%); --up-200: hsl(156 58% 77%); --up-300: hsl(156 72% 38%); --up-400: hsl(156 74% 27%); --up-500: hsl(156 74% 27%); --up-600: hsl(156 74% 26%); --up-700: hsl(156 72% 23%); --up-800: hsl(156 72% 22%); --up-900: hsl(156 72% 17%); --up-950: hsl(156 72% 11%);
+  --down-50: hsl(2 54% 93%); --down-100: hsl(2 54% 87%); --down-200: hsl(2 54% 77%); --down-300: hsl(2 66% 48%); --down-400: hsl(2 68% 46%); --down-500: hsl(2 68% 45%); --down-600: hsl(2 68% 42%); --down-700: hsl(2 68% 27%); --down-800: hsl(2 68% 22%); --down-900: hsl(2 68% 17%); --down-950: hsl(2 68% 11%);
+  --amber-50: hsl(35 70% 93%); --amber-100: hsl(35 70% 87%); --amber-200: hsl(35 70% 77%); --amber-300: hsl(35 88% 38%); --amber-400: hsl(33 88% 32%); --amber-500: hsl(33 88% 32%); --amber-600: hsl(33 88% 30%); --amber-700: hsl(35 88% 27%); --amber-800: hsl(35 88% 22%); --amber-900: hsl(35 88% 17%); --amber-950: hsl(35 88% 11%);
+  --blue-50: hsl(217 59% 93%); --blue-100: hsl(217 59% 87%); --blue-200: hsl(217 59% 77%); --blue-300: hsl(217 74% 38%); --blue-400: hsl(217 74% 36%); --blue-500: hsl(217 74% 35%); --blue-600: hsl(217 74% 32%); --blue-700: hsl(217 74% 27%); --blue-800: hsl(217 74% 22%); --blue-900: hsl(217 74% 17%); --blue-950: hsl(217 74% 11%);
+  --violet-50: hsl(262 43% 93%); --violet-100: hsl(262 43% 87%); --violet-200: hsl(262 43% 77%); --violet-300: hsl(262 54% 38%); --violet-400: hsl(262 54% 36%); --violet-500: hsl(262 54% 35%); --violet-600: hsl(262 54% 32%); --violet-700: hsl(262 54% 27%); --violet-800: hsl(262 54% 22%); --violet-900: hsl(262 54% 17%); --violet-950: hsl(262 54% 11%);
 
-  --input: 220 13% 89%;
-  --ring: 224 94% 22%;              /* navy focus ring */
-
-  /* Charts */
-  --chart-1: 224 94% 22%;          /* navy */
-  --chart-2: 42 99% 58%;           /* amber */
-  --chart-3: 142 71% 45%;          /* green */
-  --chart-4: 0 84% 60%;            /* red */
-  --chart-5: 262 80% 65%;          /* violet */
-
-  --app-font-sans: 'Poppins', 'Inter', sans-serif;
+  /* Open Sans for reading and figures, Poppins for headings. */
+  --app-font-sans: 'TB Signs', 'Open Sans', 'Inter', sans-serif;
+  --app-font-head: 'TB Signs', 'Poppins', 'Open Sans', sans-serif;
   --app-font-serif: Georgia, serif;
   --app-font-mono: Menlo, monospace;
 }
 
+html:is([lang="ar"], [lang="ko"], [lang="zh"], [lang="ru"], [lang="tr"]) { --app-font-head: var(--app-font-sans); }
+
+/* One type family for Arabic, its Latin letters and its figures, so mixed lines look even. */
 html[lang="ar"] {
-  --app-font-sans: 'Cairo', 'Noto Sans Arabic', 'Arial', sans-serif;
+  --app-font-sans: 'TB Signs', 'IBM Plex Sans Arabic', 'Noto Sans Arabic', 'Segoe UI', 'Arial', sans-serif;
 }
 
 /* ── RIGHT-TO-LEFT (Arabic) ────────────────────────────────────────────────── */
@@ -148,12 +182,18 @@ html[lang="ar"] body * { letter-spacing: normal; }
 /* Charts keep time running left to right, with axis labels outside the plot. */
 [dir="rtl"] .recharts-wrapper { direction: ltr; text-align: left; }
 
+html[lang="ko"] {
+  --app-font-sans: 'TB Signs', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+}
+/* Korean breaks between words, not inside them; a very long word may still break. */
+html[lang="ko"] body { word-break: keep-all; overflow-wrap: anywhere; }
+
 html[lang="zh"] {
-  --app-font-sans: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --app-font-sans: 'TB Signs', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
 }
 
 :root {
-  --radius: .375rem;  /* 6px — more compact than 8px */
+  --radius: .625rem;
   --shadow-2xs: 0 1px 2px rgba(0,0,0,0.04);
   --shadow-xs: 0 1px 2px rgba(0,0,0,0.05);
   --shadow-sm: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
@@ -174,7 +214,7 @@ html[lang="zh"] {
   --destructive-border: hsl(from hsl(var(--destructive)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
 }
 
-/* ── DARK MODE ─────────────────────────────────────────────────────────────── */
+/* ── DARK: midnight navy in three clear layers, ivory text, champagne gold buttons ── */
 .dark {
   color-scheme: dark;
   --button-outline: rgba(255,255,255, .10);
@@ -183,48 +223,53 @@ html[lang="zh"] {
   --elevate-1: rgba(255,255,255, .04);
   --elevate-2: rgba(255,255,255, .09);
 
-  /* Content area: dark gray (not blue, not black) */
-  --background: 0 0% 9%;            /* #171717 */
-  --foreground: 0 0% 93%;           /* near-white */
-  --border: 0 0% 19%;               /* #303030 */
-  --card: 0 0% 12%;                 /* #1f1f1f */
-  --card-foreground: 0 0% 93%;
-  --card-border: 0 0% 19%;
-  --popover: 0 0% 12%;
-  --popover-foreground: 0 0% 93%;
-  --popover-border: 0 0% 19%;
+  --background: 224 46% 6%;
+  --foreground: 42 34% 92%;
+  --border: 222 24% 20%;
+  --card: 223 38% 10%;
+  --popover: 222 36% 13.5%;
+  --primary: 42 60% 70%;
+  --secondary: 222 30% 17%;
+  --muted: 222 32% 14%;
+  --accent: 222 38% 22%;
+  --destructive: 2 68% 41%;
+  --sidebar: 224 52% 4.5%;
+  --input: 222 22% 30%;
+  --ring: 42 60% 70%;
+  --primary-foreground: 223 58% 10%;
+  --secondary-foreground: 42 22% 87%;
+  --muted-foreground: 222 16% 71%;
+  --accent-foreground: 42 40% 93%;
+  --destructive-foreground: 0 0% 100%;
+  --sidebar-foreground: 42 24% 86%;
+  --sidebar-border: 222 32% 13%;
+  --sidebar-primary: 42 60% 70%;
+  --sidebar-primary-foreground: 223 58% 10%;
+  --sidebar-accent: 222 42% 15%;
+  --sidebar-accent-foreground: 42 60% 90%;
+  --sidebar-ring: 42 60% 70%;
+  --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05; --series-5: #e24d8b;
+  --chart-1: 214 88% 68%;
+  --chart-2: 38 86% 62%;
+  --chart-3: 156 54% 52%;
+  --chart-4: 350 78% 70%;
+  --chart-5: 262 72% 77%;
+  --tile-0: 223 54% 15%;
+  --tile-1: 222 46% 24%;
+  --tile-2: 223 54% 15%;
+  --tile-3: 222 46% 24%;
+  --tile-4: 223 54% 15%;
+  --card-foreground: var(--foreground);
+  --card-border: var(--border);
+  --popover-foreground: var(--foreground);
+  --popover-border: var(--border);
 
-  /* Primary: blue — stands out on dark gray */
-  --primary: 217 91% 60%;
-  --primary-foreground: 0 0% 100%;
-
-  --secondary: 0 0% 17%;
-  --secondary-foreground: 0 0% 88%;
-  --muted: 0 0% 15%;
-  --muted-foreground: 0 0% 55%;
-  --accent: 217 91% 60%;
-  --accent-foreground: 0 0% 100%;
-  --destructive: 0 62% 50%;
-  --destructive-foreground: 0 0% 98%;
-
-  /* Sidebar: dark gray — user requested */
-  --sidebar: 0 0% 13%;              /* #212121 */
-  --sidebar-foreground: 0 0% 88%;   /* light gray text */
-  --sidebar-border: 0 0% 19%;       /* #303030 */
-  --sidebar-primary: 217 91% 60%;   /* blue for active items */
-  --sidebar-primary-foreground: 0 0% 100%;
-  --sidebar-accent: 0 0% 18%;       /* hover: slightly lighter gray */
-  --sidebar-accent-foreground: 0 0% 95%;
-  --sidebar-ring: 217 91% 60%;
-
-  --input: 0 0% 19%;
-  --ring: 217 91% 60%;
-
-  --chart-1: 217 91% 60%;          /* blue */
-  --chart-2: 221 83% 65%;          /* blue */
-  --chart-3: 142 71% 50%;          /* green */
-  --chart-4: 0 84% 65%;            /* red */
-  --chart-5: 262 80% 70%;          /* violet */
+  /* Profit green, loss red, and the few extra hues, all clear but not neon. */
+  --up-50: hsl(156 45% 93%); --up-100: hsl(156 45% 87%); --up-200: hsl(156 45% 79%); --up-300: hsl(156 56% 73%); --up-400: hsl(156 56% 65%); --up-500: hsl(156 56% 52%); --up-600: hsl(156 56% 46%); --up-700: hsl(156 56% 36%); --up-800: hsl(156 56% 27%); --up-900: hsl(156 56% 20%); --up-950: hsl(156 56% 14%);
+  --down-50: hsl(2 64% 93%); --down-100: hsl(2 64% 87%); --down-200: hsl(2 64% 79%); --down-300: hsl(2 80% 77%); --down-400: hsl(2 80% 69%); --down-500: hsl(2 78% 67%); --down-600: hsl(2 80% 46%); --down-700: hsl(2 80% 36%); --down-800: hsl(2 80% 27%); --down-900: hsl(2 80% 20%); --down-950: hsl(2 80% 14%);
+  --amber-50: hsl(35 64% 93%); --amber-100: hsl(35 64% 87%); --amber-200: hsl(35 64% 79%); --amber-300: hsl(27 88% 75%); --amber-400: hsl(27 88% 68%); --amber-500: hsl(27 86% 60%); --amber-600: hsl(35 80% 46%); --amber-700: hsl(35 80% 36%); --amber-800: hsl(35 80% 27%); --amber-900: hsl(35 80% 20%); --amber-950: hsl(35 80% 14%);
+  --blue-50: hsl(217 64% 93%); --blue-100: hsl(217 64% 87%); --blue-200: hsl(217 64% 79%); --blue-300: hsl(217 80% 73%); --blue-400: hsl(217 80% 65%); --blue-500: hsl(214 82% 67%); --blue-600: hsl(217 80% 46%); --blue-700: hsl(217 80% 36%); --blue-800: hsl(217 80% 27%); --blue-900: hsl(217 80% 20%); --blue-950: hsl(217 80% 14%);
+  --violet-50: hsl(262 56% 93%); --violet-100: hsl(262 56% 87%); --violet-200: hsl(262 56% 79%); --violet-300: hsl(262 70% 73%); --violet-400: hsl(262 72% 74%); --violet-500: hsl(262 70% 75%); --violet-600: hsl(262 70% 46%); --violet-700: hsl(262 70% 36%); --violet-800: hsl(262 70% 27%); --violet-900: hsl(262 70% 20%); --violet-950: hsl(262 70% 14%);
 
   --shadow-2xs: 0 1px 2px rgba(0,0,0,0.30);
   --shadow-xs: 0 1px 2px rgba(0,0,0,0.35);
@@ -242,10 +287,166 @@ html[lang="zh"] {
     @apply font-sans antialiased bg-background text-foreground;
   }
 
+  h1, h2, h3, .font-head { font-family: var(--app-font-head); }
+
   .card {
     @apply bg-card text-card-foreground rounded-lg border border-card-border shadow-sm;
   }
 }
+
+/* ── SURFACES AND BUTTONS ──────────────────────────────────────────────────────
+   One light from above on everything. Cards have a fine gold line on their top edge. A button is a satin face with a
+   thin rim: light passes over it under the mouse, and it sinks when pressed. In a row of choices (class "seg") the
+   chosen one slides from place to place. */
+:root {
+  --gold: 41 58% 46%; --edge: hsl(var(--gold) / .3); --lift: 0 1px 2px rgb(44 34 12 / .06), 0 10px 24px -14px rgb(30 26 18 / .3);
+  --face: linear-gradient(180deg, hsl(222 58% 40%), hsl(223 66% 27%)); --rim: hsl(42 66% 66% / .75); --shine: rgb(255 255 255 / .2); --cast: hsl(223 66% 24% / .5);
+  --satin: linear-gradient(180deg, hsl(42 70% 99.5%), hsl(40 34% 93%)); --track: hsl(40 24% 84%); --track-line: hsl(38 20% 74%);
+}
+.dark {
+  --gold: 42 60% 70%; --edge: hsl(var(--gold) / .16); --lift: 0 1px 2px rgb(0 0 0 / .5), 0 14px 30px -16px rgb(0 0 0 / .9);
+  --face: linear-gradient(180deg, hsl(43 72% 78%), hsl(40 52% 62%)); --rim: hsl(44 90% 88% / .7); --shine: rgb(255 255 255 / .5); --cast: hsl(42 60% 50% / .3);
+  --satin: linear-gradient(180deg, hsl(222 30% 20%), hsl(222 34% 14%)); --track: hsl(224 42% 7%); --track-line: hsl(222 24% 21%);
+}
+
+body { background-image: radial-gradient(64rem 30rem at 78% -14rem, hsl(var(--gold) / .16), transparent 70%); background-attachment: fixed; }
+main .bg-card.border { box-shadow: inset 0 1px 0 var(--edge), var(--lift); }
+main :is(h1, h2) { text-wrap: balance; }
+
+button, [role="button"], a { -webkit-tap-highlight-color: transparent; }
+:is(button, a).text-primary-foreground {
+  background: linear-gradient(105deg, transparent 35%, var(--shine) 50%, transparent 65%) -160% 0 / 60% 100% no-repeat, var(--face);
+  color: hsl(var(--primary-foreground));
+  box-shadow: inset 0 0 0 1px var(--rim), inset 0 0 0 2px rgb(0 0 0 / .1), 0 1px 2px rgb(0 0 0 / .25), 0 8px 18px -10px var(--cast);
+}
+:is(button, a).text-primary-foreground:hover { background-position: 260% 0, 0 0; box-shadow: inset 0 0 0 1px var(--rim), inset 0 0 0 2px rgb(0 0 0 / .1), 0 2px 4px rgb(0 0 0 / .2), 0 14px 26px -12px var(--cast); }
+:is(button, a).text-destructive-foreground {
+  background: linear-gradient(180deg, rgb(255 255 255 / .16), rgb(0 0 0 / .1)), hsl(var(--destructive));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .2), 0 1px 2px rgb(0 0 0 / .25);
+}
+.btn { transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease, background-color .18s ease, background-position .7s ease, color .18s ease; }
+.btn:hover { transform: translateY(-1px); }
+:is(.btn, .seg > button):active { transform: scale(.97); }
+.btn-outline { background: var(--satin); box-shadow: inset 0 1px 0 rgb(255 255 255 / .08), 0 1px 2px rgb(0 0 0 / .1); }
+.btn-outline:hover { border-color: hsl(var(--gold)); color: hsl(var(--primary)); box-shadow: 0 0 0 3px hsl(var(--gold) / .16), 0 8px 18px -12px rgb(0 0 0 / .4); }
+
+.seg { position: relative; isolation: isolate; display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: var(--track); box-shadow: inset 0 0 0 1px var(--track-line), inset 0 1px 3px rgb(0 0 0 / .14); }
+.seg > :is(button, a) { border-radius: 999px; transition: color .2s ease, background-color .2s ease, transform .15s ease; }
+.seg > button:not([aria-pressed="true"], [aria-selected="true"]):enabled:hover, .seg > a:not([aria-current="page"]):hover { background: hsl(var(--card) / .8); color: hsl(var(--foreground)); }
+.seg.w-full > button { flex: 1 1 0; }
+.seg > :is([aria-pressed="true"], [aria-selected="true"], [aria-current="page"]) { background: var(--face); color: hsl(var(--primary-foreground)); box-shadow: inset 0 0 0 1px var(--rim), 0 1px 3px rgb(0 0 0 / .3); }
+@supports (anchor-scope: --on) and (left: anchor(--on left)) {
+  .seg { anchor-scope: --on; }
+  .seg > :is([aria-pressed="true"], [aria-selected="true"], [aria-current="page"]) { anchor-name: --on; background: none; box-shadow: none; }
+  .seg:has(> :is([aria-pressed="true"], [aria-selected="true"], [aria-current="page"]))::before {
+    content: ""; position: absolute; z-index: -1; border-radius: 999px; background: var(--face); box-shadow: inset 0 0 0 1px var(--rim), 0 1px 3px rgb(0 0 0 / .3), 0 6px 14px -8px var(--cast);
+    left: anchor(--on left); right: anchor(--on right); top: anchor(--on top); bottom: anchor(--on bottom);
+    transition: left .32s cubic-bezier(.3, 1.2, .4, 1), right .32s cubic-bezier(.3, 1.2, .4, 1), top .2s ease, bottom .2s ease;
+  }
+}
+
+/* Lists to choose from look like the other buttons, and every field answers with the same gold ring. */
+main select:not([multiple]) {
+  appearance: none; border-radius: 999px; padding-inline: .9rem 2rem; border-color: hsl(var(--input)); cursor: pointer; transition: border-color .18s ease, box-shadow .18s ease;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23888' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E") right .75rem center / .75rem no-repeat, var(--satin);
+}
+/* A list inside a box of its own keeps only the arrow. */
+main select.bg-transparent:not([multiple]) { border-radius: 8px; padding-inline-start: 0; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23888' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E"), none; }
+[dir="rtl"] main select:not([multiple]) { background-position: left .75rem center, 0 0; }
+/* In a table a list is small, so its words need the room. */
+main td select:not([multiple]) { padding-inline: .6rem 1.3rem; background-position: right .45rem center, 0 0; }
+[dir="rtl"] main td select:not([multiple]) { background-position: left .45rem center, 0 0; }
+main select option { background: hsl(var(--popover)); color: hsl(var(--popover-foreground)); }
+main :is(select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"])):enabled:hover { border-color: hsl(var(--gold) / .9); }
+main :is(select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"])):focus-visible { outline: none; border-color: hsl(var(--gold)); box-shadow: 0 0 0 3px hsl(var(--gold) / .25); }
+
+/* A page's parts arrive one after the other, once. */
+@keyframes arrive { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .page > :last-child > * { animation: arrive .4s cubic-bezier(.2, .8, .3, 1) backwards; }
+  .page > :last-child > :nth-child(2) { animation-delay: .04s; } .page > :last-child > :nth-child(3) { animation-delay: .08s; }
+  .page > :last-child > :nth-child(4) { animation-delay: .12s; } .page > :last-child > :nth-child(n + 5) { animation-delay: .16s; }
+}
+
+/* A number that shows where it comes from when clicked (components/Sourced.tsx). Settings: a dotted line always, or under the mouse. */
+.src { font: inherit; color: inherit; letter-spacing: inherit; text-align: inherit; border-radius: 4px; cursor: pointer; text-decoration: underline dotted transparent; text-decoration-thickness: 1.5px; text-underline-offset: .22em; transition: text-decoration-color .15s ease, background-color .15s ease; }
+[data-press] { cursor: pointer; }
+.tipped { border-radius: 4px; transition: background-color .15s ease; }
+.tipped:hover { background-color: hsl(var(--primary) / .1); box-shadow: 0 0 0 3px hsl(var(--primary) / .1); }
+[data-numbers="always"] .src { text-decoration-color: hsl(var(--muted-foreground) / .7); }
+.src:hover, .src:focus-visible, .src[data-open="true"] { text-decoration-color: hsl(var(--primary)); background-color: hsl(var(--primary) / .1); box-shadow: 0 0 0 3px hsl(var(--primary) / .1); }
+@media print { .src { text-decoration: none; } }
+
+/* Anything that opens when clicked says so: the whole card or row answers the mouse. */
+main :is(a, button).bg-card.border { transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+main :is(a, button).bg-card.border:enabled:hover, main a.bg-card.border:hover { transform: translateY(-2px); border-color: hsl(var(--gold)); }
+main .bg-card.border:has(.src) { transition: border-color .2s ease, box-shadow .2s ease; }
+main .bg-card.border:has(.src):hover { border-color: hsl(var(--gold) / .7); }
+main tbody tr { transition: background-color .12s ease; }
+main tbody tr:hover { background-color: hsl(var(--gold) / .12); }
+.recharts-bar-rectangle path, .recharts-pie-sector path { transition: filter .15s ease; }
+.recharts-bar-rectangle:hover path, .recharts-pie-sector:hover path { filter: brightness(1.18); }
+.recharts-tooltip-cursor { fill: hsl(var(--primary) / .08); }
+line.recharts-tooltip-cursor, path.recharts-curve.recharts-tooltip-cursor { stroke: hsl(var(--foreground) / .45); }
+@media (prefers-reduced-motion: reduce) { .btn, .seg > button, main :is(a, button).bg-card.border { transition: none; } .btn:hover, .btn:active, .seg > button:active, main :is(a, button).bg-card.border:hover { transform: none; } }
+
+/* Small comforts: a soft selection colour, a smooth change between light and dark,
+   and thin scrollbars that match the theme. */
+::selection { background: hsl(var(--primary) / 0.22); }
+html { scrollbar-color: hsl(var(--muted-foreground) / 0.45) hsl(var(--background)); scrollbar-width: thin; }
+.bg-sidebar, .bg-sidebar * { scrollbar-color: hsl(var(--sidebar-foreground) / 0.3) transparent; }
+body { transition: background-color .2s ease, color .2s ease; }
+@media (prefers-reduced-motion: reduce) { body { transition: none; } }
+
+/* Phones: text that can be read, buttons a thumb can hit, room for the bottom bar, and wide
+   tables whose first column stays in view while the rest slides under it. */
+@media (max-width: 767px) {
+  .text-\[8px\] { font-size: 9px; }
+  .text-\[9px\] { font-size: 10px; }
+  .text-\[10px\] { font-size: 11px; }
+  /* iPhones zoom the whole page when a field with smaller text is tapped. */
+  main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), main textarea { font-size: 16px; }
+  main button:not([data-info]):not([data-dense]):not([role="switch"]):not([role="checkbox"]):not([role="radio"]), main select { min-height: 36px; }
+  [data-info] { position: relative; }
+  [data-info]::after { content: ""; position: absolute; inset: -11px; }
+  main { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+  main .overflow-x-auto table :is(th, td):first-child:not([colspan]) {
+    position: sticky; inset-inline-start: 0; z-index: 1; background-color: hsl(var(--card)); max-width: 44vw;
+  }
+  main .overflow-x-auto { overscroll-behavior-x: contain; }
+}
+
+/* Red words on the dark page need a lighter red than red buttons do. */
+.dark .text-destructive { color: var(--down-400); }
+
+/* Dashboard tile headers alternate dark and light like the squares of a chessboard. */
+.tile-head-0 { background-color: hsl(var(--tile-0)); }
+.tile-head-1 { background-color: hsl(var(--tile-1)); }
+.tile-head-2 { background-color: hsl(var(--tile-2)); }
+.tile-head-3 { background-color: hsl(var(--tile-3)); }
+.tile-head-4 { background-color: hsl(var(--tile-4)); }
+
+/* Market candles over a faint board, fading in from the start side: TraderBoard's own pattern, for navy surfaces.
+   Small headers use the white candles, so nothing there looks like a gain or a loss. Decoration only, not real prices. */
+[class*="tile-head-"], .chess-bg { position: relative; isolation: isolate; }
+[class*="tile-head-"]::before, .chess-bg::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+  background: var(--candles, url("/market-soft.svg")) var(--candle-at, right 14px bottom 3px) / var(--candle-size, auto 24px) no-repeat,
+    repeating-conic-gradient(rgb(255 255 255 / .06) 0 25%, transparent 0 50%) 100% 0 / var(--sq, 32px) var(--sq, 32px);
+  mask-image: linear-gradient(to right, transparent 35%, #000);
+}
+.chess-bg { --candles: url("/market.svg"); --candle-size: min(100%, 1500px) auto; --candle-at: right 0 bottom -36px; }
+.chess-bg::before { mask-image: linear-gradient(to right, rgb(0 0 0 / .3), #000 60%); }
+[dir="rtl"] :is([class*="tile-head-"], .chess-bg)::before { mask-image: linear-gradient(to left, transparent 35%, #000); }
+
+/* P&L by month: --heat (0 to 1) is how big the amount is against the largest in its row. */
+.heat-up, .heat-down { background-color: color-mix(in srgb, var(--heat-on) calc((6 + 30 * var(--heat)) * 1%), transparent); }
+.heat-up { --heat-on: var(--up-500); color: var(--up-900); }
+.heat-down { --heat-on: var(--down-500); color: var(--down-700); }
+.dark .heat-up { color: var(--up-200); }
+.dark .heat-down { color: var(--down-200); }
+/* A square with no text in it can take the full colour. */
+.heat-solid { background-color: color-mix(in srgb, var(--heat-on) calc((22 + 78 * var(--heat)) * 1%), transparent); }
 
 /* No-scrollbar utility */
 @layer utilities {
@@ -321,3 +522,4 @@ html[lang="zh"] {
     inset: -1px;
   }
 }
+

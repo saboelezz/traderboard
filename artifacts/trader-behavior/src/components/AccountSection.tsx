@@ -22,9 +22,16 @@ const TEXT = {
   ar: {
     title: "حسابك وبياناتك", privacy: "سياسة الخصوصية", terms: "شروط الاستخدام",
     delete: "حذف حسابي", deleteText: "يحذف جميع صفقاتك وملاحظاتك وإعداداتك وتنبيهاتك، وحساب الدخول. لا يمكن التراجع عن ذلك.",
-    confirmTitle: "حذف حسابك؟", confirmText: "سيُحذف كل ما خزّنته في TraderBoard فورًا. للتأكيد، اكتب {word} في الأسفل.",
+    confirmTitle: "حذف حسابك؟", confirmText: "كل اللي حفظته في TraderBoard ينحذف فورًا. للتأكيد، اكتب {word} تحت.",
     word: "حذف", cancel: "إلغاء", go: "حذف كل شيء", busy: "جارٍ الحذف…",
-    failed: "لم يُحذف حسابك. حاول مرة أخرى.", partly: "حُذفت بياناتك، لكن تعذّر حذف حساب الدخول. يرجى التواصل معنا.",
+    failed: "ما انحذف حسابك. جرّب مرة ثانية.", partly: "انحذفت بياناتك، لكن ما قدرنا نحذف حساب الدخول. تواصل معنا.",
+  },
+  tr: {
+    title: "Hesabın ve verilerin", privacy: "Gizlilik politikası", terms: "Kullanım koşulları",
+    delete: "Hesabımı sil", deleteText: "Tüm işlemlerini, notlarını, ayarlarını ve uyarılarını, ayrıca girişini siler. Bu işlem geri alınamaz.",
+    confirmTitle: "Hesabın silinsin mi?", confirmText: "TraderBoard'da sakladığın her şey hemen silinecek. Onaylamak için aşağıya {word} yaz.",
+    word: "ONAY", cancel: "Vazgeç", go: "Her şeyi sil", busy: "Siliniyor…",
+    failed: "Hesabın silinmedi. Lütfen tekrar dene.", partly: "Verilerin silindi, ancak girişin kaldırılamadı. Lütfen bize yaz.",
   },
   zh: {
     title: "你的账户和数据", privacy: "隐私政策", terms: "使用条款",
@@ -46,6 +53,13 @@ const TEXT = {
     confirmTitle: "¿Eliminar tu cuenta?", confirmText: "Todo lo que guardaste en TraderBoard se borrará al instante. Para confirmar, escribe {word} abajo.",
     word: "DELETE", cancel: "Cancelar", go: "Borrarlo todo", busy: "Eliminando…",
     failed: "No se eliminó tu cuenta. Inténtalo de nuevo.", partly: "Se borraron tus datos, pero no se pudo eliminar el acceso. Contáctanos.",
+  },
+  ko: {
+    title: "계정과 데이터", privacy: "개인정보 처리방침", terms: "이용약관",
+    delete: "내 계정 삭제", deleteText: "모든 거래, 메모, 설정, 알림과 로그인 계정을 삭제합니다. 되돌릴 수 없습니다.",
+    confirmTitle: "계정을 삭제할까요?", confirmText: "TraderBoard에 저장한 모든 것이 즉시 삭제됩니다. 확인하려면 아래에 {word}를 입력하세요.",
+    word: "DELETE", cancel: "취소", go: "모두 삭제", busy: "삭제 중…",
+    failed: "계정이 삭제되지 않았습니다. 다시 시도하세요.", partly: "데이터는 삭제되었지만 로그인 계정은 삭제하지 못했습니다. 저희에게 연락하세요.",
   },
 };
 
@@ -74,7 +88,7 @@ export function AccountSection() {
   };
 
   return (
-    <section aria-labelledby="account-title" className="space-y-4 rounded-xl border border-border bg-card p-6">
+    <section aria-labelledby="account-title" className="space-y-4 rounded-2xl border border-border bg-card p-6">
       <h2 id="account-title" className="text-lg font-semibold">{t.title}</h2>
       <nav className="flex flex-wrap gap-4 text-sm">
         <Link href="/privacy" className="text-primary hover:underline">{t.privacy}</Link>

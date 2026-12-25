@@ -11,8 +11,8 @@ import { createHash } from "node:crypto";
  * arrive in any order.
  */
 
-export type Exchange = "binance" | "bybit" | "okx" | "manual";
-export type Market = "spot" | "futures" | "options";
+export type Exchange = "binance" | "bybit" | "okx" | "bitget" | "kucoin" | "metatrader" | "manual";
+export type Market = "spot" | "futures" | "options" | "margin";
 
 export interface Fill {
   key: string;
@@ -20,7 +20,7 @@ export interface Fill {
   market: Market;
   symbol: string;
   asset: string;
-  /** "long" or "short" for accounts that hold both at once, otherwise "". */
+  /** "long" or "short" for accounts that hold both at once, "isolated" for isolated margin, otherwise "". */
   positionSide: string;
   executedAt: Date;
   side: "buy" | "sell";
@@ -28,7 +28,7 @@ export interface Fill {
   price: number;
   /** Fee in dollars. */
   fee: number;
-  /** Part of a spot purchase taken as a fee in the coin itself. */
+  /** Part of a spot or margin purchase taken as a fee in the coin itself. */
   feeInCoin: number;
   /** Profit stated by the exchange, before fees. Null when the source has none. */
   pnl: number | null;
@@ -55,16 +55,20 @@ export interface TradeDraft {
   marginUsed: number | null;
   remarks: string | null;
   isOpen: boolean;
+  /** Funding while it was open, in dollars: plus received, minus paid. Already part of `realizedPnl`. */
+  funding?: number;
+  /** The exchange closed it by force, fully or partly. */
+  liquidated?: boolean;
 }
 
 export const hash = (...parts: unknown[]) =>
   createHash("sha1").update(parts.join("|")).digest("hex").slice(0, 24);
 
 /** Same fill, same key, whether it came from a file or from the exchange directly. */
-export function keyFills(fills: Omit<Fill, "key">[]): Fill[] {
+export function keyFills(fills: (Omit<Fill, "key"> & { /** The exchange's own price, when `price` was turned into dollars. */ keyPrice?: number })[]): Fill[] {
   const seen = new Map<string, number>();
-  return fills.map(f => {
-    const base = hash(f.exchange, f.market, f.symbol, f.positionSide, Math.floor(f.executedAt.getTime() / 1000), f.side, f.quantity, f.price);
+  return fills.map(({ keyPrice, ...f }) => {
+    const base = hash(f.exchange, f.market, f.symbol, f.positionSide, Math.floor(f.executedAt.getTime() / 1000), f.side, f.quantity, keyPrice ?? f.price);
     const n = seen.get(base) ?? 0; // two identical fills in one source are two fills
     seen.set(base, n + 1);
     return { ...f, key: `${base}.${n}` };
@@ -74,8 +78,19 @@ export function keyFills(fills: Omit<Fill, "key">[]): Fill[] {
 export const groupOf = (f: Pick<Fill, "exchange" | "market" | "symbol" | "positionSide">) =>
   `fill:${f.exchange}:${f.market}:${f.symbol}:${f.positionSide}:`;
 
+/**
+ * COIN-M contracts (BTCUSD_PERP): their fills hold the amount in dollars. The average price of such a
+ * position is the average of 1/price, and its size in coins is dollars divided by the price paid.
+ */
+export const isCoinContract = (exchange: string | null, symbol: string) => ["binance", "okx", "kucoin"].includes(exchange ?? "") && /USD_(PERP|\d{6})$/.test(symbol);
+
+/** Raise after correcting how fills become trades: the trades already stored are then built again. */
+export const BUILD_RULES = 1;
+
 interface Run {
   first: Fill;
+  /** What was held after each fill that added to it. */
+  steps: { fill: Fill; held: number }[];
   sign: 1 | -1;
   quantity: number;
   averageCost: number;
@@ -96,7 +111,14 @@ interface LooseClose { first: Fill; last: Date; quantity: number; value: number;
 
 // Coins taken as fees and exchange step sizes leave crumbs behind after a full sale.
 const SPOT_DUST = 0.005;
+// On margin, interest is taken in the coin as well.
+const MARGIN_DUST = 0.01;
 const EXACT = 1e-6;
+/**
+ * Spot: coins bought long before and worth less than 1 part in 50 of what came later are left out. They
+ * would make that purchase as old as themselves, and join trades that had ended.
+ */
+const CRUMB = 0.02, CRUMB_AGE = 30 * 86_400_000;
 
 export function buildRoundTrips(input: Fill[]): { trades: TradeDraft[]; unmatched: { fill: Fill; quantity: number }[] } {
   const groups = new Map<string, Fill[]>();
@@ -108,20 +130,50 @@ export function buildRoundTrips(input: Fill[]): { trades: TradeDraft[]; unmatche
 
   const trades: TradeDraft[] = [];
   const unmatched: { fill: Fill; quantity: number }[] = [];
-  for (const [group, fills] of groups) buildGroup(group, fills, trades, unmatched);
+  for (const [group, fills] of groups) {
+    if (!isCoinContract(fills[0].exchange, fills[0].symbol)) { buildGroup(group, fills, trades, unmatched); continue; }
+    const from = trades.length, lost = unmatched.length, stated = fills.every(f => f.pnl !== null);
+    buildGroup(group, fills.map(f => ({ ...f, price: 1 / f.price })), trades, unmatched);
+    for (const t of trades.slice(from)) {
+      const dollars = t.positionSize, sign = t.direction === "buy" ? 1 : -1;
+      if (t.exitPrice !== null) t.exitPrice = 1 / t.exitPrice;
+      // A close without its opening: the price paid follows from the profit.
+      t.entryPrice = t.key.endsWith(":close") ? t.exitPrice! / (1 + (sign * t.realizedPnl!) / dollars) : 1 / t.entryPrice;
+      t.positionSize = dollars / t.entryPrice;
+      // KuCoin states no profit per trade. In coins it is dollars × (1/entry − 1/exit), here in dollars again.
+      if (!stated && t.realizedPnl !== null && t.exitPrice !== null) t.realizedPnl = sign * dollars * (t.exitPrice / t.entryPrice - 1);
+      t.marginUsed = t.leverage > 1 ? dollars / t.leverage : null;
+    }
+    for (const u of unmatched.slice(lost)) u.fill = { ...u.fill, price: 1 / u.fill.price };
+  }
   return { trades, unmatched };
 }
 
 function buildGroup(group: string, fills: Fill[], trades: TradeDraft[], unmatched: { fill: Fill; quantity: number }[]) {
   const spot = fills[0].market === "spot";
-  const dust = spot ? SPOT_DUST : EXACT;
+  const margin = fills[0].market === "margin";
+  const dust = spot ? SPOT_DUST : margin ? MARGIN_DUST : EXACT;
   const ordered = fills
     .map((f, i) => ({ f, i }))
     .sort((a, b) => a.f.executedAt.getTime() - b.f.executedAt.getTime()
       || (spot ? Number(a.f.side === "sell") - Number(b.f.side === "sell") : 0)
       || a.i - b.i)
     .map(x => x.f);
+  // Older files give whole seconds only. A position closed and turned around in one second has its
+  // closing part (the one with a profit or loss) first, or the profit would land on the next trade.
+  if (!spot) for (let i = 0; i < ordered.length;) {
+    let end = i + 1;
+    while (end < ordered.length && ordered[end].executedAt.getTime() === ordered[i].executedAt.getTime()) end++;
+    if (end - i > 1) for (const side of ["buy", "sell"]) {
+      const slots: number[] = [];
+      for (let n = i; n < end; n++) if (ordered[n].side === side) slots.push(n);
+      const own = slots.map(n => ordered[n]).sort((a, b) => Number(!a.pnl) - Number(!b.pnl));
+      slots.forEach((n, k) => { ordered[n] = own[k]; });
+    }
+    i = end;
+  }
 
+  const crumbs = new Set<Fill>(), from = trades.length, lost = unmatched.length;
   let run: Run | null = null;
   let loose: LooseClose | null = null;
 
@@ -147,6 +199,8 @@ function buildGroup(group: string, fills: Fill[], trades: TradeDraft[], unmatche
   };
 
   const finish = (r: Run, flat: boolean) => {
+    const real = spot ? r.steps.findIndex(s => s.held > r.largest * CRUMB) : 0;
+    if (real > 0 && r.steps[real].fill.executedAt.getTime() - r.steps[real - 1].fill.executedAt.getTime() > CRUMB_AGE) r.steps.slice(0, real).forEach(s => crumbs.add(s.fill));
     const closedShare = flat ? 1 : r.entered > 0 ? r.exited / r.entered : 0;
     const shared = (entryPrice: number, size: number) => ({
       ...base(r.first), timestamp: r.first.executedAt,
@@ -173,10 +227,10 @@ function buildGroup(group: string, fills: Fill[], trades: TradeDraft[], unmatche
 
   const enter = (f: Fill, quantity: number, share: number) => {
     const sign = f.side === "buy" ? 1 : -1;
-    const received = quantity - (spot ? f.feeInCoin * share : 0);
+    const received = quantity - (spot || margin ? f.feeInCoin * share : 0);
     if (!run) {
       run = {
-        first: f, sign, quantity: 0, averageCost: 0, largest: 0, entered: 0, entryFees: 0,
+        first: f, steps: [], sign, quantity: 0, averageCost: 0, largest: 0, entered: 0, entryFees: 0,
         exited: 0, exitValue: 0, exitCost: 0, exitFees: 0, exchangePnl: 0, lastExit: null, leverage: f.leverage ?? 1,
       };
     }
@@ -185,11 +239,28 @@ function buildGroup(group: string, fills: Fill[], trades: TradeDraft[], unmatche
     run.entered += received;
     run.entryFees += f.fee * share;
     run.largest = Math.max(run.largest, run.quantity);
+    run.steps.push({ fill: f, held: run.quantity });
     run.leverage = Math.max(run.leverage, f.leverage ?? 1);
   };
 
-  for (const f of ordered) {
-    const sign = f.side === "buy" ? 1 : -1;
+  /**
+   * Several fills of one second can close a position and turn it around. The one that did both has to come
+   * last of those with a profit, or the profit of the others would be lost. It closed only a part, so its
+   * profit is the smallest for its size and distance from the price paid.
+   */
+  const turnLast = (i: number, r: Run) => {
+    const f = ordered[i], same: number[] = [];
+    for (let n = i; n < ordered.length && ordered[n].executedAt.getTime() === f.executedAt.getTime(); n++) if (ordered[n].side === f.side && ordered[n].pnl) same.push(n);
+    if (same.length < 2 || same.reduce((a, n) => a + ordered[n].quantity, 0) <= r.quantity * (1 + dust)) return;
+    const closed = (x: Fill) => Math.abs(x.pnl! / (x.quantity * (x.price - r.averageCost || 1e-12)));
+    const own = same.map(n => ordered[n]).sort((a, b) => closed(b) - closed(a));
+    same.forEach((n, k) => { ordered[n] = own[k]; });
+  };
+
+  for (let i = 0; i < ordered.length; i++) {
+    const held = run as Run | null;
+    if (held && !spot && ordered[i].pnl && (ordered[i].side === "buy" ? 1 : -1) !== held.sign) turnLast(i, held);
+    const f = ordered[i], sign = f.side === "buy" ? 1 : -1;
 
     if (!run) {
       const statedPnl = !spot && f.pnl != null && f.pnl !== 0;
@@ -212,8 +283,10 @@ function buildGroup(group: string, fills: Fill[], trades: TradeDraft[], unmatche
     const r: Run = run;
     if (sign === r.sign) { enter(f, f.quantity, 1); continue; }
 
-    const closing = Math.min(f.quantity, r.quantity);
-    const share = closing / f.quantity;
+    // Buying back a margin short brings in less when the fee is taken from the coins.
+    const size = f.quantity - (margin ? f.feeInCoin : 0);
+    const closing = Math.min(size, r.quantity);
+    const share = closing / size;
     r.quantity -= closing;
     r.exited += closing;
     r.exitValue += closing * f.price;
@@ -226,12 +299,15 @@ function buildGroup(group: string, fills: Fill[], trades: TradeDraft[], unmatche
       finish(r, true);
       run = null;
     }
-    const rest = f.quantity - closing;
+    const rest = size - closing;
     if (rest > r.largest * dust) {
       if (spot || f.closes) unmatched.push({ fill: f, quantity: rest });
-      else enter(f, rest, rest / f.quantity); // one fill closed a long and opened a short, or the reverse
+      else enter({ ...f, feeInCoin: 0 }, rest, rest / size); // one fill closed a long and opened a short, or the reverse
     }
   }
   flushLoose();
   if (run) finish(run, false);
+  if (!crumbs.size) return;
+  trades.length = from; unmatched.length = lost;
+  buildGroup(group, fills.filter(f => !crumbs.has(f)), trades, unmatched);
 }

@@ -2,7 +2,7 @@
 
 TraderBoard runs as **one program** (website + API together) with **one PostgreSQL database**. The database tables are created automatically the first time it starts. The files that make this work are already in this folder:
 
-- `Dockerfile`: how to build and start the program. Any modern host can use it.
+- `Dockerfile`: how to build and start the program. Any modern host can use it. It starts two servers together: the Python one that visitors reach, and the older one it still passes some requests to (`artifacts/api-python/README.md`).
 - `render.yaml`: tells Render to create the program and its database together.
 - `lib/db/drizzle/`: the database setup the program applies on start.
 
@@ -42,6 +42,8 @@ It prints `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `ALERTS_RUN_SECRET`. Keep 
 | `CLERK_PUBLISHABLE_KEY` | from step 2 |
 | `CLERK_SECRET_KEY` | from step 2 |
 | `CONTACT_EMAIL` | the address customers write to about their data (shown on the privacy page) |
+| `ADMIN_EMAILS` | the email address you sign in with. That account sees the **Admin** page, where customers' comments arrive |
+| `SERVER_IPS` | leave empty for now; see step 5 |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | from step 3 |
 | `VAPID_SUBJECT` | `mailto:` followed by an address of yours, e.g. `mailto:support@yourdomain.com` |
 
@@ -50,7 +52,30 @@ It prints `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `ALERTS_RUN_SECRET`. Keep 
 
 ## 5. Try it yourself
 
+First, on Render open your service → **Connect → Outbound**, copy the addresses into the `SERVER_IPS` setting (separated by commas) and save. Binance customers need all of them for their key.
+
+Then write a comment with the **Feedback** button at the top, open **Admin** in the menu, and answer it. Connect one exchange with a read-only key, to be sure the exchange accepts requests from the server's country.
+
 Sign up, import a trade file, add a trade by hand, write a daily note, open the Review page, and in Settings turn on phone alerts and send a test alert to your phone. On iPhone, first add the site to the Home Screen.
+
+**Bring your own account from the preview on your computer.** Sign up on the new site with an address that is in `ADMIN_EMAILS`, open **Admin** and choose the packed account file under **Bring in an account**. It fills only the account you are signed in with. The file is made on your computer, with the preview open, from the folder `artifacts/api-python`:
+
+```
+DATABASE_URL=postgres://... python scripts/pack_account.py user_XXXX my-account.tb.gz
+```
+
+It holds private trades and payments: keep it off GitHub and out of shared folders. Keys of connected exchanges are not in it, so connect your exchange again on the new site; it adds only what is missing.
+
+**The demo account needs nothing.** "See an example account" on the front page opens invented trades that anyone can look at, without signing in, and nobody can change.
+
+**Demo data in an account of its own.** `scripts/demo-data.mjs` fills one account with six months of an invented crypto trader (Binance spot, Bybit futures, Riyadh time) whose habits cost money, plus day notes. Use a separate demo account, not your own: find its user ID in Clerk → **Users** (it starts with `user_`), then run, from the project folder:
+
+```
+node scripts/demo-data.mjs user_XXXX > demo.sql
+psql "YOUR_DATABASE_URL" -f demo.sql
+```
+
+Running it again replaces the earlier demo trades. Add `--replace-all` to also delete everything else in that account first. The data ends on the day you run it, so run it again before a demo.
 
 ## 6. Your own domain and live sign-in
 
@@ -61,8 +86,20 @@ Sign up, import a trade file, add a trade by hand, write a daily note, open the 
 
 ## 7. Before you invite customers
 
+- The log on Render must not show a warning about a test key, `CONTACT_EMAIL`, `ADMIN_EMAILS` or `SERVER_IPS` when the program starts.
+- On Render, check that the database is on a paid plan with backups, and know how to restore one.
+- Use a free uptime service to check `https://YOUR-DOMAIN/api/healthz` every few minutes and email you when it fails.
+- Payments are not built. The site says everything is free during early access.
 - Have a lawyer review the **Privacy policy** and **Terms** pages (`/privacy`, `/terms`). They describe what the site actually does, but they are drafts.
 - Check that `CONTACT_EMAIL` is right.
+- **Before you sell, get these in writing** (an e-mail that says yes is enough; keep it):
+  - **CoinLore** (stand-in for market sizes): its data page allows commercial websites with credit, its general terms are stricter.
+  - **Binance, Bybit, Bitstamp and Coinbase** (past prices, also drawn on a trade's page): showing their prices on a paid site may need their agreement. Bitstamp has a data licence to sign.
+  - **Reuters**: showing its own headlines needs a paid contract with Reuters. Until then the site only links to Reuters, AP, Bloomberg, the Financial Times and the Wall Street Journal.
+  - Ask your lawyer to look once at the page News: headlines of other outlets, each with a link to the outlet's own page. `NEWS_OFF=world` switches them off.
+- **CoinGecko** (market sizes on the Market Fundamentals page): the free service works without a key, but it allows only a few questions a minute, and its pricing page lists a commercial licence only from the **Basic** plan on (35 US dollars a month, 29 when paid yearly; seen in December 2026). Take that plan before you charge customers, make a key there, and put it in the `COINGECKO_KEY` setting on Render. Only a key of a paid plan works; leave the setting empty until then.
+  - **CoinMarketCap** avoids that cost: put its free key in `COINMARKETCAP_KEY` and the site reads its prices there instead, live while somebody looks and slower when the month's free allowance runs low. Its commercial terms (read December 2026) allow a paid site if its name and link are shown, which the site does. They also forbid to "aggregate" its data for others, without saying whether sums such as the size of the whole market count. Before you charge customers, ask legal@coinmarketcap.com whether a page like Market Fundamentals is fine on the free plan. The plan is meant for sites with up to 100,000 visitors a month.
+- The company name is **Basira Business Solutions LLC**. The pages take it from `artifacts/trader-behavior/src/lib/company.ts`; `artifacts/trader-behavior/index.html` names it once more, for search engines and shared links. The privacy and terms texts in other languages do not name it yet.
 - Customers can delete their account and all their data in **Settings → Your account and data**.
 
 ---
@@ -80,10 +117,29 @@ If a database table changes, a new setup file must be made and pushed with it: `
 | `DATABASE_URL` | yes | PostgreSQL address (Render fills it in) |
 | `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | yes | sign-in |
 | `CONTACT_EMAIL` | yes | shown on the privacy and terms pages |
+| `ADMIN_EMAILS` | yes | who can read and answer customers' comments: verified sign-in addresses, separated by commas. `ADMIN_USER_IDS` does the same with Clerk user IDs |
+| `SERVER_IPS` | for Binance futures | the server's outgoing addresses, shown to customers who make a Binance key |
+| `DATABASE_CONNECTIONS` | no | most database connections at once (10) |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | for alerts | without them, phone alerts are simply off |
+| `EXCHANGE_KEYS_SECRET` | for automatic exchange updates | locks the read-only keys customers connect; Render makes one for you. Never change it: customers would have to connect again. Without it, keys are never stored and customers import by file or one-time key |
+| `COINGECKO_KEY` | no | key of a paid CoinGecko plan, for the Market Fundamentals page. Without it and without the next key, its free service is used, which a paid site may not do |
+| `COINMARKETCAP_KEY` | before you charge customers | the free key of your CoinMarketCap account, for prices and sizes of coins. Not needed with a paid CoinGecko plan |
+| `COINGECKO_FREE` | no | `on` keeps CoinGecko's free service as the second source beside CoinMarketCap. **Take it away before you charge customers**: a paid site may not use the free service |
+| `NEWS_OFF` | no | news sources to leave out: ids from `artifacts/api-server/src/lib/news.ts`, separated by commas; `world` leaves out the headlines of all news outlets |
+| `NEWS_ALLOWED` | no | news outlets that agreed **in writing** to be shown on a paid site: ids from the same file, separated by commas. Without it the page shows official sources, and only headlines with a link of the others |
 | `ALERTS_RUN_SECRET` | only on hosts that sleep | lets a scheduler call `POST /api/alerts/run` |
 | `CLERK_PROXY` | no | set to `off` to connect Clerk by DNS records instead of the proxy |
 | `PORT`, `SITE_DIR`, `MIGRATIONS_DIR` | no | already set in the Dockerfile |
+
+## Customers' comments
+
+Every page has a **Feedback** button. Comments arrive on the **Admin** page, where you can answer and mark them in progress or done; the customer sees the answer on the Feedback page. When something new arrives, admins see "new comment" in the top bar. No email is sent.
+
+## Connected exchanges (automatic updates)
+
+Customers can connect Binance or Bybit with a key that can only read. The site checks it before keeping it, refusing any key that can withdraw, transfer or trade on spot, and then reads new trades every two minutes.
+
+**Binance futures:** Binance shows futures trades only to keys with "Enable Futures" switched on, and allows that only on keys limited to fixed IP addresses. Customers must therefore enter your server's outgoing addresses when they make the key. On Render they are listed under the service's **Connect → Outbound** tab. Put them in `SERVER_IPS` and the site shows them to customers. Bybit keys and Binance spot keys don't need this.
 
 ## Other hosts
 

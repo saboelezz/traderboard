@@ -47,3 +47,13 @@ Thumbs.db
 # Replit
 .cache/
 .local/
+
+# Python
+__pycache__/
+.pytest_cache/
+
+# A packed account (artifacts/api-python/scripts/pack_account.py) and database copies hold private trades
+*.tb.gz
+*.dump
+.env
+.env.*

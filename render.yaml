@@ -19,11 +19,27 @@ services:
         sync: false
       - key: CONTACT_EMAIL
         sync: false
+      # Who can read and answer customers' comments (Admin page): sign-in email addresses, separated by commas.
+      - key: ADMIN_EMAILS
+        sync: false
+      # The service's outgoing addresses (Connect > Outbound), separated by commas. Customers enter them at Binance.
+      - key: SERVER_IPS
+        sync: false
       - key: VAPID_PUBLIC_KEY
         sync: false
       - key: VAPID_PRIVATE_KEY
         sync: false
       - key: VAPID_SUBJECT
+        sync: false
+      # Locks the exchange keys customers connect. Render makes a random one; never change it,
+      # or every customer has to connect their exchange again.
+      - key: EXCHANGE_KEYS_SECRET
+        generateValue: true
+      # A paid CoinGecko plan, for the Market Fundamentals page. Leave empty to use the free service.
+      - key: COINGECKO_KEY
+        sync: false
+      # CoinMarketCap's free key: with it, no paid CoinGecko plan is needed.
+      - key: COINMARKETCAP_KEY
         sync: false
 
 databases:

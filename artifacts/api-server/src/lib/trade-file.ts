@@ -1,8 +1,9 @@
 import { wallToUtc } from "./user-time.ts";
 import { hash, keyFills, type Exchange, type Fill, type Market, type TradeDraft } from "./round-trips.ts";
+import type { RawFill } from "./exchange-fills.ts";
 
 /**
- * Reads a trade file (CSV text) from Binance, Bybit, OKX or a spreadsheet.
+ * Reads a trade file (CSV text) from Binance, Bybit, OKX, Bitget, KuCoin or a spreadsheet.
  *
  * Rule: never guess silently. A value that cannot be read rejects its row, a missing column
  * stops the import, and dates that could be read two ways are put to the customer.
@@ -16,6 +17,8 @@ export type Field = typeof FIELDS[number];
 export type DateOrder = "dmy" | "mdy";
 
 export interface FileOptions {
+  /** Give a Binance, OKX or KuCoin spot file's trades as `raw`, to be priced like the live ones (pairs such as ETHBTC, fees in BNB). */
+  raw?: boolean;
   exchange: Exchange;
   market: Market;
   /** The customer's zone, used when nothing better is known. */
@@ -32,6 +35,8 @@ export interface RowIssue { row: number; code: string; value?: string }
 export interface Note { code: string; count: number; value?: string }
 
 export interface FileResult {
+  /** Trades still in the exchange's own prices. Only with the option `raw`. */
+  raw: RawFill[];
   /** Why nothing could be read at all. */
   problem: "empty" | "not_text" | "balance_log" | "too_many_rows" | null;
   headers: string[];
@@ -96,13 +101,13 @@ const plain = (header: string) => header.toLowerCase().replace(/_/g, " ").replac
 // Most specific name first: the first one present in the file wins.
 const NAMES: Record<Field, string[]> = {
   time: ["opentime", "openedat", "opened", "opendate", "entrytime", "entrydate", "timestamp", "datetime", "date", "time",
-    "createdtime", "createtime", "executiontime", "exectime", "tradetime", "tradedate", "filltime", "filledtime", "التاريخ", "الوقت"],
+    "createdtime", "createtime", "executiontime", "exectime", "tradetime", "tradedate", "filltime", "filledtime", "tradecreatedat", "ordertime", "التاريخ", "الوقت"],
   closeTime: ["closetime", "closedat", "closed", "closedtime", "closedate", "exittime", "exitdate", "filledsettlementtime", "settlementtime"],
   symbol: ["symbol", "pair", "tradingpair", "spotpairs", "contracts", "contract", "instrument", "instrumentid", "instid", "ticker", "market", "asset", "coin", "الرمز"],
   side: ["side", "direction", "action", "closingdirection", "positionside", "type", "tradetype", "الاتجاه"],
   quantity: ["executed", "filledquantity", "filledqty", "fillsize", "fillsz", "executedqty", "closedvol", "closedsize", "closedamount",
-    "quantity", "qty", "orderquantity", "size", "positionsize", "units", "shares", "volume", "amount", "الكمية"],
-  price: ["filledprice", "fillprice", "fillpx", "executedprice", "execprice", "averageprice", "avgprice", "avgfilledprice", "price", "السعر"],
+    "tradequantity", "tradeqty", "quantity", "qty", "orderquantity", "size", "positionsize", "units", "shares", "volume", "amount", "filledamount", "الكمية"],
+  price: ["filledprice", "fillprice", "fillpx", "executedprice", "execprice", "tradeprice", "averageprice", "avgprice", "avgfilledprice", "price", "السعر"],
   entryPrice: ["entryprice", "avgentryprice", "averageentryprice", "openprice", "avgopenprice", "entry", "سعرالدخول"],
   exitPrice: ["exitprice", "avgcloseprice", "avgexitprice", "averageexitprice", "averagecloseprice", "closeprice", "closingprice", "exit", "سعرالخروج"],
   fee: ["fees", "fee", "commission", "commissions", "tradingfee", "tradingfees", "totalfee", "totalfees", "feepaid", "الرسوم"],
@@ -185,7 +190,8 @@ const NUMERIC_DATE = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})(?=$|[\sT,])/;
 const SHORT_YEAR_FIRST = /^\d{2}-\d{2}-\d{2}(?=$|[\sT])/; // Binance writes 26-11-05
 
 function readDate(raw: string, order: DateOrder, yearFirst: boolean, zone: string | number): Date | null {
-  const s = latin(raw).trim();
+  // Bybit's closed P&L writes the time first: "12:25 2025-01-05".
+  const s = latin(raw).trim().replace(/^(\d{1,2}:\d{2}(?::\d{2})?)\s+(\d{4}-\d{1,2}-\d{1,2})$/, "$2 $1");
   if (/^\d{13}$/.test(s)) return new Date(Number(s));
   if (/^\d{10}$/.test(s)) return new Date(Number(s) * 1000);
 
@@ -254,7 +260,10 @@ const OTHER_QUOTES = ["EUR", "GBP", "TRY", "BRL", "JPY", "AUD", "RUB", "UAH", "P
 export interface SymbolInfo { symbol: string; asset: string; quote: string | null; futures: boolean; coinMargined: boolean }
 
 export function readSymbol(raw: string, exchange: Exchange, market: Market): SymbolInfo | null {
-  const text = raw.toUpperCase().trim().replace(/\s*PERPETUAL$/, "-PERP");
+  const written = raw.toUpperCase().trim().replace(/\s*PERPETUAL$/, "-PERP");
+  // OKX's futures settled in dollars: BTC-USD_UM-261225, and BTC-USD_UM_XPERP-310912, which goes on like a perpetual.
+  const inDollars = /-USD_UM/.test(written);
+  const text = written.replace(/-USD_UM_XPERP-\d+$/, "-USD-PERP").replace(/-USD_UM-/, "-USD-");
   if (!text) return null;
   const parts = text.split(/[-/_\s]+/).filter(Boolean);
   const futures = parts.slice(1).some(p => /^(SWAP|PERP|\d{6,8})$/.test(p));
@@ -271,7 +280,7 @@ export function readSymbol(raw: string, exchange: Exchange, market: Market): Sym
   const symbol = dated ? parts.join("-") : core.length > 1 ? core.join("") : text.replace(/[-_](SWAP|PERP)$/, "");
   return {
     symbol, asset, quote, futures,
-    coinMargined: exchange !== "manual" && quote === "USD" && (futures || market === "futures"),
+    coinMargined: !inDollars && exchange !== "manual" && quote === "USD" && (futures || market === "futures"),
   };
 }
 
@@ -282,23 +291,11 @@ export function feeInDollars(amount: number, coin: string, s: SymbolInfo, price:
   return c === s.asset ? amount * price : null;
 }
 
-// ── the whole file ───────────────────────────────────────────────────────────
-
-export function readTradeFile(input: string, o: FileOptions): FileResult {
-  const now = o.now ?? new Date();
-  const result: FileResult = {
-    problem: null, headers: [], mapping: {}, missing: [], dateQuestion: null,
-    zone: { value: o.zone ?? o.userZone, fromFile: false },
-    fills: [], trades: [], issues: [], notes: [], skipped: 0,
-  };
-  const text = input.replace(/^﻿/, "").replace(/\r\n?/g, "\n");
-  if (text.startsWith("PK") || text.includes("\u0000")) return { ...result, problem: "not_text" };
-
-  // Delimiter and header line: whichever pair names the most columns we know.
+/** Finds the delimiter and the header line: whichever pair names the most columns we know. */
+function findHeader(text: string, chosen: string[] = []) {
   let best = { delimiter: ",", index: 0, score: 0, width: 0 };
   for (const delimiter of [",", ";", "\t", "|"]) {
     splitRows(text, delimiter, 20).forEach(({ cells }, index) => {
-      const chosen = Object.values(o.columns ?? {});
       const score = new Set(cells.map(plain).filter(h => KNOWN.has(h))).size + cells.filter(c => chosen.includes(c)).length;
       const looksLikeHeader = cells.length > 2 && cells.every(c => !/^[-+]?[\d.,]+$/.test(c));
       if (cells.length > 1 && (score > best.score || (score === best.score && looksLikeHeader && cells.length > best.width))) {
@@ -306,6 +303,58 @@ export function readTradeFile(input: string, o: FileOptions): FileResult {
       }
     });
   }
+  return best;
+}
+
+const clean = (input: string) => input.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+
+export interface Source { exchange: "binance" | "bybit" | "okx" | "kucoin"; market: "spot" | "futures" }
+
+/**
+ * Which exchange's own layout this file has, or null when it fits none (a spreadsheet, or an
+ * exchange whose layout we have not seen). Only column names that no other exchange uses together
+ * count, so a file is never given to the wrong exchange on a guess.
+ */
+export function detectSource(input: string): Source | null {
+  const text = clean(input);
+  const best = findHeader(text);
+  const rows = splitRows(text, best.delimiter, best.index + 200);
+  const header = rows[best.index];
+  if (!header || best.width < 3) return null;
+  const names = header.cells.map(plain);
+  const has = (...all: string[]) => all.every(n => names.includes(n));
+  const cells = (name: string) => rows.slice(best.index + 1).map(r => r.cells[names.indexOf(name)] ?? "");
+
+  if (has("avgfilledprice", "filledamount", "filledvolume", "filledtime") || has("tradecreatedat", "symbol", "size", "funds", "feecurrency")) return { exchange: "kucoin", market: "spot" };
+  if (has("spotpairs")) return { exchange: "bybit", market: "spot" };
+  if (has("contracts", "closingdirection") || has("contracts", "tradeprice", "tradequantity")
+    || has("market", "orderquantity", "entryprice", "exitprice", "tradetype", "tradetime")) return { exchange: "bybit", market: "futures" };
+  if (has("contract", "cashflow", "walletbalance", "feepaid")) {
+    return { exchange: "bybit", market: cells("direction").some(v => /open|close/i.test(v)) ? "futures" : "spot" };
+  }
+  if (has("tradingunit", "feeunit") || has("instid", "fillpx", "fillsz")) {
+    const symbols = cells(names.includes("symbol") ? "symbol" : "instid");
+    return { exchange: "okx", market: symbols.some(v => /-(SWAP|PERP|\d{6,8})$/i.test(v.trim())) ? "futures" : "spot" };
+  }
+  if (has("date", "pair", "side", "price", "executed", "amount", "fee")) return { exchange: "binance", market: "spot" };
+  if (has("date", "type", "price", "amount", "total", "fee", "feecoin") && (has("market") || has("pair"))) return { exchange: "binance", market: "spot" };
+  if (has("side", "price", "quantity", "amount", "fee", "realizedprofit") && (has("symbol") || has("pair"))) return { exchange: "binance", market: "futures" };
+  return null;
+}
+
+// ── the whole file ───────────────────────────────────────────────────────────
+
+export function readTradeFile(input: string, o: FileOptions): FileResult {
+  const now = o.now ?? new Date();
+  const result: FileResult = {
+    problem: null, headers: [], mapping: {}, missing: [], dateQuestion: null,
+    zone: { value: o.zone ?? o.userZone, fromFile: false },
+    fills: [], raw: [], trades: [], issues: [], notes: [], skipped: 0,
+  };
+  const text = clean(input);
+  if (text.startsWith("PK") || text.includes("\u0000")) return { ...result, problem: "not_text" };
+
+  const best = findHeader(text, Object.values(o.columns ?? {}));
   const rows = splitRows(text, best.delimiter, MAX_ROWS + 25);
   const header = rows[best.index];
   const body = rows.slice(best.index + 1);
@@ -339,7 +388,9 @@ export function readTradeFile(input: string, o: FileOptions): FileResult {
   const missing: Field[] = [];
   if (at.time === undefined && at.closeTime === undefined) missing.push("time");
   if (at.symbol === undefined) missing.push("symbol");
-  if (at.side === undefined) missing.push("side");
+  // Bybit's newer closed P&L names no direction, but the prices and the stated result give it away.
+  const sideFromResult = at.side === undefined && o.exchange === "bybit" && positions && at.exitPrice !== undefined && at.pnl !== undefined;
+  if (at.side === undefined && !sideFromResult) missing.push("side");
   if (at.quantity === undefined) missing.push("quantity");
   if (!positions && at.price === undefined) missing.push(at.exitPrice !== undefined || at.pnl !== undefined ? "entryPrice" : "price");
   if (missing.length) return { ...result, missing };
@@ -360,7 +411,7 @@ export function readTradeFile(input: string, o: FileOptions): FileResult {
   // Time zone: the file's own statement wins, then the customer's choice, then the usual one.
   const stated = [at.time, at.closeTime].map(i => (i === undefined ? null : zoneIn(headers[i]))).find(z => z !== null)
     ?? rows.slice(0, best.index).map(r => zoneIn(r.cells.join(" "))).find(z => z !== null) ?? null;
-  const usual = o.exchange === "binance" || o.exchange === "bybit" ? "UTC" : o.userZone;
+  const usual = o.exchange === "binance" || o.exchange === "bybit" ? "UTC" : o.exchange === "kucoin" ? "Asia/Singapore" : o.userZone;
   const zone: string | number = stated ?? o.zone ?? usual;
   result.zone = typeof zone === "number"
     ? { value: zone === 0 ? "UTC" : `UTC${zone > 0 ? "+" : "-"}${Math.floor(Math.abs(zone) / 60)}${zone % 60 ? ":" + String(Math.abs(zone % 60)).padStart(2, "0") : ""}`, fromFile: true }
@@ -394,13 +445,14 @@ export function readTradeFile(input: string, o: FileOptions): FileResult {
     if (["type", "tradetype", "action"].some(n => NOT_A_TRADE.test(extra(r, n)))) { result.skipped++; continue; }
 
     const rawSide = cell(r, "side");
-    const side = readSide(rawSide);
+    const side: SideInfo | null = sideFromResult ? { side: "buy", positionSide: "", closes: false } : readSide(rawSide);
     if (!side) { reject("side", rawSide); continue; }
 
     const s = readSymbol(cell(r, "symbol"), o.exchange, o.market);
     if (!s) { reject("symbol"); continue; }
     if (s.coinMargined) { reject("coin_margined", s.symbol); continue; }
-    if (s.quote && !DOLLARS.includes(s.quote)) { reject("not_dollars", s.symbol); continue; }
+    const asRaw = !!o.raw && ["binance", "okx", "kucoin"].includes(o.exchange) && o.market === "spot" && !positions && !s.futures;
+    if (s.quote && !DOLLARS.includes(s.quote) && !asRaw) { reject("not_dollars", s.symbol); continue; }
     // Exchanges only state a profit per fill for futures.
     const market: Market = o.market === "spot" && o.exchange !== "manual" && (s.futures || (hasPnl && !positions && side.positionSide !== "")) ? "futures" : o.market;
 
@@ -434,11 +486,15 @@ export function readTradeFile(input: string, o: FileOptions): FileResult {
     if (exit && !(exit.value > 0)) { reject("price", cell(r, "exitPrice")); continue; }
 
     // OKX shows a cost as a negative number, the others as a positive one. A spreadsheet may do either.
-    const cost = (v: number) => (o.exchange === "okx" ? -v : o.exchange === "manual" ? Math.abs(v) : v);
+    const cost = (v: number) => (o.exchange === "okx" ? -v : o.exchange === "manual" || o.exchange === "bitget" ? Math.abs(v) : v);
     const coin = cell(r, "feeCoin") || feeCell?.unit || "";
     const rowFee = feeCell ? cost(feeCell.value) : 0;
-    const parts = ["openingfee", "closingfee", "openfee", "closefee"].map(n => readNumber(extra(r, n), decimalComma)).filter(v => v != null);
+    const parts = ["openingfee", "closingfee", "openfee", "closefee", "cumclosedpzopenfeeinfo", "cumclosedpztradefeeinfo"].map(n => readNumber(extra(r, n), decimalComma)).filter(v => v != null);
     const feeKnown = feeCell != null || parts.length > 0;
+    if (asRaw) {
+      result.raw.push({ symbol: o.exchange === "binance" ? s.symbol : `${s.asset}-${s.quote}`, time: main.getTime(), side: side.side, quantity, price: price.value, fee: rowFee, feeCoin: coin.toUpperCase(), pnl: null, positionSide: "", closes: false });
+      continue;
+    }
     let fee = feeCell ? feeInDollars(rowFee, coin, s, price.value) : parts.reduce((sum, v) => sum + cost(v!.value), 0);
     if (fee === null) { note("fee_coin", coin.toUpperCase()); fee = 0; }
     const leverage = leverageCell && leverageCell.value >= 1 ? leverageCell.value : null;
@@ -458,7 +514,12 @@ export function readTradeFile(input: string, o: FileOptions): FileResult {
     let long = side.positionSide ? side.positionSide === "long" : (side.side === "buy") !== closingColumn;
     const gross = exit ? (exit.value - price.value) * quantity : null;
     const statedPnl = pnlCell?.value ?? netCell?.value ?? null;
-    if (gross !== null && statedPnl !== null && o.exchange !== "manual" && Math.abs(gross) > 0
+    if (sideFromResult) {
+      // Without a price move or a result, both directions fit: leave the row out rather than guess.
+      if (!gross || statedPnl === null) { reject("side"); continue; }
+      long = Math.abs(gross - fee - statedPnl) <= Math.abs(-gross - fee - statedPnl);
+    }
+    if (!sideFromResult && gross !== null && statedPnl !== null && o.exchange !== "manual" && Math.abs(gross) > 0
       && Math.abs((long ? -gross : gross) - statedPnl) < Math.abs((long ? gross : -gross) - statedPnl) / 4) {
       long = !long; // the direction column named the closing order
     }
@@ -476,7 +537,8 @@ export function readTradeFile(input: string, o: FileOptions): FileResult {
     }
     const isOpen = !exit && statedPnl === null;
     if (isOpen && close) { reject("no_exit"); continue; }
-    if (!isOpen && !(open && close && close > open)) note("no_close_time");
+    // Bybit's closed P&L gives one time per trade, so how long it was held is not in the file.
+    if (!isOpen && !(open && close && close > open)) note(o.exchange === "bybit" ? "bybit_one_time" : "no_close_time");
     drafts.push({
       timestamp: main, closedAt: !isOpen && open && close && close > open ? close : null,
       exchange: o.exchange, instrumentType: market, asset: s.asset, symbol: s.symbol,
@@ -489,6 +551,7 @@ export function readTradeFile(input: string, o: FileOptions): FileResult {
 
   // Exports are often newest first. Keep the true order for fills in the same second.
   if (fills.length > 1 && fills[0].executedAt > fills[fills.length - 1].executedAt) fills.reverse();
+  if (result.raw.length > 1 && result.raw[0].time > result.raw.at(-1)!.time) result.raw.reverse();
   result.fills = keyFills(fills);
   result.trades = keyTrades(drafts);
   result.notes = [...notes.values()];

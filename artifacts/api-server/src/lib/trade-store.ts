@@ -1,6 +1,7 @@
-import { db, tradesTable, tradeFillsTable } from "@workspace/db";
+import { accountFlowsTable, db, exchangeLinksTable, tradesTable, tradeFillsTable } from "@workspace/db";
 import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { buildRoundTrips, groupOf, type Fill, type TradeDraft } from "./round-trips";
+import { applyFlows, type Flow } from "./trade-flows";
 import { openKey } from "./trade-file";
 
 export interface StoredTrade extends TradeDraft { status: "new" | "update" | "duplicate" }
@@ -20,14 +21,19 @@ function* chunks<T>(items: T[]): Generator<T[]> {
   for (let i = 0; i < items.length; i += CHUNK) yield items.slice(i, i + CHUNK);
 }
 
+/** The customer disconnected, or deleted the account, while the exchange was being read. */
+export class LinkGone extends Error {}
+
 /**
  * Adds fills and trades to a customer's account. Importing the same thing twice changes nothing.
  * With `save: false` it only works out what would happen.
+ * With `link`, nothing is saved once that connection is gone.
  */
-export async function storeTrades(userId: string, source: { fills: Fill[]; trades: TradeDraft[] }, save: boolean): Promise<StoreResult> {
+export async function storeTrades(userId: string, source: { fills: Fill[]; trades: TradeDraft[]; flows?: Flow[]; /** The fees given are right: correct those stored. */ correct?: boolean; /** Build the trades of these again, though nothing is new. */ again?: { exchange: string; market: string; symbol: string }[] }, save: boolean, link?: { id: number }): Promise<StoreResult> {
   return db.transaction(async tx => {
     // Two imports at once for one customer would not see each other's rows.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"import:" + userId}))`);
+    if (link && !(await tx.select({ id: exchangeLinksTable.id }).from(exchangeLinksTable).where(and(eq(exchangeLinksTable.id, link.id), eq(exchangeLinksTable.userId, userId)))).length) throw new LinkGone();
 
     const result: StoreResult = { trades: [], imported: 0, updated: 0, duplicates: 0, unmatched: [] };
     const write: TradeDraft[] = [];
@@ -42,27 +48,54 @@ export async function storeTrades(userId: string, source: { fills: Fill[]; trade
     };
 
     // ── fills: add the new ones, then rebuild the trades of each affected symbol ──
-    if (source.fills.length) {
-      const groups = [...new Set(source.fills.map(groupOf))];
-      const sample = new Map(source.fills.map(f => [groupOf(f), f]));
+    // New funding and liquidations change the trades they belong to, so those are rebuilt as well.
+    const newFlows: { exchange: string; symbol: string | null }[] = [];
+    if (save) for (const part of chunks([...new Map((source.flows ?? []).map(f => [f.key, f])).values()])) {
+      // A payment read before its details were kept gets them now; anything else already here stays as it is.
+      newFlows.push(...await tx.insert(accountFlowsTable).values(part.map(f => ({ ...f, userId }))).onConflictDoUpdate({
+        target: [accountFlowsTable.userId, accountFlowsTable.key], set: { info: sql`excluded.info` },
+        setWhere: sql`${accountFlowsTable.info} is null and excluded.info is not null`,
+      })
+        .returning({ exchange: accountFlowsTable.exchange, symbol: accountFlowsTable.symbol }));
+    }
+    // Long and short of one symbol are rebuilt together: they share its funding.
+    const symbolKey = (f: { exchange: string; market: string; symbol: string }) => `${f.exchange}|${f.market}|${f.symbol}`;
+    const wanted = new Map<string, { exchange: string; market: string; symbol: string }>();
+    for (const f of source.fills) wanted.set(symbolKey(f), f);
+    for (const f of newFlows) if (f.symbol) { const w = { exchange: f.exchange, market: "futures", symbol: f.symbol }; wanted.set(symbolKey(w), w); }
+    for (const f of source.again ?? []) wanted.set(symbolKey(f), f);
+    if (wanted.size) {
       const stored = (await tx.select().from(tradeFillsTable).where(and(
         eq(tradeFillsTable.userId, userId),
-        or(...groups.map(g => {
-          const f = sample.get(g)!;
-          return and(
-            eq(tradeFillsTable.exchange, f.exchange), eq(tradeFillsTable.market, f.market),
-            eq(tradeFillsTable.symbol, f.symbol), eq(tradeFillsTable.positionSide, f.positionSide),
-          );
-        })),
+        or(...[...wanted.values()].map(f => and(
+          eq(tradeFillsTable.exchange, f.exchange), eq(tradeFillsTable.market, f.market), eq(tradeFillsTable.symbol, f.symbol),
+        ))),
       )).orderBy(tradeFillsTable.executedAt, tradeFillsTable.id)) as (Fill & { id: number; userId: string })[];
 
-      const known = new Set(stored.map(f => f.key));
+      const known = new Set(stored.map(f => f.key)), corrected: string[] = [];
+      if (source.correct && save) {
+        const right = new Map(source.fills.map(f => [f.key, f.fee]));
+        for (const f of stored) {
+          const fee = right.get(f.key);
+          if (fee === undefined || Math.abs(fee - f.fee) <= 1e-9) continue;
+          f.fee = fee;
+          corrected.push(symbolKey(f));
+          await tx.update(tradeFillsTable).set({ fee }).where(eq(tradeFillsTable.id, f.id));
+        }
+      }
       const fresh = source.fills.filter(f => !known.has(f.key));
       result.duplicates += source.fills.length - fresh.length;
-      const touched = new Set(fresh.map(groupOf));
+      const changed = new Set([...fresh.map(symbolKey), ...corrected, ...(source.again ?? []).map(symbolKey), ...newFlows.map(f => symbolKey({ exchange: f.exchange, market: "futures", symbol: f.symbol ?? "" }))]);
+      const all = [...stored, ...fresh].filter(f => changed.has(symbolKey(f)));
+      const touched = new Set(all.map(groupOf));
 
-      if (fresh.length) {
-        const { trades, unmatched } = buildRoundTrips([...stored, ...fresh].filter(f => touched.has(groupOf(f))));
+      if (all.length) {
+        const { trades, unmatched } = buildRoundTrips(all);
+        const futures = [...new Set(all.filter(f => f.market === "futures").map(f => f.symbol))];
+        applyFlows(trades, futures.length ? await tx.select().from(accountFlowsTable).where(and(
+          eq(accountFlowsTable.userId, userId), inArray(accountFlowsTable.symbol, futures), eq(accountFlowsTable.exchange, all[0].exchange),
+          inArray(accountFlowsTable.kind, ["funding", "liquidation", "liquidation_fee"]),
+        )) as Flow[] : []);
         const freshKeys = new Set(fresh.map(f => f.key));
         result.unmatched = unmatched.filter(u => freshKeys.has(u.fill.key));
 
@@ -129,6 +162,7 @@ export async function storeTrades(userId: string, source: { fills: Fill[]; trade
               positionSize: excluded("position_size"), entryPrice: excluded("entry_price"), exitPrice: excluded("exit_price"),
               fees: excluded("fees"), realizedPnl: excluded("realized_pnl"), leverage: excluded("leverage"),
               marginUsed: excluded("margin_used"), isOpen: excluded("is_open"),
+              funding: excluded("funding"), liquidated: excluded("liquidated"),
             },
           });
       }
@@ -144,5 +178,6 @@ function same(old: typeof tradesTable.$inferSelect, t: TradeDraft): boolean {
   return old.isOpen === t.isOpen && old.timestamp.getTime() === t.timestamp.getTime()
     && (old.closedAt?.getTime() ?? null) === (t.closedAt?.getTime() ?? null)
     && near(old.positionSize, t.positionSize) && near(old.entryPrice, t.entryPrice) && near(old.exitPrice, t.exitPrice)
-    && near(old.fees, t.fees) && near(old.realizedPnl, t.realizedPnl);
+    && near(old.fees, t.fees) && near(old.realizedPnl, t.realizedPnl)
+    && near(old.funding, t.funding ?? 0) && old.liquidated === (t.liquidated ?? false);
 }

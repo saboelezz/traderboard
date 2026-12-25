@@ -1,159 +1,117 @@
+import { say } from "@/lib/say";
 import { useEffect, useState, useRef } from "react";
-import { getJson } from "@/lib/get-json";
+import { useIsAdmin } from "@/lib/use-is-admin";
 import { Link, useLocation } from "wouter";
-import { useQuery } from "@tanstack/react-query";
 import {
-  LayoutDashboard, ListOrdered, BrainCircuit, Download,
-  Activity, Settings as SettingsIcon, Menu, X,
-  ChevronLeft, ChevronRight, PanelLeft, LayoutTemplate,
-  TrendingUp, TrendingDown,
-  ShieldAlert, PieChart, LineChart, FileText, Newspaper, Info,
-  CalendarDays, Target, LayoutGrid, Receipt, LogOut, ClipboardCheck,
-  Layers, FlaskConical, Zap,
+  ArrowLeftRight, BrainCircuit, CalendarDays, ChevronLeft, ChevronRight, ClipboardList, Database, FileText, FlaskConical,
+  Globe, GraduationCap, Layers, LayoutDashboard, LineChart, ListOrdered, LogOut, Menu, Newspaper, Receipt,
+  Settings as SettingsIcon, ShieldAlert, ShieldCheck, Target, Wallet, X, type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 import { useClerk } from "@clerk/react";
-import type { NavMode } from "./AppLayout";
+import { inExample, leaveExample } from "@/lib/example";
+import { Logo, LogoMark } from "@/components/Logo";
 
 interface SidebarProps {
-  navMode: NavMode;
   collapsed: boolean;
-  onToggleNavMode: () => void;
   onToggleCollapsed: () => void;
 }
 
-const NAV_GROUPS = [
-  {
-    groupLabel: "nav.analytics",
-    items: [
-      { href: "/",         labelKey: "nav.dashboard",     icon: LayoutDashboard },
-      { href: "/review",   labelKey: "nav.review",        icon: ClipboardCheck },
-      { href: "/calendar", labelKey: "nav.calendar",      icon: CalendarDays },
-      { href: "/strategy", labelKey: "nav.strategyAssets", icon: Target },
-      { href: "/heatmaps", labelKey: "nav.heatmaps",      icon: LayoutGrid },
-    ]
-  },
-  {
-    groupLabel: "nav.trading",
-    items: [
-      { href: "/trades", labelKey: "nav.trades", icon: ListOrdered },
-      { href: "/behavior", labelKey: "nav.behavior", icon: BrainCircuit },
-      { href: "/risk", labelKey: "nav.risk", icon: ShieldAlert },
-      { href: "/pnl-breakdown", labelKey: "nav.pnlBreakdown", icon: PieChart },
-      { href: "/income",        labelKey: "nav.incomeStatement", icon: Receipt },
-      { href: "/trends", labelKey: "nav.trends", icon: LineChart },
-    ]
-  },
-  {
-    groupLabel: "nav.data",
-    items: [
-      { href: "/import", labelKey: "nav.import", icon: Download },
-      { href: "/health", labelKey: "nav.sourceHealth", icon: Activity },
-    ]
-  },
-  {
-    groupLabel: "nav.portfolio",
-    items: [
-      { href: "/positions", labelKey: "nav.positions", icon: Layers },
-      { href: "/backtest", labelKey: "nav.backtest", icon: FlaskConical },
-      { href: "/plans", labelKey: "nav.plans", icon: Zap },
-    ]
-  },
-  {
-    groupLabel: "nav.other",
-    items: [
-      { href: "/reports", labelKey: "nav.reports", icon: FileText },
-      { href: "/news", labelKey: "nav.news", icon: Newspaper },
-      { href: "/fundamentals", labelKey: "nav.fundamentals", icon: Info },
-      { href: "/settings", labelKey: "nav.settings", icon: SettingsIcon },
-    ]
-  }
+interface Item { href: string; labelKey: string; icon: LucideIcon; /** Another page behind the same name. */ also?: string; /** Where the one of the two used last is kept. */ last?: string }
+// Grouped by what the customer came to do. Every section stays in the menu; each page should earn its place with real substance.
+// A page's title is its name here, with the same icon. Plans, Feedback and About are in the account menu (AppLayout.tsx).
+const HOME: Item[] = [{ href: "/", labelKey: "nav.dashboard", icon: LayoutDashboard }];
+const NAV_GROUPS: { label: string; items: Item[] }[] = [
+  { label: "nav.results", items: [
+    { href: "/income", also: "/calendar", last: "tb_pnl_page", labelKey: "nav.pnl", icon: Receipt },
+    { href: "/trends", labelKey: "nav.trends", icon: LineChart },
+    { href: "/reports", labelKey: "nav.reports", icon: FileText },
+  ] },
+  { label: "nav.trades", items: [
+    { href: "/trades", labelKey: "nav.trades", icon: ListOrdered },
+    { href: "/positions", labelKey: "nav.positions", icon: Layers },
+    { href: "/strategies", labelKey: "nav.strategies", icon: Target },
+  ] },
+  { label: "nav.improve", items: [
+    { href: "/review", labelKey: "nav.review", icon: ClipboardList },
+    { href: "/behavior", labelKey: "nav.behavior", icon: BrainCircuit },
+    { href: "/risk", labelKey: "nav.risk", icon: ShieldAlert },
+    { href: "/backtest", labelKey: "nav.backtest", icon: FlaskConical },
+  ] },
+  { label: "nav.money", items: [
+    { href: "/assets", labelKey: "nav.assets", icon: Wallet },
+    { href: "/payments", labelKey: "nav.payments", icon: ArrowLeftRight },
+  ] },
+  { label: "nav.market", items: [
+    { href: "/news", labelKey: "nav.news", icon: Newspaper },
+    { href: "/fundamentals", labelKey: "nav.fundamentals", icon: Globe },
+  ] },
 ];
+// Always in view under the groups. The example account has nothing to import, so it opens on what its data covers.
+const FOOT: Item[] = [
+  { href: inExample ? "/health" : "/import", also: inExample ? "/import" : "/health", labelKey: "nav.myData", icon: Database },
+  { href: "/research", also: "/library", labelKey: "nav.research", icon: GraduationCap },
+  { href: "/settings", labelKey: "nav.settings", icon: SettingsIcon },
+];
+const ADMIN: Item = { href: "/admin", labelKey: "nav.admin", icon: ShieldCheck };
 
+/** The groups the customer folded, kept on this device. */
+const FOLDED = "tb_nav_folded";
+const readFolded = (): Set<string> => { try { return new Set(JSON.parse(localStorage.getItem(FOLDED) ?? "[]") as string[]); } catch { return new Set(); } };
 
+const lastUsed = (store: string) => { try { return localStorage.getItem(store); } catch { return null; } };
 
-// ── Logo: three rising candles, white on the brand navy (same drawing as public/favicon.svg) ──
+function isActive(location: string, href: string) {
+  return href === "/" ? location === "/" : location === href || location.startsWith(href + "/");
+}
 
-function TraderBoardIcon({ size = 28 }: { size?: number }) {
+function NavList({ location, collapsed, closed, onToggle, onPick }: {
+  location: string; collapsed: boolean; closed: Set<string>;
+  onToggle: (label: string) => void; onPick?: () => void;
+}) {
+  const { t } = useI18n();
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" className="shrink-0 rounded-[7px] ring-1 ring-inset ring-white/10" xmlns="http://www.w3.org/2000/svg">
-      <rect width="32" height="32" rx="7" fill="#032670"/>
-      <g fill="#ffffff">
-        <rect x="8.7" y="16" width="1.6" height="10" rx="0.8"/>
-        <rect x="6.75" y="18.5" width="5.5" height="5.5" rx="1.1"/>
-        <rect x="15.2" y="10.5" width="1.6" height="12.5" rx="0.8"/>
-        <rect x="13.25" y="13" width="5.5" height="7.5" rx="1.1"/>
-        <rect x="21.7" y="5" width="1.6" height="13" rx="0.8"/>
-        <rect x="19.75" y="7.5" width="5.5" height="7.5" rx="1.1"/>
-      </g>
-    </svg>
+    <>
+      <div className="mb-1"><Items items={HOME} location={location} collapsed={collapsed} onPick={onPick} /></div>
+      {NAV_GROUPS.map(({ label, items }) => {
+        const open = !closed.has(label);
+        return (
+          <div key={label} className="mb-1">
+            {collapsed ? (
+              <div className="border-t border-sidebar-border/30 my-2" />
+            ) : (
+              <button
+                onClick={() => onToggle(label)}
+                aria-expanded={open}
+                className="flex items-center justify-between w-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-sidebar-foreground/75 hover:text-sidebar-foreground transition-colors rounded-md"
+              >
+                <span>{t(label)}</span>
+                <ChevronRight className={cn("h-3 w-3 transition-transform duration-200 shrink-0", open ? "rotate-90" : "rtl:rotate-180")} />
+              </button>
+            )}
+            {(collapsed || open) && <Items items={items} location={location} collapsed={collapsed} onPick={onPick} />}
+          </div>
+        );
+      })}
+    </>
   );
+}
+
+const Items = ({ items, location, collapsed, onPick }: { items: Item[]; location: string; collapsed: boolean; onPick?: () => void }) => items.map(({ href, also, last, labelKey, icon }) => (
+  <div key={href} onClick={onPick}>
+    <SideNavItem href={also && last && lastUsed(last) === also ? also : href} labelKey={labelKey} icon={icon} active={isActive(location, href) || (!!also && isActive(location, also))} collapsed={collapsed} />
+  </div>
+));
+
+/** What stays at the foot of the menu. Admin is shown only to admins; the server checks too. */
+function Foot(props: { location: string; collapsed: boolean; onPick?: () => void }) {
+  return <Items items={useIsAdmin() ? [ADMIN, ...FOOT] : FOOT} {...props} />;
 }
 
 function BrandLogo({ collapsed = false }: { collapsed?: boolean }) {
-  return (
-    <div className="flex items-center gap-2.5 min-w-0">
-      <TraderBoardIcon size={28} />
-      {!collapsed && (
-        <span className="text-sm tracking-tight truncate text-sidebar-foreground" dir="ltr">
-          <span className="font-bold">Trader</span><span className="font-medium opacity-70">Board</span>
-        </span>
-      )}
-    </div>
-  );
-}
-
-
-// ── Live stat chips (banner mode only) ───────────────────────────────────────
-
-function TodayStatChip() {
-  const today = new Date().toLocaleDateString("en-CA");
-  const { data: dayData } = useQuery({
-    queryKey: ["banner-today", today],
-    queryFn: () => getJson(`/api/tba/day/${today}`),
-    staleTime: 3 * 60 * 1000, retry: false,
-  });
-  const { data: behaviorData } = useQuery({
-    queryKey: ["banner-behavior"],
-    queryFn: () => getJson("/api/tba/behavior?period=year&tzOffset=" + -new Date().getTimezoneOffset()),
-    staleTime: 5 * 60 * 1000, retry: false,
-  });
-
-  const pnl   = dayData?.summary?.netPnl as number | undefined;
-  const score = behaviorData?.overallScore as number | undefined;
-
-  if (pnl == null && score == null) return null;
-
-  return (
-    <div className="hidden lg:flex items-center gap-1.5 me-1">
-      {pnl != null && (
-        <div className={cn(
-          "flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium border",
-          pnl > 0  ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
-          : pnl < 0 ? "bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20"
-          : "bg-muted/50 text-muted-foreground border-border"
-        )}>
-          {pnl >= 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
-          <span className="text-[9px] opacity-60 me-0.5">Today</span>
-          {pnl >= 0 ? "+" : ""}{pnl.toFixed(0)}
-        </div>
-      )}
-      {score != null && (
-        <div className={cn(
-          "flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium border",
-          score >= 75 ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20"
-          : score >= 50 ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20"
-          : "bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20"
-        )}>
-          <BrainCircuit className="h-3 w-3" />
-          <span className="text-[9px] opacity-60 me-0.5">Score</span>
-          {score}
-        </div>
-      )}
-    </div>
-  );
+  return collapsed ? <LogoMark size={28} /> : <Logo size={28} className="text-sidebar-foreground" />;
 }
 
 // ── Sidebar nav item ──────────────────────────────────────────────────────────
@@ -168,11 +126,11 @@ function SideNavItem({ href, labelKey, icon: Icon, active, collapsed }: {
       <div
         title={collapsed ? t(labelKey) : undefined}
         className={cn(
-          "flex items-center gap-3 px-3 py-2 rounded-md transition-colors cursor-pointer mb-0.5 text-sm relative",
+          "flex items-center gap-3 px-3 py-1.5 rounded-md transition-colors cursor-pointer mb-px text-sm relative",
           collapsed && "justify-center px-2",
           active
-            ? "bg-sidebar-primary/20 text-sidebar-primary font-semibold"
-            : "text-sidebar-foreground/65 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+            ? "bg-sidebar-accent text-sidebar-accent-foreground font-semibold"
+            : "text-sidebar-foreground/85 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
         )}
       >
         {active && !collapsed && (
@@ -185,32 +143,57 @@ function SideNavItem({ href, labelKey, icon: Icon, active, collapsed }: {
   );
 }
 
+// ── Phone: the most used pages at the bottom of the screen, the full menu one tap away ──
+
+const PHONE_TABS = [
+  { href: "/",         labelKey: "nav.tabHome",     icon: LayoutDashboard },
+  { href: "/calendar", labelKey: "nav.tabCalendar", icon: CalendarDays },
+  { href: "/trades",   labelKey: "nav.tabTrades",   icon: ListOrdered },
+  { href: "/behavior", labelKey: "nav.tabBehavior", icon: BrainCircuit },
+];
+
+function PhoneTabs({ location, onMenu }: { location: string; onMenu: () => void }) {
+  const { t } = useI18n();
+  const item = "flex flex-col items-center justify-center gap-0.5 min-w-0 h-14 text-[11px] font-medium";
+  return (
+    <nav aria-label={t("nav.tabMenu")} className="md:hidden fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-sidebar-border bg-sidebar pb-[env(safe-area-inset-bottom)]">
+      {PHONE_TABS.map(({ href, labelKey, icon: Icon }) => {
+        const on = isActive(location, href);
+        return (
+          <Link key={href} href={href} aria-current={on ? "page" : undefined}
+            className={cn(item, on ? "text-primary" : "text-sidebar-foreground/65")}>
+            <Icon className="h-5 w-5" /><span className="max-w-full truncate px-1">{t(labelKey)}</span>
+          </Link>
+        );
+      })}
+      <button type="button" onClick={onMenu} className={cn(item, "text-sidebar-foreground/65")}>
+        <Menu className="h-5 w-5" /><span className="max-w-full truncate px-1">{t("nav.tabMenu")}</span>
+      </button>
+    </nav>
+  );
+}
+
 // ── Main Sidebar export ───────────────────────────────────────────────────────
 
-export function Sidebar({ navMode, collapsed, onToggleNavMode, onToggleCollapsed }: SidebarProps) {
+export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps) {
   const [location] = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(
-    () => new Set(NAV_GROUPS.map(g => g.groupLabel))
-  );
-  const { t, dir } = useI18n();
-  const { signOut } = useClerk();
-
-  const toggleGroup = (label: string) => setExpandedGroups(prev => {
+  const [closed, setClosed] = useState(readFolded);
+  const toggleGroup = (label: string) => setClosed(prev => {
     const next = new Set(prev);
     if (next.has(label)) next.delete(label); else next.add(label);
+    try { localStorage.setItem(FOLDED, JSON.stringify([...next])); } catch { /* private mode */ }
     return next;
   });
+  const { t, dir } = useI18n();
+  const clerk = useClerk();
+  const signOut = () => (inExample ? leaveExample() : void clerk.signOut());
+  const signOutLabel = inExample ? say("Leave the example") : t("nav.signOut");
 
   const isRTL = dir === "rtl";
   const CollapseIcon = isRTL
     ? (collapsed ? ChevronLeft : ChevronRight)
     : (collapsed ? ChevronRight : ChevronLeft);
-
-  const sidebarFooterBtn = cn(
-    "flex items-center gap-3 px-3 py-2 rounded-md w-full text-sm transition-colors",
-    "text-sidebar-foreground/65 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-  );
 
   /* ── Mobile drawer (navy, same as sidebar) ─────────────────────────────── */
   const MobileDrawer = mobileOpen ? (
@@ -219,92 +202,34 @@ export function Sidebar({ navMode, collapsed, onToggleNavMode, onToggleCollapsed
       onClick={() => setMobileOpen(false)}
     >
       <div
-        className="fixed inset-y-0 start-0 w-72 max-w-xs bg-sidebar border-e border-sidebar-border p-5 flex flex-col shadow-2xl"
+        className="fixed inset-y-0 start-0 w-72 max-w-[85vw] bg-sidebar border-e border-sidebar-border p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] flex flex-col shadow-2xl"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-6">
           <BrandLogo />
           <button
             onClick={() => setMobileOpen(false)}
-            className="h-7 w-7 flex items-center justify-center rounded-md text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-colors"
+            className="h-10 w-10 flex items-center justify-center rounded-md text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-colors"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
         <nav className="flex-1 overflow-y-auto">
-          {NAV_GROUPS.map((group) => {
-            const isExpanded = expandedGroups.has(group.groupLabel);
-            return (
-              <div key={group.groupLabel} className="mb-1">
-                <button
-                  onClick={() => toggleGroup(group.groupLabel)}
-                  className="flex items-center justify-between w-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-sidebar-foreground/35 hover:text-sidebar-foreground/60 transition-colors rounded-md"
-                >
-                  <span>{t(group.groupLabel)}</span>
-                  <ChevronRight className={cn("h-3 w-3 transition-transform duration-200 shrink-0", isExpanded ? "rotate-90" : "rtl:rotate-180")} />
-                </button>
-                {isExpanded && group.items.map(({ href, labelKey, icon }) => (
-                  <div key={href} onClick={() => setMobileOpen(false)}>
-                    <SideNavItem href={href} labelKey={labelKey} icon={icon} active={location === href} collapsed={false} />
-                  </div>
-                ))}
-              </div>
-            );
-          })}
+          <NavList location={location} collapsed={false} closed={closed} onToggle={toggleGroup} onPick={() => setMobileOpen(false)} />
         </nav>
         <div className="mt-auto pt-4 border-t border-sidebar-border/50 space-y-0.5">
+          <Foot location={location} collapsed={false} onPick={() => setMobileOpen(false)} />
           <button
             onClick={() => signOut()}
-            className="flex items-center gap-3 w-full px-3 py-2 rounded-md text-sm text-rose-400 hover:bg-rose-500/10 transition-colors"
+            className="flex items-center gap-3 w-full px-3 py-2 rounded-md text-sm text-[#F2A09A] hover:bg-rose-500/10 transition-colors"
           >
             <LogOut className="h-4 w-4 shrink-0" />
-            <span>Sign Out</span>
+            <span>{signOutLabel}</span>
           </button>
         </div>
       </div>
     </div>
   ) : null;
-
-  /* ── BANNER MODE ───────────────────────────────────────────────────────── */
-  if (navMode === "banner") {
-    return (
-      <>
-        {/* Mobile banner header */}
-        <header className="md:hidden sticky top-0 z-40 bg-sidebar border-b border-sidebar-border px-4 h-14 flex items-center justify-between">
-          <BrandLogo />
-          <button
-            onClick={() => setMobileOpen(true)}
-            className="h-8 w-8 flex items-center justify-center rounded-md text-sidebar-foreground/70 hover:bg-sidebar-accent transition-colors"
-          >
-            <Menu className="h-5 w-5" />
-          </button>
-        </header>
-
-        {/* Desktop banner */}
-        <header className="hidden md:block sticky top-0 z-40 bg-sidebar/95 backdrop-blur-sm border-b border-sidebar-border shadow-md">
-          <div className="flex items-stretch h-14 px-5 gap-2">
-            <div className="flex items-center gap-2.5 pe-4 border-e border-sidebar-border/50 me-1 shrink-0">
-              <BrandLogo />
-            </div>
-
-            <div className="flex-1" />
-            <div className="flex items-center gap-1">
-              <TodayStatChip />
-              <button
-                onClick={onToggleNavMode}
-                title={t("nav.sidebarMode")}
-                className="flex items-center justify-center h-8 w-8 rounded-md text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-colors"
-              >
-                <PanelLeft className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-        </header>
-
-        {MobileDrawer}
-      </>
-    );
-  }
 
   /* ── SIDEBAR MODE ──────────────────────────────────────────────────────── */
   return (
@@ -314,18 +239,19 @@ export function Sidebar({ navMode, collapsed, onToggleNavMode, onToggleCollapsed
         <BrandLogo />
         <button
           onClick={() => setMobileOpen(true)}
-          className="h-8 w-8 flex items-center justify-center rounded-md text-sidebar-foreground/70 hover:bg-sidebar-accent transition-colors"
+          aria-label={t("nav.tabMenu")} className="h-10 w-10 flex items-center justify-center rounded-md text-sidebar-foreground/70 hover:bg-sidebar-accent transition-colors"
         >
           <Menu className="h-5 w-5" />
         </button>
       </div>
 
+      <PhoneTabs location={location} onMenu={() => setMobileOpen(true)} />
       {MobileDrawer}
 
       {/* Desktop sidebar (always navy) */}
       <aside className={cn(
         "hidden md:flex flex-col border-e border-sidebar-border bg-sidebar h-screen sticky top-0 transition-all duration-200 overflow-hidden",
-        collapsed ? "w-[60px]" : "w-60"
+        collapsed ? "w-[60px]" : "w-60 min-w-[224px]"
       )}>
         {/* Logo + collapse */}
         <div className={cn(
@@ -355,59 +281,13 @@ export function Sidebar({ navMode, collapsed, onToggleNavMode, onToggleCollapsed
         </div>
 
         {/* Nav groups */}
-        <nav className="flex-1 p-2 overflow-y-auto overflow-x-hidden">
-          {NAV_GROUPS.map((group) => {
-            const isExpanded = expandedGroups.has(group.groupLabel);
-            return (
-              <div key={group.groupLabel} className="mb-1">
-                {collapsed ? (
-                  <div className="border-t border-sidebar-border/30 my-2" />
-                ) : (
-                  <button
-                    onClick={() => toggleGroup(group.groupLabel)}
-                    className="flex items-center justify-between w-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-sidebar-foreground/35 hover:text-sidebar-foreground/60 transition-colors rounded-md"
-                  >
-                    <span>{t(group.groupLabel)}</span>
-                    <ChevronRight className={cn("h-3 w-3 transition-transform duration-200 shrink-0", isExpanded ? "rotate-90" : "rtl:rotate-180")} />
-                  </button>
-                )}
-                {(collapsed || isExpanded) && group.items.map(({ href, labelKey, icon }) => (
-                  <SideNavItem
-                    key={href}
-                    href={href}
-                    labelKey={labelKey}
-                    icon={icon}
-                    active={location === href}
-                    collapsed={collapsed}
-                  />
-                ))}
-              </div>
-            );
-          })}
+        <nav className="flex-1 px-2 py-1 overflow-y-auto overflow-x-hidden">
+          <NavList location={location} collapsed={collapsed} closed={closed} onToggle={toggleGroup} />
         </nav>
 
         {/* Footer */}
         <div className="border-t border-sidebar-border/50 p-2 space-y-0.5 shrink-0">
-          <button
-            onClick={onToggleNavMode}
-            title={collapsed ? t("nav.bannerMode") : undefined}
-            className={cn(sidebarFooterBtn, collapsed && "justify-center px-2")}
-          >
-            <LayoutTemplate className="h-4 w-4 shrink-0" />
-            {!collapsed && <span>{t("nav.bannerMode")}</span>}
-          </button>
-          <button
-            onClick={() => signOut()}
-            title={collapsed ? "Sign Out" : undefined}
-            className={cn(
-              "flex items-center gap-3 px-3 py-2 rounded-md w-full text-sm transition-colors",
-              "text-rose-400 hover:bg-rose-500/10",
-              collapsed && "justify-center px-2"
-            )}
-          >
-            <LogOut className="h-4 w-4 shrink-0" />
-            {!collapsed && <span>Sign Out</span>}
-          </button>
+          <Foot location={location} collapsed={collapsed} />
         </div>
       </aside>
     </>

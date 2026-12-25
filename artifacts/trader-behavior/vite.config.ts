@@ -57,6 +57,8 @@ export default defineConfig({
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
+    // Not "assets": that is a page of the site, and a folder of the same name would answer in its place.
+    assetsDir: "files",
   },
   server: {
     port,

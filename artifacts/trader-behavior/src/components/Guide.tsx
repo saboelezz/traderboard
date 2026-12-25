@@ -3,18 +3,21 @@ import { Link, useLocation } from "wouter";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ExternalLink, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SeeExample } from "@/components/Example";
 import { useToast } from "@/hooks/use-toast";
 import { getJson } from "@/lib/get-json";
 import { useGuideText } from "@/lib/guide-text";
 import { useTradeFormText } from "@/lib/trade-form-text";
-import { useI18n, type Lang } from "@/lib/i18n";
+import { LanguageButtons } from "@/components/Languages";
+import { CurrencyButtons } from "@/components/layout/CurrencyPicker";
+import { say } from "@/lib/say";
 import { cn } from "@/lib/utils";
 
-/** What GET /api/guide answers (api-server/src/routes/guide.ts). */
+/** What GET /api/guide answers (api-python/traderboard/guide.py). */
 interface GuideState {
   trades: number; withoutCloseTime: number;
   report: { wins: number; losses: number; days: number; neededEach: number; neededDays: number; ready: boolean };
-  lastDay: string | null; hasNote: boolean; reportSeen: boolean; hidden: boolean;
+  lastDay: string | null; firstFinished: string | null; lastFinished: string | null; hasNote: boolean; reviewSeen: boolean; hidden: boolean;
 }
 
 export const GUIDE_KEY = ["guide"];
@@ -26,7 +29,7 @@ export function useGuide() {
 export function useUpdateGuide() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (change: { hidden?: boolean; reportSeen?: true }): Promise<GuideState> => {
+    mutationFn: async (change: { hidden?: boolean; reviewSeen?: true }): Promise<GuideState> => {
       const r = await fetch("/api/guide", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(change) });
       if (!r.ok) throw new Error(`Request failed (${r.status})`);
       return r.json();
@@ -35,55 +38,42 @@ export function useUpdateGuide() {
   });
 }
 
-/** Ticks off "read your report" once it is opened with enough trades in it. */
-export function useReportSeen() {
+/** Ticks off "see your first review" once a review with trades in it is on screen. */
+export function useReviewSeen(shown: boolean) {
   const { data } = useGuide();
   const { mutate } = useUpdateGuide();
-  const first = !!data?.report.ready && !data.reportSeen;
-  useEffect(() => { if (first) mutate({ reportSeen: true }); }, [first, mutate]);
+  const first = shown && !!data && !data.reviewSeen;
+  useEffect(() => { if (first) mutate({ reviewSeen: true }); }, [first, mutate]);
 }
 
 // The exchanges' own help pages, with the name of the file to choose.
 const EXPORT_PAGES = [
   { name: "Binance", file: "Trade History", url: "https://www.binance.com/en/support/faq/how-to-download-spot-trading-transaction-history-statement-e4ff64f2533f4d23a0b3f8f17f510eab" },
-  { name: "Bybit", file: "Closed P&L", url: "https://www.bybit.com/en/help-center/article/How-to-Self-Export-Account-Data" },
+  // Not "Closed P&L": it leaves out when each trade was opened.
+  { name: "Bybit", file: "Trade History", url: "https://www.bybit.com/en/help-center/article/How-to-Self-Export-Account-Data" },
   { name: "OKX", file: "Trading history", url: "https://www.okx.com/help/how-to-check-download-order-history-position-history-and-trading-history" },
+  { name: "Bitget", file: "Order history", url: "https://www.bitget.com/support/articles/12560603824169" },
+  // Order Center > Export, for spot. Futures come with a connection.
+  { name: "KuCoin", file: "Spot orders, .csv", url: "https://www.kucoin.com/support/14047696578841" },
+  { name: "MetaTrader 5", file: "Report", url: "https://www.metatrader5.com/en/terminal/help/trading/report" },
+  { name: "MetaTrader 4", file: "Save as Report", url: "https://www.metatrader4.com/en/trading-platform/help/overview/terminal/terminal_account_history" },
 ];
 
-export function ExportHelp() {
-  const gx = useGuideText();
-  return (
-    <div className="space-y-1.5 text-xs text-muted-foreground">
-      <p>{gx("exportHelp")}</p>
-      <ul className="space-y-1">
-        {EXPORT_PAGES.map(p => (
-          <li key={p.name}>
-            <a href={p.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
-              <bdi dir="ltr">{p.name}: {p.file}</bdi><ExternalLink className="h-3 w-3 shrink-0" />
-            </a>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-const LANGUAGES: [Lang, string][] = [["en", "English"], ["ar", "العربية"], ["es", "Español"], ["zh", "中文"], ["ru", "Русский"]];
-
-function Languages() {
-  const gx = useGuideText();
-  const { lang, setLang } = useI18n();
-  return (
-    <div role="group" aria-label={gx("language")} className="flex flex-wrap gap-1.5">
-      {LANGUAGES.map(([code, name]) => (
-        <button key={code} type="button" lang={code} aria-pressed={lang === code} onClick={() => setLang(code)}
-          className={cn("rounded-md border px-2.5 py-1 text-xs transition-colors",
-            lang === code ? "border-primary bg-primary/10 font-medium text-foreground" : "border-border text-muted-foreground hover:text-foreground")}>
-          {name}
-        </button>
+/** `folded`: only its first line, until it is opened. */
+export function ExportHelp({ folded = false }: { folded?: boolean }) {
+  const gx = useGuideText(), box = "space-y-1.5 text-xs text-muted-foreground";
+  const list = (
+    <ul className="space-y-1">
+      {EXPORT_PAGES.map(p => (
+        <li key={p.name}>
+          <a href={p.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
+            <bdi dir="ltr">{p.name}: {p.file}</bdi><ExternalLink className="h-3 w-3 shrink-0" />
+          </a>
+        </li>
       ))}
-    </div>
+    </ul>
   );
+  return folded ? <details className={box}><summary className="cursor-pointer hover:text-foreground">{gx("exportHelp")}</summary>{list}</details> : <div className={box}><p>{gx("exportHelp")}</p>{list}</div>;
 }
 
 function Meter({ label, value, needed }: { label: string; value: number; needed: number }) {
@@ -125,12 +115,11 @@ export function Guide({ onImport }: { onImport?: () => void }) {
 
   const started = g.trades > 0;
   const { ready } = g.report;
-  const read = ready && g.reportSeen;
-  const doneCount = [started, read, g.hasNote].filter(Boolean).length;
+  const doneCount = [started, g.reviewSeen, g.hasNote].filter(Boolean).length;
   const complete = doneCount === 3;
   const hide = () => update.mutate({ hidden: true }, { onError: () => toast({ title: gx("failed"), variant: "destructive" }) });
   // One main button at a time: the first step that can be done now.
-  const main = !started ? 1 : ready && !read ? 2 : 3;
+  const main = !started ? 1 : !g.reviewSeen && g.lastFinished ? 2 : 3;
   const text = "text-sm text-muted-foreground";
 
   return (
@@ -144,31 +133,28 @@ export function Guide({ onImport }: { onImport?: () => void }) {
           {complete ? gx("close") : gx("hide")}
         </Button>
       </div>
-      {!started && <div className="mb-4"><Languages /></div>}
+      {!started && (
+        <div className="mb-4 space-y-3">
+          <LanguageButtons label={gx("language")} />
+          <CurrencyButtons />
+        </div>
+      )}
       {!complete && (
         <ol className="grid gap-3 @3xl:grid-cols-3">
           <Step number={1} title={gx("s1")} done={started && gx("s1Done", g.trades)}>
             <p className={text}>{gx("s1Text")}</p>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <Button asChild size="sm"><Link href="/import">{gx("s1Button")}</Link></Button>
+              <Button asChild size="sm"><Link href="/import?way=api">{say("Connect an exchange")}</Link></Button>
+              <Button asChild size="sm" variant="outline"><Link href="/import?way=file">{say("Import a file")}</Link></Button>
               <Link href="/trades?add=1" className="text-sm text-primary hover:underline">{tx("orByHand")}</Link>
             </div>
-            <ExportHelp />
+            {!onImport && <SeeExample />}
+            <ExportHelp folded />
           </Step>
-          <Step number={2} title={gx("s2")} muted={!started} done={read && gx("s2Done")}>
-            <p className={text}>{ready ? gx("s2Ready") : gx("s2Text")}</p>
-            {started && !ready && (
-              <>
-                <Meter label={gx("wins")} value={g.report.wins} needed={g.report.neededEach} />
-                <Meter label={gx("losses")} value={g.report.losses} needed={g.report.neededEach} />
-                <Meter label={gx("days")} value={g.report.days} needed={g.report.neededDays} />
-                {g.withoutCloseTime > 0 && <p className="text-xs text-muted-foreground">{gx("noClose", g.withoutCloseTime)}</p>}
-                {onImport
-                  ? <Button size="sm" variant="outline" onClick={onImport}>{gx("s2More")}</Button>
-                  : <Button asChild size="sm" variant="outline"><Link href="/import">{gx("s2More")}</Link></Button>}
-              </>
-            )}
-            {ready && <Button asChild size="sm" variant={main === 2 ? "default" : "outline"}><Link href="/behavior?range=all">{gx("s2Button")}</Link></Button>}
+          <Step number={2} title={gx("s2")} muted={!started} done={g.reviewSeen && gx("s2Done")}>
+            <p className={text}>{gx("s2Text")}</p>
+            {/* Right after an import the same button stands above the guide. */}
+            {g.lastFinished && <Button asChild size="sm" variant={main === 2 && !onImport ? "default" : "outline"}><Link href={`/review?from=${g.firstFinished}&to=${g.lastFinished}`}>{gx("s2Button")}</Link></Button>}
           </Step>
           <Step number={3} title={gx("s3")} muted={!started} done={g.hasNote && gx("s3Done")}>
             <p className={text}>{gx("s3Text")}</p>
@@ -176,11 +162,29 @@ export function Guide({ onImport }: { onImport?: () => void }) {
           </Step>
         </ol>
       )}
+      {!complete && started && (
+        <div className="mt-4 grid items-center gap-x-8 gap-y-3 border-t border-border pt-4 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto]">
+          <div className="min-w-0 space-y-0.5"><p className="text-sm font-medium">{gx("habits")}</p><p className="text-xs text-muted-foreground">{ready ? gx("habitsReady") : gx("habitsText")}</p></div>
+          {ready ? <><span /><Button asChild size="sm" variant="outline"><Link href="/behavior?range=all">{gx("habitsButton")}</Link></Button></> : (
+            <>
+              <div className="min-w-0 space-y-2">
+                <div className="grid gap-x-4 gap-y-2 @lg:grid-cols-3">
+                  <Meter label={gx("wins")} value={g.report.wins} needed={g.report.neededEach} />
+                  <Meter label={gx("losses")} value={g.report.losses} needed={g.report.neededEach} />
+                  <Meter label={gx("days")} value={g.report.days} needed={g.report.neededDays} />
+                </div>
+                {g.withoutCloseTime > 0 && <p className="text-xs text-muted-foreground">{gx("noClose", g.withoutCloseTime)}</p>}
+              </div>
+              {onImport ? <Button size="sm" variant="outline" onClick={onImport}>{gx("more")}</Button> : <Button asChild size="sm" variant="outline"><Link href="/import">{gx("more")}</Link></Button>}
+            </>
+          )}
+        </div>
+      )}
     </section>
   );
 }
 
-const TRADE_PAGES = ["/review", "/calendar", "/strategy", "/heatmaps", "/trades", "/behavior", "/risk", "/pnl-breakdown", "/income", "/trends", "/positions", "/reports"];
+const TRADE_PAGES = ["/review", "/calendar", "/strategies", "/trades", "/behavior", "/risk", "/income", "/trends", "/positions", "/reports"];
 
 /** On pages made of the customer's trades: why they are empty, and where to go. */
 export function NoTradesNotice() {
@@ -198,6 +202,7 @@ export function NoTradesNotice() {
       <div className="flex flex-wrap gap-2">
         <Button asChild size="sm"><Link href="/import">{gx("s1Button")}</Link></Button>
         <Button asChild size="sm" variant="outline"><Link href="/trades?add=1">{tx("add")}</Link></Button>
+        <SeeExample />
       </div>
     </div>
   );
@@ -214,7 +219,7 @@ export function GuideSetting() {
     onError: () => toast({ title: gx("failed"), variant: "destructive" }),
   });
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-6">
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4 last:pb-0">
       <div className="min-w-0 space-y-0.5">
         <p className="font-medium">{gx("settingsTitle")}</p>
         <p className="text-sm text-muted-foreground">{gx("settingsText")}</p>

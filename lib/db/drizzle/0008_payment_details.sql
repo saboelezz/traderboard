@@ -1,0 +1,1 @@
+ALTER TABLE "account_flows" ADD COLUMN "info" jsonb;

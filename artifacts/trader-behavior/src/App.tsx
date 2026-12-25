@@ -1,6 +1,8 @@
-import { useEffect, useRef } from "react";
+import { say } from "@/lib/say";
+import { lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
 import { Switch, Route, Redirect, useLocation, Router as WouterRouter } from "wouter";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { I18nProvider } from "@/lib/i18n";
@@ -9,33 +11,60 @@ import { ClerkProvider, SignIn, SignUp, Show, useClerk } from "@clerk/react";
 import { shadcn } from "@clerk/themes";
 
 import { AppLayout } from "@/components/layout/AppLayout";
-import Dashboard from "@/pages/Dashboard";
-import Calendar from "@/pages/Calendar";
-import StrategyAssets from "@/pages/StrategyAssets";
-import Heatmaps from "@/pages/Heatmaps";
-import DayView from "@/pages/DayView";
-import Trades from "@/pages/Trades";
-import Behavior from "@/pages/Behavior";
-import Review from "@/pages/Review";
-import CheckIn from "@/pages/CheckIn";
-import Risk from "@/pages/Risk";
-import PnlBreakdown from "@/pages/PnlBreakdown";
-import Trends from "@/pages/Trends";
-import Import from "@/pages/Import";
-import IncomeStatement from "@/pages/IncomeStatement";
-import Reports from "@/pages/Reports";
-import News from "@/pages/News";
-import Fundamentals from "@/pages/Fundamentals";
-import SourceHealth from "@/pages/SourceHealth";
-import Settings from "@/pages/Settings";
-import Positions from "@/pages/Positions";
-import Backtest from "@/pages/Backtest";
-import Plans from "@/pages/Plans";
-import NotFound from "@/pages/not-found";
-import { Privacy, Terms } from "@/pages/Legal";
+import { LanguageMenu } from "@/components/Languages";
+import { Logo } from "@/components/Logo";
+import { OwnAccountOnly } from "@/components/Example";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { inExample, leaveExample } from "@/lib/example";
 import { clerkProxyUrl, clerkPublishableKey } from "@/lib/runtime-config";
 
-const queryClient = new QueryClient();
+// Each page loads when it is first opened, so the site starts fast on a phone.
+const CoinPage = lazy(() => import("@/pages/CoinPage"));
+const TradeView = lazy(() => import("@/pages/TradeView"));
+const Dashboard = lazy(() => import("@/pages/Dashboard"));
+const Calendar = lazy(() => import("@/pages/Calendar"));
+const Strategies = lazy(() => import("@/pages/Strategies"));
+const Assets = lazy(() => import("@/pages/Assets"));
+const DayView = lazy(() => import("@/pages/DayView"));
+const Trades = lazy(() => import("@/pages/Trades"));
+const Behavior = lazy(() => import("@/pages/Behavior"));
+const Review = lazy(() => import("@/pages/Review"));
+const Risk = lazy(() => import("@/pages/Risk"));
+const Trends = lazy(() => import("@/pages/Trends"));
+const Import = lazy(() => import("@/pages/Import"));
+const PnlBreakdown = lazy(() => import("@/pages/PnlBreakdown"));
+const Reports = lazy(() => import("@/pages/Reports"));
+const Payments = lazy(() => import("@/pages/Payments"));
+const News = lazy(() => import("@/pages/News"));
+const Fundamentals = lazy(() => import("@/pages/Fundamentals"));
+const SourceHealth = lazy(() => import("@/pages/SourceHealth"));
+const Research = lazy(() => import("@/pages/Research"));
+const Library = lazy(() => import("@/pages/Library"));
+const About = lazy(() => import("@/pages/About"));
+const Admin = lazy(() => import("@/pages/Admin"));
+const Settings = lazy(() => import("@/pages/Settings"));
+const Positions = lazy(() => import("@/pages/Positions"));
+const Backtest = lazy(() => import("@/pages/Backtest"));
+const Plans = lazy(() => import("@/pages/Plans"));
+const Feedback = lazy(() => import("@/pages/Feedback"));
+const NotFound = lazy(() => import("@/pages/not-found"));
+const Privacy = lazy(() => import("@/pages/Legal").then(m => ({ default: m.Privacy })));
+const Landing = lazy(() => import("@/pages/Landing"));
+const Terms = lazy(() => import("@/pages/Legal").then(m => ({ default: m.Terms })));
+// After a new version is published, a tab left open asks for pages that are gone: load the new version, once a minute at most.
+window.addEventListener("vite:preloadError", ev => {
+  if (Date.now() - Number(sessionStorage.getItem("tb_reloaded") ?? 0) < 60_000) return;
+  ev.preventDefault();
+  sessionStorage.setItem("tb_reloaded", String(Date.now()));
+  window.location.reload();
+});
+const PageLoading = () => <div className="space-y-4" aria-busy="true"><Skeleton className="h-9 w-48" /><Skeleton className="h-40 rounded-xl" /><Skeleton className="h-64 rounded-xl" /></div>;
+
+// Pages refresh their numbers when the tab comes back into view or the connection returns;
+// components/LiveData.tsx reloads them whenever the data changes while a page is open.
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { staleTime: 20_000, refetchOnWindowFocus: true, refetchOnReconnect: true, retry: 1 } },
+});
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
 const clerkPubKey = clerkPublishableKey;
 
@@ -53,112 +82,92 @@ const clerkAppearance = {
   theme: shadcn,
   cssLayerName: "clerk",
   options: {
-    logoPlacement: "inside" as const,
+    logoPlacement: "none" as const,
     logoLinkUrl: basePath || "/",
     logoImageUrl: `${window.location.origin}${basePath}/logo.svg`,
   },
   variables: {
-    colorPrimary: "#1961D5",
-    colorForeground: "#f0f6ff",
-    colorMutedForeground: "#8b97a9",
+    colorPrimary: "#ffffff",
+    colorForeground: "#fafafa",
+    colorMutedForeground: "#A9B2C1",
     colorDanger: "#ef4444",
-    colorBackground: "#0d1117",
-    colorInput: "#1a2233",
-    colorInputForeground: "#f0f6ff",
-    colorNeutral: "#2a3444",
+    colorBackground: "#10203F",
+    colorInput: "#1B2F57",
+    colorInputForeground: "#fafafa",
+    colorNeutral: "#35497A",
     fontFamily: "Inter, system-ui, sans-serif",
     borderRadius: "0.75rem",
   },
   elements: {
     rootBox: "w-full flex justify-center",
-    cardBox: "bg-[#0d1117] border border-[#2a3444] rounded-2xl w-[440px] max-w-full overflow-hidden shadow-2xl",
+    cardBox: "bg-[#10203F] border border-[#35497A] rounded-2xl w-[440px] max-w-full overflow-hidden shadow-2xl",
     card: "!shadow-none !border-0 !bg-transparent !rounded-none",
     footer: "!shadow-none !border-0 !bg-transparent !rounded-none",
     headerTitle: "text-white font-bold",
-    headerSubtitle: "text-[#8b97a9]",
+    headerSubtitle: "text-[#A9B2C1]",
     socialButtonsBlockButtonText: "text-white",
-    formFieldLabel: "text-[#8b97a9] text-sm",
-    footerActionLink: "text-[#1961D5] hover:text-[#4a8af4]",
-    footerActionText: "text-[#8b97a9]",
-    dividerText: "text-[#8b97a9]",
-    identityPreviewEditButton: "text-[#1961D5]",
+    formFieldLabel: "text-[#A9B2C1] text-sm",
+    footerActionLink: "text-white hover:text-neutral-300",
+    footerActionText: "text-[#A9B2C1]",
+    dividerText: "text-[#A9B2C1]",
+    identityPreviewEditButton: "text-white",
     formFieldSuccessText: "text-emerald-400",
     alertText: "text-white",
     logoBox: "flex justify-center py-2",
     logoImage: "h-10 w-auto",
-    socialButtonsBlockButton: "border border-[#2a3444] bg-[#1a2233] hover:bg-[#2a3444] text-white",
-    formButtonPrimary: "bg-[#1961D5] hover:bg-[#1553b8] text-white",
-    formFieldInput: "bg-[#1a2233] border-[#2a3444] text-white",
+    socialButtonsBlockButton: "border border-[#35497A] bg-[#1B2F57] hover:bg-[#35497A] text-white",
+    formButtonPrimary: "bg-white hover:bg-neutral-200 !text-brand",
+    formFieldInput: "bg-[#1B2F57] border-[#35497A] text-white",
     footerAction: "bg-transparent",
-    dividerLine: "bg-[#2a3444]",
-    alert: "bg-[#1a2233] border-[#2a3444]",
-    otpCodeFieldInput: "bg-[#1a2233] border-[#2a3444] text-white",
+    dividerLine: "bg-[#35497A]",
+    alert: "bg-[#1B2F57] border-[#35497A]",
+    otpCodeFieldInput: "bg-[#1B2F57] border-[#35497A] text-white",
     formFieldRow: "gap-2",
     main: "gap-4",
   },
 };
 
+/** Signing in always leads to the customer's own account. */
+function useOutOfExample() {
+  useEffect(() => { if (inExample) leaveExample(window.location.pathname.slice(basePath.length)); }, []);
+}
+
 function SignInPage() {
+  useOutOfExample();
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#0d1117] px-4">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-brand px-4 py-8">
+      <a href={`${basePath}/`} className="text-brand-cream"><Logo size={34} /></a>
       <SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} />
     </div>
   );
 }
 
 function SignUpPage() {
+  useOutOfExample();
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#0d1117] px-4">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-brand px-4 py-8">
+      <a href={`${basePath}/`} className="text-brand-cream"><Logo size={34} /></a>
       <SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} />
     </div>
   );
 }
 
-function LandingPage() {
+/** A page shown to visitors who are not signed in: the page itself, with a way back and to sign in. */
+function PublicPage({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#0d1117] px-6 text-center">
-      <div className="space-y-8 max-w-lg">
-        <div className="flex justify-center">
-          <img src={`${basePath}/logo.svg`} alt="TraderBoard" className="h-16 w-auto" />
+    <div className="min-h-screen bg-background text-foreground">
+      <header className="border-b border-border">
+        <div className="max-w-6xl mx-auto flex items-center justify-between gap-3 px-4 py-3">
+          <a href={`${basePath}/`}><Logo size={28} /></a>
+          <nav className="flex items-center gap-3 sm:gap-4 text-sm">
+            <LanguageMenu />
+            <a href={`${basePath}/library`} className="hover:text-primary">{say("Library")}</a>
+            <a href={`${basePath}/about`} className="hover:text-primary">{say("About")}</a>
+            <a href={`${basePath}/sign-in`} className="rounded-lg bg-primary px-3 py-1.5 text-primary-foreground">{say("Sign in")}</a>
+          </nav>
         </div>
-        <div className="space-y-3">
-          <h1 className="text-5xl font-bold text-white tracking-tight">TraderBoard</h1>
-          <p className="text-[#8b97a9] text-lg leading-relaxed">
-            Behavioral analytics and performance tracking for serious traders.
-            See your habits, measured against your own history.
-          </p>
-        </div>
-        <div className="grid grid-cols-3 gap-4 py-2">
-          {[
-            { label: "Track P&L", desc: "Gross, net, fees" },
-            { label: "Behavior Score", desc: "Based on published studies" },
-            { label: "Multi-Exchange", desc: "Import by CSV" },
-          ].map(item => (
-            <div key={item.label} className="p-3 rounded-xl border border-[#2a3444] bg-[#1a2233] space-y-1">
-              <p className="text-white text-sm font-semibold">{item.label}</p>
-              <p className="text-[#8b97a9] text-xs">{item.desc}</p>
-            </div>
-          ))}
-        </div>
-        <div className="flex gap-3 justify-center">
-          <a
-            href={`${basePath}/sign-up`}
-            className="px-6 py-3 rounded-xl bg-[#1961D5] text-white font-semibold hover:bg-[#1553b8] transition-colors"
-          >
-            Get Started — Free
-          </a>
-          <a
-            href={`${basePath}/sign-in`}
-            className="px-6 py-3 rounded-xl border border-[#2a3444] text-[#f0f6ff] font-semibold hover:bg-[#1a2233] transition-colors"
-          >
-            Sign In
-          </a>
-        </div>
-        <nav className="flex justify-center gap-4 text-sm text-[#8b97a9]">
-          <a href={`${basePath}/privacy`} className="hover:text-white">Privacy · الخصوصية</a>
-          <a href={`${basePath}/terms`} className="hover:text-white">Terms · الشروط</a>
-        </nav>
-      </div>
+      </header>
+      <main className="px-4 py-6">{children}</main>
     </div>
   );
 }
@@ -178,47 +187,87 @@ function ClerkQueryClientCacheInvalidator() {
   return null;
 }
 
+/** In the example account, pages that need an account of your own say so. */
+const own = <T,>(page: T) => (inExample ? OwnAccountOnly : page);
+
+/** Strategies and Assets were one page until 2026-12-25; its old links open the right one. */
+function OldStrategy() {
+  const q = new URLSearchParams(window.location.search), view = q.get("view");
+  q.delete("view");
+  return <Redirect to={`${view === "assets" || view === "balance" ? "/assets" : "/strategies"}${q.size ? `?${q}` : ""}`} replace />;
+}
+
+function SignedInApp() {
+  const [location] = useLocation();
+  return (
+    <AppLayout>
+      <ErrorBoundary page={location}>
+      <Suspense fallback={<PageLoading />}>
+      <Switch>
+        <Route path="/" component={Dashboard} />
+        <Route path="/calendar" component={Calendar} />
+        <Route path="/strategies" component={Strategies} />
+        <Route path="/assets" component={Assets} />
+        <Route path="/strategy" component={OldStrategy} />
+        {/* The heat maps are the year view of Profit & Loss, Calendar; old links open it. */}
+        <Route path="/heatmaps">{() => <Redirect to="/calendar?view=year" />}</Route>
+        <Route path="/day/:date" component={DayView} />
+        <Route path="/trades" component={Trades} />
+        <Route path="/trade/:id" component={TradeView} />
+        <Route path="/coin/:coin" component={CoinPage} />
+        <Route path="/behavior" component={Behavior} />
+        <Route path="/review" component={Review} />
+        {/* The two questions before trading are at the top of the dashboard since 2026-12-25; phone alerts open this address. */}
+        <Route path="/check-in">{() => <Redirect to="/?check-in=1" replace />}</Route>
+        <Route path="/privacy" component={Privacy} />
+        <Route path="/terms" component={Terms} />
+        <Route path="/risk" component={Risk} />
+        <Route path="/pnl-breakdown">{() => <Redirect to={`/income${window.location.search}`} replace />}</Route>
+        <Route path="/income"><PnlBreakdown /></Route>
+        <Route path="/trends" component={Trends} />
+        <Route path="/import" component={Import} />
+        <Route path="/reports" component={Reports} />
+        <Route path="/payments" component={Payments} />
+        <Route path="/news" component={News} />
+        <Route path="/fundamentals" component={Fundamentals} />
+        <Route path="/research" component={Research} />
+        <Route path="/library"><Library /></Route>
+        <Route path="/about" component={About} />
+        <Route path="/admin" component={own(Admin)} />
+        <Route path="/health" component={SourceHealth} />
+        <Route path="/settings" component={own(Settings)} />
+        <Route path="/positions" component={Positions} />
+        <Route path="/backtest" component={Backtest} />
+        <Route path="/plans" component={Plans} />
+        <Route path="/feedback" component={own(Feedback)} />
+        <Route component={NotFound} />
+      </Switch>
+      </Suspense>
+      </ErrorBoundary>
+    </AppLayout>
+  );
+}
+
 function AppRoutes() {
+  // Open to everyone, signed in or not.
+  if (inExample) return <SignedInApp />;
   return (
     <>
       <Show when="signed-in">
-        <AppLayout>
-          <Switch>
-            <Route path="/" component={Dashboard} />
-            <Route path="/calendar" component={Calendar} />
-            <Route path="/strategy" component={StrategyAssets} />
-            <Route path="/heatmaps" component={Heatmaps} />
-            <Route path="/day/:date" component={DayView} />
-            <Route path="/trades" component={Trades} />
-            <Route path="/behavior" component={Behavior} />
-            <Route path="/review" component={Review} />
-            <Route path="/check-in" component={CheckIn} />
-            <Route path="/privacy" component={Privacy} />
-            <Route path="/terms" component={Terms} />
-            <Route path="/risk" component={Risk} />
-            <Route path="/pnl-breakdown" component={PnlBreakdown} />
-            <Route path="/income" component={IncomeStatement} />
-            <Route path="/trends" component={Trends} />
-            <Route path="/import" component={Import} />
-            <Route path="/reports" component={Reports} />
-            <Route path="/news" component={News} />
-            <Route path="/fundamentals" component={Fundamentals} />
-            <Route path="/health" component={SourceHealth} />
-            <Route path="/settings" component={Settings} />
-            <Route path="/positions" component={Positions} />
-            <Route path="/backtest" component={Backtest} />
-            <Route path="/plans" component={Plans} />
-            <Route component={NotFound} />
-          </Switch>
-        </AppLayout>
+        <SignedInApp />
       </Show>
       <Show when="signed-out">
+        <Suspense fallback={null}>
         <Switch>
-          <Route path="/" component={LandingPage} />
+          <Route path="/" component={Landing} />
           <Route path="/privacy" component={Privacy} />
           <Route path="/terms" component={Terms} />
+          {/* The research library and About are public. */}
+          <Route path="/library">{() => <PublicPage><Library open /></PublicPage>}</Route>
+          <Route path="/about">{() => <PublicPage><About /></PublicPage>}</Route>
           <Route component={() => <Redirect to="/sign-in" />} />
         </Switch>
+        </Suspense>
       </Show>
     </>
   );
@@ -234,11 +283,22 @@ function ClerkProviderWrapper() {
       signInUrl={`${basePath}/sign-in`}
       signUpUrl={`${basePath}/sign-up`}
       localization={{
+        formFieldLabel__emailAddress: say("Email address"),
+        formFieldLabel__password: say("Password"),
+        formFieldLabel__firstName: say("First name"),
+        formFieldLabel__lastName: say("Last name"),
+        formFieldInputPlaceholder__emailAddress: say("Enter your email address"),
+        formFieldInputPlaceholder__password: say("Enter your password"),
+        formFieldHintText__optional: say("Optional"),
+        formFieldAction__forgotPassword: say("Forgot password?"),
+        formButtonPrimary: say("Continue"),
+        dividerText: say("or"),
+        socialButtonsBlockButton: say("Continue with {name}", { name: "{{provider|titleize}}" }),
         signIn: {
-          start: { title: "Welcome back", subtitle: "Sign in to your trading account" },
+          start: { title: say("Welcome back"), subtitle: say("Sign in to your trading account"), actionText: say("No account yet?"), actionLink: say("Sign up") },
         },
         signUp: {
-          start: { title: "Create your account", subtitle: "Start tracking your trading performance" },
+          start: { title: say("Create your account"), subtitle: say("Start tracking your trading performance"), actionText: say("Already have an account?"), actionLink: say("Sign in") },
         },
       }}
       routerPush={(to) => setLocation(stripBase(to))}
@@ -263,9 +323,11 @@ function App() {
   return (
     <ThemeProvider>
       <I18nProvider>
-        <WouterRouter base={basePath}>
-          <ClerkProviderWrapper />
-        </WouterRouter>
+        <ErrorBoundary full>
+          <WouterRouter base={basePath}>
+            <ClerkProviderWrapper />
+          </WouterRouter>
+        </ErrorBoundary>
       </I18nProvider>
     </ThemeProvider>
   );

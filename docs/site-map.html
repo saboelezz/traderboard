@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TraderBoard Site Map</title>
+<style>
+  :root { --bg:#eef2f8; --ink:#132038; --soft:#51607a; --card:#fff; --line:#c3cee0; --brand:#15294f; --cream:#f1ede3; --blue:#1450b8; --amber:#8f5200; --blue-bg:#e3ecfb; --amber-bg:#fbeed8; --dot:#d9e1ee; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#070b14; --ink:#efeae0; --soft:#a3b0c7; --card:#111a2c; --line:#33425f; --brand:#1e3a73; --cream:#f1ede3; --blue:#8db9ff; --amber:#f4b860; --blue-bg:#12264a; --amber-bg:#33240c; --dot:#131d31; } }
+  * { box-sizing:border-box; }
+  html,body { height:100%; margin:0; }
+  body { background:var(--bg); color:var(--ink); font:14px/1.4 "Open Sans","Segoe UI",system-ui,sans-serif; display:flex; flex-direction:column; }
+  header { display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; padding:12px 18px; border-bottom:1px solid var(--line); background:var(--card); }
+  h1 { font:600 18px/1.2 Poppins,"Segoe UI",sans-serif; margin:0; }
+  header p { margin:0; color:var(--soft); font-size:13px; flex:1 1 300px; max-width:70ch; }
+  .tools { display:flex; flex-wrap:wrap; gap:6px; }
+  button { font:inherit; color:inherit; cursor:pointer; }
+  .tools button { border:1px solid var(--line); background:var(--bg); border-radius:999px; padding:5px 13px; font-size:13px; font-weight:600; }
+  .tools button:hover { border-color:var(--blue); }
+  .tools button[aria-pressed="true"] { background:var(--brand); border-color:var(--brand); color:var(--cream); }
+  :focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+  #view { flex:1; position:relative; overflow:hidden; cursor:grab; touch-action:none; background-image:radial-gradient(var(--dot) 1.2px, transparent 1.3px); background-size:22px 22px; }
+  #view.drag { cursor:grabbing; }
+  #map { position:absolute; left:0; top:0; transform-origin:0 0; }
+  svg { position:absolute; overflow:visible; left:0; top:0; pointer-events:none; }
+  path { fill:none; stroke:var(--line); stroke-width:1.6; }
+  path.add { stroke:var(--blue); opacity:.55; } path.change { stroke:var(--amber); opacity:.55; }
+  .root,.group { white-space:nowrap; }
+  .n { position:absolute; border:0; text-align:left; background:none; padding:0; user-select:none; }
+  .root { background:var(--brand); color:var(--cream); font:600 19px/1.2 Poppins,"Segoe UI",sans-serif; border-radius:14px; padding:14px 22px; }
+  .group { background:var(--brand); color:var(--cream); font-weight:700; border-radius:999px; padding:8px 16px; }
+  .page { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:7px 12px; width:236px; }
+  .page:hover { border-color:var(--blue); }
+  .page b { display:block; font-weight:700; }
+  .page small { color:var(--soft); font-size:12px; display:block; }
+  .page small em { font-style:normal; font-weight:700; color:var(--blue); }
+  .page[aria-expanded="true"] { border-color:var(--blue); box-shadow:0 0 0 1px var(--blue); }
+  .leaf { width:330px; font-size:13px; padding:4px 10px; border-radius:8px; cursor:default; }
+  .leaf.have { color:var(--ink); }
+  .leaf.change { background:var(--amber-bg); } .leaf.add { background:var(--blue-bg); }
+  .leaf strong { font-size:11px; margin-inline-end:6px; }
+  .change strong { color:var(--amber); } .add strong { color:var(--blue); }
+  .key { display:flex; gap:14px; font-size:12px; color:var(--soft); position:absolute; left:14px; bottom:12px; background:var(--card); border:1px solid var(--line); border-radius:999px; padding:6px 14px; }
+  .key i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-inline-end:5px; vertical-align:-1px; }
+  .zoom { position:absolute; right:14px; bottom:12px; display:flex; gap:6px; }
+  .zoom button { width:34px; height:34px; border-radius:50%; border:1px solid var(--line); background:var(--card); font-size:17px; font-weight:700; }
+</style>
+</head>
+<body>
+<header>
+  <h1>TraderBoard site map</h1>
+  <p>Click a page to see what is on it and what I suggest. Drag to move, scroll to zoom.</p>
+  <div class="tools" role="group" aria-label="What to show">
+    <button data-show="all" aria-pressed="true">Everything</button>
+    <button data-show="ideas" aria-pressed="false">Only suggestions</button>
+    <button data-show="top" aria-pressed="false">My top 10</button>
+    <button id="open" aria-pressed="false">Open every page</button>
+  </div>
+</header>
+<div id="view">
+  <div id="map"><svg id="links"></svg></div>
+  <div class="key"><span><i style="background:var(--line)"></i>There today</span><span><i style="background:var(--amber)"></i>Change</span><span><i style="background:var(--blue)"></i>Add</span></div>
+  <div class="zoom"><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="fit" aria-label="Show the whole map" title="Show the whole map">⤢</button></div>
+</div>
+<script>
+// have = on the page today, change / add = suggestions. A trailing * marks the top ten.
+const SITE = [
+  { side: 1, name: "Analytics", pages: [
+    { name: "Dashboard", asks: "How much did I make, and why?", have: ["You own now, live", "Why you made or lost money", "Five period cards: result, trades, win rate, fees, behavioural cost", "Results by trade, coin, market, side or day, with mood, plan and notes", "Tabs: Interactive, Chart, P&L Statement, Trends", "Three views, text size, coin search, filter, compare"],
+      change: ["Every number opens the trades and exchange behind it *", "A click on a card also filters the table and the charts around it"], add: ["A small result line inside each period card", "Choose which cards and tables you see, in Settings"] },
+    { name: "Review", asks: "How did my week or month go?", have: ["Week, month, quarter or your own dates", "Result, trades and habits of that period", "Best and worst days", "How it compares with the period before"],
+      change: ["Open on your latest period with trades, not on an empty week"], add: ["One rule to try next, then whether you kept it and what it saved *"] },
+    { name: "Calendar & Heatmaps", asks: "Which days cost me?", have: ["Month, year and all-years views", "Colour by result, trades or win rate", "Week totals", "Each day opens its own page"],
+      change: ["Hover a day to see its trades before opening it"], add: ["Small marks for habits on each day", "Drag over several days to add them up"] },
+    { name: "Day page", asks: "What happened that day?", have: ["That day's habits", "Every trade, with filters", "Mood, plan and journal"],
+      change: ["Long days (hundreds of trades) as a table with a chart, not a long list"], add: ["Running result through the day, with each trade as a dot"] },
+    { name: "Strategy & Assets", asks: "Which coins and markets work for me?", have: ["Group by coin, tag, market, exchange, side, weekday, hour or holding time", "Movement, growth, results and balance", "Filters for market and side"],
+      change: ["Two panels of choices take a third of the page: fold them into one row"], add: ["Flag the coins where fees ate the whole profit"] },
+  ]},
+  { side: 1, name: "Trading", pages: [
+    { name: "Trades", asks: "Every trade I made", have: ["Filters by dates, market, side, result and holding time", "Sort by any column", "Activity summary and two charts", "Tags, and add a trade by hand"],
+      change: ["Put the summary and charts beside the filters, so they follow every filter"], add: ["Save a filter under a name", "Tag or note several trades at once"] },
+    { name: "Trade page", asks: "What happened in this trade?", have: ["What happened, in plain sentences", "Price chart with entry, exit, best and worst point", "Compared with your normal", "Timeline, fills, that day, journal"],
+      change: ["Price chart: long trades shown properly, zoom, hover, candle size *", "The result over time under the price"], add: ["What the price did after you closed"] },
+    { name: "Behavior", asks: "Which habits cost me?", have: ["What your trades show, with proof", "Liquidated trades", "Holding losers, bigger after a loss, re-entry", "Skill or luck, when you trade, streaks, hold time, emotions"],
+      change: ["Every habit opens the exact trades that prove it *"], add: ["Your habit costs as one ranked chart at the top"] },
+    { name: "Risk", asks: "How close am I to a big loss?", have: ["Below your best point, over time", "Size, leverage and loss figures"],
+      change: ["Click a dip in the chart to see the trades that made it"], add: ["Your worst case at today's size: \"five losses like your usual cost this much\""] },
+    { name: "P&L Statement", asks: "How does the result add up?", have: ["Each period, how it adds up", "Compare two periods", "What each coin added", "Full statement: profit, behaviour, activity, per trade", "Download"],
+      change: ["Every cell opens its trades *"], add: ["Pick which lines you want to see"] },
+    { name: "Trends", asks: "Am I getting better?", have: ["Net P&L", "Habit result", "Behaviour score", "Size after a loss", "Period by period"],
+      change: ["Click a period to open it everywhere"], add: ["Your own goal line, for example \"at most 3 habit trades a week\""] },
+  ]},
+  { side: -1, name: "Data", pages: [
+    { name: "Import", asks: "Bring my trades in", have: ["Connect an exchange with a read-only key", "Upload a file or paste rows", "Template"],
+      change: ["Show the steps as a progress line: connect, read, checked"], add: ["What was read, live, per market while it loads"] },
+    { name: "Source Health", asks: "Can I trust these numbers?", have: ["Accuracy and how it is worked out", "What we have and what is missing", "Checks", "Where your trades come from"],
+      change: ["A timeline bar per exchange: which months are covered *"], add: ["Mark a known gap as accepted, so it stops asking"] },
+  ]},
+  { side: -1, name: "Portfolio", pages: [
+    { name: "Positions", asks: "What is open now?", have: ["Open positions with live price", "Unrealised result", "Open too long"],
+      change: ["Same price chart as the trade page, for open ones"], add: ["Distance to liquidation, as a bar"] },
+    { name: "Payments", asks: "What went in and out?", have: ["By kind: people, P2P, transfers, bank and card", "Who", "Month by month", "Every entry, download"],
+      change: ["Say so when only the newest 10,000 entries are shown"], add: ["Money in and out against trading result, in one chart"] },
+    { name: "Rule Test", asks: "What if I had kept a rule?", have: ["Rules: wait after a loss, trades a day, stop after losses, size, night", "Your result with and without", "Trades the rules skip"],
+      change: ["Move it under Trading, next to Behavior and Risk"], add: ["Turn a tested rule into an alert with one click *"] },
+    { name: "Plans", asks: "What do I pay for?", have: ["What you get, by theme", "What is never included"], change: ["Move it to the account menu: it is not about the portfolio"], add: [] },
+  ]},
+  { side: -1, name: "Other", pages: [
+    { name: "Reports", asks: "Something to keep or print", have: ["Daily breakdown", "By asset", "Excel file, PDF, print"], change: ["Move it under Analytics"], add: ["Choose the parts of the report before printing", "Monthly report made for you"] },
+    { name: "News", asks: "What moved the market?", have: ["Official and trusted sources", "All, my coins, crypto, economy", "Story page with a short summary"], change: [], add: ["Show news on the days you traded"] },
+    { name: "Fundamentals", asks: "The wider market", have: ["Bitcoin and Ethereum price", "Fear and greed", "Calendar of economic events"], change: ["Merge its header with News, as two tabs of one subject"], add: ["Your result on days with big events"] },
+    { name: "Research and library", asks: "What do studies say?", have: ["What studies found, next to your own trades", "Library of studies, reviews and books"], change: ["Link each study from the habit it explains"], add: [] },
+    { name: "About, Feedback", asks: "Help and contact", have: ["About and resources", "Ideas, problems and our answers"], change: [], add: [] },
+  ]},
+  { side: -1, name: "On every page", pages: [
+    { name: "Settings", asks: "Make it mine", have: ["Theme, language, currency", "Cents, scores, privacy", "Phone alerts", "Guide, account and data"],
+      change: ["Sections with a menu, each choice saved at once", "The \"PnL alert\" amount is saved but does nothing today: make it work or remove it *"], add: ["Where numbers come from: choose exchanges, what a click opens, how much detail *", "Choose colours of gain and loss"] },
+    { name: "Look and buttons", asks: "How it feels", have: ["Light and dark theme in the logo's navy", "Flat rectangular buttons"], change: ["Darker, deeper dark theme with more contrast between layers", "Buttons with depth, rounder shape and a clear press"], add: ["Charts that answer to hover and click everywhere *"] },
+    { name: "Menu and top bar", asks: "Find my way", have: ["Five groups, 22 pages", "Data accuracy always in view", "Refresh, currency, theme, feedback"], change: [], add: ["Quick search: type a coin, a day or a page name"] },
+  ]},
+];
+const $ = s => document.querySelector(s), map = $("#map"), links = $("#links"), view = $("#view");
+let show = "all"; const open = new Set(["Trade page"]);
+const top10 = s => s.endsWith(" *"), clean = s => s.replace(/ \*$/, "");
+const kids = p => [
+  ...(show === "all" ? p.have.map(t => ["have", t]) : []),
+  ...["change", "add"].flatMap(k => p[k].filter(t => show !== "top" || top10(t)).map(t => [k, clean(t)])),
+];
+const el = (cls, html, tag = "div") => { const e = document.createElement(tag); e.className = "n " + cls; e.innerHTML = html; map.append(e); return e; };
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const X = { group: 150, page: 330, leaf: 610 }, GAP = { leaf: 5, page: 12, group: 26 };
+let box = { l: 0, r: 0, t: 0, b: 0 };
+
+function draw() {
+  map.querySelectorAll(".n").forEach(n => n.remove());
+  const root = el("root", "TraderBoard"), paths = [];
+  const rw = root.offsetWidth, rh = root.offsetHeight;
+  root.style.cssText = `left:${-rw / 2}px;top:${-rh / 2}px`;
+  box = { l: -rw / 2, r: rw / 2, t: -rh / 2, b: rh / 2 };
+  const put = (e, side, x, y) => {
+    const w = e.offsetWidth, h = e.offsetHeight, left = side > 0 ? x : -x - w;
+    e.style.left = left + "px"; e.style.top = y - h / 2 + "px";
+    box = { l: Math.min(box.l, left), r: Math.max(box.r, left + w), t: Math.min(box.t, y - h / 2), b: Math.max(box.b, y + h / 2) };
+    return { near: side > 0 ? left : left + w, far: side > 0 ? left + w : left, y };
+  };
+  const link = (x1, y1, x2, y2, cls = "") => paths.push(`<path class="${cls}" d="M${x1} ${y1} C${(x1 + x2) / 2} ${y1} ${(x1 + x2) / 2} ${y2} ${x2} ${y2}"/>`);
+  for (const side of [1, -1]) {
+    // Make everything first, so real heights decide the places.
+    const groups = SITE.filter(g => g.side === side).map(g => ({
+      g, pages: g.pages.filter(p => show === "all" || kids(p).length).map(p => {
+        const list = kids(p), on = open.has(p.name), ideas = p.change.length + p.add.length;
+        const e = el("page", `<b>${esc(p.name)}</b><small>${esc(p.asks)}</small><small>${p.have.length} parts${ideas ? ` · <em>${ideas} suggestion${ideas > 1 ? "s" : ""}</em>` : ""}</small>`, "button");
+        e.setAttribute("aria-expanded", on); e.onclick = () => { if (moved) return; on ? open.delete(p.name) : open.add(p.name); draw(); };
+        const leaves = on ? list.map(([k, t]) => ({ k, e: el("leaf " + k, (k === "have" ? "" : `<strong>${k === "add" ? "Add" : "Change"}</strong>`) + esc(t)) })) : [];
+        const lh = leaves.reduce((a, l) => a + l.e.offsetHeight + GAP.leaf, 0);
+        return { e, leaves, lh, h: Math.max(e.offsetHeight, lh) };
+      }),
+    })).filter(x => x.pages.length);
+    const total = groups.reduce((a, x) => a + x.pages.reduce((b, p) => b + p.h + GAP.page, 0) + GAP.group, -GAP.group);
+    let y = -total / 2;
+    for (const x of groups) {
+      const spots = x.pages.map(p => {
+        const mid = y + p.h / 2, at = put(p.e, side, X.page, mid);
+        let ly = mid - p.lh / 2;
+        for (const l of p.leaves) { const h = l.e.offsetHeight, s = put(l.e, side, X.leaf, ly + h / 2); link(at.far, mid, s.near, s.y, l.k); ly += h + GAP.leaf; }
+        y += p.h + GAP.page; return at;
+      });
+      y += GAP.group;
+      const ge = el("group", esc(x.g.name)), gy = (spots[0].y + spots[spots.length - 1].y) / 2, gs = put(ge, side, X.group, gy);
+      link(side * rw / 2, 0, gs.near, gy);
+      spots.forEach(s => link(gs.far, gy, s.near, s.y));
+    }
+  }
+  links.innerHTML = paths.join("");
+}
+let k = 1, tx = 0, ty = 0, moved = false;
+const place = () => { map.style.transform = `translate(${tx}px,${ty}px) scale(${k})`; };
+function fit() {
+  const w = view.clientWidth, h = view.clientHeight, bw = box.r - box.l + 60, bh = box.b - box.t + 90;
+  k = Math.min(1.1, w / bw, h / bh); tx = w / 2 - k * (box.l + box.r) / 2; ty = h / 2 - 14 - k * (box.t + box.b) / 2; place();
+}
+function zoom(f, x = view.clientWidth / 2, y = view.clientHeight / 2) { const n = Math.min(2.2, Math.max(.2, k * f)); tx = x - (x - tx) * n / k; ty = y - (y - ty) * n / k; k = n; place(); }
+view.addEventListener("wheel", e => { e.preventDefault(); const r = view.getBoundingClientRect(); zoom(Math.exp(-e.deltaY * .0014), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+let from = null;
+view.addEventListener("pointerdown", e => { from = { x: e.clientX, y: e.clientY, tx, ty }; moved = false; });
+window.addEventListener("pointermove", e => { if (!from) return; if (Math.hypot(e.clientX - from.x, e.clientY - from.y) > 5) { moved = true; view.classList.add("drag"); } if (moved) { tx = from.tx + e.clientX - from.x; ty = from.ty + e.clientY - from.y; place(); } });
+window.addEventListener("pointerup", () => { from = null; view.classList.remove("drag"); setTimeout(() => { moved = false; }); });
+const every = SITE.flatMap(g => g.pages.map(p => p.name));
+document.querySelectorAll("[data-show]").forEach(b => b.onclick = () => {
+  show = b.dataset.show; document.querySelectorAll("[data-show]").forEach(o => o.setAttribute("aria-pressed", o === b));
+  open.clear(); if (show !== "all") every.forEach(n => open.add(n)); else open.add("Trade page");
+  $("#open").setAttribute("aria-pressed", show !== "all"); draw(); fit();
+});
+$("#open").onclick = e => { const on = e.currentTarget.getAttribute("aria-pressed") !== "true"; open.clear(); if (on) every.forEach(n => open.add(n)); e.currentTarget.setAttribute("aria-pressed", on); draw(); fit(); };
+$("#in").onclick = () => zoom(1.25); $("#out").onclick = () => zoom(.8); $("#fit").onclick = fit;
+window.addEventListener("resize", fit);
+draw(); fit();
+</script>
+</body>
+</html>

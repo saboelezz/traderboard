@@ -1,4 +1,4 @@
-import { pgTable, serial, text, real, boolean, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { pgTable, primaryKey, serial, text, real, boolean, jsonb, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -15,8 +15,21 @@ export const settingsTable = pgTable("settings", {
   /** Getting-started guide: first time the behaviour report was opened with enough trades, and when the guide was hidden. */
   reportSeenAt: timestamp("report_seen_at", { withTimezone: true }),
   guideHiddenAt: timestamp("guide_hidden_at", { withTimezone: true }),
+  /** Kinds of notifications switched off (artifacts/api-python/traderboard/notifications.py). */
+  notificationsOff: text("notifications_off").array().notNull().default([]),
+  /** Reports the customer saved: a name, and what the Reports page showed (artifacts/api-python/traderboard/reports.py). */
+  savedReports: jsonb("saved_reports").$type<{ name: string; view: string }[]>().notNull().default([]),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 }, (t) => [uniqueIndex("settings_user_idx").on(t.userId)]);
+
+/** Notifications in the bell that were seen or put away. The notifications themselves are worked out from the customer's data. */
+export const notificationMarksTable = pgTable("notification_marks", {
+  userId: text("user_id").notNull(),
+  /** What it is about, such as "liquidation:BTCUSDT:2026-12-18T12:49:00.000Z". */
+  note: text("note").notNull(),
+  readAt: timestamp("read_at", { withTimezone: true }).notNull().defaultNow(),
+  hiddenAt: timestamp("hidden_at", { withTimezone: true }),
+}, (t) => [primaryKey({ columns: [t.userId, t.note] })]);
 
 export const insertSettingsSchema = createInsertSchema(settingsTable).omit({ id: true, updatedAt: true });
 export type InsertSettings = z.infer<typeof insertSettingsSchema>;

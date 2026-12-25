@@ -1,4 +1,7 @@
 import { createRoot } from "react-dom/client";
+// First: in the example account every request needs its mark.
+import "./lib/example";
+import "./lib/density";
 import App from "./App";
 import { registerWorker } from "./lib/push";
 import "./index.css";

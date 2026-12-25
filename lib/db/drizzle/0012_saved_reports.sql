@@ -1,0 +1,1 @@
+ALTER TABLE "settings" ADD COLUMN "saved_reports" jsonb DEFAULT '[]'::jsonb NOT NULL;

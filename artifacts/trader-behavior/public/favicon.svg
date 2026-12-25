@@ -1,12 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
   <title>TraderBoard</title>
-  <rect width="32" height="32" rx="7" fill="#032670"/>
-  <g fill="#ffffff">
-    <rect x="8.7" y="16" width="1.6" height="10" rx="0.8"/>
-    <rect x="6.75" y="18.5" width="5.5" height="5.5" rx="1.1"/>
-    <rect x="15.2" y="10.5" width="1.6" height="12.5" rx="0.8"/>
-    <rect x="13.25" y="13" width="5.5" height="7.5" rx="1.1"/>
-    <rect x="21.7" y="5" width="1.6" height="13" rx="0.8"/>
-    <rect x="19.75" y="7.5" width="5.5" height="7.5" rx="1.1"/>
-  </g>
+  <clipPath id="r"><rect width="32" height="32" rx="7.5"/></clipPath><g clip-path="url(#r)"><rect width="32" height="32" fill="#15294F"/><path d="M0 0h8v8h-8zM16 0h8v8h-8zM8 8h8v8h-8zM24 8h8v8h-8zM0 16h8v8h-8zM16 16h8v8h-8zM8 24h8v8h-8zM24 24h8v8h-8z" fill="#29457C"/></g><path d="M9.700 5.700h2.550v2.200h2.470V5.700h2.560v2.200h2.470V5.700h2.550v4.350l-1.550 1.400h-9.500L9.700 10.050zM11.87 12.65h8.26l.88 6.750c.1.75.35 1.300.75 1.900l.54.9v.3H9.700v-.3l.54-.9c.4-.6.65-1.150.75-1.900zM9.100 23.700h13.800l.8.700v2.050H8.300V24.400z" fill="#F1EDE3"/>
 </svg>

@@ -1,5 +1,7 @@
+import { moneyTone } from "@/components/Amount";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { format } from "date-fns";
+import { displayCurrency, dollars } from "@/lib/currency";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Trash2 } from "lucide-react";
 import {
@@ -34,7 +36,7 @@ type Errors = Partial<Record<keyof Draft, TradeFormKey>>;
 
 const LOCAL = "yyyy-MM-dd'T'HH:mm";
 const LONG = ["buy", "long", "open_long"];
-const EXCHANGES = ["binance", "bybit", "okx", "manual"] as const;
+const EXCHANGES = ["binance", "bybit", "okx", "bitget", "kucoin", "manual"] as const;
 const SYMBOL = /^[A-Za-z0-9][A-Za-z0-9._\-/ ]*$/;
 
 /**
@@ -72,7 +74,7 @@ function draftFrom(t?: EditableTrade): Draft {
   };
 }
 
-/** Checks the draft the way the server does (api-server/src/lib/manual-trade.ts) and builds the request. */
+/** Checks the draft the way the server does (api-python/traderboard/typed_trades.py) and builds the request. */
 function check(d: Draft, now: Date) {
   const e: Errors = {};
   const spot = d.market === "spot";
@@ -142,7 +144,7 @@ class SaveError extends Error {
 }
 
 const money = (n: number) =>
-  `${n < 0 ? "-" : n > 0 ? "+" : ""}$${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  (t => (n < 0 ? `(${t})` : t))(dollars(Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }))); // entered in dollars
 
 function Field({ id, label, hint, error, className, children }: {
   id: string; label: string; hint?: string; error?: string; className?: string; children: ReactNode;
@@ -171,7 +173,20 @@ export function TradeForm({ open, onOpenChange, trade, onSaved }: {
   const uid = useId();
   const [d, setD] = useState<Draft>(() => draftFrom(trade));
   const [errors, setErrors] = useState<Errors>({});
-  useEffect(() => { if (open) { setD(draftFrom(trade)); setErrors({}); } }, [open, trade]);
+  // Lists may show another currency; an edit always starts from the stored dollars, so saving never stores converted numbers.
+  const [ready, setReady] = useState(true);
+  useEffect(() => {
+    if (!open) return;
+    setD(draftFrom(trade)); setErrors({});
+    if (!trade || displayCurrency() === "USD") { setReady(true); return; }
+    setReady(false);
+    let live = true;
+    fetch(`/api/trades/${trade.id}`, { headers: { "x-dollars": "1" } })
+      .then(r => (r.ok ? r.json() : Promise.reject()))
+      .then((raw: EditableTrade) => { if (live) { setD(draftFrom(raw)); setReady(true); } })
+      .catch(() => { if (live) onOpenChange(false); });
+    return () => { live = false; };
+  }, [open, trade]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => {
     setD(prev => ({ ...prev, [key]: value }));
@@ -249,6 +264,8 @@ export function TradeForm({ open, onOpenChange, trade, onSaved }: {
                   <SelectItem value="binance">Binance</SelectItem>
                   <SelectItem value="bybit">Bybit</SelectItem>
                   <SelectItem value="okx">OKX</SelectItem>
+                  <SelectItem value="bitget">Bitget</SelectItem>
+                  <SelectItem value="kucoin">KuCoin</SelectItem>
                   <SelectItem value="manual">{tx("other")}</SelectItem>
                 </SelectContent>
               </Select>
@@ -326,13 +343,13 @@ export function TradeForm({ open, onOpenChange, trade, onSaved }: {
               {fromPrices != null && (
                 <div className="flex justify-between gap-3">
                   <dt className="text-muted-foreground">{tx("fromPrices")}</dt>
-                  <dd><bdi dir="ltr" className="tabular-nums">{money(fromPrices)}</bdi></dd>
+                  <dd><bdi dir="ltr" className={cn("tabular-nums", moneyTone(fromPrices))}>{money(Math.abs(fromPrices))}</bdi></dd>
                 </div>
               )}
               {net != null && (
                 <div className="flex justify-between gap-3 font-medium">
                   <dt>{tx("afterFees")}</dt>
-                  <dd><bdi dir="ltr" className={cn("tabular-nums", net > 0 ? "text-green-600 dark:text-green-400" : net < 0 ? "text-red-600 dark:text-red-400" : "")}>{money(net)}</bdi></dd>
+                  <dd><bdi dir="ltr" className={cn("tabular-nums", net > 0 ? "text-green-600 dark:text-green-400" : net < 0 ? "text-red-600 dark:text-red-400" : "")}>{money(Math.abs(net))}</bdi></dd>
                 </div>
               )}
             </dl>
@@ -346,7 +363,7 @@ export function TradeForm({ open, onOpenChange, trade, onSaved }: {
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>{tx("cancel")}</Button>
-            <Button type="submit" disabled={save.isPending}>{tx(save.isPending ? "saving" : "save")}</Button>
+            <Button type="submit" disabled={save.isPending || !ready}>{tx(save.isPending ? "saving" : "save")}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
