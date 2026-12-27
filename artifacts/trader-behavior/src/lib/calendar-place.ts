@@ -3,7 +3,8 @@ export type View = "years" | "year" | "month";
 /** `m` counts from 0. */
 export interface Place { view: View; y: number; m: number }
 
-const STORE = "tb_calendar", VIEWS: readonly string[] = ["years", "year", "month"];
+// A new name since the calendar opens on the year (2026-12-27): a month kept before that was only where it used to start.
+const STORE = "tb_calendar_place", VIEWS: readonly string[] = ["years", "year", "month"];
 const whole = (n: unknown, low: number, high: number): n is number => Number.isInteger(n) && (n as number) >= low && (n as number) <= high;
 const monthOf = (day: string) => ({ y: Number(day.slice(0, 4)), m: Number(day.slice(5, 7)) - 1 });
 export const address = ({ view, y, m }: Place) => `/calendar?view=${view}&y=${y}&m=${m + 1}`;

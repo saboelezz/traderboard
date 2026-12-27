@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Amount } from "@/components/Amount";
+import { Amount, OUT } from "@/components/Amount";
 import { hover } from "@/components/FollowTip";
 import { CoinLogo, coinOf } from "@/components/CoinLogo";
 import { slotName } from "@/lib/chart-names";
@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 const whole = (n: number) => Math.round(n).toLocaleString("en-US");
 const Ltr = ({ children }: { children: ReactNode }) => <bdi dir="ltr" className="tabular-nums">{children}</bdi>;
 export const Fig = ({ u, v }: { u: Unit; v: number | null }) =>
-  v == null ? <>–</> : u === "money" ? <Amount v={v} /> : <Ltr>{u === "pct" ? percent(Math.round(v * 100)) : u === "ratio" ? v.toFixed(2) : whole(v)}</Ltr>;
+  v == null ? <>–</> : u === "money" ? <Amount v={v} /> : u === "pct" && v < 0 ? <span className={OUT}><Ltr>{percent(Math.round(-v * 100))}</Ltr></span> : <Ltr>{u === "pct" ? percent(Math.round(v * 100)) : u === "ratio" ? v.toFixed(2) : whole(v)}</Ltr>;
 
 export interface TipLine { name: ReactNode; value: ReactNode; mark?: ReactNode; strong?: boolean }
 export function TipBox({ title, sub, lines = [], hint, children }: { title: ReactNode; sub?: ReactNode; lines?: (TipLine | false | null | undefined)[]; hint?: string; children?: ReactNode }) {
@@ -49,7 +49,7 @@ export type Versus = [name: ReactNode, u: Unit, a: number | null, b: number | nu
 export const sumRows = (a: Sums, b: Sums): Versus[] => SHOWN.map(m => [say(NAMES[m]), UNITS[m], a.trades ? valueOf(a, m) : null, b.trades ? valueOf(b, m) : null]);
 /** How far something went up or down that is neither good nor bad by itself: an arrow instead of a plus or minus. */
 export const Went = ({ d, children }: { d: number; children: ReactNode }) => <span className="whitespace-nowrap">{d !== 0 && <span className="text-muted-foreground">{d > 0 ? "↑" : "↓"} </span>}<bdi>{children}</bdi></span>;
-function Moved({ u, a, b }: { u: Unit; a: number | null; b: number | null }) {
+export function Moved({ u, a, b }: { u: Unit; a: number | null; b: number | null }) {
   if (a == null || b == null) return <>–</>;
   if (u === "money") return <Amount v={b - a} />;
   const d = u === "pct" ? Math.round(b * 100) - Math.round(a * 100) : b - a, text = u === "ratio" ? Math.abs(d).toFixed(2) : whole(Math.abs(d));

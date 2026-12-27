@@ -177,9 +177,9 @@ export function Bars({ items, by, m, picked, onPick, fixed, wide, rows: few = 8,
 
 export interface Slot { key: string; from: string; to: string }
 /** Standing bars over time, of anything. Click one, drag across several, or double-click to go deeper. */
-export function Columns({ ps, value, colour, text, name, short, body, picked, onPick, onOpen, line, faint, labels = 9, height = "h-56" }: {
+export function Columns({ ps, value, colour, text, name, short, body, picked, onPick, onOpen, line, faint, labels = 9, height = "h-56", single }: {
   ps: Slot[]; value: (key: string) => number | null; colour: (v: number, key: string) => string; text: (v: number) => string; name: (p: Slot) => string; short: (p: Slot) => string; body: (p: Slot) => ReactNode;
-  picked: string[] | undefined; onPick: (keys: string[], more: boolean) => void; onOpen?: (p: Slot) => void; line?: number; faint?: (key: string) => boolean; labels?: number; height?: string;
+  picked: string[] | undefined; onPick: (keys: string[], more: boolean) => void; onOpen?: (p: Slot) => void; line?: number; faint?: (key: string) => boolean; labels?: number; height?: string; /** One at a time: no dragging across several. */ single?: boolean;
 }) {
   const [drag, setDrag] = useState<{ a: number; b: number; more: boolean } | null>(null);
   const live = useRef(drag), big = useContext(Big);
@@ -217,7 +217,7 @@ export function Columns({ ps, value, colour, text, name, short, body, picked, on
             return (
               <button key={p.key} type="button" data-slot={p.key} aria-pressed={!!on} aria-label={`${name(p)}: ${v == null ? "–" : text(n)}`}
                 onPointerDown={e => { if (e.button === 0) { e.currentTarget.releasePointerCapture?.(e.pointerId); setDrag({ a: i, b: i, more: e.ctrlKey || e.metaKey || e.shiftKey }); } }}
-                onPointerEnter={() => { if (live.current) setDrag({ ...live.current, b: i }); }}
+                onPointerEnter={() => { if (live.current && !single) setDrag({ ...live.current, b: i }); }}
                 onClick={e => { if (e.detail === 0) onPick([p.key], e.ctrlKey || e.shiftKey); }} onDoubleClick={onOpen && (() => onOpen(p))}
                 {...hover(() => body(p))}
                 className={cn("relative h-full min-w-0 flex-1 cursor-pointer transition-[background-color,opacity] duration-200 hover:bg-muted", on && "bg-primary/10", dim && "opacity-35")}>

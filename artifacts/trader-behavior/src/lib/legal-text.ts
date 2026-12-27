@@ -5,7 +5,7 @@
 import { COMPANY } from "@/lib/company";
 import type { Lang } from "@/lib/i18n";
 
-export const UPDATED = "2026-12-24";
+export const UPDATED = "2026-12-27";
 export interface Doc { title: string; updated: string; contact: string; back: string; sections: [string, string[]][] }
 
 export const PRIVACY: Record<Lang, Doc> = {
@@ -17,7 +17,7 @@ export const PRIVACY: Record<Lang, Doc> = {
         "Your account: email address and name. Sign-in is handled by Clerk, our sign-in provider; we never see your password.",
         "Trading data you import or type in: dates, pairs, prices, amounts, fees and results.",
         "If you connect an exchange: the API key you give us. We use it only to read your trades and, if you stay connected, what your trading account holds, your deposits, withdrawals and transfers, and what futures cost you. We never place orders or move money. If you ask us to keep your trades up to date, we store the key encrypted until you disconnect, one balance a day, and those money moves: the amount, the date and what the exchange shows about the other side (such as the name or nickname, account number, wallet address and payment method, but never an email address or phone number); for a one-time import none of these is saved.",
-        "What you write: daily notes, mood, sleep and whether you kept to your plan.",
+        "What you write: daily notes, mood, sleep, whether you kept to your plan, and the costs of your trading that you type in or bring from a sheet.",
         "Messages you send us on the Feedback page, the page you wrote them from, and our answers. The people who run TraderBoard read them together with your name and email address.",
         "Settings: language, time zone and alert times.",
         "If you turn on phone alerts: the address your browser's push service gives us to deliver them.",
@@ -35,7 +35,7 @@ export const PRIVACY: Record<Lang, Doc> = {
         "The exchange you connect, which receives your key when we read your trades and balance from it.",
         "Browser push services (Google, Apple, Mozilla, Microsoft), which carry alert messages encrypted so that only your device can read them.",
       ]],
-      ["How long we keep it", ["As long as you have an account. When you delete your account in Settings, your trades, notes, messages to us, settings, exchange keys, balances, money moves and alert data are deleted from our database straight away. Copies in our host's routine backups expire on their normal schedule."]],
+      ["How long we keep it", ["As long as you have an account. When you delete your account in Settings, your trades, expenses, notes, messages to us, settings, exchange keys, balances, money moves and alert data are deleted from our database straight away. Copies in our host's routine backups expire on their normal schedule."]],
       ["Your rights", ["Under Saudi Arabia's Personal Data Protection Law you may ask to see, correct or delete your data, and withdraw your consent. You can delete everything yourself in Settings, or write to us."]],
       ["Security", ["All connections are encrypted (HTTPS). Every account sees only its own data."]],
       ["Changes", ["If this policy changes, we will update it here and change the date above."]],

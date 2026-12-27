@@ -1,6 +1,6 @@
 import { and, eq, inArray, lt, notInArray, sql } from "drizzle-orm";
-import { accountFlowsTable, balanceDaysTable, db, dayNotesTable, settingsTable, tradesTable, tradeTagsTable } from "@workspace/db";
-import { exampleBalance, exampleMoney, exampleYear } from "./example-trades";
+import { accountFlowsTable, balanceDaysTable, db, dayNotesTable, expensesTable, settingsTable, tradesTable, tradeTagsTable } from "@workspace/db";
+import { exampleBalance, exampleExpenses, exampleMoney, exampleYear } from "./example-trades";
 
 /**
  * The example account: one shared set of invented trades, payments and balances that anyone can look at, signed in or
@@ -32,6 +32,9 @@ async function fill(now: Date): Promise<void> {
   const worth = eq(balanceDaysTable.userId, EXAMPLE_USER), name = (r: { exchange: string; day: string }) => `${r.exchange}:${r.day}`;
   const read = new Map((await db.select({ exchange: balanceDaysTable.exchange, day: balanceDaysTable.day, total: balanceDaysTable.total, readAt: balanceDaysTable.readAt }).from(balanceDaysTable).where(worth)).map(r => [name(r), r]));
   const readings = exampleBalance(now).filter(r => { const had = read.get(name(r)); return !had || +had.readAt !== +r.readAt || Math.abs(had.total - r.total) > 1e-6; });
+  // Their days move on with the months, so all of them are written again then.
+  const costs = exampleExpenses(now), costOf = eq(expensesTable.userId, EXAMPLE_USER), costKey = (e: { name: string; firstDay: string; amount: number }) => `${e.name}|${e.firstDay}|${e.amount}`;
+  const kept = (await db.select().from(expensesTable).where(costOf)).map(costKey).sort().join(), newCosts = kept !== costs.map(costKey).sort().join();
   const tagOf = new Map(missing.map(t => [t.key, t.tag]));
   await db.transaction(async tx => {
     for (let i = 0; i < missing.length; i += 200) {
@@ -63,6 +66,12 @@ async function fill(now: Date): Promise<void> {
     if (notes.length) await tx.insert(dayNotesTable).values(notes.map(n => ({
       userId: EXAMPLE_USER, date: n.date, emotionalState: n.mood, sleepQuality: n.sleep, planFollowed: n.planFollowed,
     }))).onConflictDoNothing();
+    if (newCosts) {
+      // Two servers may fill at the same time: one waits here and then writes the same list again.
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"expenses:" + EXAMPLE_USER}))`);
+      await tx.delete(expensesTable).where(costOf);
+      await tx.insert(expensesTable).values(costs.map(e => ({ ...e, userId: EXAMPLE_USER })));
+    }
     // The getting-started guide is for people with their own trades.
     await tx.insert(settingsTable).values({ userId: EXAMPLE_USER, guideHiddenAt: now, reportSeenAt: now }).onConflictDoNothing();
   });

@@ -16,7 +16,6 @@ const tr = {
     behavior: "Davranış",
     risk: "Risk",
     pnl: "Kâr ve Zarar",
-    incomeStatement: "Tablo",
     trends: "Eğilimler",
     reports: "Raporlar",
     payments: "Giren ve Çıkan Para",

@@ -34,8 +34,8 @@ export interface BalanceData {
   /** Deposits and withdrawals are read for at least one connected exchange. */
   movesKnown?: boolean;
 }
-export const useBalance = (from: string, to: string) => useQuery<BalanceData>({
-  queryKey: ["balance", from, to], queryFn: () => getJson(`/api/tba/balance?from=${from}&to=${to}`), staleTime: 60_000,
+export const useBalance = (from: string, to: string, enabled = true) => useQuery<BalanceData>({
+  queryKey: ["balance", from, to], queryFn: () => getJson(`/api/tba/balance?from=${from}&to=${to}`), staleTime: 60_000, enabled,
 });
 
 /** The balance of this moment, asked again every few seconds while the page is in view. Data: GET /api/tba/live (api-server lib/live-balance.ts). */

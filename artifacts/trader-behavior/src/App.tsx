@@ -13,10 +13,11 @@ import { shadcn } from "@clerk/themes";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { LanguageMenu } from "@/components/Languages";
 import { Logo } from "@/components/Logo";
-import { OwnAccountOnly } from "@/components/Example";
+import { ExampleSettings, OwnAccountOnly } from "@/components/Example";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { inExample, leaveExample } from "@/lib/example";
 import { clerkProxyUrl, clerkPublishableKey } from "@/lib/runtime-config";
+import { lastStatement } from "@/lib/results-options";
 import { fullOnly, useView } from "@/lib/view";
 
 // Each page loads when it is first opened, so the site starts fast on a phone.
@@ -34,6 +35,8 @@ const Risk = lazy(() => import("@/pages/Risk"));
 const Trends = lazy(() => import("@/pages/Trends"));
 const Import = lazy(() => import("@/pages/Import"));
 const PnlBreakdown = lazy(() => import("@/pages/PnlBreakdown"));
+const CashFlow = lazy(() => import("@/pages/CashFlow"));
+const Expenses = lazy(() => import("@/pages/Expenses"));
 const Reports = lazy(() => import("@/pages/Reports"));
 const Payments = lazy(() => import("@/pages/Payments"));
 const News = lazy(() => import("@/pages/News"));
@@ -237,7 +240,10 @@ function SignedInApp() {
         <Route path="/terms" component={Terms} />
         <Route path="/risk" component={Risk} />
         <Route path="/pnl-breakdown">{() => <Redirect to={`/income${window.location.search}`} replace />}</Route>
+        <Route path="/statements">{() => <Redirect to={`${lastStatement()}${window.location.search}`} replace />}</Route>
         <Route path="/income" component={PNL} />
+        <Route path="/cash-flow" component={CashFlow} />
+        <Route path="/expenses" component={Expenses} />
         <Route path="/trends" component={Trends} />
         <Route path="/import" component={Import} />
         <Route path="/reports" component={Reports} />
@@ -249,7 +255,7 @@ function SignedInApp() {
         <Route path="/about" component={About} />
         <Route path="/admin" component={own(Admin)} />
         <Route path="/health" component={SourceHealth} />
-        <Route path="/settings" component={own(Settings)} />
+        <Route path="/settings" component={inExample ? ExampleSettings : Settings} />
         <Route path="/positions" component={Positions} />
         <Route path="/backtest" component={Backtest} />
         <Route path="/plans" component={Plans} />

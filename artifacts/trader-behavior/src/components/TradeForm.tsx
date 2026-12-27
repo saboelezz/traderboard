@@ -17,6 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { useI18n } from "@/lib/i18n";
+import { readAmount } from "@/lib/read-amount";
 import { useTradeFormText, type TradeFormKey } from "@/lib/trade-form-text";
 import { cn } from "@/lib/utils";
 
@@ -38,22 +39,6 @@ const LOCAL = "yyyy-MM-dd'T'HH:mm";
 const LONG = ["buy", "long", "open_long"];
 const EXCHANGES = ["binance", "bybit", "okx", "bitget", "kucoin", "manual"] as const;
 const SYMBOL = /^[A-Za-z0-9][A-Za-z0-9._\-/ ]*$/;
-
-/**
- * A number as people type it: Arabic digits, "٫" or a comma as the decimal mark, commas between
- * thousands. Empty text is null; text that is not a number is NaN.
- */
-export function readAmount(raw: string): number | null {
-  let s = raw.trim()
-    .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660))
-    .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x06f0))
-    .replace(/٫/g, ".").replace(/[٬\s]/g, "");
-  if (!s) return null;
-  if (s.includes(".")) s = s.replace(/,/g, "");
-  else if (/^-?\d+,\d{1,2}$|^-?\d+,\d{4,}$/.test(s)) s = s.replace(",", "."); // 1,5 or 0,00012
-  else s = s.replace(/,/g, ""); // 1,000
-  return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? Number(s) : NaN;
-}
 
 function draftFrom(t?: EditableTrade): Draft {
   if (!t) {

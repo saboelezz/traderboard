@@ -40,7 +40,7 @@ const besideTip = (title: string, name: string, p: Part & { others: number }, al
 };
 
 /** The calendar that shows these dates: their month, or the year they end in. */
-const calendarOf = ({ from, to }: { from: string; to: string }) => address({ view: from.slice(0, 7) === to.slice(0, 7) ? "month" : "year", y: Number(to.slice(0, 4)), m: Number(to.slice(5, 7)) - 1 });
+const calendarOf = ({ from, to }: { from: string; to: string }) => `${address({ view: from.slice(0, 7) === to.slice(0, 7) ? "month" : "year", y: Number(to.slice(0, 4)), m: Number(to.slice(5, 7)) - 1 })}&of=pnl`;
 
 /** The habits and the notes of these dates in a line each, with the figures Behavior shows. Also for Trends. */
 export function useBehaviorLines(data: ReviewData | undefined): { habits?: Line; mood?: Line } {

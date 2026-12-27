@@ -25,7 +25,8 @@ export const COLS: Record<ColId, Col> = {
   avg: own("avg", "Average trade"), avgWinNet: own("avgWinNet", "Average win"), avgLossNet: own("avgLossNet", "Average loss"),
   avgWin: own("avgWin", "Average win, before fees"), avgLoss: own("avgLoss", "Average loss, before fees"),
   best: { name: "Best trade", unit: "money", of: ts => edge(ts, Math.max) }, worst: { name: "Toughest trade", unit: "money", of: ts => edge(ts, Math.min) },
-  factor: own("factor", "Profit factor"), avgFee: own("avgFee", "Average fee"), feeShare: own("feeShare", "Fees out of gross profit"), habits: own("habits", "Result of habit trades"),
+  factor: own("factor", "Profit factor"), avgFee: own("avgFee", "Average fee"), feeShare: own("feeShare", "Fees out of gross profit"), lossShare: own("lossShare", "Losses out of gross profit"), netShare: own("netShare", "Kept out of gross profit"),
+  wonTrades: own("wonTrades", "Winning trades"), lostTrades: own("lostTrades", "Losing trades"), netDay: own("netDay", "Average day"), avgGross: own("avgGross", "Average trade, before fees"), habits: own("habits", "Result of habit trades"),
   onPlan: { name: "On plan", unit: "pct", of: ts => { const said = ts.filter(t => t.planFollowed != null); return said.length ? said.filter(t => t.planFollowed).length / said.length : null; } },
   held: { name: "Time held", unit: "time", of: ts => { const done = ts.filter(t => t.closedAt); return done.length ? done.reduce((a, t) => a + minutes(t), 0) / done.length : null; } },
 };

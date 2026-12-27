@@ -12,7 +12,7 @@ import sys
 
 import asyncpg
 
-TABLES = ("trades", "trade_fills", "account_flows", "ledger_totals", "balance_days", "day_notes", "settings", "alert_settings", "notification_marks")
+TABLES = ("trades", "trade_fills", "account_flows", "ledger_totals", "balance_days", "day_notes", "settings", "alert_settings", "notification_marks", "expenses")
 
 
 async def main(user: str, out: str) -> None:

@@ -146,6 +146,21 @@ export function exampleMoney(now: Date, from = now.getTime() - 365 * DAY): Examp
   return moves.filter(m => m.at.getTime() > from && m.at <= now);
 }
 
+/** What the example pays to run its trading: subscriptions and a few things bought in the last year. */
+export interface ExampleExpense { name: string; category: string; amount: number; repeats: string; firstDay: string; lastDay: string | null }
+export function exampleExpenses(now: Date): ExampleExpense[] {
+  const on = (months: number, day: number) => isoDay(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - months, day));
+  return [
+    { name: "Charting tool", category: "subscriptions", amount: 14.95, repeats: "monthly", firstDay: on(11, 5), lastDay: null },
+    { name: "Trading server", category: "services", amount: 8.99, repeats: "monthly", firstDay: on(8, 12), lastDay: null },
+    { name: "Market data", category: "data", amount: 29, repeats: "monthly", firstDay: on(10, 20), lastDay: on(4, 20) },
+    { name: "Weekly research letter", category: "data", amount: 3, repeats: "weekly", firstDay: on(5, 3), lastDay: null },
+    { name: "Second screen", category: "hardware", amount: 189, repeats: "once", firstDay: on(7, 18), lastDay: null },
+    { name: "Risk course", category: "education", amount: 120, repeats: "once", firstDay: on(9, 9), lastDay: null },
+    { name: "Accountant", category: "services", amount: 90, repeats: "yearly", firstDay: on(3, 15), lastDay: null },
+  ];
+}
+
 /** Everything in the account at `now`: a year of finished trades, the open ones, and notes on past days. */
 export function exampleYear(now: Date, days = 365): { trades: ExampleTrade[]; notes: ExampleNote[] } {
   const trades = exampleOpen(now), notes: ExampleNote[] = [];

@@ -5,7 +5,8 @@ import { Area, AreaChart, CartesianGrid, Line, LineChart, ResponsiveContainer, T
 import { Amount, moneyTone, MoneyTick } from "@/components/Amount";
 import { accountName, GoneNote, LiveMark, Money, sumOf, useBalance, useNow, withMoney, type BalanceData, type BalanceDay, type Change, type CoinRow, type Exact } from "@/components/Balance";
 import { CoinLogo } from "@/components/CoinLogo";
-import { coinPage } from "@/lib/coins";
+import { gainOf, spansOf } from "@/lib/cash-flow";
+import { coinName, coinPage } from "@/lib/coins";
 import { CURSOR, hover, tipOf } from "@/components/FollowTip";
 import { MoneyMoves } from "@/components/MoneyMoves";
 import { BarRows, TipBox, type TipLine } from "@/components/Tips";
@@ -24,7 +25,6 @@ import { cn } from "@/lib/utils";
 const dayText = (d: string) => when(d + "T12:00:00Z", { day: "numeric", month: "short", timeZone: "UTC" });
 const fullDay = (d: string) => when(d.slice(0, 10) + "T12:00:00Z", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const units = (n: number, digits = 6) => <bdi dir="ltr" className="tabular-nums">{Math.abs(n) < 1e-8 ? 0 : n.toLocaleString("en-US", { maximumSignificantDigits: digits })}</bdi>;
-export const coinName = (c: string) => (c === "$" ? say("Dollar coins") : c || say("Other coins"));
 const Logo = ({ coin, size }: { coin: string; size: number }) => <CoinLogo symbol={coin === "$" ? "USDT" : coin} size={size} className="me-2" />;
 const Pct = ({ v, className }: { v: number | null; className?: string }) => <bdi dir="ltr" className={cn("tabular-nums", v != null && Math.abs(v) >= 0.00005 && moneyTone(v * 1e6), className)}>{v == null ? "–" : percent((Math.abs(v) * 100).toFixed(Math.abs(v) < 0.1 ? 2 : 1))}</bdi>;
 const Trend = ({ v, className }: { v: number; className?: string }) => {
@@ -52,7 +52,6 @@ const whyText = (e: Exact) => ((e.built || !["p2p", "chosen", "gap", ""].include
 
 const futuresOf = (c: Change) => c.result + c.fee + c.funding + c.forced;
 /** What trading, prices and costs did, with money put in or taken out left aside. */
-const gainOf = (d: Pick<BalanceDay, "futures" | "price" | "costs" | "other">) => d.futures + d.price + d.costs + d.other;
 
 /** The reasons in one hover box. */
 const reasons = (c: Change): TipLine[] => [
@@ -252,23 +251,8 @@ function DayChart({ data, from }: { data: BalanceData; from: string }) {
 }
 
 // ── why it changed ──────────────────────────────────────────────────────────
-interface Span { key: string; start: number; in: number; out: number; futures: number; price: number; costs: number; other: number; end: number }
-function monthsOf(days: BalanceDay[]): Span[] {
-  const list: Span[] = [];
-  days.forEach((d, i) => {
-    const key = d.day.slice(0, 7), before = d.total - gainOf(d) - d.in + d.out;
-    let m = list[list.length - 1];
-    if (m?.key !== key) list.push(m = { key, start: before, in: 0, out: 0, futures: 0, price: 0, costs: 0, other: 0, end: 0 });
-    // Money of a wallet that was read for the first time was there before.
-    else if (i) m.start += before - days[i - 1].total;
-    for (const k of ["in", "out", "futures", "price", "costs", "other"] as const) m[k] += d[k];
-    m.end = d.total;
-  });
-  return list;
-}
-
 function Why({ c, days, from, to, onDates }: { c: Change; days: BalanceDay[]; from: string; to: string; onDates: (r: DateRange) => void }) {
-  const months = useMemo(() => monthsOf(days), [days]), [by, setBy] = useState<"all" | "month">("all");
+  const months = useMemo(() => spansOf(days, d => d.slice(0, 7)), [days]), [by, setBy] = useState<"all" | "month">("all");
   const futures = futuresOf(c), dates = `from=${from}&to=${to}`;
   const steps: { key: string; name: string; v: number; kind: "level" | "move" | "gain"; href?: string; tip: TipLine[]; note?: string }[] = [
     { key: "start", name: say("At the start"), v: c.start, kind: "level", tip: [{ name: say("Since {day}", { day: fullDay(c.since) }), value: <Money v={c.start} /> }] },

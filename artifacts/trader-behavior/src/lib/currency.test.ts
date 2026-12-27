@@ -23,6 +23,21 @@ test("a small cell never cuts an amount off", async () => {
   assert.deepEqual([await cell("cents", 384.58, 8), await cell("cents", -53384.58, 8), await cell("cents", 123660.23, 8), await cell("full", -1235, 8), await cell("short", 53384, 8)], ["$ 384.58", "$ 53,385", "$ 124K", "$ 1,235", "$ 53K"]);
 });
 
+test("a day of the year shows its amount alone, short enough for its box", async () => {
+  const day = async (s: string, ns: number[], more = {}) => { const { c } = await written({ tb_numbers: s, ...more }); return ns.map(n => c.dayAmt(n, 5)); };
+  assert.deepEqual(await day("short", [-18.4, 1234.5, -53384, 0]), ["18", "1.2K", "53K", "0"]);
+  assert.deepEqual(await day("full", [-1234.5, 53384]), ["1,235", "53K"]);
+  assert.deepEqual(await day("cents", [-18.4, 384.58, 1234.5]), ["18.40", "385", "1,235"]);
+  Object.defineProperty(globalThis, "document", { configurable: true, value: { cookie: "tb_cur=BTC", addEventListener() {} } });
+  try { assert.deepEqual(await day("short", [-0.0012345, 0.000284, 0.0000436, 0.0000004]), ["0.0012", "0.00028", "0.00004", "0"]); } finally { Reflect.deleteProperty(globalThis, "document"); }
+});
+
+test("a column that adds up is written in full up to a million", async () => {
+  const whole = async (s: string) => { const { c } = await written({ tb_numbers: s }); return [345.6, 16873.2, 2345678].map(n => c.amtWhole(n).replace(/[\u200b\u200c\u2063]/g, "").replace(/\u00a0/g, " ")); };
+  assert.deepEqual(await whole("short"), ["$ 346", "$ 16,873", "$ 2.35M"]);
+  assert.deepEqual(await whole("cents"), ["$ 345.60", "$ 16,873.20", "$ 2,345,678.00"]);
+});
+
 test("the scale beside a chart stays short, and the old cents switch still counts", async () => {
   for (const s of ["short", "full", "cents"]) assert.deepEqual((await written({ tb_numbers: s })).scale, ["$ 12K", "$ 478.9K"]);
   assert.equal((await written({ tb_cents: "on" })).c.numberStyle(), "cents");

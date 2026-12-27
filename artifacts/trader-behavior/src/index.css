@@ -335,10 +335,6 @@ button, [role="button"], a { -webkit-tap-highlight-color: transparent; }
 .seg > button:not([aria-pressed="true"], [aria-selected="true"]):enabled:hover, .seg > a:not([aria-current="page"]):hover { background: hsl(var(--card) / .8); color: hsl(var(--foreground)); }
 .seg.w-full > button { flex: 1 1 0; }
 .seg > :is([aria-pressed="true"], [aria-selected="true"], [aria-current="page"]) { background: var(--face); color: hsl(var(--primary-foreground)); box-shadow: inset 0 0 0 1px var(--rim), 0 1px 3px rgb(0 0 0 / .3); }
-/* In the side menu, which is navy in both themes. */
-.seg.seg-menu { background: rgb(255 255 255 / .08); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14); }
-.seg.seg-menu > button:not([aria-pressed="true"]) { color: hsl(var(--sidebar-foreground) / .85); }
-.seg.seg-menu > button:not([aria-pressed="true"]):enabled:hover { background: rgb(255 255 255 / .1); color: hsl(var(--sidebar-foreground)); }
 @supports (anchor-scope: --on) and (left: anchor(--on left)) {
   .seg { anchor-scope: --on; }
   .seg > :is([aria-pressed="true"], [aria-selected="true"], [aria-current="page"]) { anchor-name: --on; background: none; box-shadow: none; }
@@ -444,13 +440,17 @@ body { transition: background-color .2s ease, color .2s ease; }
 [dir="rtl"] :is([class*="tile-head-"], .chess-bg)::before { mask-image: linear-gradient(to left, transparent 35%, #000); }
 
 /* P&L by month: --heat (0 to 1) is how big the amount is against the largest in its row. */
-.heat-up, .heat-down { background-color: color-mix(in srgb, var(--heat-on) calc((6 + 30 * var(--heat)) * 1%), transparent); }
+.heat-up, .heat-down, .heat-plain { background-color: color-mix(in srgb, var(--heat-on) calc((6 + 30 * var(--heat)) * 1%), transparent); }
 .heat-up { --heat-on: var(--up-500); color: var(--up-900); }
 .heat-down { --heat-on: var(--down-500); color: var(--down-700); }
+/* Neither good nor bad (how many trades, a win rate, a balance): one neutral colour, stronger for more. */
+.heat-plain { --heat-on: var(--series-1); color: hsl(var(--foreground)); }
 .dark .heat-up { color: var(--up-200); }
 .dark .heat-down { color: var(--down-200); }
 /* A square with no text in it can take the full colour. */
 .heat-solid { background-color: color-mix(in srgb, var(--heat-on) calc((22 + 78 * var(--heat)) * 1%), transparent); }
+/* The days of a year have their amount in them, but not on a card too narrow for it. */
+@container (max-width: 17.99rem) { .heat-day { background-color: color-mix(in srgb, var(--heat-on) calc((22 + 78 * var(--heat)) * 1%), transparent); } }
 
 /* No-scrollbar utility */
 @layer utilities {

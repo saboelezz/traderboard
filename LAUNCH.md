@@ -102,7 +102,7 @@ Running it again replaces the earlier demo trades. Add `--replace-all` to also d
 
 ## Updating the site later
 
-Push to GitHub; Render rebuilds and restarts by itself. On your own server, run the update line under **Your own server**.
+Push to GitHub; Render rebuilds and restarts by itself when GitHub is connected there, otherwise press **Manual Deploy**. On your own server, run the update line under **Your own server**.
 
 If a database table changes, a new setup file must be made and pushed with it: `pnpm --filter @workspace/db generate`. The program applies it on its next start.
 

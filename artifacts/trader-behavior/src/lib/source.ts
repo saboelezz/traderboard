@@ -18,7 +18,7 @@ export const namedHabit = (t: { habit: string | null; habits?: string[] }): stri
   t.habit === "liquidated" ? HABITS.find(h => t.habits?.includes(h)) ?? null : t.habit;
 
 export type MeasureKey = "net" | "gross" | "won" | "lost" | "fees" | "habits" | "winRate" | "trades" | "days" | "perDay"
-  | "avg" | "avgWin" | "avgLoss" | "avgWinNet" | "avgLossNet" | "avgFee" | "factor" | "feeShare" | FeeMeasure;
+  | "avg" | "avgWin" | "avgLoss" | "avgWinNet" | "avgLossNet" | "avgFee" | "factor" | "feeShare" | "lossShare" | "netShare" | "wonTrades" | "lostTrades" | "netDay" | "avgGross" | FeeMeasure;
 export type FeeMeasure = "feeTaker" | "feeMaker" | "feeRebate" | "feeOther" | "feeLiquidation" | "feeUnknown";
 export type Unit = "money" | "pct" | "count" | "ratio";
 /** Narrows the trades a number counts. `habit` is the trade's main one, "any" or "none"; `pattern` any it showed. */
@@ -81,6 +81,8 @@ const feePart = (m: FeeMeasure): Measure => {
   return { unit: "money", adds: true, only: ts => ts.filter(t => of(t) !== 0), of: ts => -mine(ts), lines: ts => [line(undefined, "Trades that paid it", ts.length, "count"), line("×", "Average fee", over(-mine(ts), ts.length)), line("=", name, -mine(ts))] };
 };
 
+const sides = (name: string) => (ts: SourceTrade[]): Line[] => { const long = ts.filter(t => t.side === "long").length; return [line(undefined, "Long", long, "count"), line("+", "Short", ts.length - long, "count"), line("=", name, ts.length, "count")]; };
+
 interface Measure {
   unit: Unit;
   /** The trades that count for it. */
@@ -105,9 +107,11 @@ export const MEASURES: Record<MeasureKey, Measure> = {
   habits: { unit: "money", adds: true, by: "habit", only: habitual, of: ts => (ts.length ? net(ts) : null), lines: upToNet },
   winRate: { unit: "pct", of: ts => over(wins(ts), ts.length), lines: ts => [line(undefined, "Trades that made money after fees", wins(ts), "count"), line("÷", "Finished trades", ts.length, "count"), line("=", "Win rate", over(wins(ts), ts.length), "pct")] },
   trades: { unit: "count", adds: true, of: ts => ts.length, lines: ts => [line(undefined, "Made money", wins(ts), "count"), line("+", "Lost money or broke even", ts.length - wins(ts), "count"), line("=", "Finished trades", ts.length, "count")] },
+  wonTrades: { unit: "count", adds: true, only: won, of: ts => ts.length, lines: sides("Winning trades") }, lostTrades: { unit: "count", adds: true, only: lost, of: ts => ts.length, lines: sides("Losing trades") },
   days: { unit: "count", of: days, lines: ts => [line(undefined, "Finished trades", ts.length, "count"), line("÷", "Trades on a trading day, on average", over(ts.length, days(ts)), "ratio"), line("=", "Days with a finished trade", days(ts), "count")] },
   perDay: { unit: "ratio", of: ts => over(ts.length, days(ts)), lines: ts => [line(undefined, "Finished trades", ts.length, "count"), line("÷", "Days with a finished trade", days(ts), "count"), line("=", "Trades a day", over(ts.length, days(ts)), "ratio")] },
   avg: { unit: "money", of: ts => over(net(ts), ts.length), lines: ts => [line(undefined, "Result after fees", net(ts)), line("÷", "Finished trades", ts.length, "count"), line("=", "Average trade", over(net(ts), ts.length))] },
+  avgGross: { unit: "money", of: ts => over(gross(ts), ts.length), key: "gross", lines: ts => [line(undefined, "Before fees", gross(ts)), line("÷", "Finished trades", ts.length, "count"), line("=", "Average trade, before fees", over(gross(ts), ts.length))] },
   avgWin: { unit: "money", only: won, of: ts => over(gross(ts), ts.length), key: "gross", lines: ts => [line(undefined, "Won, before fees", gross(ts)), line("÷", "Winning trades", ts.length, "count"), line("=", "Average win", over(gross(ts), ts.length))] },
   avgLoss: { unit: "money", only: lost, of: ts => over(gross(ts), ts.length), key: "gross", lines: ts => [line(undefined, "Lost, before fees", gross(ts)), line("÷", "Losing trades", ts.length, "count"), line("=", "Average loss", over(gross(ts), ts.length))] },
   avgWinNet: { unit: "money", only: ts => ts.filter(t => t.net > 0), of: ts => over(net(ts), ts.length), lines: ts => [line(undefined, "Made, after fees", net(ts)), line("÷", "Trades that made money", ts.length, "count"), line("=", "Average win", over(net(ts), ts.length))] },
@@ -115,6 +119,9 @@ export const MEASURES: Record<MeasureKey, Measure> = {
   avgFee: { unit: "money", of: ts => over(-fees(ts), ts.length), key: "fees", lines: ts => [line(undefined, "Fees paid", -fees(ts)), line("÷", "Finished trades", ts.length, "count"), line("=", "Average fee", over(-fees(ts), ts.length))] },
   factor: { unit: "ratio", of: ts => over(gross(won(ts)), -gross(lost(ts))), key: "gross", lines: ts => [line(undefined, "Won, before fees", gross(won(ts))), line("÷", "Lost, before fees", gross(lost(ts))), line("=", "Profit factor", over(gross(won(ts)), -gross(lost(ts))), "ratio")] },
   feeShare: { unit: "pct", of: ts => over(fees(ts), gross(won(ts))), key: "fees", lines: ts => [line(undefined, "Fees paid", -fees(ts)), line("÷", "Won, before fees", gross(won(ts))), line("=", "Share of what you won", over(fees(ts), gross(won(ts))), "pct")] },
+  lossShare: { unit: "pct", of: ts => over(-gross(lost(ts)), gross(won(ts))), key: "gross", lines: ts => [line(undefined, "Lost, before fees", gross(lost(ts))), line("÷", "Won, before fees", gross(won(ts))), line("=", "Share of what you won", over(-gross(lost(ts)), gross(won(ts))), "pct")] },
+  netShare: { unit: "pct", of: ts => over(net(ts), gross(won(ts))), lines: ts => [line(undefined, "Result after fees", net(ts)), line("÷", "Won, before fees", gross(won(ts))), line("=", "Share of what you won", over(net(ts), gross(won(ts))), "pct")] },
+  netDay: { unit: "money", of: ts => over(net(ts), days(ts)), lines: ts => [line(undefined, "Result after fees", net(ts)), line("÷", "Days with a finished trade", days(ts), "count"), line("=", "Average day", over(net(ts), days(ts)))] },
 };
 
 /** The trades behind a number, from those of its dates. */
@@ -128,7 +135,7 @@ export const topTrade = <T extends SourceTrade>(trades: T[], where: Where | unde
 /** What one trade adds to it. Fees are money paid. */
 export const partOf = (m: MeasureKey, t: SourceTrade): number => { if (isFeePart(m)) return -FEE_PARTS[m].of(t); const k = MEASURES[m].key; return k === "fees" ? -t.fees : t[k ?? "net"]; };
 /** Every trade pulls it the same way, so a group has a share of the whole. */
-export const hasShares = (m: MeasureKey): boolean => m === "won" || m === "lost" || m === "fees" || m === "trades" || isFeePart(m);
+export const hasShares = (m: MeasureKey): boolean => m === "won" || m === "lost" || m === "fees" || m === "trades" || m === "wonTrades" || m === "lostTrades" || isFeePart(m);
 
 /** Where each group of trades came from: one row for an exchange's market. */
 export interface Origin { exchange: string; market: string; trades: number; first: string; last: string }

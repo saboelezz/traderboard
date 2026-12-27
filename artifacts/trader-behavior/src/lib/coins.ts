@@ -1,4 +1,8 @@
 import { coinOf } from "@/components/CoinLogo";
+import { say } from "@/lib/say";
+
+/** A coin of the balance: "$" is all dollar coins together, "" the rest. */
+export const coinName = (c: string) => (c === "$" ? say("Dollar coins") : c || say("Other coins"));
 
 /** Everything traded under one coin's name put together: its pairs, spot and futures, on every exchange. */
 export function perCoin<R extends { symbol: string }, C>(rows: R[], start: (coin: string) => C, add: (all: C, row: R) => void): C[] {

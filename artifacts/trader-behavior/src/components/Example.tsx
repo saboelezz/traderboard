@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Eye } from "lucide-react";
 import { Show } from "@clerk/react";
+import { ViewSwitch } from "@/components/layout/ViewSwitch";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { EXAMPLE_LOCKED, enterExample, leaveExample } from "@/lib/example";
@@ -44,6 +45,22 @@ export function OwnAccountOnly() {
     <div className="mx-auto max-w-md space-y-4 rounded-xl border border-border bg-card p-6 text-center">
       <h1 className="text-xl font-bold">{say("This page needs your own account")}</h1>
       <p className="text-sm text-muted-foreground">{say("Here you would add your trades and choose your settings. The example has neither.")}</p>
+      <div className="flex justify-center"><OwnTrades /></div>
+    </div>
+  );
+}
+
+/** Settings in the example: the one choice that needs no account. */
+export function ExampleSettings() {
+  return (
+    <div className="mx-auto max-w-md space-y-5 rounded-xl border border-border bg-card p-6 text-center">
+      <h1 className="text-xl font-bold">{say("Settings")}</h1>
+      <div className="space-y-3">
+        <h2 className="font-semibold">{say("How much to show")}</h2>
+        <p className="text-sm text-muted-foreground">{say("Lite shows the main things in plain words. Advanced shows every page, number and filter. Both use the same numbers.")}</p>
+        <div className="flex justify-center"><ViewSwitch /></div>
+      </div>
+      <p className="border-t border-border pt-5 text-sm text-muted-foreground">{say("Every other setting comes with your own account.")}</p>
       <div className="flex justify-center"><OwnTrades /></div>
     </div>
   );

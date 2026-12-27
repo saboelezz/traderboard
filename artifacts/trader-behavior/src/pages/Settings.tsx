@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Bell, CalendarRange, Check, Coins, LayoutDashboard, MousePointerClick, Palette, UserRound, type LucideIcon } from "lucide-react";
+import { Bell, CalendarDays, CalendarRange, Check, Coins, LayoutDashboard, MousePointerClick, Palette, UserRound, type LucideIcon } from "lucide-react";
 import { useLocationProperty } from "wouter/use-browser-location";
 import { AccountSection } from "@/components/AccountSection";
 import { ViewSwitch } from "@/components/layout/ViewSwitch";
 import { AlertSettings } from "@/components/AlertSettings";
+import { BoxPicker } from "@/components/BoxPicker";
 import { GuideSetting } from "@/components/Guide";
 import { LanguageButtons } from "@/components/Languages";
 import { useNoteChange, useNotes, type NoteKind } from "@/components/layout/Bell";
@@ -14,15 +15,19 @@ import { Switch } from "@/components/ui/switch";
 import { CURRENCIES, currencyOf, GROUPS, isCash, type CurCode, type Currency } from "@/lib/currencies";
 import { amountsHidden, currencyInfo, displayCurrency, setAmountsHidden, setDisplayCurrency } from "@/lib/currency";
 import { NumberStyles } from "@/components/NumberStyles";
-import { datesOf } from "@/lib/dates";
+import type { Kind } from "@/lib/calendar-days";
+import { leave, leftAt, type View as CalendarView } from "@/lib/calendar-place";
+import { datesOf, localDay } from "@/lib/dates";
 import { DENSITIES, setDensity, useDensity, type Density } from "@/lib/density";
 import { DIM_TITLES } from "@/lib/dim-names";
 import { DIMS, type Dim } from "@/lib/explore";
 import { useI18n } from "@/lib/i18n";
 import { setMainCurrency, useMainCurrencies } from "@/lib/main-currencies";
+import { EXTRAS, keepStatement, lastStatement, useCalendarBox, useStatementOptions, type Statement } from "@/lib/results-options";
 import { say } from "@/lib/say";
 import { setShowScores, useShowScores } from "@/lib/score-pref";
 import { openSource, PARTS, setSourcePref, useSourcePref, type Part, type SourcePref } from "@/lib/source-view";
+import { STEPS, useSpan, type Step } from "@/lib/span";
 import { useTheme, type Theme } from "@/lib/theme-context";
 import { sameDates, setSameDates } from "@/lib/use-dates";
 import { cn } from "@/lib/utils";
@@ -30,7 +35,7 @@ import { cn } from "@/lib/utils";
 /** Settings: every choice in one place, saved the moment it is made. What each one does is in the lib file it calls. */
 const SECTIONS: { id: string; title: string; icon: LucideIcon }[] = [
   { id: "look", title: "Look", icon: Palette }, { id: "money", title: "Money", icon: Coins }, { id: "numbers", title: "Numbers and their sources", icon: MousePointerClick },
-  { id: "dates", title: "Dates", icon: CalendarRange }, { id: "dashboard", title: "Dashboard", icon: LayoutDashboard }, { id: "notifications", title: "Notifications", icon: Bell },
+  { id: "dates", title: "Dates", icon: CalendarRange }, { id: "results", title: "Calendar and statements", icon: CalendarDays }, { id: "dashboard", title: "Dashboard", icon: LayoutDashboard }, { id: "notifications", title: "Notifications", icon: Bell },
   { id: "account", title: "Account and data", icon: UserRound },
 ];
 
@@ -68,6 +73,7 @@ export default function Settings() {
           <MoneySettings />
           <NumberSettings />
           <DateSettings />
+          <ResultSettings />
           <DashboardSettings />
           <div id="notifications" className="scroll-mt-16 space-y-5"><NoteSettings /><AlertSettings /></div>
           <div id="account" className="scroll-mt-16"><AccountSection /></div>
@@ -238,6 +244,23 @@ function DateSettings() {
   return (
     <Section id="dates">
       <Toggle on={same} set={on => { setSameDates(on); setSame(on); }} title={say("Same dates on every page")} about={say("The dates you choose on one page stay when you open another. Turn this off to let each page keep its own.")} />
+    </Section>
+  );
+}
+const COLUMNS: Record<Step, string> = { week: "Weeks", month: "Months", quarter: "Quarters", year: "Years" };
+function ResultSettings() {
+  const { t } = useI18n(), [box, setBox] = useCalendarBox(), options = useStatementOptions(), { span, setStep } = useSpan("pnl"), today = localDay();
+  const [place, setPlace] = useState<CalendarView>(() => leftAt(today)?.view ?? "year"), [first, setFirst] = useState(lastStatement);
+  const names: Record<Kind, string> = { pnl: t("nav.pnl"), cash: t("nav.cashFlow") };
+  return (
+    <Section id="results" about={say("The same choices are on the pages themselves. Whatever you change there is kept here too.")}>
+      <Row title={say("The calendar opens on")}>
+        <Choice<CalendarView> label={say("The calendar opens on")} value={place} set={v => { setPlace(v); leave({ view: v, y: Number(today.slice(0, 4)), m: Number(today.slice(5, 7)) - 1 }, today); }} options={[["month", say("Month")], ["year", say("Year")], ["years", say("All years")]]} />
+      </Row>
+      <Row title={say("Show in each box of the calendar")}><BoxPicker value={box} onChange={setBox} /></Row>
+      <Row title={say("Statements open on")}><Choice<Statement> label={say("Statements open on")} value={first} set={s => { setFirst(s); keepStatement(s); }} options={[["/income", names.pnl], ["/cash-flow", names.cash]]} /></Row>
+      <Row title={say("Columns of the statements")}><Choice<Step> label={say("Columns of the statements")} value={span.by} set={setStep} options={STEPS.map(s => [s, say(COLUMNS[s])])} /></Row>
+      {EXTRAS.map(e => <Toggle key={e.key} on={options.on(e.key)} set={on => options.set(e.key, on)} title={say(e.name)} about={say(e.about)} />)}
     </Section>
   );
 }

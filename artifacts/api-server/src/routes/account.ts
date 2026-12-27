@@ -2,7 +2,7 @@ import express, { Router, type IRouter } from "express";
 import { eq, sql } from "drizzle-orm";
 import { clerkClient } from "@clerk/express";
 import {
-  db, accountFlowsTable, ledgerTotalsTable, alertLogTable, alertSettingsTable, balanceDaysTable, dayNotesTable, exchangeLinksTable, feedbackTable, notificationMarksTable, pushDevicesTable, settingsTable, tradeFillsTable, tradesTable,
+  db, accountFlowsTable, ledgerTotalsTable, alertLogTable, alertSettingsTable, balanceDaysTable, dayNotesTable, exchangeLinksTable, expensesTable, feedbackTable, notificationMarksTable, pushDevicesTable, settingsTable, tradeFillsTable, tradesTable,
 } from "@workspace/db";
 import { currentUser } from "../middlewares/requireUser";
 import { logger } from "../lib/logger";
@@ -32,6 +32,7 @@ router.delete("/account", async (req, res): Promise<void> => {
       [pushDevicesTable, pushDevicesTable.userId], [alertLogTable, alertLogTable.userId],
       [balanceDaysTable, balanceDaysTable.userId], [accountFlowsTable, accountFlowsTable.userId],
       [ledgerTotalsTable, ledgerTotalsTable.userId], [notificationMarksTable, notificationMarksTable.userId],
+      [expensesTable, expensesTable.userId],
     ] as const) {
       await tx.delete(table).where(eq(owner, userId));
     }

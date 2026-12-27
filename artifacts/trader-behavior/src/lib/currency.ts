@@ -112,6 +112,8 @@ export function amt(abs: number, dec: number = moneyDec()): string {
 
 /** Like amt(), but keeps one decimal up to a million ("$ 478.9K"), for amounts shown as a sum the reader may add up. */
 export const amtSum = (abs: number): string => (cash && style === "short" && abs >= 1e4 && abs < 1e6 ? wrap(`${(abs / 1e3).toFixed(1)}K`) + hide(abs) : amt(abs));
+/** For a column that adds up on screen, such as a balance and what changed it: in full up to a million, also in the short style. */
+export const amtWhole = (abs: number): string => (!cash || style !== "short" || abs < 1000 ? amt(abs) : abs < 1e6 ? wrap(fixed(abs, 0)) : abs < 1e9 ? wrap(`${(abs / 1e6).toFixed(2)}M`) + hide(abs) : amt(abs));
 
 /** Gives every element showing a short amount a hover title with the full amount (several, if it has several). */
 const HIDDEN_ALL = new RegExp(HIDDEN.source, "g");
@@ -169,12 +171,14 @@ export const LOSS = "\u2064";
 export const tinted = (n: number): string => { const t = signedAmt(n), b = bare(t); return t === b ? t : LOSS + b; };
 export const tintedShort = (n: number): string => bare(amtShort(n));
 
+function digits(a: number, short: boolean): string {
+  if (!cash) return a === 0 ? "0" : a.toLocaleString("en-US", { maximumSignificantDigits: 2 });
+  if (!short) return a === 0 ? "0" : fixed(a, small(a, moneyDec()));
+  return a >= 1000 ? compact(a) : a >= 10 || style !== "cents" ? a.toFixed(small(a, 0)) : a.toFixed(info.dec);
+}
 function brief(n: number, short: boolean): string {
-  const a = Math.abs(n), neg = n < 0;
-  const out = (t: string) => (neg && t !== wrap("0") ? `(${t})` : t);
-  if (!cash) return out(wrap(a === 0 ? "0" : a.toLocaleString("en-US", { maximumSignificantDigits: 2 })));
-  if (!short) return out(wrap(a === 0 ? "0" : fixed(a, small(a, moneyDec()))));
-  return out(wrap(a >= 1000 ? compact(a) : a >= 10 || style !== "cents" ? a.toFixed(small(a, 0)) : a.toFixed(info.dec)));
+  const t = wrap(digits(Math.abs(n), short));
+  return n < 0 && t !== wrap("0") ? `(${t})` : t;
 }
 /** A signed amount for small cells: "$ 1.2K", "(₿ 0.0012)"; in full when the customer chose that. */
 export const amtShort = (n: number): string => brief(n, style === "short");
@@ -184,6 +188,14 @@ export function cellAmt(n: number, room: number): string {
   if (!cash || style === "short" || fits(long)) return long;
   const whole = wrap(fixed(a, 0));
   return fits(whole) ? whole : scaleAmt(n);
+}
+/** cellAmt() without the currency's sign, for the days of a year: the sign stands on the month above them. */
+export function dayAmt(n: number, room: number): string {
+  if (hidden) return DOTS;
+  // Coins and gold have long tails: five decimals here, the rest in the hover box.
+  if (!cash) return digits(Number(Math.abs(n).toFixed(5)), false);
+  const a = Math.abs(n), said = digits(a, style === "short");
+  return said.length <= room ? said : [fixed(a, 0), digits(a, true)].find(t => t.length <= room) ?? digits(a, true);
 }
 /** For the scale beside a chart, which has room for a short amount only, whatever the choice. */
 export const scaleAmt = (n: number): string => (n === 0 ? wrap("0") : bare(brief(n, true)));

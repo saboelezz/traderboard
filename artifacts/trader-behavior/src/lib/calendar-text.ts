@@ -6,7 +6,7 @@ const en = {
   legendStrength: "Stronger color = bigger result.",
   weekN: "Week {n}",
   wk: "Wk",
-  question: "How did each day, month and year go? Open any day to see its trades.",
+  question: "How did each day, month and year go? Open any day to look closer.",
   year: "Year", month: "Month", prev: "Previous", next: "Next",
   pickYear: "Choose a year", pickMonth: "Choose a month",
   bestMonth: "Best month", worstMonth: "Toughest month", bestDay: "Best day", worstDay: "Toughest day",

@@ -7,7 +7,6 @@ import { CoinLogo } from "@/components/CoinLogo";
 import DateChooser from "@/components/DateChooser";
 import { Fill } from "@/components/Fill";
 import { CURSOR, tipOf } from "@/components/FollowTip";
-import { useSetView } from "@/components/layout/ViewSwitch";
 import { TipBox } from "@/components/Tips";
 import { Button } from "@/components/ui/button";
 import { slotName, tick } from "@/lib/chart-names";
@@ -144,15 +143,12 @@ export function OneThing({ data, big = false }: { data: ReviewData; big?: boolea
 /** A coin with its logo, as the name of a ShareBar. The logo stands beside the line, so the name and its note share one baseline. */
 export const CoinLabel = ({ coin, name = coinTitle(coin) }: { coin: string; name?: string }) => <span className="relative inline-block ps-[30px]"><CoinLogo symbol={coin} size={22} className="absolute start-0 top-1/2 -translate-y-1/2" /><bdi className="text-[15px] font-semibold">{name}</bdi></span>;
 
-/** At the end of every page of Lite: the way to everything else. */
-export function MoreInAdvanced({ children }: { children: ReactNode }) {
-  const set = useSetView();
-  return (
-    <p className="pt-1 text-center text-sm text-muted-foreground">{children}{" "}
-      <button type="button" onClick={() => { set("advanced"); window.scrollTo({ top: 0 }); }} className={cn(LINK, "whitespace-nowrap")}>{say("Open this page in Advanced")}<ArrowRight aria-hidden className="h-4 w-4 rtl:rotate-180" /></button>
-    </p>
-  );
-}
+/** At the end of every page of Lite: what Advanced adds to it. The view itself is changed in Settings only. */
+export const MoreInAdvanced = ({ children }: { children: ReactNode }) => (
+  <p className="pt-1 text-center text-sm text-muted-foreground">{children}{" "}
+    <Link href="/settings" className={cn(LINK, "whitespace-nowrap")}>{say("Choose Advanced in Settings")}<ArrowRight aria-hidden className="h-4 w-4 rtl:rotate-180" /></Link>
+  </p>
+);
 
 export const LoadFailed = ({ onRetry }: { onRetry: () => void }) => (
   <div role="alert" className={cn(CARD, "flex flex-wrap items-center gap-3 text-[15px]")}><p className="flex-1">{say("This could not be loaded.")}</p><Button size="sm" variant="outline" onClick={onRetry}>{say("Try again")}</Button></div>

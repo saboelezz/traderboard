@@ -39,7 +39,7 @@ def column(period: Column, trades: list[Trade], history: list[Trade], clock: Clo
     return {
         **period, "finished": len(finished), "open": len(trades) - len(finished), "wins": wins, "winRate": wins / len(finished) if finished else None,
         "winTrades": len(winners), "winGross": won, "lossTrades": len(losers), "lossGross": lost, "coins": coins, "feesTotal": paid, "feeParts": total_parts(finished), "net": won + lost - paid,
-        **{k: board[k] for k in ("habits", "habitsNet", "habitTrades", "other")}, "tradingDays": len({t["day"] for t in finished}),
+        **{k: board[k] for k in ("habits", "habitsNet", "habitTrades", "other")}, "tradingDays": len({t["day"] for t in finished}), "volume": add(finished, "notional"),
     }
 
 
@@ -51,7 +51,7 @@ def total(columns: list[Column]) -> Column:
         for k in LINE:
             mine[k] += line[k]
     sums = {k: sum(c[k] for c in columns) for k in ("finished", "wins", "winTrades", "winGross", "lossTrades", "lossGross", "feesTotal", "net",
-                                                     "habitsNet", "habitTrades", "tradingDays")}
+                                                     "habitsNet", "habitTrades", "tradingDays", "volume")}
     return {
         "month": "total", "from": columns[0]["from"], "to": columns[-1]["to"], "partial": False, **sums,
         "open": columns[-1]["open"], "winRate": sums["wins"] / sums["finished"] if sums["finished"] else None, "coins": list(coins.values()),

@@ -99,6 +99,13 @@
       "when": 1798237957070,
       "tag": "0013_view",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798379682687,
+      "tag": "0014_expenses",
+      "breakpoints": true
     }
   ]
 }

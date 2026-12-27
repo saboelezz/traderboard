@@ -24,6 +24,7 @@ import { amtSum, currencyWord, plain } from "@/lib/currency";
 import { naturalStep } from "@/lib/explore";
 import { getJson } from "@/lib/get-json";
 import { useI18n } from "@/lib/i18n";
+import { KINDS, kindOf, whoOf, type Kind } from "@/lib/money-kinds";
 import { say, when } from "@/lib/say";
 import { sorted, type SortValue } from "@/lib/sort";
 import { useHistory } from "@/lib/use-history";
@@ -42,25 +43,6 @@ interface Row {
 }
 interface Data { known: boolean; currency: string; most: number | null; rows: Row[] }
 
-const KINDS = {
-  person: { name: () => say("People"), about: () => say("Binance Pay, to and from people") },
-  business: { name: () => say("Businesses"), about: () => say("Binance Pay, to and from businesses") },
-  pay: { name: () => say("Other Binance Pay"), about: () => say("Binance did not say who it was for") },
-  p2p: { name: () => say("P2P deals"), about: () => say("Coins bought from or sold to others for cash") },
-  bank: { name: () => say("Bank and card"), about: () => say("Bank transfers and card purchases") },
-  crypto: { name: () => say("Crypto wallets"), about: () => say("To and from addresses outside the exchange") },
-  internal: { name: () => say("Same exchange"), about: () => say("To and from other accounts on the same exchange") },
-  gift: { name: () => say("Gifts"), about: () => say("Gifts and red packets") },
-  refund: { name: () => say("Refunds"), about: () => say("Money given back to you") },
-};
-type Kind = keyof typeof KINDS;
-const kindOf = (r: Row): Kind => {
-  const t = r.info.type;
-  if (r.via === "pay") return t === "business" || t === "person" || t === "gift" || t === "refund" ? t : "pay";
-  return r.via === "p2p" ? "p2p" : r.via === "crypto" ? (t === "internal" ? "internal" : "crypto") : "bank";
-};
-const short = (a: string) => (a.length > 16 ? `${a.slice(0, 6)}…${a.slice(-5)}` : a);
-const whoOf = (r: Row) => r.info.who ?? (r.info.address ? short(r.info.address) : r.info.method ?? "");
 /** One person written in two ways is still one person. */
 const same = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase();
 const Money = ({ v, className }: { v: number; className?: string }) => <bdi dir="ltr" className={cn("tabular-nums", className)}>{amtSum(Math.abs(v))}</bdi>;

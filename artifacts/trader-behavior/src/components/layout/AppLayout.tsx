@@ -5,7 +5,7 @@ import { Link, useLocation } from "wouter";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme-context";
 import { Sidebar } from "./Sidebar";
-import { FullPageNote, useSavedView } from "./ViewSwitch";
+import { ChooseView, FullPageNote, useSavedView } from "./ViewSwitch";
 
 import { Bell } from "./Bell";
 import { CurrencyPicker } from "./CurrencyPicker";
@@ -203,6 +203,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
     localStorage.setItem("tb_nav_collapsed", String(next));
   };
 
+  if (view === "ask") return <ChooseView />;
   return (
     <div
       dir={dir}

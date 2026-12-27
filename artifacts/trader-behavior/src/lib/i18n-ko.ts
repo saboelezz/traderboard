@@ -15,7 +15,7 @@ const ko = {
     trades: "거래",
     behavior: "행동",
     risk: "위험",
-    pnl: "손익", incomeStatement: "손익계산서",
+    pnl: "손익",
     trends: "추세",
     reports: "보고서",
     news: "뉴스",

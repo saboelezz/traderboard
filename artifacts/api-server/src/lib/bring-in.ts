@@ -1,6 +1,6 @@
 import { eq, getTableColumns, sql } from "drizzle-orm";
 import {
-  db, accountFlowsTable, alertSettingsTable, balanceDaysTable, dayNotesTable, ledgerTotalsTable, notificationMarksTable, settingsTable, tradeFillsTable, tradeTagsTable, tradesTable,
+  db, accountFlowsTable, alertSettingsTable, balanceDaysTable, dayNotesTable, expensesTable, ledgerTotalsTable, notificationMarksTable, settingsTable, tradeFillsTable, tradeTagsTable, tradesTable,
 } from "@workspace/db";
 import type { Packed } from "./packed-account";
 
@@ -11,7 +11,7 @@ import type { Packed } from "./packed-account";
  */
 const TABLES = {
   trades: tradesTable, trade_fills: tradeFillsTable, account_flows: accountFlowsTable, ledger_totals: ledgerTotalsTable, balance_days: balanceDaysTable,
-  day_notes: dayNotesTable, settings: settingsTable, alert_settings: alertSettingsTable, notification_marks: notificationMarksTable,
+  day_notes: dayNotesTable, settings: settingsTable, alert_settings: alertSettingsTable, notification_marks: notificationMarksTable, expenses: expensesTable,
 } as const;
 
 /** Replaces what this account holds by what the file holds, all of it or nothing. The rows get this account's id, whatever the file says. */
@@ -24,6 +24,8 @@ export async function bringIn(userId: string, file: Packed): Promise<Record<stri
     const ids = await tx.execute<{ id: string }>(sql`select nextval(pg_get_serial_sequence('trades', 'id')) as id from generate_series(1, ${trades.length}::int)`);
     const newId = new Map(trades.map((t, i) => [t["id"], Number(ids.rows[i]!.id)]));
     for (const [name, table] of Object.entries(TABLES) as [keyof typeof TABLES, (typeof TABLES)[keyof typeof TABLES]][]) {
+      // Files packed before there were expenses don't have them: those typed in here stay.
+      if (name === "expenses" && !file[name]) continue;
       await tx.delete(table).where(eq(table.userId, userId));
       const rows = (file[name] ?? []).map(r => (name === "trades" ? { ...r, id: newId.get(r["id"]) } : r));
       added[name] = rows.length;

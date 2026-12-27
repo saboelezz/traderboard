@@ -14,7 +14,7 @@ const spec = (measure: MeasureKey, where?: SourceSpec["where"], to = "2026-12-05
 const value = (s: SourceSpec) => MEASURES[s.measure].of(behind(s, TRADES));
 
 test("each number is worked out from its own trades and dates", () => {
-  const all: Partial<Record<MeasureKey, number>> = { net: 33, gross: 54, won: 104, lost: -50, fees: -21, habits: -55, trades: 3, days: 2, avg: 11, avgWin: 52, avgLoss: -50, avgWinNet: 90, avgLossNet: -28.5, avgFee: -7, factor: 2.08, perDay: 1.5 };
+  const all: Partial<Record<MeasureKey, number>> = { net: 33, gross: 54, won: 104, lost: -50, fees: -21, habits: -55, trades: 3, days: 2, avg: 11, avgWin: 52, avgLoss: -50, avgWinNet: 90, avgLossNet: -28.5, avgFee: -7, factor: 2.08, perDay: 1.5, wonTrades: 2, lostTrades: 1, avgGross: 18, lossShare: 50 / 104, netShare: 33 / 104, netDay: 16.5 };
   for (const [k, v] of Object.entries(all)) assert.ok(Math.abs(value(spec(k as MeasureKey))! - v) < 1e-9, `${k}: ${value(spec(k as MeasureKey))}`);
   assert.equal(value(spec("winRate")), 1 / 3); // made 4 but paid 6 in fees: not a win
   assert.equal(value(spec("habits", { side: "short" })), null);
