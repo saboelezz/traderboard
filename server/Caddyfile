@@ -1,0 +1,8 @@
+{$DOMAIN} {
+	reverse_proxy site:3000 {
+		# The site believes this header, and without Cloudflare in front only a visitor could have written it.
+		header_up -CF-Connecting-IP
+		# Visitors wait a moment instead of seeing an error while an update restarts the site.
+		lb_try_duration 30s
+	}
+}

@@ -1,0 +1,60 @@
+# TraderBoard on one server of your own (a Hostinger VPS, for example): gateway, site and database together.
+# server/setup.sh writes the settings into .env and starts it. Steps in LAUNCH.md.
+name: traderboard
+
+x-logs: &logs
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "5"
+
+services:
+  # Makes and renews the https certificate, and passes visitors on to the site.
+  gateway:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?run server/setup.sh first}
+    volumes:
+      - ./server:/etc/caddy:ro
+      - certificates:/data
+    logging: *logs
+
+  site:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://traderboard:${DB_PASSWORD:?run server/setup.sh first}@db:5432/traderboard
+    depends_on:
+      db:
+        condition: service_healthy
+    # The site takes up to 20 seconds to finish open requests.
+    stop_grace_period: 30s
+    logging: *logs
+
+  # No "ports" on purpose: only the site reaches the database, never the internet.
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: traderboard
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?run server/setup.sh first}
+      POSTGRES_DB: traderboard
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      # Over the network: while the first setup runs, the database answers only inside its own container.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "traderboard"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+    logging: *logs
+
+volumes:
+  database:
+  certificates:

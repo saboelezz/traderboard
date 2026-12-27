@@ -48,7 +48,7 @@ It prints `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `ALERTS_RUN_SECRET`. Keep 
 
 ## 5. Try it yourself
 
-First, on Render open your service → **Connect → Outbound**, copy the addresses into the `SERVER_IPS` setting (separated by commas) and save. Binance customers need all of them for their key.
+**Binance needs fixed addresses.** Render sends from shared ranges (512 addresses in Frankfurt, seen in December 2026 under **Connect → Outbound IP Addresses**), and a Binance key with futures only accepts single addresses. So Binance futures customers can't connect to a site on Render's normal plans. Fixed addresses of your own (**Networking → Dedicated IPs**) cost 100 US dollars a month there, on the Pro plan of 25 US dollars a month; a server of your own is the cheaper way (**Your own server** below). Put the fixed addresses into the `SERVER_IPS` setting, separated by commas. The test copy works without this: bring your account in from a file, below.
 
 Then write a comment with the **Feedback** button at the top, open **Admin** in the menu, and answer it. Connect one exchange with a read-only key, to be sure the exchange accepts requests from the server's country.
 
@@ -102,7 +102,7 @@ Running it again replaces the earlier demo trades. Add `--replace-all` to also d
 
 ## Updating the site later
 
-Push to GitHub; Render rebuilds and restarts by itself.
+Push to GitHub; Render rebuilds and restarts by itself. On your own server, run the update line under **Your own server**.
 
 If a database table changes, a new setup file must be made and pushed with it: `pnpm --filter @workspace/db generate`. The program applies it on its next start.
 
@@ -135,8 +135,37 @@ Every page has a **Feedback** button. Comments arrive on the **Admin** page, whe
 
 Customers can connect Binance or Bybit with a key that can only read. The site checks it before keeping it, refusing any key that can withdraw, transfer or trade on spot, and then reads new trades every two minutes.
 
-**Binance futures:** Binance shows futures trades only to keys with "Enable Futures" switched on, and allows that only on keys limited to fixed IP addresses. Customers must therefore enter your server's outgoing addresses when they make the key. On Render they are listed under the service's **Connect → Outbound** tab. Put them in `SERVER_IPS` and the site shows them to customers. Bybit keys and Binance spot keys don't need this.
+**Binance futures:** Binance shows futures trades only to keys with "Enable Futures" switched on, and allows that only on keys limited to fixed IP addresses. Customers must therefore enter your server's outgoing addresses when they make the key. `SERVER_IPS` holds them, and the site shows them to customers. Your own server has one fixed address, and its setup fills it in; Render's normal plans have none (step 5). Bybit keys and Binance spot keys don't need this.
+
+## Your own server (Hostinger VPS)
+
+For the real launch: the server has a fixed address of its own, so Binance futures can connect, and it never sleeps. `docker-compose.yml` and the folder `server/` run the website, its database and the https certificate together.
+
+1. **Buy the VPS** at hostinger.com: plan **KVM 2** (8.99 US dollars a month when paid for 24 months, then 14.99; December 2026), location **Germany**, system **Ubuntu 24.04** without a panel. Never a location in the USA: Binance refuses requests from there.
+2. **Point your domain at it:** where you bought the domain, add one **A** record with the server's IPv4 address, and remove other A or AAAA records of the same name. For a first test, the server's own name in the Hostinger panel also works.
+3. **Open the server's terminal** in the Hostinger panel and run these, one after the other:
+
+```
+git clone https://github.com/saboelezz/traderboard.git /opt/traderboard
+cd /opt/traderboard
+bash server/setup.sh
+```
+
+It asks for the web address, the two Clerk keys, your sign-in e-mail and the e-mail address for customers. Then it installs what is missing, turns on the firewall, starts TraderBoard and sets up a backup every night. The first time takes several minutes; at the end it prints the address of your site.
+
+4. **Save a copy of the file `/opt/traderboard/.env`** in your password manager. Without its `EXCHANGE_KEYS_SECRET`, every customer has to connect their exchange again.
+5. Sign up, then bring your account in and connect Binance (step 5 above). Do this in the first days: Hostinger gives the money back within 30 days.
+
+| Later | In the terminal, inside `/opt/traderboard` |
+|---|---|
+| Update the site after a push to GitHub | `git pull && bash server/setup.sh` |
+| Change a setting | edit `.env`, then `docker compose up -d` |
+| See the site's messages | `docker compose logs --tail 100 site` |
+| Make a backup now | `bash server/backup.sh` |
+| Put a backup back | `bash server/restore.sh backups/traderboard-….dump` |
+
+The newest 14 nightly backups are in `/opt/traderboard/backups`, on the same server. Hostinger also copies the whole server every week. Download a backup to your own computer now and then: it holds customers' trades, so keep it private.
 
 ## Other hosts
 
-The `Dockerfile` also works on Railway, Fly.io or your own server. Give it a PostgreSQL database and the same settings. The program listens on `PORT` (3000 unless the host sets another) and answers health checks at `/api/healthz`.
+The `Dockerfile` also works on Railway, Fly.io or any other server. Give it a PostgreSQL database and the same settings. The program listens on `PORT` (3000 unless the host sets another) and answers health checks at `/api/healthz`.
