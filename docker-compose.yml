@@ -19,6 +19,7 @@ services:
       - "443:443/udp"
     environment:
       DOMAIN: ${DOMAIN:?run server/setup.sh first}
+      REDIRECT_FROM: ${REDIRECT_FROM:-http://unused.localhost}
     volumes:
       - ./server:/etc/caddy:ro
       - certificates:/data

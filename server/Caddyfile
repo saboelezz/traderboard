@@ -6,3 +6,8 @@
 		lb_try_duration 30s
 	}
 }
+
+# Other names of the same site (REDIRECT_FROM in .env, separated by commas) lead to the main address.
+{$REDIRECT_FROM:http://unused.localhost} {
+	redir https://{$DOMAIN}{uri} permanent
+}

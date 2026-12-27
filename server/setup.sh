@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.."
 ask() {
   local answer
   while :; do
-    if [ "${4:-}" = secret ]; then read -rsp "$2: " answer; echo; else read -rp "$2: " answer; fi
+    if [ "${4:-}" = secret ]; then read -rsp "$2: " answer; echo " (${#answer} characters received)"; else read -rp "$2: " answer; fi
     if [[ "$answer" =~ $3 ]]; then printf -v "$1" '%s' "$answer"; return; fi
     echo "  That does not look right. Please try again."
   done
@@ -19,7 +19,8 @@ if [ ! -f .env ]; then
   echo "Five questions. The answers stay on this server, in the file .env."
   ask DOMAIN "Web address, without https:// (example: traderboard.com)" '^[a-z0-9.-]+\.[a-z]{2,}$'
   ask CLERK_PUBLISHABLE_KEY "Clerk Publishable key" '^pk_(test|live)_[A-Za-z0-9+/=_-]+$'
-  ask CLERK_SECRET_KEY "Clerk Secret key (stays hidden while you paste it)" '^sk_(test|live)_[A-Za-z0-9+/=_-]+$' secret
+  # Letters and digits only after the start, so a key pasted twice in a row is refused.
+  ask CLERK_SECRET_KEY "Clerk Secret key (nothing shows while you paste it: paste once, then press Enter)" '^sk_(test|live)_[A-Za-z0-9]+$' secret
   ask ADMIN_EMAILS "Your sign-in e-mail (opens the Admin page)" "^[^@[:space:]']+@[^@[:space:]']+$"
   ask CONTACT_EMAIL "E-mail address customers can write to" "^[^@[:space:]']+@[^@[:space:]']+$"
 fi
@@ -38,6 +39,8 @@ if [ ! -f .env ]; then
   address=$(curl -4 -fsS https://1.1.1.1/cdn-cgi/trace | sed -n 's/^ip=//p')
   (umask 077; cat > .env.new <<END
 DOMAIN='$DOMAIN'
+# Other names that lead to it, separated by commas (example: www.traderboard.com). They need an A record too.
+REDIRECT_FROM=''
 CLERK_PUBLISHABLE_KEY='$CLERK_PUBLISHABLE_KEY'
 CLERK_SECRET_KEY='$CLERK_SECRET_KEY'
 ADMIN_EMAILS='$ADMIN_EMAILS'

@@ -160,6 +160,7 @@ It asks for the web address, the two Clerk keys, your sign-in e-mail and the e-m
 |---|---|
 | Update the site after a push to GitHub | `git pull && bash server/setup.sh` |
 | Change a setting | edit `.env`, then `docker compose up -d` |
+| Move to another web address | point its **A** record to the server, wait until it answers, then change `DOMAIN` in `.env`, put the old address and `www.` into `REDIRECT_FROM`, and run `docker compose up -d` |
 | See the site's messages | `docker compose logs --tail 100 site` |
 | Make a backup now | `bash server/backup.sh` |
 | Put a backup back | `bash server/restore.sh backups/traderboard-….dump` |
