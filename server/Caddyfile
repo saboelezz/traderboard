@@ -4,6 +4,8 @@
 		header_up -CF-Connecting-IP
 		# Visitors wait a moment instead of seeing an error while an update restarts the site.
 		lb_try_duration 30s
+		# Only the owner's private visitor dashboard may show a page inside its heatmap (computer, phone).
+		header_down Content-Security-Policy "frame-ancestors 'self'" "frame-ancestors 'self' http://localhost:8087 http://10.203.87.1:8082"
 	}
 }
 
