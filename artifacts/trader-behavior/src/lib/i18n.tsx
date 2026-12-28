@@ -15,7 +15,7 @@ const T = {
       review: "Review",
       tabHome: "Home", tabCalendar: "Calendar", tabTrades: "Trades", tabBehavior: "Behavior", tabMenu: "Menu",
       dashboard: "Dashboard", calendar: "Calendar", heatmaps: "Heatmaps",
-      strategies: "Strategies", assets: "Assets", myData: "My Data",
+      strategies: "Strategies", myStrategy: "My Strategy", assets: "Assets", myData: "My Data",
       trades: "Trades", behavior: "Behavior", risk: "Risk", 
       pnl: "Profit & Loss", statements: "Statements", cashFlow: "Cash Flow", trends: "Trends", reports: "Reports",
       payments: "Money In & Out", news: "News", fundamentals: "Market Fundamentals", research: "Research", library: "Research library", about: "About", feedback: "Feedback", admin: "Admin",

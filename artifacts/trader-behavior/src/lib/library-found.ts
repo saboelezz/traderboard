@@ -2,7 +2,7 @@
 export const FOUND: Record<string, Record<string, string>> = {
   ar: {
     "A loss hurts about twice as much as an equal gain pleases. People take risks to avoid a sure loss.": "ألم الخسارة نحو ضعف متعة ربح مساوٍ لها. ويخاطر الناس لتجنّب خسارة مؤكدة.",
-    "The same, measured: losses weigh about 2.25 times gains.": "الفكرة نفسها بالقياس: وزن الخسارة نحو 2.25 مرة من وزن الربح.",
+    "Measured in experiments: losses weigh about 2.25 times as much as gains.": "الفكرة نفسها بالقياس: وزن الخسارة نحو 2.25 مرة من وزن الربح.",
     "People keep money in separate \"accounts\" in their head. In trading, each position becomes its own account that they don't want to close at a loss.": "يضع الناس المال في «حسابات» منفصلة في أذهانهم. وفي التداول تصبح كل صفقة حسابًا مستقلًا لا يريدون إغلاقه بخسارة.",
     "A \"planner\" self and a \"doer\" self pull against each other. Rules are how the planner wins.": "في داخلنا «مخطِّط» و«منفِّذ» يتجاذبان. والقواعد هي طريقة المخطِّط للفوز.",
     "The standard overview of the field.": "المرجع الأساسي الشامل لهذا المجال.",
@@ -99,7 +99,7 @@ export const FOUND: Record<string, Record<string, string>> = {
   },
   tr: {
     "A loss hurts about twice as much as an equal gain pleases. People take risks to avoid a sure loss.": "Bir kayıp, eşit bir kazancın sevindirdiğinin yaklaşık iki katı üzer. İnsanlar kesin bir kayıptan kaçınmak için risk alır.",
-    "The same, measured: losses weigh about 2.25 times gains.": "Aynısı, ölçülmüş hâliyle: kayıplar kazançların yaklaşık 2,25 katı ağır basar.",
+    "Measured in experiments: losses weigh about 2.25 times as much as gains.": "Aynısı, ölçülmüş hâliyle: kayıplar kazançların yaklaşık 2,25 katı ağır basar.",
     "People keep money in separate \"accounts\" in their head. In trading, each position becomes its own account that they don't want to close at a loss.": "İnsanlar parayı kafalarında ayrı \"hesaplarda\" tutar. İşlemde her pozisyon, zararla kapatmak istemedikleri ayrı bir hesap olur.",
     "A \"planner\" self and a \"doer\" self pull against each other. Rules are how the planner wins.": "İçimizdeki \"planlayan\" ile \"yapan\" birbirini çeker. Planlayan, kurallarla kazanır.",
     "The standard overview of the field.": "Alanın temel genel bakışı.",
@@ -196,7 +196,7 @@ export const FOUND: Record<string, Record<string, string>> = {
   },
   es: {
     "A loss hurts about twice as much as an equal gain pleases. People take risks to avoid a sure loss.": "Una pérdida duele cerca del doble de lo que agrada una ganancia igual. La gente arriesga para evitar una pérdida segura.",
-    "The same, measured: losses weigh about 2.25 times gains.": "Lo mismo, medido: las pérdidas pesan unas 2,25 veces más que las ganancias.",
+    "Measured in experiments: losses weigh about 2.25 times as much as gains.": "Lo mismo, medido: las pérdidas pesan unas 2,25 veces más que las ganancias.",
     "People keep money in separate \"accounts\" in their head. In trading, each position becomes its own account that they don't want to close at a loss.": "La gente guarda el dinero en «cuentas» mentales separadas. En el trading, cada posición es una cuenta que no quieren cerrar con pérdida.",
     "A \"planner\" self and a \"doer\" self pull against each other. Rules are how the planner wins.": "Un yo «planificador» y un yo «ejecutor» tiran en sentidos opuestos. Las reglas son la forma en que gana el planificador.",
     "The standard overview of the field.": "La visión general de referencia en este campo.",
@@ -293,7 +293,7 @@ export const FOUND: Record<string, Record<string, string>> = {
   },
   zh: {
     "A loss hurts about twice as much as an equal gain pleases. People take risks to avoid a sure loss.": "亏损带来的痛苦约为同等盈利带来快乐的两倍。人们会为避免确定的亏损而冒险。",
-    "The same, measured: losses weigh about 2.25 times gains.": "同一结论的量化：亏损的分量约为盈利的 2.25 倍。",
+    "Measured in experiments: losses weigh about 2.25 times as much as gains.": "同一结论的量化：亏损的分量约为盈利的 2.25 倍。",
     "People keep money in separate \"accounts\" in their head. In trading, each position becomes its own account that they don't want to close at a loss.": "人们在心里把钱分成不同“账户”。交易中，每个仓位都成了一个不愿亏损结清的账户。",
     "A \"planner\" self and a \"doer\" self pull against each other. Rules are how the planner wins.": "“计划者”与“行动者”两个自我互相拉扯，规则是计划者取胜的方式。",
     "The standard overview of the field.": "该领域的标准综述。",
@@ -390,7 +390,7 @@ export const FOUND: Record<string, Record<string, string>> = {
   },
   ru: {
     "A loss hurts about twice as much as an equal gain pleases. People take risks to avoid a sure loss.": "Убыток ранит примерно вдвое сильнее, чем радует такая же прибыль. Люди рискуют, чтобы избежать верного убытка.",
-    "The same, measured: losses weigh about 2.25 times gains.": "То же, но измерено: убытки весят примерно в 2,25 раза больше прибылей.",
+    "Measured in experiments: losses weigh about 2.25 times as much as gains.": "То же, но измерено: убытки весят примерно в 2,25 раза больше прибылей.",
     "People keep money in separate \"accounts\" in their head. In trading, each position becomes its own account that they don't want to close at a loss.": "Люди мысленно держат деньги на отдельных «счетах». В торговле каждая позиция — свой счёт, который не хочется закрывать с убытком.",
     "A \"planner\" self and a \"doer\" self pull against each other. Rules are how the planner wins.": "«Планировщик» и «исполнитель» внутри нас тянут в разные стороны. Правила помогают победить планировщику.",
     "The standard overview of the field.": "Классический обзор этой области.",
@@ -487,7 +487,7 @@ export const FOUND: Record<string, Record<string, string>> = {
   },
   ko: {
     "A loss hurts about twice as much as an equal gain pleases. People take risks to avoid a sure loss.": "손실의 아픔은 같은 크기 수익의 기쁨보다 약 두 배 큽니다. 사람들은 확실한 손실을 피하려고 위험을 집니다.",
-    "The same, measured: losses weigh about 2.25 times gains.": "같은 내용을 측정한 결과, 손실의 무게는 수익의 약 2.25배입니다.",
+    "Measured in experiments: losses weigh about 2.25 times as much as gains.": "같은 내용을 측정한 결과, 손실의 무게는 수익의 약 2.25배입니다.",
     "People keep money in separate \"accounts\" in their head. In trading, each position becomes its own account that they don't want to close at a loss.": "사람들은 마음속에서 돈을 별도의 \"계좌\"로 나눕니다. 거래에서는 포지션마다 손실로 닫고 싶지 않은 계좌가 됩니다.",
     "A \"planner\" self and a \"doer\" self pull against each other. Rules are how the planner wins.": "\"계획하는 나\"와 \"행동하는 나\"가 서로 당깁니다. 규칙은 계획하는 내가 이기는 방법입니다.",
     "The standard overview of the field.": "이 분야의 표준 개관서입니다.",

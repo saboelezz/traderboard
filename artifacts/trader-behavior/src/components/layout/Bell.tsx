@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
-import { Bell as BellIcon, CalendarCheck, CircleHelp, Clock, Download, MessageSquare, Settings2, Unplug, X, Zap, type LucideIcon } from "lucide-react";
+import { Bell as BellIcon, CalendarCheck, CircleHelp, Clock, Compass, Download, MessageSquare, Settings2, Unplug, X, Zap, type LucideIcon } from "lucide-react";
 import { Tint } from "@/components/Amount";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { dayText, exchangeName, gapList, type CoverItem } from "@/lib/coverage";
@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 /** What the customer should know, in the top bar of every page. Data: GET /api/notifications (api-python/traderboard/notifications.py). */
 type Value = string | number | { money: number } | { hours: number } | { day: string };
 interface Text { t: string; v?: Record<string, Value> }
-export type NoteKind = "connection" | "gaps" | "long_open" | "liquidation" | "new_trades" | "review" | "reply" | "import";
+export type NoteKind = "connection" | "gaps" | "plan" | "long_open" | "liquidation" | "new_trades" | "review" | "reply" | "import";
 interface Note { id: string; kind: NoteKind; tone: "bad" | "warn" | "good" | "info"; title: Text; text: Text; href: string; at: string | null; read: boolean; gaps?: CoverItem[] }
 export interface Notes { notes: Note[]; unread: number; kinds: NoteKind[]; off: NoteKind[] }
 const KEY = ["notifications"];
@@ -39,7 +39,7 @@ export function useNoteChange() {
   });
 }
 
-const ICONS: Record<NoteKind, LucideIcon> = { connection: Unplug, gaps: CircleHelp, long_open: Clock, liquidation: Zap, new_trades: Download, review: CalendarCheck, reply: MessageSquare, import: Download };
+const ICONS: Record<NoteKind, LucideIcon> = { connection: Unplug, gaps: CircleHelp, plan: Compass, long_open: Clock, liquidation: Zap, new_trades: Download, review: CalendarCheck, reply: MessageSquare, import: Download };
 const TONES: Record<Note["tone"], string> = {
   bad: "bg-red-500/12 text-red-600 dark:text-red-400", warn: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
   good: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-400", info: "bg-primary/12 text-primary",

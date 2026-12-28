@@ -9,10 +9,12 @@ import { most } from "@/lib/heat";
 import { useI18n } from "@/lib/i18n";
 import { useReviewData, type ReviewData } from "@/lib/review-data";
 import { useReviewText } from "@/lib/review-text";
+import { usePlan } from "@/lib/plan";
 import { say } from "@/lib/say";
+import { strategyOf } from "@/lib/strategies";
 import { mainHabit } from "@/lib/try-rule";
 import { cn } from "@/lib/utils";
-import { CARD, LiteHead, LoadFailed, MoreInAdvanced, OneThing } from "./parts";
+import { CARD, LiteHead, LoadFailed, More, MoreInAdvanced, OneThing } from "./parts";
 
 /**
  * Behavior in Lite: one thing to work on, what each habit gave or took, and the days that go best. The last 90 days: enough trades to say something,
@@ -26,8 +28,22 @@ export default function LiteBehavior() {
       {isError ? <LoadFailed onRetry={() => refetch()} /> : !data ? <Skeleton className="h-96 rounded-2xl" />
         : !data.totals.finished ? <LatestTrades dates={dates} onGo={d => setOlder(around(dates, d))}><p className={CARD}>{t("behavior.noData")}</p></LatestTrades>
         : <><Main data={data} /><div className="grid items-start gap-4 lg:grid-cols-2"><Habits data={data} /><Days data={data} /></div></>}
+      <Strategy />
       <MoreInAdvanced>{say("For your score, the research behind it, hours and streaks:")}</MoreInAdvanced>
     </div>
+  );
+}
+
+/** The customer's own plan, or a way to choose one. */
+function Strategy() {
+  const { data } = usePlan(), s = strategyOf(data?.plan?.strategy);
+  if (!data) return null;
+  return (
+    <section className={cn(CARD, "flex flex-wrap items-center justify-between gap-x-6 gap-y-2")}>
+      <div className="min-w-0"><h2 className="text-lg font-bold">{s ? say("Your strategy: {name}", { name: say(s.name) }) : say("How do you like to trade?")}</h2>
+        <p className="mt-0.5 text-[15px] text-muted-foreground">{s ? say(s.line) : say("Choose a strategy, and we remind you kindly when a trade goes past your own rules.")}</p></div>
+      <More href="/my-strategy">{s ? say("See how it goes") : say("Choose a strategy")}</More>
+    </section>
   );
 }
 

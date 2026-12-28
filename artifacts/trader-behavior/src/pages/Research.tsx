@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import { Link, useLocation, useSearch } from "wouter";
-import { BookOpen, Bitcoin, ArrowUpRight, BrainCircuit, GraduationCap, Info, Clock, LibraryBig, Sparkles } from "lucide-react";
+import { BookOpen, Bitcoin, ArrowUpRight, BrainCircuit, Compass, GraduationCap, Info, Clock, LibraryBig, Sparkles } from "lucide-react";
 import { Amount } from "@/components/Amount";
 import DateChooser from "@/components/DateChooser";
 import { PageHead, PageTabs, Panel } from "@/components/Panel";
@@ -351,8 +351,10 @@ function TopicDetail({ topic, seen, range }: { topic: Topic; seen: Map<string, P
   );
 }
 
-/** The habits and the library behind them. */
-export const ResearchTabs = () => <PageTabs label={useI18n().t("nav.research")} tabs={[{ href: "/research", icon: BrainCircuit, name: say("Habits") }, { href: "/library", icon: LibraryBig, name: say("Library") }]} />;
+/** The habits, the strategies, and the library behind both. Visitors (`open`) have no habits of their own to look at. */
+export const ResearchTabs = ({ open }: { open?: boolean }) => (
+  <PageTabs label={useI18n().t("nav.research")} tabs={[...(open ? [] : [{ href: "/research", icon: BrainCircuit, name: say("Habits") }]), { href: "/strategy-guide", icon: Compass, name: say("Strategies") }, { href: "/library", icon: LibraryBig, name: say("Library") }]} />
+);
 
 /** What helped people in studies, in a line each; a click opens the habit it belongs to. */
 const HELPED: { topic: TopicId; text: () => string; cite: string }[] = [

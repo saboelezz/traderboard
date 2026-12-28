@@ -78,6 +78,7 @@
   --font-sans: var(--app-font-sans);
   --font-serif: var(--app-font-serif);
   --font-mono: var(--app-font-mono);
+  --font-name: var(--app-font-name);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -152,6 +153,8 @@
   /* Open Sans for reading and figures, Poppins for headings. */
   --app-font-sans: 'TB Signs', 'Open Sans', 'Inter', sans-serif;
   --app-font-head: 'TB Signs', 'Poppins', 'Open Sans', sans-serif;
+  /* The letters of the logo's name, for the landing page's headings. */
+  --app-font-name: 'Philosopher', var(--app-font-head);
   --app-font-serif: Georgia, serif;
   --app-font-mono: Menlo, monospace;
 }
@@ -527,3 +530,23 @@ body { transition: background-color .2s ease, color .2s ease; }
   }
 }
 
+/* ── THE LANDING PAGE'S STANDING BOARD (components/HabitBoard.tsx) ───────────────
+   Each tower has a top and two sides of height 1: --h stretches the sides up and lifts the top, so only transforms move. */
+.habit-board { --hb-light: #35579a; --hb-dark: #22396b; --hb-slab: #0c1a38; --hb-gold: hsl(42 60% 70%); --hb-rise: .7s cubic-bezier(.2, .8, .2, 1); }
+.hb-light { fill: var(--hb-light); } .hb-dark { fill: var(--hb-dark); } .hb-slab { fill: var(--hb-slab); }
+.hb-rim { fill: none; stroke: var(--hb-gold); stroke-width: 1.5; }
+.hb-tower { --top: #5fe0ab; --l: #2ba677; --r: #1b7d57; }
+.hb-tower[data-tone="down"] { --top: #ff9c93; --l: #e25a50; --r: #ad3a33; }
+.hb-tower { transition: opacity .5s; }
+.hb-tower[data-tone="quiet"] { opacity: 0; pointer-events: none; }
+.hb-side { transform: scaleY(var(--h)); transition: transform var(--hb-rise), fill .4s; }
+.hb-l { fill: var(--l); } .hb-r { fill: var(--r); }
+.hb-top { fill: var(--top); stroke: var(--r); stroke-width: .7; stroke-opacity: .55; stroke-linejoin: round; transform: translateY(calc(var(--h) * -1px)); transition: transform var(--hb-rise), fill .4s; }
+@media (hover: hover) { .hb-tower.cursor-pointer:hover { --top: #ffc2bc; } }
+@media (prefers-reduced-motion: no-preference) {
+  .hb-side { animation: hb-side .9s cubic-bezier(.2, .8, .2, 1) calc(var(--i) * 35ms) backwards; }
+  .hb-top { animation: hb-top .9s cubic-bezier(.2, .8, .2, 1) calc(var(--i) * 35ms) backwards; }
+}
+@media (prefers-reduced-motion: reduce) { .hb-tower, .hb-side, .hb-top { transition: none; } }
+@keyframes hb-side { from { transform: scaleY(1); } }
+@keyframes hb-top { from { transform: translateY(-1px); } }

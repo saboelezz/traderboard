@@ -1,15 +1,17 @@
 /**
- * The public research library: studies and books behind TraderBoard's habits, sorted into six
+ * The public research library: studies and books behind TraderBoard's habits and strategies, sorted into seven
  * streams. The list is built by scripts/research-library/build.mjs (core studies from
  * docs/RESEARCH_LIBRARY.md, the rest from Crossref with their DOI); this file only counts it.
  */
 
-export type Stream = "biases" | "emotions" | "social" | "risk" | "markets" | "fixes";
-export const STREAMS: Stream[] = ["biases", "emotions", "social", "risk", "markets", "fixes"];
+export type Stream = "strategies" | "biases" | "emotions" | "social" | "risk" | "markets" | "fixes";
+export const STREAMS: Stream[] = ["strategies", "biases", "emotions", "social", "risk", "markets", "fixes"];
 
 export interface LibraryItem {
   id: string;
   doi: string | null;
+  /** For books without a DOI: their page at Open Library. */
+  url?: string;
   title: string;
   authors: string[];
   more: boolean;
@@ -25,6 +27,8 @@ export interface LibraryItem {
   found?: string;
   /** The TraderBoard habit this study supports, when there is one. */
   habit?: string;
+  /** The strategies it speaks about (trader-behavior/src/lib/strategies.ts). */
+  strategies?: string[];
 }
 
 export interface Library { built: string; source: string; items: LibraryItem[] }

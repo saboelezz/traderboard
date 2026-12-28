@@ -148,6 +148,18 @@ def price_of(t: Trade, prices: dict[str, float]) -> float | None:
     return None if price is None else price * int(lot[0]) if lot else price
 
 
+def prices_in(market: dict[str, Any] | None) -> dict[str, float]:
+    prices: dict[str, float] = {}
+    for c in market["coins"] if market else ():
+        prices.setdefault(plain(c.symbol), c.price)  # the biggest of a name
+    return prices
+
+
+def moved_by(t: Trade, price: float | None) -> float | None:
+    """How far a price is from the entry, as a part of it: above 0 it went the trade's way, below 0 against it."""
+    return None if price is None or not t["entry_price"] else (price / t["entry_price"] - 1) * (1 if t["long"] else -1)
+
+
 def positions_view(trades: list[Trade], now: int, parts: dict[int, float] | None = None, prices: dict[str, float] | None = None, rate: float = 1) -> dict[str, Any]:
     """`trades` are in dollars; amounts come out times `rate`, prices stay in dollars. A trade's `then` is the rate of the day it closed."""
     parts, prices = parts or {}, prices or {}
@@ -158,7 +170,7 @@ def positions_view(trades: list[Trade], now: int, parts: dict[int, float] | None
     for t in here:
         u, hours, part = usual[t["instrument_type"]], max(0, now - t["opened_ms"]) / HOUR, parts.get(t["id"], 1)
         size, fees, price = t["notional"] * part, (t["fees"] or 0) * part, price_of(t, prices)
-        moved = None if price is None or not t["entry_price"] else (price / t["entry_price"] - 1) * (1 if t["long"] else -1)
+        moved = moved_by(t, price)
         result = None if moved is None else size * moved - fees
         rows.append({
             "id": t["id"], "openedAt": iso(t["opened_ms"]), "symbol": t["symbol"], "exchange": t["exchange"], "market": t["instrument_type"], "side": "long" if t["long"] else "short",
@@ -197,10 +209,7 @@ async def positions_page(request: Request, user: str = Depends(viewer)) -> Respo
     still = [t for t in trades if t["is_open"]]
     parts = await read_parts(pool, user, still) if still else {}
     market = await read_market() if any(parts.get(t["id"], 1) > 0 for t in still) else None
-    prices: dict[str, float] = {}
-    for c in market["coins"] if market else ():
-        prices.setdefault(plain(c.symbol), c.price)  # the biggest of a name
-    view = positions_view(trades, now, parts, prices, rate)
+    view = positions_view(trades, now, parts, prices_in(market), rate)
     tags = await tags_of(pool, [t for t in still if parts.get(t["id"], 1) > 0])
     for r in view["open"]:
         r["tags"] = tags[r["id"]]

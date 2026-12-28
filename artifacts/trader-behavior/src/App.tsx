@@ -45,6 +45,8 @@ const Fundamentals = lazy(() => import("@/pages/Fundamentals"));
 const SourceHealth = lazy(() => import("@/pages/SourceHealth"));
 const Research = lazy(() => import("@/pages/Research"));
 const Library = lazy(() => import("@/pages/Library"));
+const StrategyGuide = lazy(() => import("@/pages/StrategyGuide"));
+const MyStrategy = lazy(() => import("@/pages/MyStrategy"));
 const About = lazy(() => import("@/pages/About"));
 const Admin = lazy(() => import("@/pages/Admin"));
 const Settings = lazy(() => import("@/pages/Settings"));
@@ -256,6 +258,8 @@ function SignedInApp() {
         <Route path="/fundamentals" component={Fundamentals} />
         <Route path="/research" component={Research} />
         <Route path="/library"><Library /></Route>
+        <Route path="/strategy-guide"><StrategyGuide /></Route>
+        <Route path="/my-strategy" component={MyStrategy} />
         <Route path="/about" component={About} />
         <Route path="/admin" component={own(Admin)} />
         <Route path="/health" component={SourceHealth} />
@@ -287,7 +291,8 @@ function AppRoutes() {
           <Route path="/" component={Landing} />
           <Route path="/privacy" component={Privacy} />
           <Route path="/terms" component={Terms} />
-          {/* The research library and About are public. */}
+          {/* The research library, the strategies and About are public. */}
+          <Route path="/strategy-guide">{() => <PublicPage><StrategyGuide open /></PublicPage>}</Route>
           <Route path="/library">{() => <PublicPage><Library open /></PublicPage>}</Route>
           <Route path="/about">{() => <PublicPage><About /></PublicPage>}</Route>
           <Route component={() => <Redirect to="/sign-in" />} />

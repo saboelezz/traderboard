@@ -88,8 +88,8 @@ def test_only_a_whole_plan_that_makes_sense_is_saved():
     off, on = {"time": None, "days": 127}, {"time": "08:30", "days": 1}
     good = {"checkIn": on, "pattern": off, "importReminder": {"time": None, "days": 0}}
     assert asked_plan(good) == {"check_in_time": "08:30", "check_in_days": 1, "pattern_time": None, "pattern_days": 127, "import_time": None, "import_days": 0}
-    assert asked_plan({**good, "longOpen": True})["long_open"] is True
-    for wrong in (None, [], {}, {**good, "more": 1}, {**good, "longOpen": 1}, {**good, "pattern": None}, {k: v for k, v in good.items() if k != "pattern"},
+    assert asked_plan({**good, "longOpen": True, "planDrift": False}) == {**asked_plan(good), "long_open": True, "plan_drift": False}
+    for wrong in (None, [], {}, {**good, "more": 1}, {**good, "longOpen": 1}, {**good, "planDrift": None}, {**good, "pattern": None}, {k: v for k, v in good.items() if k != "pattern"},
                   *({**good, "checkIn": {**on, **slot}} for slot in ({"time": "24:00"}, {"time": "8:30"}, {"time": "08:30\n"}, {"days": 0}, {"days": 128}, {"days": True}, {"days": 1.5}, {"time": 830}, {"x": 1}))):
         assert asked_plan(wrong) is None, wrong
 

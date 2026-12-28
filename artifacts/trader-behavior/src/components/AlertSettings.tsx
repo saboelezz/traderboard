@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BellRing, Smartphone } from "lucide-react";
+import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -14,11 +15,11 @@ import { cn } from "@/lib/utils";
 
 /** What GET /api/alerts answers (api-python/traderboard/alerts.py). Days: bit 0 = Sunday. */
 interface Slot { time: string | null; days: number }
-interface Plan { checkIn: Slot; pattern: Slot; importReminder: Slot; longOpen: boolean }
+interface Plan { checkIn: Slot; pattern: Slot; importReminder: Slot; longOpen: boolean; planDrift: boolean }
 interface AlertState { ready: boolean; publicKey: string | null; plan: Plan; timeZone: string | null; devices: number }
 
 const KEY = ["alerts"];
-type Timed = Exclude<keyof Plan, "longOpen">;
+type Timed = Exclude<keyof Plan, "longOpen" | "planDrift">;
 const ROWS: { slot: Timed; title: AlertKey; text: AlertKey; defaultTime: string }[] = [
   { slot: "checkIn", title: "checkIn", text: "checkInText", defaultTime: "08:30" },
   { slot: "pattern", title: "pattern", text: "patternText", defaultTime: "08:00" },
@@ -170,6 +171,13 @@ export function AlertSettings() {
                 <p className="text-sm text-muted-foreground">{say("Once per futures trade, when it has been open longer than 9 in 10 of your winning ones. It can come at any hour. It needs a connected exchange, so that we know the trade is still open.")}</p>
               </div>
               <Switch id="alert-longOpen" checked={plan.longOpen} onCheckedChange={longOpen => setPlan({ ...plan, longOpen })} />
+            </li>
+            <li className="flex items-start justify-between gap-3 rounded-lg border border-border p-4">
+              <div className="min-w-0 space-y-0.5">
+                <label htmlFor="alert-planDrift" className="font-medium">{say("A trade goes past your plan")}</label>
+                <p className="text-sm text-muted-foreground">{say("A kind reminder of the rules you set yourself, once for each trade and rule. It can come at any hour. Open trades need a connected exchange, so that we know they are still open.")} <Link href="/my-strategy" className="font-medium text-primary hover:underline">{say("My Strategy")}</Link></p>
+              </div>
+              <Switch id="alert-planDrift" checked={plan.planDrift} onCheckedChange={planDrift => setPlan({ ...plan, planDrift })} />
             </li>
           </ul>
 

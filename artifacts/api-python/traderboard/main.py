@@ -10,8 +10,8 @@ import uvicorn
 from fastapi import Depends, FastAPI, Request
 from starlette.responses import Response
 
-from . import (accuracy, alerts, balance, behavior, board, calendar_year, cash_flow, check_in, coverage, days, expenses, guide, market, notifications, payments, positions, preferences, push, reports, review, risk,
-               rule_test, settings, statement, strategy, trade_chart, trade_list, trade_story, trends, typed_trades)
+from . import (accuracy, alerts, balance, behavior, board, calendar_year, cash_flow, check_in, coverage, days, expenses, guide, market, notifications, payments, plan, positions, preferences, push, reports, review,
+               risk, rule_test, settings, statement, strategy, trade_chart, trade_list, trade_story, trends, typed_trades)
 from .alert_sender import every_minute
 from .answers import answer
 from .auth import EXAMPLE_USER, Refused, viewer, visitor_address
@@ -76,7 +76,7 @@ async def not_too_many(request: Request, user: str = Depends(viewer)) -> None:
 
 app = FastAPI(lifespan=running, docs_url=None, redoc_url=None, openapi_url=None)
 for page in (board, statement, calendar_year, days, balance, cash_flow, expenses, strategy, coverage, accuracy, guide, trade_list, typed_trades, trade_story, trade_chart,
-             behavior, review, risk, market, trends, reports, positions, payments, preferences, rule_test, check_in, alerts, notifications):
+             behavior, review, risk, market, trends, reports, positions, payments, preferences, rule_test, plan, check_in, alerts, notifications):
     app.include_router(page.router, dependencies=[Depends(not_too_many)])
 app.include_router(alerts.scheduler)
 

@@ -26,7 +26,7 @@ How the analysis itself works is in [BEHAVIOR_METHOD.md](BEHAVIOR_METHOD.md). Th
 | Study | Found | Market |
 |---|---|---|
 | Kahneman & Tversky (1979). "Prospect theory: An analysis of decision under risk." *Econometrica* | A loss hurts about twice as much as an equal gain pleases. People take risks to avoid a sure loss. | L |
-| Tversky & Kahneman (1992). "Advances in prospect theory." *Journal of Risk and Uncertainty* | The same, measured: losses weigh about 2.25 times gains. | L |
+| Tversky & Kahneman (1992). "Advances in prospect theory." *Journal of Risk and Uncertainty* | Measured in experiments: losses weigh about 2.25 times as much as gains. | L |
 | Thaler (1985). "Mental accounting and consumer choice." *Marketing Science* | People keep money in separate "accounts" in their head. In trading, each position becomes its own account that they don't want to close at a loss. | L |
 | Thaler & Shefrin (1981). "An economic theory of self-control." *Journal of Political Economy* | A "planner" self and a "doer" self pull against each other. Rules are how the planner wins. | Theory |
 | Barberis & Thaler (2003). "A survey of behavioral finance." *Handbook of the Economics of Finance* | The standard overview of the field. | Review |
@@ -247,6 +247,13 @@ Start with a 2025 systematic review and meta-analysis of behavioural biases in i
 # Added on 2026-12-22
 
 Each study below was found in Crossref, and its line was written from its published abstract, not from the full paper. Many links go to the free working-paper version, whose year can differ from the journal's.
+
+### The strategies' books and studies
+
+Every strategy a customer can choose (`artifacts/trader-behavior/src/lib/strategies.ts`) rests on at least one book and one study. They are kept by hand in
+`scripts/research-library/strategies.json`: what each one says in one line, and which strategies it is about. After a change there, run
+`node scripts/research-library/strategies.mjs`; it adds them to the library without searching again. The studies' findings come from their abstracts.
+The books' lines say what a book is about; the 7 to 8% rule of O'Neil and the Connors tests were checked in several descriptions, not in the books.
 
 ## 14. Checking too often (myopic loss aversion)
 

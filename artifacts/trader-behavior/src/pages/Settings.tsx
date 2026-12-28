@@ -282,7 +282,7 @@ function DashboardSettings() {
 
 const KIND_NAMES: Record<NoteKind, [string, string]> = {
   connection: ["A connection has stopped", "New trades from an exchange are not arriving."], gaps: ["What your data covers", "What an exchange could not give us, so you know what the numbers cover."],
-  long_open: ["Open longer than your winners", "A trade still open after most of your winning ones had closed."], liquidation: ["Liquidations", "A trade that was liquidated in the last two weeks."],
+  plan: ["Trades past your plan", "When a trade goes past a rule you set on My Strategy."], long_open: ["Open longer than your winners", "A trade still open after most of your winning ones had closed."], liquidation: ["Liquidations", "A trade that was liquidated in the last two weeks."],
   new_trades: ["New trades arrived", "How many were added, and from where."], review: ["Your week or month is ready to review", "On the day after it ends."],
   reply: ["We answered your message", "Replies to what you send on the Feedback page."], import: ["Time to update your trades", "Once a week, only if you add files yourself."],
 };

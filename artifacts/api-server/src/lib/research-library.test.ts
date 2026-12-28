@@ -31,3 +31,12 @@ test("the shipped library is well formed: unique ids, known streams, a link or a
     assert.ok(i.doi?.startsWith("https://doi.org/") || (i.core && i.found), i.id);
   }
 });
+
+test("every strategy rests on at least one book and one study that we summed up", () => {
+  const items = (data as { items: LibraryItem[] }).items;
+  for (const s of ["trend", "breakout", "momentum", "swing", "reversion", "day", "scalp", "hold", "dca", "own"]) {
+    const mine = items.filter(i => i.strategies?.includes(s) && i.found);
+    assert.ok(mine.some(i => i.kind === "book") && mine.some(i => i.kind !== "book"), s);
+    for (const i of mine) assert.match(i.doi ?? i.url ?? "", /^https:\/\/(doi\.org|openlibrary\.org\/works)\//, i.id);
+  }
+});

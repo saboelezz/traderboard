@@ -16,6 +16,8 @@ export const alertSettingsTable = pgTable("alert_settings", {
   importDays: integer("import_days").notNull().default(64),
   /** Once per futures trade open longer than nine in ten of the trader's winners. Has no set time. */
   longOpen: boolean("long_open").notNull().default(false),
+  /** Once per trade and rule, when a trade goes past the customer's own plan. Has no set time. */
+  planDrift: boolean("plan_drift").notNull().default(false),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });
 

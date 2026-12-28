@@ -33,14 +33,16 @@ function Badge({ x, y, mark, r }: { x: number; y: number; mark: Mark; r: number 
 
 export const MoveMark = ({ mark }: { mark: Mark }) => <svg viewBox="0 0 36 36" className="h-8 w-8 shrink-0" aria-hidden="true"><Badge x={18} y={18} mark={mark} r={15.5} /></svg>;
 
-export function VolumeBoard({ className }: { className?: string }) {
+/** `active`: which of the marked moves to look at; the rest of the board steps back. */
+export function VolumeBoard({ className, active }: { className?: string; active?: number }) {
+  const now = active === undefined ? undefined : MOVES[active][0], away = (i: number) => ({ opacity: now === undefined || now === i ? 1 : 0.28, transition: "opacity .35s" });
   return (
     <svg viewBox="0 0 580 584" direction="ltr" overflow="visible" role="img" aria-label={say("A chessboard drawn as a market: time across, price up, and the volume in each square. Marks show the trader's good moves and lessons.")} className={cn("block h-auto w-full", className)} xmlns="http://www.w3.org/2000/svg">
       {Array.from({ length: 64 }, (_, i) => <rect key={i} x={X0 + (i % 8) * Q} y={Y0 + Math.floor(i / 8) * Q} width={Q} height={Q} fill={(i + Math.floor(i / 8)) % 2 === 0 ? "#35579A" : "#22396B"} />)}
       {COLUMNS.map((c, i) => {
         const x = X0 + i * Q, up = c.close < c.open, from = Y0 + Math.min(c.open, c.close) * Q, h = (sum(c.sold) + sum(c.bought)) / 760 * 40;
         return (
-          <g key={i}>
+          <g key={i} style={away(i)}>
             {c.sold.map((sold, k) => {
               const bought = c.bought[k], y = Y0 + (c.top + k) * Q;
               return <g key={k}><rect x={x} y={y} width={Q} height={Q} fill={bought > sold ? GREEN : CORAL} opacity={0.22 + 0.6 * (sold + bought) / BUSIEST} /><text x={x + Q / 2 + 3} y={y + Q / 2 + 5} fontSize="13" fontWeight="600" textAnchor="middle" fill="#fff">{sold}×{bought}</text></g>;
@@ -51,7 +53,7 @@ export function VolumeBoard({ className }: { className?: string }) {
           </g>
         );
       })}
-      {MOVES.map(([i, mark]) => <Badge key={i} x={X0 + i * Q + Q - 3} y={Y0 + COLUMNS[i].busiest * Q + 3} mark={mark} r={15} />)}
+      {MOVES.map(([i, mark]) => <g key={i} style={away(i)}><Badge x={X0 + i * Q + Q - 3} y={Y0 + COLUMNS[i].busiest * Q + 3} mark={mark} r={now === i ? 22 : 15} /></g>)}
       <g fontSize="14" fontWeight="600" fill={MUTED} textAnchor="end"><text x={X0 - 10} y={Y0 + 14}>{say("Price")}</text><text x={X0 - 6} y="571">{say("Volume")}</text></g>
     </svg>
   );

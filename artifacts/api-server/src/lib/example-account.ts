@@ -73,6 +73,8 @@ async function fill(now: Date): Promise<void> {
       await tx.insert(expensesTable).values(costs.map(e => ({ ...e, userId: EXAMPLE_USER })));
     }
     // The getting-started guide is for people with their own trades.
-    await tx.insert(settingsTable).values({ userId: EXAMPLE_USER, guideHiddenAt: now, reportSeenAt: now }).onConflictDoNothing();
+    // A strategy chosen a month ago, so My Strategy has something to show.
+    const plan = { strategy: "day", market: "all", rules: { max_loss: 2, max_hold: 12, max_per_day: 5, stop_after_losses: 3, wait_after_loss: 30 }, since: new Date(now.getTime() - 30 * 86_400_000).toISOString() };
+    await tx.insert(settingsTable).values({ userId: EXAMPLE_USER, guideHiddenAt: now, reportSeenAt: now, plan }).onConflictDoUpdate({ target: settingsTable.userId, set: { plan } });
   });
 }

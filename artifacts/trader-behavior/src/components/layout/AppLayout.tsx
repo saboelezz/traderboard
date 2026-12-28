@@ -187,7 +187,7 @@ function Source() {
 // ── AppLayout ─────────────────────────────────────────────────────────────────
 
 /** Pages to read or fill in, which stay narrow on a wide screen. */
-const NARROW = ["/settings", "/plans", "/feedback", "/about", "/privacy", "/terms", "/import", "/health", "/research", "/library"];
+const NARROW = ["/settings", "/plans", "/feedback", "/about", "/privacy", "/terms", "/import", "/health", "/research", "/library", "/strategy-guide", "/my-strategy"];
 
 export function AppLayout({ children }: { children: ReactNode }) {
   const { dir } = useI18n(), [path] = useLocation(), view = useSavedView();

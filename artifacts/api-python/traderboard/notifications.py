@@ -17,12 +17,13 @@ from .coverage import Said, read_coverage, says
 from .currency import asked_currency
 from .long_open import open_too_long
 from .periods import add_days
+from .plan import MOST_NOTES, open_against, read_plan, reminders, sentence
 from .trades import FIELDS, load_trades, prepared
 
 router = APIRouter()
 Note = dict[str, Any]
 # In the order of the Settings page. Each can be switched off there.
-KINDS = ("connection", "gaps", "long_open", "liquidation", "new_trades", "review", "reply", "import")
+KINDS = ("connection", "gaps", "plan", "long_open", "liquidation", "new_trades", "review", "reply", "import")
 FORCED_DAYS, NEW_DAYS, REPLY_DAYS, REMIND_AFTER = 14, 3, 30, 7
 MOST_ASKED = 100
 
@@ -45,6 +46,12 @@ def about_gaps(found: dict[str, Any]) -> list[Note]:
     sign = hashlib.sha1(",".join(f"{i['id']}:{i['state']}" for i in gaps).encode()).hexdigest()[:12]
     return [note(f"gaps:{sign}", "gaps", "info", says("What your data covers"), says("These are not in your numbers. Everything you see is as the exchange gives it."), "/health",
                  gaps=[{k: i[k] for k in ("id", "exchange", "group", "name", "state", "since")} for i in gaps])]
+
+
+def about_plan(found: list[dict[str, Any]]) -> list[Note]:
+    """`found`: what plan.reminders() gives. A trade that goes past another rule later is a new note."""
+    return [note(f"plan:{r['rule']}:{r['exchange']}:{r['symbol']}:{r['openedAt']}", "plan", "info", says("A gentle reminder of your plan"), sentence(r), "/my-strategy",
+                 r["openedAt"] if r["rule"] not in ("max_loss", "max_hold") else None) for r in found[:MOST_NOTES]]
 
 
 def about_long_open(found: dict[str, Any]) -> list[Note]:
@@ -108,6 +115,8 @@ async def notes_for(pool: Any, user: str, clock: Clock, currency: str, off: set[
     if not {"connection", "gaps"} <= off:
         found = await read_coverage(pool, user, now)
         notes += about_connections(found) + about_gaps(found)
+    if "plan" not in off and (plan := await read_plan(pool, user)):
+        notes += about_plan(reminders(plan, (await open_against(pool, user, plan, clock, now))[0]))
     if "long_open" not in off:
         notes += about_long_open(await open_too_long(pool, user, datetime.now(timezone.utc)))
     if "liquidation" not in off:

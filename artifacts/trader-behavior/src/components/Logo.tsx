@@ -15,6 +15,9 @@ const BOARD_WORD = "M302.6 100V46Q302.6 41.5 301.4 38.8Q300.1 36 295.6 36H293.6V
 /** The box around the name, and its shape: width over height. */
 const NAME_BOX = "0 33 541 69", NAME_SHAPE = 541 / 69;
 
+/** The rook alone, for a large drawing. */
+export const Rook = ({ className }: { className?: string }) => <svg viewBox="8.3 5.7 15.4 20.75" aria-hidden="true" className={className}><path d={ROOK} fill="#F1EDE3" /></svg>;
+
 /** The rook on its board. */
 export function LogoMark({ size = 28, className }: { size?: number; className?: string }) {
   const id = useId();

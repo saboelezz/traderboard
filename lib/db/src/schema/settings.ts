@@ -21,6 +21,8 @@ export const settingsTable = pgTable("settings", {
   notificationsOff: text("notifications_off").array().notNull().default([]),
   /** Reports the customer saved: a name, and what the Reports page showed (artifacts/api-python/traderboard/reports.py). */
   savedReports: jsonb("saved_reports").$type<{ name: string; view: string }[]>().notNull().default([]),
+  /** The strategy the customer chose, its rules as they set them, and since when (artifacts/api-python/traderboard/plan.py). */
+  plan: jsonb("plan").$type<{ strategy: string; market: string; rules: Record<string, number>; since: string }>(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 }, (t) => [uniqueIndex("settings_user_idx").on(t.userId)]);
 

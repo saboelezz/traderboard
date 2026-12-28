@@ -4,6 +4,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from .clock import DAY_MS
+from .plan import sentence
 from .rounding import whole
 
 WORDS = {
@@ -237,6 +238,16 @@ def import_message(language: str | None, last_added: int | None, now: int) -> di
 def _open_for(t: dict[str, Any], hours: float) -> str:
     """Under two days in hours, then in days."""
     return t["min"].format(n=max(1, whole(hours * 60))) if hours < 1 else t["h"].format(n=whole(hours)) if hours < 48 else t["d"].format(n=whole(hours / 24))
+
+
+def plan_message(found: list[dict[str, Any]]) -> dict[str, str] | None:
+    """For what plan.reminders() gives. In English for now, in every language."""
+    if not found:
+        return None
+    t, (first, *more) = WORDS["en"], found
+    said = sentence(first)
+    values = {k: _open_for(t, v["hours"]) if isinstance(v, dict) else v for k, v in said["v"].items()}
+    return written("A gentle reminder of your plan", " ".join([said["t"].format(**values), *([f"Other trades past your plan: {len(more)}."] if more else [])]), "/my-strategy", "plan")
 
 
 def long_open_message(language: str | None, found: dict[str, Any]) -> dict[str, str] | None:

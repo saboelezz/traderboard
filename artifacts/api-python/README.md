@@ -6,7 +6,7 @@ The site never notices which one answered.
 
 ## Moved
 
-The trades, calendar, Strategies, Assets, Behaviour, Review, Risk, Trends, Reports, Open Trades, Money In & Out, Settings, Check-in and Rule Test pages, phone alerts, notifications, single trades, and everything the dashboard asks for except live balances (`/api/tba/live`, still in the older server because it reads the
+The trades, calendar, Strategies, Assets, Behaviour, Review, Risk, Trends, Reports, Open Trades, Money In & Out, Settings, Check-in, Rule Test and My Strategy pages, phone alerts, notifications, single trades, and everything the dashboard asks for except live balances (`/api/tba/live`, still in the older server because it reads the
 exchanges) and Trends (`/api/trends-monthly`).
 
 | Address | File |
@@ -36,6 +36,7 @@ exchanges) and Trends (`/api/trends-monthly`).
 | `/api/alerts` with its `devices`, `test` and `run` | `alerts.py`, sending in `alert_sender.py`, words in `alert_text.py`, encryption in `push.py` |
 | `GET` and `POST /api/check-in` | `check_in.py` |
 | `GET /api/rule-test` | `rule_test.py` |
+| `GET`, `PUT` and `DELETE /api/plan`, `GET /api/plan/check`, `/api/plan/open` | `plan.py`: the strategy a customer chose and the trades past it; the strategies themselves are in the site's `lib/strategies.ts` |
 | `GET` and `POST /api/notifications` | `notifications.py` |
 
 Reading trades is in `trades.py`, who is asking in `auth.py`, currencies in `currency.py`.

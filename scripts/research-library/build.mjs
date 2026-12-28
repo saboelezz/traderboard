@@ -16,6 +16,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { plainText, relevant } from "./relevance.mjs";
+import { withStrategies } from "./strategies.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..", "..");
@@ -286,7 +287,8 @@ if (!CORE_ONLY) {
   }
 }
 
-const items = [...lib.values()].sort((a, b) => (b.core - a.core) || (b.cited - a.cited));
+// 4. The works behind the strategies. Some of them are found by the searches above, so without a search they are not all there.
+const items = CORE_ONLY ? [...lib.values()] : withStrategies([...lib.values()]);
 mkdirSync(dirname(OUT), { recursive: true });
 writeFileSync(OUT, JSON.stringify({ built: new Date().toISOString().slice(0, 10), source: CORE_ONLY ? "docs/RESEARCH_LIBRARY.md" : "Crossref (crossref.org)", items }) + "\n");
 const by = k => Object.entries(items.reduce((m, i) => ((m[i[k]] = (m[i[k]] ?? 0) + 1), m), {}));

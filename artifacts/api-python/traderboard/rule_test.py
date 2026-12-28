@@ -8,7 +8,7 @@ Rules depend on what was actually kept. A losing trade that was skipped can't st
 "stop after losses".
 """
 import math
-from bisect import bisect_right, insort
+from bisect import bisect_left, bisect_right, insort
 from collections import Counter
 from datetime import timedelta
 from statistics import median
@@ -19,7 +19,7 @@ from starlette.responses import Response
 
 from .answers import answer
 from .auth import viewer
-from .clock import Clock, iso, request_clock, request_range
+from .clock import Clock, iso, request_clock, request_range, to_ms
 from .currency import asked_currency
 from .habits import NIGHT_HOURS, SIZE_WINDOW, USUAL_MIN
 from .money import add, split
@@ -61,6 +61,24 @@ def summary(trades: list[Trade]) -> dict[str, Any]:
             "winRate": wins / len(done) if done else None, "maxDrawdown": fall}
 
 
+def broken_rules(t: Trade, clock: Clock, losses: list[int], sizes: list[float], that_day: int, rules: dict[str, Any]) -> dict[str, float]:
+    """The rules this trade breaks, in the order of RULES, and what it was instead. `losses`: when losing trades closed, in order. `sizes`: those of
+    the trades before it. `that_day`: how many were opened before it on its day. `rules`: a limit for each of RULES that is on."""
+    opened, found = t["opened_ms"], {}
+    before, usual = bisect_right(losses, opened), sizes[-SIZE_WINDOW:]
+    if rules.get("no_night") and clock.hour(opened) in NIGHT_HOURS:
+        found["no_night"] = 1
+    if (times := rules.get("max_size")) and len(usual) >= USUAL_MIN and (size := median(usual)) and t["notional"] > times * size:
+        found["max_size"] = t["notional"] / size
+    if (wait := rules.get("wait_after_loss")) and before and opened - losses[before - 1] < wait * 60_000:
+        found["wait_after_loss"] = (opened - losses[before - 1]) / 60_000
+    if (stop := rules.get("stop_after_losses")) and before >= stop and clock.day(losses[before - int(stop)]) == t["day"]:
+        found["stop_after_losses"] = before - bisect_left(losses, to_ms(clock.start_of_day(t["day"])))
+    if (most := rules.get("max_per_day")) and that_day >= most:
+        found["max_per_day"] = that_day + 1
+    return found
+
+
 def rule_test(period: list[Trade], history: list[Trade], rules: dict[str, Any], clock: Clock) -> dict[str, Any]:
     """Both oldest first. `history`, the trades before the period, sets the usual size and can start a pause, but is not tested."""
     # Every trade seen so far, kept or not: the usual size is what the trader usually does.
@@ -69,18 +87,10 @@ def rule_test(period: list[Trade], history: list[Trade], rules: dict[str, Any], 
     losses = sorted(t["closed_ms"] for t in history if t["net"] is not None and t["net"] < 0 and t["closed_ms"] is not None)
     broke: dict[int, str] = {}
     kept_on: Counter[str] = Counter()
-    wait, stop, most, times = (rules[k] for k in ("waitAfterLoss", "stopAfterLosses", "maxPerDay", "maxSizeTimes"))
+    limits = dict(zip(RULES, (rules[k] for k in ("noNight", "maxSizeTimes", "waitAfterLoss", "stopAfterLosses", "maxPerDay"))))
     for t in period:
-        before, recent = losses[:bisect_right(losses, t["opened_ms"])], sizes[-SIZE_WINDOW:]
-        broken = {
-            "no_night": rules["noNight"] and clock.hour(t["opened_ms"]) in NIGHT_HOURS,
-            "max_size": times and len(recent) >= USUAL_MIN and t["notional"] > times * median(recent),
-            "wait_after_loss": wait and before and t["opened_ms"] - before[-1] < wait * 60_000,
-            "stop_after_losses": stop and len(before) >= stop and clock.day(before[-stop]) == t["day"],
-            "max_per_day": most and kept_on[t["day"]] >= most,
-        }
+        rule = next(iter(broken_rules(t, clock, losses, sizes, kept_on[t["day"]], limits)), None)
         sizes.append(t["notional"])
-        rule = next((r for r in RULES if broken[r]), None)
         if rule:
             broke[t["id"]] = rule
             continue

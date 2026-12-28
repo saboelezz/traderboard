@@ -4,10 +4,11 @@ import asyncio
 import logging
 from typing import Any
 
-from .alert_text import check_in_message, import_message, long_open_message, pattern_message
+from .alert_text import check_in_message, import_message, long_open_message, pattern_message, plan_message
 from .check_in import todays_patterns
 from .clock import Clock, from_ms, now_ms, to_ms
 from .long_open import open_too_long
+from .plan import open_against, read_plan, reminders
 from .push import Sender, send
 
 log = logging.getLogger("traderboard")
@@ -56,6 +57,27 @@ async def _send_timed(pool: Any, row: Any, kind: str, clock: Clock, sender: Send
     return reached
 
 
+async def _claim(pool: Any, user: str, trades: dict[str, dict[str, Any]]) -> list[str]:
+    """Those of these alerts, by their kind, that never went out before."""
+    return [r["kind"] for r in await pool.fetch("""insert into alert_log (user_id, kind, local_date) select $1, kind, day from unnest($2::text[], $3::text[]) as t(kind, day)
+        on conflict do nothing returning kind""", user, list(trades), [t["openedAt"][:10] for t in trades.values()])]
+
+
+async def _send_plan(pool: Any, user: str, clock: Clock, sender: Sender, now: int) -> int:
+    """Once for each trade and rule of the customer's own plan, all new ones in one message."""
+    if not await pool.fetchval("select exists (select from push_devices where user_id = $1)", user) or not (plan := await read_plan(pool, user)):
+        return 0
+    found = reminders(plan, (await open_against(pool, user, plan, clock, now))[0])
+    trades = {f"plan:{r['rule']}:{r['exchange']}:{r['symbol']}:{r['openedAt']}": r for r in found}
+    claimed = await _claim(pool, user, trades) if trades else []
+    message = plan_message([r for kind, r in trades.items() if kind in claimed])
+    if not message:
+        return 0
+    reached = (await send_to(pool, user, message, sender))["sent"]
+    await pool.execute("update alert_log set delivered = $3 where user_id = $1 and kind = any($2::text[])", user, claimed, reached)
+    return reached
+
+
 async def _send_long_open(pool: Any, user: str, sender: Sender, now: int) -> int:
     """Once about each connected futures trade that ran past the limit, all new ones in one message."""
     if not await pool.fetchval("""select exists (select from push_devices where user_id = $1)
@@ -66,8 +88,7 @@ async def _send_long_open(pool: Any, user: str, sender: Sender, now: int) -> int
     trades = {f"long_open:{t['exchange']}:{t['symbol']}:{t['openedAt']}": t for t in found["open"] if t["upToDate"]}
     if not trades:
         return 0
-    claimed = [r["kind"] for r in await pool.fetch("""insert into alert_log (user_id, kind, local_date) select $1, kind, day from unnest($2::text[], $3::text[]) as t(kind, day)
-        on conflict do nothing returning kind""", user, list(trades), [t["openedAt"][:10] for t in trades.values()])]
+    claimed = await _claim(pool, user, trades)
     message = long_open_message(await pool.fetchval("select language from settings where user_id = $1", user), {**found, "open": [t for kind, t in trades.items() if kind in claimed]})
     if not message:
         return 0
@@ -79,7 +100,7 @@ async def _send_long_open(pool: Any, user: str, sender: Sender, now: int) -> int
 async def send_due(pool: Any, sender: Sender, now: int | None = None) -> dict[str, int]:
     now = now or now_ms()
     rows = await pool.fetch("""select a.*, s.language from alert_settings a left join settings s using (user_id)
-        where a.check_in_time is not null or a.pattern_time is not null or a.import_time is not null or a.long_open""")
+        where a.check_in_time is not null or a.pattern_time is not null or a.import_time is not null or a.long_open or a.plan_drift""")
     done = {"checked": len(rows), "sent": 0, "skipped": 0}
     for row in rows:
         # One customer's trouble must not cost the others their alerts, nor one alert the next.
@@ -92,6 +113,8 @@ async def send_due(pool: Any, sender: Sender, now: int | None = None) -> dict[st
         jobs = [_send_timed(pool, row, kind, clock, sender, now) for kind in kinds]
         if row["long_open"]:
             jobs.append(_send_long_open(pool, row["user_id"], sender, now))
+        if row["plan_drift"]:
+            jobs.append(_send_plan(pool, row["user_id"], clock, sender, now))
         for reached in await asyncio.gather(*jobs, return_exceptions=True):
             if isinstance(reached, BaseException):
                 log.error("An alert could not be sent", exc_info=reached)

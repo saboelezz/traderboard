@@ -19,11 +19,14 @@ START_DAYS = {"check_in": 127, "pattern": 127, "import": 64}  # every day, and S
 MOST_DEVICES = 10
 
 
+EXTRAS = {"longOpen": "long_open", "planDrift": "plan_drift"}  # on or off, with no time of their own
+
+
 def asked_plan(body: Any) -> dict[str, Any] | None:
     """The columns to save. None when something is missing or makes no sense."""
-    if not isinstance(body, dict) or body.keys() - {"longOpen"} != set(NAMES.values()) or not isinstance(body.get("longOpen", False), bool):
+    if not isinstance(body, dict) or body.keys() - EXTRAS.keys() != set(NAMES.values()) or not all(isinstance(body.get(k, False), bool) for k in EXTRAS):
         return None
-    plan = {"long_open": body["longOpen"]} if "longOpen" in body else {}
+    plan = {column: body[k] for k, column in EXTRAS.items() if k in body}
     for kind, name in NAMES.items():
         slot = body[name]
         if not isinstance(slot, dict) or slot.keys() != {"time", "days"}:
@@ -40,7 +43,7 @@ async def _state(request: Request, user: str, status: int = 200) -> Response:
     row = await pool.fetchrow("select * from alert_settings where user_id = $1", user)
     plan = {name: {"time": row[f"{k}_time"], "days": row[f"{k}_days"]} if row else {"time": None, "days": START_DAYS[k]} for k, name in NAMES.items()}
     return answer(request, {
-        "ready": push.SENDER is not None, "publicKey": push.SENDER.public if push.SENDER else None, "plan": {**plan, "longOpen": bool(row and row["long_open"])},
+        "ready": push.SENDER is not None, "publicKey": push.SENDER.public if push.SENDER else None, "plan": {**plan, **{k: bool(row and row[column]) for k, column in EXTRAS.items()}},
         "timeZone": row["time_zone"] if row else None, "devices": await pool.fetchval("select count(*) from push_devices where user_id = $1", user),
     }, status)
 

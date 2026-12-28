@@ -3,7 +3,7 @@ import { useEffect, useState, useRef } from "react";
 import { useIsAdmin } from "@/lib/use-is-admin";
 import { Link, useLocation } from "wouter";
 import {
-  ArrowLeftRight, BrainCircuit, CalendarDays, ChevronLeft, ChevronRight, ClipboardList, Database, FileText, FlaskConical,
+  ArrowLeftRight, BrainCircuit, CalendarDays, ChevronLeft, ChevronRight, ClipboardList, Compass, Database, FileText, FlaskConical,
   Globe, GraduationCap, Layers, LayoutDashboard, LineChart, ListOrdered, LogOut, Menu, Newspaper, Receipt,
   Settings as SettingsIcon, ShieldAlert, ShieldCheck, Target, Wallet, X, type LucideIcon,
 } from "lucide-react";
@@ -37,6 +37,7 @@ const NAV_GROUPS: { label: string; items: Item[] }[] = [
     { href: "/strategies", labelKey: "nav.strategies", icon: Target },
   ] },
   { label: "nav.improve", items: [
+    { href: "/my-strategy", labelKey: "nav.myStrategy", icon: Compass },
     { href: "/review", labelKey: "nav.review", icon: ClipboardList },
     { href: "/behavior", labelKey: "nav.behavior", icon: BrainCircuit },
     { href: "/risk", labelKey: "nav.risk", icon: ShieldAlert },
@@ -51,12 +52,12 @@ const NAV_GROUPS: { label: string; items: Item[] }[] = [
     { href: "/fundamentals", labelKey: "nav.fundamentals", icon: Globe },
   ] },
 ];
-/** The short menu of Lite (lib/view.ts). Its calendar and its profit and loss are one page. */
-const LITE: Item[] = ["/", "/calendar", "/trades", "/behavior", "/assets", "/news"].map(href => (href === "/calendar" ? { href, also: "/income", labelKey: "nav.pnl", icon: Receipt } : [...HOME, ...NAV_GROUPS.flatMap(g => g.items)].find(i => i.href === href)!));
+/** The short menu of Lite (lib/view.ts). Its calendar and its profit and loss are one page, and My Strategy opens from Behavior. */
+const LITE: Item[] = ["/", "/calendar", "/trades", "/behavior", "/assets", "/news"].map(href => (href === "/calendar" ? { href, also: "/income", labelKey: "nav.pnl", icon: Receipt } : { ...[...HOME, ...NAV_GROUPS.flatMap(g => g.items)].find(i => i.href === href)!, ...(href === "/behavior" && { also: "/my-strategy" }) }));
 // Always in view under the groups. The example account has nothing to import, so it opens on what its data covers.
 const FOOT: Item[] = [
   { href: inExample ? "/health" : "/import", also: inExample ? "/import" : "/health", labelKey: "nav.myData", icon: Database },
-  { href: "/research", also: "/library", labelKey: "nav.research", icon: GraduationCap },
+  { href: "/research", also: ["/library", "/strategy-guide"], labelKey: "nav.research", icon: GraduationCap },
   { href: "/settings", labelKey: "nav.settings", icon: SettingsIcon },
 ];
 const ADMIN: Item = { href: "/admin", labelKey: "nav.admin", icon: ShieldCheck };

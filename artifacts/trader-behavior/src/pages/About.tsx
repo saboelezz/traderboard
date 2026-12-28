@@ -42,7 +42,7 @@ export default function About() {
             <div key={s} className="rounded-lg border border-border p-3">
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-sm font-semibold">{lx(`s_${s}`)}</span>
-                <bdi dir="ltr" className="text-xs tabular-nums text-muted-foreground">{data ? count(i => i.stream === s) : "-"}</bdi>
+                <bdi dir="ltr" className="text-xs tabular-nums text-muted-foreground">{data ? count(i => i.stream === s || (s === "strategies" && !!i.strategies)) : "-"}</bdi>
               </div>
               <p className="text-xs text-muted-foreground mt-1">{lx(`s_${s}Text`)}</p>
             </div>
