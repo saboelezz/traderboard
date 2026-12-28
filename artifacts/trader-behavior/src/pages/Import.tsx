@@ -22,7 +22,7 @@ import { useI18n } from "@/lib/i18n";
 import { ExportHelp, Guide, useGuide } from "@/components/Guide";
 import { useGuideText } from "@/lib/guide-text";
 import { LINKS_KEY, useExchangeLinks } from "@/components/ExchangeLinks";
-import { CONNECTED, KeySteps, WAYS, type Connected } from "@/components/KeySteps";
+import { CONNECTED, KeyPromise, KeySteps, WAYS, type Connected } from "@/components/KeySteps";
 import { useDataHealth } from "@/lib/data-health";
 import { inExample } from "@/lib/example";
 import { oneOf, useKept } from "@/lib/use-kept";
@@ -540,6 +540,7 @@ function Connect({ exchange, onExchange }: { exchange: Connected; onExchange: (e
           ))}
         </div>
       </div>
+      <KeyPromise exchange={exchange} />
       {(["apiKey", "apiSecret"] as const).map(name => (
         <div key={name} className="space-y-2">
           <Label htmlFor={name}>{tx(name === "apiKey" ? "key" : "secret")}</Label>

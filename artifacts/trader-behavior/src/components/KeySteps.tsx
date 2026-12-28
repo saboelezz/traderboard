@@ -1,4 +1,4 @@
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Eye, Heart, KeyRound, LockKeyhole, Unlink, type LucideIcon } from "lucide-react";
 import { useExchangeLinks } from "@/components/ExchangeLinks";
 import { say } from "@/lib/say";
 
@@ -16,6 +16,40 @@ export const WAYS: Record<Connected, Way> = {
   kucoin: { name: "KuCoin", page: "https://www.kucoin.com/account/api", create: "Create API", kind: "API-Based Trading", right: "General", passphrase: true },
 };
 export const CONNECTED = Object.keys(WAYS) as Connected[];
+
+/**
+ * Said right above the two fields for the key. Each promise is something the code does: we only read (lib/exchange-fills.ts),
+ * the key is locked before it is saved (lib/secret-box.ts) and disconnecting deletes it (routes/exchange-links.ts).
+ */
+export function KeyPromise({ exchange }: { exchange: Connected }) {
+  const { name } = WAYS[exchange];
+  const promises: [LucideIcon, string, string][] = [
+    [Eye, say("We only read"), say("We never place a trade and never move your money. It stays on {name}, in your hands.", { name })],
+    [LockKeyhole, say("Your key stays locked"), say("We encrypt it before we save it. After that, only its last four characters are ever shown, even to you.")],
+    [KeyRound, say("Yours alone"), say("Only your own account shows your trades. We never sell your data and never use it for ads.")],
+    [Unlink, say("You are always in charge"), say("Disconnect whenever you like and we delete your key. The trades you brought in stay with you.")],
+  ];
+  return (
+    <section aria-labelledby="key-promise" data-testid="key-promise" className="space-y-4 rounded-xl border border-primary/30 bg-primary/5 p-4">
+      <div className="flex items-start gap-3">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><Heart aria-hidden className="h-5 w-5" /></span>
+        <div className="space-y-1">
+          <h3 id="key-promise" className="font-semibold">{say("Your trades are your story, and we take loving care of it")}</h3>
+          <p className="text-sm text-muted-foreground">{say("Thank you for trusting us. We use your key for one thing only: to show you your own trading, so you can see how you do and enjoy getting better.")}</p>
+        </div>
+      </div>
+      <ul className="grid gap-x-5 gap-y-3 sm:grid-cols-2">
+        {promises.map(([Icon, title, text]) => (
+          <li key={title} className="flex items-start gap-2.5">
+            <Icon aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+            <div className="space-y-0.5"><p className="text-sm font-medium">{title}</p><p className="text-xs leading-relaxed text-muted-foreground">{text}</p></div>
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs">{/* In a new tab, so a key already pasted is not lost. */}<a href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/privacy`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">{say("Read our full privacy policy")}<ExternalLink aria-hidden className="h-3 w-3 shrink-0" /></a></p>
+    </section>
+  );
+}
 
 /** Reading alone shows every wallet's balance; the list of futures trades needs one more switch on Binance. */
 function FuturesHelp({ address }: { address?: string | null }) {
