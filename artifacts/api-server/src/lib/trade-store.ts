@@ -1,4 +1,4 @@
-import { accountFlowsTable, db, exchangeLinksTable, tradesTable, tradeFillsTable } from "@workspace/db";
+import { accountFlowsTable, db, exchangeLinksTable, tradesTable, tradeFillsTable, tradeTagsTable } from "@workspace/db";
 import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { buildRoundTrips, groupOf, type Fill, type TradeDraft } from "./round-trips";
 import { applyFlows, type Flow } from "./trade-flows";
@@ -39,6 +39,8 @@ export async function storeTrades(userId: string, source: { fills: Fill[]; trade
     const write: TradeDraft[] = [];
     const removeKeys: string[] = [];
     const renames: { from: string; to: string }[] = [];
+    /** A row that goes, and the row of the same trade that takes over what the customer wrote on it. */
+    const carry: { from: typeof tradesTable.$inferSelect; to: string }[] = [];
 
     const add = (t: TradeDraft, status: StoredTrade["status"]) => {
       result.trades.push({ ...t, status });
@@ -99,12 +101,12 @@ export async function storeTrades(userId: string, source: { fills: Fill[]; trade
         const freshKeys = new Set(fresh.map(f => f.key));
         result.unmatched = unmatched.filter(u => freshKeys.has(u.fill.key));
 
-        const before = new Map<string, typeof tradesTable.$inferSelect>();
+        const before = new Map<string, typeof tradesTable.$inferSelect & { group: string }>();
         for (const g of touched) {
           const rows = await tx.select().from(tradesTable).where(and(
             eq(tradesTable.userId, userId), sql`starts_with(${tradesTable.sourceKey}, ${g})`,
           ));
-          for (const r of rows) before.set(r.sourceKey!, r);
+          for (const r of rows) before.set(r.sourceKey!, { ...r, group: g });
         }
         const built = new Set(trades.map(t => t.key));
         for (const t of trades) {
@@ -118,6 +120,13 @@ export async function storeTrades(userId: string, source: { fills: Fill[]; trade
           else if (!same(old, t)) add(t, "update");
         }
         removeKeys.push(...before.keys());
+        // The rest of a half closed trade was closed, or an older purchase of it was found: another row now covers that time.
+        for (const row of before.values()) {
+          const at = row.timestamp.getTime(), end = (t: TradeDraft) => (t.isOpen ? Infinity : (t.closedAt ?? t.timestamp).getTime());
+          const [to] = trades.filter(t => t.key.startsWith(row.group) && t.timestamp.getTime() <= at && end(t) >= at)
+            .sort((a, b) => +b.timestamp - +a.timestamp || Number(b.isOpen === row.isOpen) - Number(a.isOpen === row.isOpen));
+          if (to) carry.push({ from: row, to: to.key });
+        }
       }
       if (save) {
         for (const part of chunks(fresh)) {
@@ -148,9 +157,6 @@ export async function storeTrades(userId: string, source: { fills: Fill[]; trade
       for (const { from, to } of renames) {
         await tx.update(tradesTable).set({ sourceKey: to }).where(and(eq(tradesTable.userId, userId), eq(tradesTable.sourceKey, from)));
       }
-      for (const part of chunks(removeKeys)) {
-        await tx.delete(tradesTable).where(and(eq(tradesTable.userId, userId), inArray(tradesTable.sourceKey, part)));
-      }
       for (const part of chunks(write)) {
         const excluded = (column: string) => sql.raw(`excluded.${column}`);
         await tx.insert(tradesTable).values(part.map(({ key, ...t }) => ({ ...t, sourceKey: key, userId })))
@@ -159,12 +165,28 @@ export async function storeTrades(userId: string, source: { fills: Fill[]; trade
             // Remarks are left alone: the customer may have edited them. Tags hang on the row's id.
             set: {
               timestamp: excluded("timestamp"), closedAt: excluded("closed_at"), direction: excluded("direction"),
-              positionSize: excluded("position_size"), entryPrice: excluded("entry_price"), exitPrice: excluded("exit_price"),
+              positionSize: excluded("position_size"), lots: excluded("lots"), entryPrice: excluded("entry_price"), exitPrice: excluded("exit_price"),
               fees: excluded("fees"), realizedPnl: excluded("realized_pnl"), leverage: excluded("leverage"),
               marginUsed: excluded("margin_used"), isOpen: excluded("is_open"),
               funding: excluded("funding"), liquidated: excluded("liquidated"),
             },
           });
+      }
+      const tags = carry.length ? await tx.select().from(tradeTagsTable).where(inArray(tradeTagsTable.tradeId, carry.map(c => c.from.id))) : [];
+      for (const { from, to } of carry) {
+        const theirs = tags.filter(t => t.tradeId === from.id).map(t => t.tag);
+        if (!from.remarks && !from.mood && from.planFollowed === null && !theirs.length) continue;
+        const [row] = await tx.select().from(tradesTable).where(and(eq(tradesTable.userId, userId), eq(tradesTable.sourceKey, to)));
+        await tx.update(tradesTable).set({
+          remarks: [...new Set([from.remarks, row.remarks].filter(Boolean))].join("\n") || null,
+          mood: row.mood ?? from.mood, planFollowed: row.planFollowed ?? from.planFollowed,
+        }).where(eq(tradesTable.id, row.id));
+        const has = (await tx.select().from(tradeTagsTable).where(eq(tradeTagsTable.tradeId, row.id))).map(t => t.tag);
+        const add = theirs.filter(t => !has.includes(t));
+        if (add.length) await tx.insert(tradeTagsTable).values(add.map(tag => ({ tradeId: row.id, tag })));
+      }
+      for (const part of chunks(removeKeys)) {
+        await tx.delete(tradesTable).where(and(eq(tradesTable.userId, userId), inArray(tradesTable.sourceKey, part)));
       }
     }
     return result;

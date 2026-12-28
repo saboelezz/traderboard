@@ -174,7 +174,7 @@ def positions_view(trades: list[Trade], now: int, parts: dict[int, float] | None
         result = None if moved is None else size * moved - fees
         rows.append({
             "id": t["id"], "openedAt": iso(t["opened_ms"]), "symbol": t["symbol"], "exchange": t["exchange"], "market": t["instrument_type"], "side": "long" if t["long"] else "short",
-            "leverage": t["leverage"], "entryPrice": t["entry_price"], "quantity": t["position_size"] * part, "part": part if part < 1 else None, "size": size * rate,
+            "leverage": t["leverage"], "entryPrice": t["entry_price"], "quantity": t["position_size"] * part, "lots": t["lots"], "part": part if part < 1 else None, "size": size * rate,
             "price": price, "moved": moved, "fees": fees * rate, "result": None if result is None else result * rate, "hoursOpen": hours, "step": step_of(hours),
             "timesWinHold": hours / u["winHours"] if u["winHours"] else None, "timesSize": t["notional"] / u["size"] if u["size"] else None,
             "usualSize": u["size"] * rate if u["size"] else None, "timesLoss": -result / u["loss"] if u["loss"] and result is not None and result < 0 else None,

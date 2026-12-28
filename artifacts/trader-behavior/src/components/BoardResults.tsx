@@ -10,7 +10,7 @@ import { SourceScope, Sourced } from "@/components/Sourced";
 import { TradeTip, TradesTip } from "@/components/Tips";
 import { Liquidated } from "@/components/MoneyMoves";
 import { type BoardFilter } from "@/components/BoardControls";
-import { AmountSide, ariaSort, SortButton, useSort } from "@/components/SortHead";
+import { AmountSide, ariaSort, SortButton, TradeSub, useSort } from "@/components/SortHead";
 import TradeNotes from "@/components/TradeNotes";
 import TradeWords from "@/components/TradeWords";
 import { GAIN, OUT } from "@/components/Amount";
@@ -25,6 +25,7 @@ import { say, spanText, when, percent } from "@/lib/say";
 import { sorted, type SortValue } from "@/lib/sort";
 import { type FeeParts, namedHabit, tradesLink, whereOf, type Where } from "@/lib/source";
 import { useKept } from "@/lib/use-kept";
+import { cards } from "@/lib/cards";
 import { cn } from "@/lib/utils";
 
 /**
@@ -36,7 +37,7 @@ import { cn } from "@/lib/utils";
 interface TradeRow {
   id: number; at: string; closedAt: string | null; symbol: string; market: string; exchange: string; side: "long" | "short"; leverage: number;
   /** Prices in the display currency, size in coins. */
-  entry: number; exit: number | null; size: number;
+  entry: number; exit: number | null; size: number; lots?: number | null;
   gross: number; fees: number; feeParts?: FeeParts | null; funding?: number | null; net: number; habit: HabitId | null; habits: string[];
   mood: string | null; planFollowed: boolean | null; liquidated?: boolean; note: string | null; tags: string[];
 }
@@ -83,8 +84,8 @@ export default function BoardResults({ tile, filter, dense = false }: { tile: Ti
 
 const Box = ({ children }: { children: ReactNode }) => (
   // Never taller than most of the screen, however many trades there are.
-  <div className="max-h-[75vh] min-h-0 overflow-auto rounded-lg border border-border" tabIndex={0} role="region" aria-label={say("Results")}>
-    <table className="w-full text-[13px] leading-5 border-separate border-spacing-0">{children}</table>
+  <div className="max-h-[75vh] min-h-0 overflow-auto rounded-lg max-md:max-h-none border border-border" tabIndex={0} role="region" aria-label={say("Results")}>
+    <table ref={cards} className="cards w-full text-[13px] leading-5 border-separate border-spacing-0">{children}</table>
   </div>
 );
 
@@ -132,7 +133,7 @@ function Trades({ tile, filter, dense }: { tile: Tile; filter: BoardFilter; dens
   }, [data]);
   if (isLoading) return <Skeleton className="h-64 rounded-lg" />;
   if (isError) return <div className="text-sm space-y-2"><p>{tx("failed")}</p><Button size="sm" variant="outline" onClick={() => refetch()}>{tx("retry")}</Button></div>;
-  const folds = !dense && rows.length > FEW + 2, shown = folds && !open ? FEW : steps, list = tradesLink({ name: "", measure: "net", from: tile.from, to: tile.to, where: whereOf(filter) });
+  const folds = (!dense || window.innerWidth < 768) && rows.length > FEW + 2, shown = folds && !open ? FEW : steps, list = tradesLink({ name: "", measure: "net", from: tile.from, to: tile.to, where: whereOf(filter) });
   const by = (key: SortKey, label: string, names = false) => <SortButton id={key} label={label} sort={sort} onSort={setSort} names={names} />;
   const head = (key: SortKey, label: string, start = false, names = start) => <th className={cn(HEAD, "px-1.5", start ? "text-start" : "text-end")} aria-sort={ariaSort(sort, key)}>{by(key, label, names)}</th>;
   const t = tile.totals;
@@ -158,21 +159,22 @@ function Trades({ tile, filter, dense }: { tile: Tile; filter: BoardFilter; dens
                   {when(r.at, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
                   {!dense && <Under>{r.closedAt ? say("held {time}", { time: spanText((Date.parse(r.closedAt) - Date.parse(r.at)) / 60_000) }) : "-"}</Under>}
                 </td>
-                <td className={cn(CELL, "px-1.5")}>
+                <td className={cn(CELL, "card-lead px-1.5")}>
                   <Link href={`/trade/${r.id}`} className="font-medium text-primary hover:underline"><CoinLogo symbol={r.symbol} size={16} className="me-1.5" /><Ltr>{r.symbol}</Ltr></Link>
                   {!dense && <Under>{marketName(tx, r.market)}</Under>}
                 </td>
                 <td className={cn(CELL, "px-1.5")}>
-                  <AmountSide value={r.size * r.entry} side={tx(r.side)} leverage={r.leverage} size={r.size} line={dense} />
+                  <AmountSide value={r.size * r.entry} side={tx(r.side)} leverage={r.leverage} size={r.size} lots={r.lots} line={dense} />
                 </td>
                 {!dense && <><td className={cn(CELL, "px-1.5 text-end")}><Ltr>{plainNumber(r.entry)}</Ltr><Under><Ltr>{r.exit == null ? "-" : plainNumber(r.exit)}</Ltr></Under></td>
                 <td className={cn(CELL, "px-1.5 text-end")}><Money v={r.gross} /></td>
                 <td className={cn(CELL, "px-1.5 text-end")}>{r.liquidated && <Liquidated className="me-1" />}<Fees fees={r.fees} parts={r.feeParts} funding={r.funding}><Money v={-r.fees} /></Fees></td></>}
-                <td className={cn(CELL, "px-1.5 text-end")}>{dense && r.liquidated && <Liquidated className="me-1" />}<Money v={r.net} className="font-semibold" />{!dense && move != null && <Under><span title={say("How far the price moved for or against you")}><Ltr className={move < 0 ? OUT : GAIN}>{percent(Math.abs(move).toFixed(1))}</Ltr></span></Under>}</td>
-                <td className={cn(CELL, dense ? "px-1.5 max-w-24 truncate text-xs text-muted-foreground" : "px-1.5 max-w-28 whitespace-normal text-[11px] leading-4 text-muted-foreground")}><span className={dense ? undefined : "line-clamp-2"}>{namedHabit(r) ? rv(namedHabit(r) as HabitId) : "-"}</span></td>
+                <td className={cn(CELL, "card-net px-1.5 text-end")}>{dense && r.liquidated && <Liquidated className="me-1" />}<Money v={r.net} className="font-semibold" />{!dense && move != null && <Under><span title={say("How far the price moved for or against you")}><Ltr className={move < 0 ? OUT : GAIN}>{percent(Math.abs(move).toFixed(1))}</Ltr></span></Under>}</td>
+                <td className={cn(CELL, dense ? "px-1.5 max-w-24 truncate text-xs text-muted-foreground" : "px-1.5 max-w-28 whitespace-normal text-[11px] leading-4 text-muted-foreground")}><span className={dense ? undefined : "line-clamp-2 max-md:line-clamp-none"}>{namedHabit(r) ? rv(namedHabit(r) as HabitId) : "-"}</span></td>
                 <td className={cn(CELL, "px-1 min-w-[6rem]")}><TradeWords short part="mood" id={r.id} symbol={r.symbol} mood={r.mood} planFollowed={r.planFollowed} /></td>
                 <td className={cn(CELL, "px-1 min-w-[4rem]")}><TradeWords short part="plan" id={r.id} symbol={r.symbol} mood={r.mood} planFollowed={r.planFollowed} /></td>
                 <td className={cn(CELL, "px-1 max-w-32 whitespace-normal")}><TradeNotes id={r.id} symbol={r.symbol} tags={r.tags} note={r.note} suggestions={known} /></td>
+                <TradeSub side={tx(r.side)} at={r.at} />
               </tr>
             );
           })}
@@ -241,7 +243,7 @@ function Groups({ tile, filter, by, heading }: { tile: Tile; filter: BoardFilter
             <td className={cn(CELL, "px-1.5 text-end")}><Sourced {...of(c)} m="winRate" name={tx("winRate")}><Ltr>{pct(c.winRate)}</Ltr></Sourced></td>
             <td className={cn(CELL, "px-1.5 text-end")}><Sourced {...of(c)} m="gross" name={tx("gross_col")}><Money v={c.gross} /></Sourced></td>
             <td className={cn(CELL, "px-1.5 text-end")}><Sourced {...of(c)} m="fees" name={tx("fees")}><Money v={-c.fees} /></Sourced></td>
-            <td className={cn(CELL, "px-1.5 text-end font-semibold")}><Sourced {...of(c)} m="net" name={tx("net_col")}><Money v={c.net} /></Sourced></td>
+            <td className={cn(CELL, "card-net px-1.5 text-end font-semibold")}><Sourced {...of(c)} m="net" name={tx("net_col")}><Money v={c.net} /></Sourced></td>
             <td className={cn(CELL, "px-1.5 text-end")}>{c.habitTrades ? <Sourced {...of(c)} m="habits" name={tx("habits_col")}><Money v={c.habitNet} /></Sourced> : <span className="text-muted-foreground">-</span>}</td>
           </tr>
         ))}

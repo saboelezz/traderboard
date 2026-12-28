@@ -254,8 +254,8 @@ def explain(a: Snapshot, z: Snapshot, events: Iterable[Event], opened: dict[int,
     amount: dict[str, float] = defaultdict(float)
     known: dict[str, float] = defaultdict(float)  # dollars that events explain, by coin
     # A wallet read for the first time brings its money along: that is no growth.
-    joined = {k: v for k, v in z.parts.items() if k not in a.parts}
-    came = sum(joined.values()) if a.parts else 0.0
+    ra, rz = rate(a.day), rate(z.day)
+    came = sum(v for k, v in z.parts.items() if k not in a.parts) * rz if a.parts else 0.0
     for e in events:
         r = rate(utc_day(e.ms))
         amount[e.coin] += e.amount
@@ -277,7 +277,6 @@ def explain(a: Snapshot, z: Snapshot, events: Iterable[Event], opened: dict[int,
             known[coin] += sign * usd * rate(moment.day)
             sums["result"] += sign * usd * rate(moment.day)
             coins[asset]["futures"] += sign * usd * rate(moment.day)
-    ra, rz = rate(a.day), rate(z.day)
     held = [defaultdict(float), defaultdict(float)]
     for s, h in ((a, held[0]), (z, held[1])):
         for (_, coin), n in s.amounts.items():

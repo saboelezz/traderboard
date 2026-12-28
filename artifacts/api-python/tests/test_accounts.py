@@ -186,15 +186,15 @@ def anyio_backend():
 
 @pytest.mark.anyio
 async def test_the_example_can_be_seen_by_anyone_and_changed_by_nobody():
-    async def fresh():
+    async def fresh(_which):
         pass
 
     def ask(method="GET", **headers):
         return SimpleNamespace(method=method, headers={k.replace("_", "-"): v for k, v in headers.items()}, cookies={}, client=None,
                                app=SimpleNamespace(state=SimpleNamespace(old=SimpleNamespace(fresh_example=fresh))))
 
-    assert await auth.viewer(ask(x_example="1")) == "example"
-    for who, request, status in ((auth.viewer, ask("POST", x_example="1"), 403), (auth.signed_in, ask(x_example="1"), 403), (auth.viewer, ask(), 401),
+    assert await auth.viewer(ask(x_example="1")) == "example" and await auth.viewer(ask(x_example="mt")) == "example-mt"
+    for who, request, status in ((auth.viewer, ask("POST", x_example="1"), 403), (auth.signed_in, ask(x_example="1"), 403), (auth.viewer, ask("PUT", x_example="mt"), 403), (auth.signed_in, ask(x_example="mt"), 403), (auth.viewer, ask(), 401),
                                  (auth.viewer, ask(x_example="2"), 401), (auth.viewer, ask(authorization="Bearer a.b.c"), 401)):
         with pytest.raises(auth.Refused) as refused:
             await who(request)

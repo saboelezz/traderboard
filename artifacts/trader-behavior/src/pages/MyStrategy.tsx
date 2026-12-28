@@ -15,7 +15,7 @@ import { useLibrary } from "@/pages/Library";
 import { coinTitle } from "@/lib/coin-names";
 import { useI18n } from "@/lib/i18n";
 import { usePlan, usePlanCheck, usePlanOpen, useSavePlan, type OpenTrade, type Plan, type Score } from "@/lib/plan";
-import { percent, say, when } from "@/lib/say";
+import { listed, percent, say, when } from "@/lib/say";
 import { holdText, nearest, pastText, RULES, ruleText, STRATEGIES, strategyOf, type PlanMarket, type RuleId, type Rules, type Strategy } from "@/lib/strategies";
 import { cn } from "@/lib/utils";
 
@@ -163,7 +163,7 @@ function Chosen({ plan }: { plan: Plan }) {
     </section>
 
     {!data ? <Skeleton className="h-24 rounded-xl" /> : (
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 max-sm:grid-cols-2 max-sm:gap-2 max-sm:[&_.truncate]:whitespace-normal sm:grid-cols-2 lg:grid-cols-4">
         <Figure label={say("Kept to your plan")} value={now?.trades ? share(now) : say("No trades yet")} sub={now?.trades ? say("{k} of [n|# trade|# trades] since you chose it", { k: now.kept, n: now.trades }) : say("since you chose it")} />
         <Figure label={say("Before you chose it")} value={before?.trades ? share(before) : say("No trades yet")} sub={before?.trades ? say("{k} of the last [n|# trade|# trades]", { k: before.kept, n: before.trades }) : undefined} />
         {seen && <>
@@ -189,7 +189,7 @@ function Chosen({ plan }: { plan: Plan }) {
         <Panel title={say("Trades past your plan")} icon={HeartHandshake} note={say("Everyone has some. Look at what they have in common, not at each one.")}>
           {!now ? <Skeleton className="h-20 rounded-lg" /> : !now.past.length ? <p className="text-sm text-muted-foreground">{now.trades ? say("None since you chose it. Well done!") : say("None yet. We look at every trade you open from now on.")}</p> : <PastList s={now} />}
         </Panel>
-        <Panel title={say("Kind reminders")} icon={BellRing}>
+        <Panel folds title={say("Kind reminders")} icon={BellRing}>
           <p className="text-sm leading-relaxed">{say("When a trade goes past one of your rules, the bell at the top tells you, once for each trade and rule. For open trades it needs a connected exchange, so we know they are still open.")}</p>
           <p className="mt-2 text-sm"><Link href="/settings#notifications" className="font-semibold text-primary hover:underline">{say("Get them on your phone too")}</Link></p>
           <p className="mt-3 border-t border-border/60 pt-3 text-xs leading-relaxed text-muted-foreground">{say("We can't see your leverage or your stop-loss orders, so those stay with you.")} {say("A reminder is about your own rules. It never tells you to buy or sell.")}</p>
@@ -243,7 +243,7 @@ function OpenLine({ o }: { o: OpenTrade }) {
         <span className="block truncate"><bdi className="font-medium">{coinTitle(coinOf(o.symbol))}</bdi> <span className="text-xs text-muted-foreground">{o.side === "long" ? say("Long") : say("Short")}</span></span>
         <span className="block text-xs text-muted-foreground">{say("Open for {time}", { time: holdText(o.hoursOpen) })}{moved ? ` · ${o.moved! > 0 ? say("{n}% your way", { n: moved }) : say("{n}% against you", { n: moved })}` : ""}{o.before ? ` · ${say("opened before this plan")}` : ""}{o.upToDate ? "" : ` · ${say("as of your last update")}`}</span>
       </span>
-      {past ? <span className="max-w-[45%] shrink-0 rounded-lg bg-amber-500/15 px-2 py-1 text-xs font-medium text-amber-800 dark:text-amber-300">{say("Past your plan")}: {(Object.keys(o.rules) as RuleId[]).map(id => PAST[id]()).join(", ")}</span>
+      {past ? <span className="max-w-[45%] shrink-0 rounded-lg bg-amber-500/15 px-2 py-1 text-xs font-medium text-amber-800 dark:text-amber-300">{say("Past your plan")}: {listed((Object.keys(o.rules) as RuleId[]).map(id => PAST[id]()))}</span>
         : <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400"><CircleCheck aria-hidden className="h-4 w-4" />{say("In your plan")}</span>}
     </Link></li>
   );

@@ -5,7 +5,7 @@ import { hover } from "@/components/FollowTip";
 import { Info } from "@/components/Info";
 import { useNewestInView } from "@/components/SpanPicker";
 import { TipBox } from "@/components/Tips";
-import { LEAST, LOSS, amtWhole, tinted } from "@/lib/currency";
+import { LEAST, LOSS, amtWhole, numberStyle, tinted } from "@/lib/currency";
 import type { Term } from "@/lib/glossary";
 import type { Unit } from "@/lib/report";
 import { percent, say, spanText } from "@/lib/say";
@@ -158,10 +158,10 @@ export default function StatementTable<C extends Period, R extends Row<C>>({ col
   const sticky = "sticky start-0 z-10 bg-card", TOOL = "inline-flex items-center gap-1 rounded font-medium text-primary hover:underline";
   return (
       <div ref={box} className="overflow-x-auto rounded-xl border border-border bg-card">
-        <table className="w-full border-separate border-spacing-0 text-sm">
+        <table data-dense="" data-long={numberStyle() === "short" ? undefined : ""} className="w-full border-separate border-spacing-0 text-sm">
           <thead>
             <tr>
-              <td className={cn(sticky, "min-w-[11rem] border-b border-border px-3 py-2 align-bottom sm:min-w-[17.5rem]")}>
+              <td className={cn(sticky, "min-w-[9rem] border-b border-border px-3 py-2 align-bottom sm:min-w-[17.5rem]")}>
                 <span className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11px]">
                   {!allOpen && <button type="button" onClick={() => setOpen(l => [...new Set([...l, ...openable])])} title={say("Open all rows")} className={TOOL}><ChevronsUpDown className="h-3.5 w-3.5" />{say("Open all")}</button>}
                   {anyOpen && <button type="button" onClick={() => setOpen(() => [])} title={say("Close all rows")} className={TOOL}><ChevronsDownUp className="h-3.5 w-3.5" />{say("Close all")}</button>}
@@ -190,7 +190,7 @@ export default function StatementTable<C extends Period, R extends Row<C>>({ col
                 return list[0] === r && (
                   <tr key={`${r.of}-closed`} data-closed={r.of} className="text-[11px] text-muted-foreground">
                     <td colSpan={columns.length} className={cn("pb-1.5 pt-0.5", INDENT[Math.min(depth(r), 4)])}>
-                      <span className="sticky start-7 inline-flex flex-wrap gap-x-4 gap-y-0.5">
+                      <span className="sticky start-7 inline-flex flex-wrap gap-x-4 gap-y-0.5 max-md:max-w-[calc(100vw-11rem)]">
                         {list.map(g => <button key={g.key} type="button" data-opens={g.key} aria-expanded={false} onClick={() => setOpen(o => toggled(o, g.key))} {...about(g)} className="inline-flex items-center gap-0.5 rounded hover:text-primary">{g.label}<ChevronRight className="h-3 w-3 rtl:rotate-180" /></button>)}
                       </span>
                     </td>
@@ -204,7 +204,7 @@ export default function StatementTable<C extends Period, R extends Row<C>>({ col
               return (
                 <Fragment key={r.key}>
                 <tr data-row={r.key} className={cn("group", r.strong && "font-semibold", small && "text-[11px] text-muted-foreground")}>
-                  <td className={cn(sticky, edge, small ? "py-px" : "py-1.5", "pe-7", INDENT[Math.min(deep, 4)], compares && "align-top", r.sub && !small && "text-muted-foreground", r.strong && "bg-muted")}>
+                  <td className={cn(sticky, edge, small ? "py-px max-md:py-1.5" : "py-1.5 max-md:py-2", "pe-7", INDENT[Math.min(deep, 4)], compares && "align-top", r.sub && !small && "text-muted-foreground", r.strong && "bg-muted")}>
                     <span className="inline-flex min-w-0 items-center gap-1">
                       {holds.has(r.key) && r.look ? (
                         <>
@@ -222,13 +222,13 @@ export default function StatementTable<C extends Period, R extends Row<C>>({ col
                     </span>
                     {drawable && (
                       <button type="button" aria-pressed={drawn} onClick={() => setBars(l => toggled(l, r.key))} aria-label={say("Show {name} as bars", { name: r.name ?? r.label })} title={drawn ? say("Hide the bars") : say("Show as bars")}
-                        className={cn("absolute end-1 top-1/2 -translate-y-1/2 rounded p-0.5 text-primary transition-opacity hover:bg-primary/10 focus-visible:opacity-100 group-hover:opacity-100", drawn ? "opacity-100" : "opacity-0")}><BarChart3 className={small ? "h-3 w-3" : "h-3.5 w-3.5"} /></button>
+                        className={cn("absolute end-1 top-1/2 -translate-y-1/2 rounded p-0.5 text-primary transition-opacity hover:bg-primary/10 focus-visible:opacity-100 group-hover:opacity-100", drawn ? "opacity-100" : "opacity-0 [@media(hover:none)]:opacity-50")}><BarChart3 className={small ? "h-3 w-3" : "h-3.5 w-3.5"} /></button>
                     )}
                   </td>
                   {columns.map((c, i) => {
                     const h = hot(c), shown = h ? <Ltr>{h.text}</Ltr> : r.cell(c);
                     return (
-                      <td key={c.month} style={h?.style} className={cn("whitespace-nowrap px-3 text-end", small ? "py-px" : "py-1.5", edge,
+                      <td key={c.month} style={h?.style} className={cn("whitespace-nowrap px-3 text-end", small ? "py-px max-md:py-1.5" : "py-1.5 max-md:py-2", edge,
                         h ? h.className : cn(c.month === "total" && "sticky end-0 z-10 border-s border-border bg-muted", r.strong && "bg-muted"))}>
                         {wrap ? wrap(r, c, shown) : shown}
                         {compares && (ended(c) && ended(columns[i - 1]) ? <Change now={f(c)} before={f(columns[i - 1])} gain={!!r.amount} hot={!!h} name={periodName(by, columns[i - 1])} write={n => plainText(r.unit ?? (r.amount || r.whole ? "money" : "count"), n, r.whole)} /> : <span className="block h-3.5" />)}

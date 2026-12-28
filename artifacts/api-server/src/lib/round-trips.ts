@@ -47,6 +47,8 @@ export interface TradeDraft {
   symbol: string;
   direction: "buy" | "sell";
   positionSize: number;
+  /** The size in lots, for MetaTrader trades. */
+  lots?: number | null;
   entryPrice: number;
   exitPrice: number | null;
   fees: number;

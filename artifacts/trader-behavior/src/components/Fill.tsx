@@ -14,7 +14,7 @@ export function Fill({ text, parts }: { text: string; parts: Record<string, Reac
         // A bare number gets its own element: "5." alone has no letter to read its direction from, and Arabic would show ".5".
         const part = blank && parts[blank[1]], bare = typeof part === "string" || typeof part === "number";
         const mark = blank?.[2] === "." && textOf(part).endsWith(".") ? "" : blank?.[2];
-        return blank ? <span key={i} className={mark && "whitespace-nowrap"}>{bare && mark ? <bdi>{part}</bdi> : part}{mark}</span> : piece;
+        return blank ? <span key={i} className={mark && (typeof part === "string" && part.length > 24 ? "md:whitespace-nowrap" : "whitespace-nowrap")}>{bare && mark ? <bdi>{part}</bdi> : part}{mark}</span> : piece;
       })}
     </>
   );

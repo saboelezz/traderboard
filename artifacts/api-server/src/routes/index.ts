@@ -1,14 +1,10 @@
 import { Router, type IRouter } from "express";
 import healthRouter from "./health";
-import portfolioRouter from "./portfolio";
 import importRouter from "./import";
-import positionsRouter from "./positions";
-import insightsRouter from "./insights";
-import exchangeRouter from "./exchange";
+import dataHealthRouter from "./data-health";
 import accountRouter from "./account";
-import riskRouter from "./risk";
 import feedbackRouter from "./feedback";
-import tbaRouter from "./tba";
+import newsRouter from "./news";
 import moneyRouter from "./money";
 import exchangeLinksRouter from "./exchange-links";
 import libraryRouter, { publicLibraryRouter } from "./library";
@@ -27,17 +23,13 @@ router.use(requireUser);
 router.use(limit(600, 60_000));
 // Reading files and asking exchanges is the heaviest work.
 router.post(["/trades/import", "/tba/import/exchange-api", "/exchange-links"], limit(40, 10 * 60_000));
-router.use(portfolioRouter);
 router.use(importRouter);
 router.use(exchangeLinksRouter);
-router.use(positionsRouter);
-router.use(insightsRouter);
-router.use(exchangeRouter);
+router.use(dataHealthRouter);
 router.use(accountRouter);
-router.use(riskRouter);
 router.use(feedbackRouter);
 router.use(libraryRouter);
-router.use(tbaRouter);
+router.use(newsRouter);
 router.use(moneyRouter);
 
 export default router;

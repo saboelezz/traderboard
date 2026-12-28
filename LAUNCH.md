@@ -85,7 +85,7 @@ Running it again replaces the earlier demo trades. Add `--replace-all` to also d
 - The log on Render must not show a warning about a test key, `CONTACT_EMAIL`, `ADMIN_EMAILS` or `SERVER_IPS` when the program starts.
 - On Render, check that the database is on a paid plan with backups, and know how to restore one.
 - Use a free uptime service to check `https://YOUR-DOMAIN/api/healthz` every few minutes and email you when it fails.
-- Payments are not built. The site says everything is free during early access.
+- Payments are not built. The site shows three plans (Starter $9, Active $19, Pro $39 a month; `PlanCards.tsx`) and says everything is free during the beta. No feature is locked by plan yet.
 - Have a lawyer review the **Privacy policy** and **Terms** pages (`/privacy`, `/terms`). They describe what the site actually does, but they are drafts.
 - Check that `CONTACT_EMAIL` is right.
 - **Before you sell, get these in writing** (an e-mail that says yes is enough; keep it):
@@ -158,14 +158,14 @@ It asks for the web address, the two Clerk keys, your sign-in e-mail and the e-m
 
 | Later | In the terminal, inside `/opt/traderboard` |
 |---|---|
-| Update the site after a push to GitHub | `git pull && bash server/setup.sh` |
+| Update the site after a push to GitHub | wait for the green tick beside the push (all tests, `.github/workflows/tests.yml`), then `git pull && bash server/setup.sh` |
 | Change a setting | edit `.env`, then `docker compose up -d` |
 | Move to another web address | point its **A** record to the server, wait until it answers, then change `DOMAIN` in `.env`, put the old address and `www.` into `REDIRECT_FROM`, and run `docker compose up -d` |
 | See the site's messages | `docker compose logs --tail 100 site` |
 | Make a backup now | `bash server/backup.sh` |
 | Put a backup back | `bash server/restore.sh backups/traderboard-….dump` |
 
-The newest 14 nightly backups are in `/opt/traderboard/backups`, on the same server. Hostinger also copies the whole server every week. Download a backup to your own computer now and then: it holds customers' trades, so keep it private.
+The newest 14 nightly backups are in `/opt/traderboard/backups`, on the same server. `powershell -File server\fetch-backup.ps1` brings the newest one to your own computer (folder `TraderBoard-backups`, outside Google Drive): it holds customers' trades, so keep it private.
 
 ## Other hosts
 

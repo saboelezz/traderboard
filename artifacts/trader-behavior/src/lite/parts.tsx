@@ -40,7 +40,7 @@ export function LiteHead({ title, dates, onDates, children }: { title: string; d
       <div className="flex flex-wrap items-center gap-2">
         {dates && onDates && <>
           <div className="seg text-sm" role="group" aria-label={say("Dates")}>
-            {QUICK.map(([k, name]) => <button key={k} type="button" aria-pressed={dates.preset === k} onClick={() => onDates(datesOf(k))} className={cn("px-4 py-1.5 font-semibold", dates.preset !== k && "text-muted-foreground")}>{say(name)}</button>)}
+            {QUICK.map(([k, name]) => <button key={k} type="button" aria-pressed={dates.preset === k} onClick={() => onDates(datesOf(k))} className={cn("px-4 max-md:px-2.5 py-1.5 font-semibold", dates.preset !== k && "text-muted-foreground")}>{say(name)}</button>)}
           </div>
           <DateChooser value={dates} onChange={onDates} arrows={false} name={other ? undefined : say("Other dates")} />
         </>}
@@ -101,11 +101,11 @@ export const TradeLines = ({ trades }: { trades: ReportTrade[] }) => (
   <ul className="divide-y divide-border/70">
     {trades.map(t => (
       <li key={t.id}>
-        <Link href={`/trade/${t.id}`} className="-mx-3 flex items-center gap-3.5 rounded-lg px-3 py-3 hover:bg-muted/50">
+        <Link href={`/trade/${t.id}`} className="-mx-3 flex items-center gap-3.5 rounded-lg px-3 py-3 max-md:gap-2.5 max-md:py-1.5 hover:bg-muted/50">
           <CoinLogo symbol={t.symbol} size={32} />
-          <span className="min-w-0 flex-1">
+          <span className="min-w-0 flex-1 max-md:flex max-md:items-baseline max-md:gap-2">
             <bdi className="block truncate font-semibold">{coinTitle(t.coin)}</bdi>
-            <span className="block text-[13px] text-muted-foreground">{when(t.at, { month: "short", day: "numeric", ...(t.day.slice(0, 4) !== String(new Date().getFullYear()) && { year: "numeric" }), hour: "2-digit", minute: "2-digit" })}</span>
+            <span className="block text-[13px] text-muted-foreground max-md:shrink-0 max-md:text-xs">{when(t.at, { month: "short", day: "numeric", ...(t.day.slice(0, 4) !== String(new Date().getFullYear()) && { year: "numeric" }), hour: "2-digit", minute: "2-digit" })}</span>
           </span>
           <Amount v={t.net} className="shrink-0 text-lg font-bold" />
         </Link>

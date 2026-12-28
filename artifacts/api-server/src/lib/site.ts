@@ -3,6 +3,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { gzip } from "node:zlib";
 import express, { type Express } from "express";
+import { bannerOf, withShareAddress } from "./share-link.ts";
 
 /**
  * Serves the built website from this same server, so one program on one address runs everything.
@@ -30,13 +31,6 @@ export function siteConfig(env = process.env) {
 export function withConfig(html: string, config: object): string {
   const script = `<script>window.__TB_CONFIG__=${JSON.stringify(config).replace(/</g, "\\u003c")}</script>`;
   return html.replace("</head>", `${script}</head>`);
-}
-
-/** Apps that preview a shared link need the picture's full address, so the page names the address it was asked for on. */
-export function withShareAddress(html: string, host: string | undefined): string {
-  if (!host || !/^[a-z0-9.-]+(:\d+)?$/i.test(host)) return html;
-  const scheme = /^(localhost|127\.0\.0\.1)(:|$)/i.test(host) ? "http" : "https";
-  return html.replace('content="/opengraph.jpg"', `content="${scheme}://${host}/opengraph.jpg"`);
 }
 
 export function serveSite(app: Express, dir: string | undefined) {
@@ -87,7 +81,7 @@ export function serveSite(app: Express, dir: string | undefined) {
   // Every other address that is not the API is a page of the site.
   app.get(/^\/(?!api(\/|$)).*/, (req, res) => {
     res.setHeader("Cache-Control", "no-cache");
-    res.type("html").send(withShareAddress(current(), req.get("host")));
+    res.type("html").send(withShareAddress(current(), req.get("host"), bannerOf(dir, req.query["line"])));
   });
   return true;
 }

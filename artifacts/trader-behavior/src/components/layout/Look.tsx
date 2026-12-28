@@ -10,7 +10,7 @@ import { useTheme } from "@/lib/theme-context";
 export function TextSize() {
   const at = TEXT_SIZES.indexOf(useTextSize());
   const step = (by: number, label: string, text: string, look: string) => (
-    <button type="button" onClick={() => setTextSize(TEXT_SIZES[at + by])} disabled={!TEXT_SIZES[at + by]} aria-label={say(label)} title={say(label)} className={`px-3 py-1 font-semibold text-muted-foreground disabled:opacity-40 ${look}`}>{text}</button>
+    <button type="button" onClick={() => setTextSize(TEXT_SIZES[at + by])} disabled={!TEXT_SIZES[at + by]} aria-label={say(label)} title={say(label)} className={`px-3 py-1 max-md:min-h-10 max-md:min-w-10 font-semibold text-muted-foreground disabled:opacity-40 ${look}`}>{text}</button>
   );
   return (
     <div className="seg" role="group" aria-label={say("Text size")}>
@@ -27,7 +27,7 @@ export function ThemeSwitch() {
     <div className="seg" role="group" aria-label={say("Colors")}>
       {([["light", Sun, "Light"], ["dark", Moon, "Dark"]] as const).map(([k, Icon, label]) => {
         const on = (theme === "dark") === (k === "dark");
-        return <button key={k} type="button" aria-pressed={on} onClick={() => { if (!on) toggle(); }} className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold text-muted-foreground"><Icon aria-hidden className="h-3.5 w-3.5" />{say(label)}</button>;
+        return <button key={k} type="button" aria-pressed={on} onClick={() => { if (!on) toggle(); }} className="inline-flex items-center gap-1.5 px-3 py-1 max-md:min-h-10 text-xs font-semibold text-muted-foreground"><Icon aria-hidden className="h-3.5 w-3.5" />{say(label)}</button>;
       })}
     </div>
   );
@@ -38,7 +38,7 @@ export function Look() {
   const { theme } = useTheme(), Icon = theme === "dark" ? Moon : Sun;
   return (
     <Popover>
-      <PopoverTrigger aria-label={say("Appearance")} title={say("Appearance")} className="grid h-8 w-8 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground data-[state=open]:bg-muted"><Icon aria-hidden className="h-4 w-4" /></PopoverTrigger>
+      <PopoverTrigger aria-label={say("Appearance")} title={say("Appearance")} className="grid h-8 w-8 max-md:h-10 max-md:w-10 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground data-[state=open]:bg-muted"><Icon aria-hidden className="h-4 w-4" /></PopoverTrigger>
       <PopoverContent align="end" sideOffset={8} className="w-auto space-y-3 rounded-2xl">
         <div className="space-y-1.5"><p className="text-xs font-medium text-muted-foreground">{say("Colors")}</p><ThemeSwitch /></div>
         <div className="space-y-1.5"><p className="text-xs font-medium text-muted-foreground">{say("Text size")}</p><TextSize /></div>

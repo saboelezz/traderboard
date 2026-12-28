@@ -14,7 +14,7 @@ import { CoinNow } from "@/components/MarketBits";
 import { Ltr, pct } from "@/components/MoneyBoard";
 import { Liquidated } from "@/components/MoneyMoves";
 import { Figure, Switch } from "@/components/Panel";
-import { AmountSide, SortButton, ariaSort, useSort } from "@/components/SortHead";
+import { AmountSide, SortButton, TradeSub, ariaSort, useSort } from "@/components/SortHead";
 import { SourceScope, Sourced } from "@/components/Sourced";
 import { Inside, SumsTip, TradeTip, VersusTip, sumRows, type Versus } from "@/components/Tips";
 import { Button } from "@/components/ui/button";
@@ -34,6 +34,8 @@ import { useDates } from "@/lib/use-dates";
 import { useHistory } from "@/lib/use-history";
 import { oneOf, useKept } from "@/lib/use-kept";
 import { useTrades } from "@/lib/use-trades";
+import { adds } from "@/lib/adds";
+import { cards, isPhone } from "@/lib/cards";
 import { cn } from "@/lib/utils";
 
 /**
@@ -64,7 +66,7 @@ function OneCoin({ coin }: { coin: string }) {
   const { view, change, undo, canUndo } = useHistory<View>(`tb_coin_${coin}`, START, read);
   const [way, setWay] = useKept<"each" | "sum">("tb_coin_chart", "each", oneOf(["each", "sum"] as const));
   const [sort, setSort] = useSort<SortBy>("tb_sort_coin_trades", SORTS, { key: "at", down: true });
-  const [more, setMore] = useState(FIRST);
+  const [more, setMore] = useState(() => (isPhone() ? 10 : FIRST));
   const { trades: loaded, from: asked, isError, refetch } = useTrades(range.from, range.to);
 
   /** The dates stand in the address too, so coming back from a trade finds them. */
@@ -99,7 +101,7 @@ function OneCoin({ coin }: { coin: string }) {
         <h1 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight"><CoinLogo symbol={coin} size={32} /><bdi dir="ltr">{coin}</bdi></h1>
         <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{say("How this coin went for you, and how you trade it.")}</p>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 max-md:w-full">
         {choices.length > 1 && (
           <select value={coin} onChange={e => go(coinPage(e.target.value, range.from, range.to))} aria-label={say("Go to another coin")} title={say("Go to another coin")} className="h-9 rounded-lg border border-border bg-card px-2 text-sm font-medium">
             {choices.map(c => <option key={c} value={c}>{c}</option>)}
@@ -160,7 +162,7 @@ function OneCoin({ coin }: { coin: string }) {
           <Panel title={say("Your result over time")} active={!!picks.time} onClear={clear("time")} right={<Switch<"each" | "sum"> value={way} onChange={k => setWay(k)} label={say("Your result over time")} options={[["each", say("Each period")], ["sum", say("Running total")]]} />}>
             <Columns ps={ps} value={k => (way === "sum" ? sofar.get(k)! : by.get(k)?.net ?? null)} colour={v => colourOf("net", v)} text={v => tickText("net", v)} name={p => slotName(step, p)} short={p => tick(step, p.key)} picked={picks.time} onPick={pickTime} body={time} height={few ? "h-56" : "h-56 lg:h-[23rem]"} />
           </Panel>
-          <Panel title={say("Your habits on this coin")} active={!!picks.habit} onClear={clear("habit")}>
+          <Panel folds title={say("Your habits on this coin")} active={!!picks.habit} onClear={clear("habit")}>
             {few ? <p className="text-sm text-muted-foreground">{say("With {n} or more finished trades, this shows how you trade this coin beside your other coins.", { n: ENOUGH })}</p>
               : <Habits coin={coin} mine={mine.filter(inTime)} others={others.filter(inTime)} picked={picks.habit} onPick={(k, add) => click("habit", k, add)} early={!!early} />}
           </Panel>
@@ -258,7 +260,7 @@ function Habits({ coin, mine, others, picked, onPick, early }: { coin: string; m
           const on = !!picked?.includes(r.habit);
           return (
             <li key={r.habit}>
-              <button type="button" aria-pressed={on} disabled={!r.here} onClick={e => onPick(r.habit, e.ctrlKey || e.metaKey || e.shiftKey)}
+              <button type="button" aria-pressed={on} disabled={!r.here} onClick={e => onPick(r.habit, adds(e))}
                 {...hover(() => { const here = sums(mine.filter(t => t.habits?.includes(r.habit))), rest = sums(mine.filter(t => !t.habits?.includes(r.habit))); return (
                   <VersusTip title={names("habit", r.habit)} names={[say("Without it"), say("With it")]} change={say("Difference")} rows={compared(rest, here)} hint={!r.here ? undefined : on ? say("Click again to clear") : say("Click to filter. Hold Ctrl to add.")} />); })}
                 className={cn("grid w-full grid-cols-[minmax(0,42%)_minmax(0,1fr)_auto] items-center gap-3 rounded-md px-1.5 py-1.5 text-start text-xs transition-[background-color,opacity] enabled:hover:bg-muted", on && "bg-primary/10 ring-1 ring-inset ring-primary/60", picked?.length && !on && "opacity-50")}>
@@ -281,19 +283,20 @@ function Trades({ list: rows, sort, onSort, names }: { list: SourceTrade[]; sort
   const head = (id: SortBy, label: string, end = true) => <th className={cn("px-2 py-1.5 font-medium", end ? "text-end" : "text-start")} aria-sort={ariaSort(sort, id)}><SortButton id={id} label={label} sort={sort} onSort={onSort} names={id === "habit"} /></th>;
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm">
+      <table ref={cards} className="cards w-full text-sm">
         <thead className="text-xs text-muted-foreground"><tr>{head("at", say("Opened"), false)}{head("amount", say("Amount"), false)}{head("held", say("Time held"))}{head("habit", say("Habit"), false)}{head("fees", say("Fees"))}{head("net", say("Net P&L"))}</tr></thead>
         <tbody>
           {rows.map(t => {
             const habit = namedHabit(t);
             return (
               <tr key={t.id} onClick={() => go(`/trade/${t.id}`)} {...hover(() => <TradeTip t={t} hint={say("Click to open the trade")} />)} className="cursor-pointer border-t border-border/60 hover:bg-muted/50">
-                <td className="whitespace-nowrap px-2 py-1.5"><Link href={`/trade/${t.id}`} onClick={e => e.stopPropagation()} className="font-medium text-primary hover:underline">{when(t.at, { day: "numeric", month: "short", year: "numeric" })}</Link><span className="block text-[11px] leading-4 text-muted-foreground"><bdi dir="ltr">{t.symbol}</bdi> · {names("market", t.market.toLowerCase())}</span></td>
-                <td className="px-2 py-1.5"><AmountSide value={worth(t)} side={names("side", t.side)} leverage={t.leverage} size={t.size ?? undefined} /></td>
+                <td className="card-lead whitespace-nowrap px-2 py-1.5"><Link href={`/trade/${t.id}`} onClick={e => e.stopPropagation()} className="font-medium text-primary hover:underline">{when(t.at, { day: "numeric", month: "short", year: "numeric" })}</Link><span className="block text-[11px] leading-4 text-muted-foreground"><bdi dir="ltr">{t.symbol}</bdi> · {names("market", t.market.toLowerCase())}</span></td>
+                <td className="px-2 py-1.5"><AmountSide value={worth(t)} side={names("side", t.side)} leverage={t.leverage} size={t.size ?? undefined} lots={t.lots} /></td>
                 <td className="whitespace-nowrap px-2 py-1.5 text-end">{t.closedAt ? spanText(heldMs(t) / 60_000) : "–"}</td>
                 <td className="px-2 py-1.5 text-muted-foreground">{habit ? names("habit", habit) : "–"}</td>
                 <td className="whitespace-nowrap px-2 py-1.5 text-end">{t.liquidated && <Liquidated className="me-1" />}<Fees fees={t.fees} parts={t.feeParts} funding={t.funding}><Amount v={-t.fees} /></Fees></td>
-                <td className="whitespace-nowrap px-2 py-1.5 text-end font-semibold"><Amount v={t.net} /></td>
+                <td className="card-net whitespace-nowrap px-2 py-1.5 text-end font-semibold"><Amount v={t.net} /></td>
+                <td className="card-sub md:hidden">{names("side", t.side)}</td>
               </tr>
             );
           })}

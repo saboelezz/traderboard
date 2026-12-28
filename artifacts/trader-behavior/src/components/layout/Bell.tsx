@@ -64,7 +64,7 @@ function Row({ n, fresh, onOpen, onHide }: { n: Note; fresh: boolean; onOpen: ()
         </span>
       </Link>
       <button type="button" onClick={onHide} aria-label={say("Dismiss")} title={say("Dismiss")}
-        className="absolute end-2.5 top-3 grid h-6 w-6 place-items-center rounded-full text-muted-foreground opacity-60 hover:bg-muted hover:text-foreground group-hover:opacity-100"><X className="h-3.5 w-3.5" /></button>
+        className="absolute end-2.5 top-3 max-md:end-1 max-md:top-1.5 max-md:h-10 max-md:w-10 max-md:opacity-100 grid h-6 w-6 place-items-center rounded-full text-muted-foreground opacity-60 hover:bg-muted hover:text-foreground group-hover:opacity-100"><X className="h-3.5 w-3.5" /></button>
     </li>
   );
 }
@@ -86,9 +86,9 @@ export function Bell() {
   const label = unread ? say("Notifications, new: {n}", { n: unread }) : say("Notifications");
   return (
     <Popover open={open} onOpenChange={show}>
-      <PopoverTrigger aria-label={label} title={label} className="relative grid h-8 w-8 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground data-[state=open]:bg-muted data-[state=open]:text-foreground">
+      <PopoverTrigger aria-label={label} title={label} className="relative grid h-8 w-8 max-md:h-10 max-md:w-10 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground data-[state=open]:bg-muted data-[state=open]:text-foreground">
         <BellIcon aria-hidden className="h-4 w-4" />
-        {unread > 0 && <span aria-hidden className="absolute -end-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-bold leading-none text-destructive-foreground">{unread > 9 ? "9+" : unread}</span>}
+        {unread > 0 && <span aria-hidden className="absolute -end-0.5 -top-0.5 max-md:end-0.5 max-md:top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-bold leading-none text-destructive-foreground">{unread > 9 ? "9+" : unread}</span>}
       </PopoverTrigger>
       <PopoverContent align="end" sideOffset={8} className="w-[26rem] overflow-hidden rounded-2xl p-0">
         <div className="flex items-center gap-3 border-b border-border px-4 py-2.5">
@@ -97,7 +97,7 @@ export function Bell() {
           {!inExample && <Link href="/settings#notifications" onClick={() => setOpen(false)} aria-label={say("Choose your notifications")} title={say("Choose your notifications")} className={cn("text-muted-foreground hover:text-foreground", !notes.length && "ms-auto")}><Settings2 className="h-4 w-4" /></Link>}
         </div>
         {notes.length ? (
-          <ul className="max-h-[min(70vh,34rem)] divide-y divide-border overflow-y-auto">
+          <ul className="max-h-[min(70vh,34rem)] max-md:max-h-none divide-y divide-border overflow-y-auto">
             {notes.map(n => <Row key={n.id} n={n} fresh={fresh.includes(n.id)} onOpen={() => setOpen(false)} onHide={() => change.mutate({ hide: [n.id] })} />)}
           </ul>
         ) : (

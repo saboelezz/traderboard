@@ -224,9 +224,9 @@ export function settleCoin(symbol: string, instrumentType: string): string | nul
  * result (the server keeps it as usdNet when it converts). Coin-margined: the dollar result divided by
  * the coin's price at the exit; both are converted alike, so the ratio holds in any display currency.
  */
-export function settleAmount(t: { symbol: string; instrumentType: string; realizedPnl?: number | null; fees: number; exitPrice: number | null; usdNet?: number }):
+export function settleAmount(t: { symbol: string; instrumentType: string; lots?: number | null; realizedPnl?: number | null; fees: number; exitPrice: number | null; usdNet?: number }):
   { coin: string; amount: number } | null {
-  if (t.realizedPnl == null) return null;
+  if (t.realizedPnl == null || t.lots) return null; // MetaTrader settles in the account's money
   const coin = settleCoin(t.symbol, t.instrumentType);
   if (!coin) return null;
   const net = t.realizedPnl - t.fees;

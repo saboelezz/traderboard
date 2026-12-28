@@ -70,7 +70,7 @@ async def one_day(request: Request, day: str, user: str = Depends(viewer)) -> Re
     habits, tags = find_habits(today, trades[:len(trades) - len(today)], clock), await tags_of(pool, today)
     closed = [t for t in today if t["net"] is not None]
     wins = sum(t["net"] > 0 for t in closed)
-    shown = ("id", "timestamp", "closed_at", "exchange", "instrument_type", "asset", "symbol", "direction", "position_size", "entry_price", "exit_price", "fees",
+    shown = ("id", "timestamp", "closed_at", "exchange", "instrument_type", "asset", "symbol", "direction", "position_size", "lots", "entry_price", "exit_price", "fees",
              "realized_pnl", "is_open", "remarks")
     return answer(request, {
         "date": day,

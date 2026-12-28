@@ -10,7 +10,7 @@ from .coin_moves import add_moves, is_long
 from .currency import convert
 
 Trade = dict[str, Any]
-STORED = ("id", "user_id", "timestamp", "exchange", "instrument_type", "closed_at", "asset", "symbol", "direction", "position_size",
+STORED = ("id", "user_id", "timestamp", "exchange", "instrument_type", "closed_at", "asset", "symbol", "direction", "position_size", "lots",
           "entry_price", "exit_price", "fees", "funding_rate", "funding", "liquidated", "realized_pnl", "remarks", "mood", "plan_followed",
           "leverage", "margin_used", "is_open", "expiry", "strike_price", "option_type", "source_key", "created_at")
 FIELDS = ", ".join(STORED)

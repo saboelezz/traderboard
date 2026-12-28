@@ -57,11 +57,6 @@ export interface Clock {
   zone: string;
   /** YYYY-MM-DD of this moment for the customer. */
   day(d: Date): string;
-  hour(d: Date): number;
-  /** 0 = Sunday. */
-  weekday(d: Date): number;
-  /** The Sunday that starts this moment's week. */
-  weekStart(d: Date): string;
   /** First moment of a day. */
   startOfDay(day: string): Date;
   /** First moment after a day. Use with "less than", so midnight belongs to one day only. */
@@ -75,12 +70,6 @@ export function clockFor(zone: string): Clock {
   return {
     zone,
     day: d => iso(local(d).getTime()),
-    hour: d => local(d).getUTCHours(),
-    weekday: d => local(d).getUTCDay(),
-    weekStart: d => {
-      const l = local(d);
-      return iso(l.getTime() - l.getUTCDay() * 86_400_000);
-    },
     startOfDay: day => midnight(day, 0),
     endOfDay: day => midnight(day, 1),
   };
@@ -113,13 +102,4 @@ export function requestRange(req: Pick<Request, "query">, clock: Clock, dates: {
     start: validDay(from) ? clock.startOfDay(from) : null,
     end: validDay(to) ? clock.endOfDay(to) : null,
   };
-}
-
-/** First moment of the customer's current month, quarter or year. */
-export function startOfPeriod(clock: Clock, period: string, now = new Date()): Date {
-  const [year, month] = clock.day(now).split("-");
-  const quarter = String(Math.floor((Number(month) - 1) / 3) * 3 + 1).padStart(2, "0");
-  if (period === "all") return new Date(0);
-  if (period === "year") return clock.startOfDay(`${year}-01-01`);
-  return clock.startOfDay(`${year}-${period === "quarter" ? quarter : month}-01`);
 }

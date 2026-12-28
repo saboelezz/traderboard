@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useId, useState, type PointerEvent } from "react";
 import { BellRing, Check, CircleAlert } from "lucide-react";
-import { LogoMark } from "@/components/Logo";
+import { LogoMark, Rook } from "@/components/Logo";
 import { Slider } from "@/components/ui/slider";
 import { holdText, RULES, ruleText, STRATEGIES, type RuleId, type StrategyId } from "@/lib/strategies";
 import { say } from "@/lib/say";
@@ -8,6 +8,40 @@ import { cn } from "@/lib/utils";
 
 /** Hours a trade can be open for on the slider, from five minutes to two years. */
 const HOURS = [1 / 12, 0.25, 0.5, 1, 2, 4, 8, 12, 18, 30, 48, 72, 120, 168, 240, 336, 504, 720, 1440, 2160, 4320, 8760, 17520];
+
+/** The drawing's size, and the room a trade at its edge needs. Small moves take more of the height, so a 2% limit can be seen beside a 20% one. */
+const W = 640, H = 232, EDGE = 28, MOST = 20;
+const across = (i: number) => EDGE + i / (HOURS.length - 1) * (W - 2 * EDGE);
+const up = (move: number) => H / 2 - Math.sign(move) * Math.sqrt(Math.abs(move) / MOST) * (H / 2 - EDGE);
+const within = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v));
+
+/** The trade on a board: time runs across, price up, and the gold area is the plan. The rook can be dragged; the sliders below do the same with the keyboard. */
+function PlanBoard({ time, move, maxHold, maxLoss, onMove }: { time: number; move: number; maxHold?: number; maxLoss?: number; onMove: (time: number, move: number) => void }) {
+  const id = useId(), x = across(time), y = up(move);
+  const right = maxHold ? across(HOURS.filter(h => h <= maxHold).length - 0.5) : W, low = maxLoss ? up(-maxLoss - 0.25) : H, past = x > right || y > low;
+  // The way the price took is invented: a line from the start to the rook that trembles in between.
+  const way = "M" + Array.from({ length: 61 }, (_, i) => { const p = i / 60; return `${(EDGE + (x - EDGE) * p).toFixed(1)} ${(H / 2 + (y - H / 2) * p + Math.sin(p * Math.PI) * 15 * (Math.sin(p * 17) * 0.6 + Math.sin(p * 41) * 0.5)).toFixed(1)}`; }).join("L");
+  const drag = (e: PointerEvent<SVGSVGElement>) => {
+    const box = e.currentTarget.getBoundingClientRect(), px = (e.clientX - box.left) / box.width * W, t = within((H / 2 - (e.clientY - box.top) / box.height * H) / (H / 2 - EDGE), -1, 1);
+    onMove(within(Math.round((px - EDGE) / (W - 2 * EDGE) * (HOURS.length - 1)), 0, HOURS.length - 1), Math.round(Math.sign(t) * t * t * MOST * 2) / 2);
+  };
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} direction="ltr" role="img" aria-label={say("The trade on a board: time runs across, price runs up, and the gold area is your plan.")} className="block h-auto w-full cursor-pointer touch-pan-y select-none rounded-2xl"
+      onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); drag(e); }} onPointerMove={e => { if (e.buttons) drag(e); }}>
+      <pattern id={`${id}b`} width="80" height="80" patternUnits="userSpaceOnUse"><path d="M0 0h80v80H0z" fill="#F6F3EC" /><path d="M0 0h40v40H0zM40 40h40v40H40z" fill="#ECE6D9" /></pattern>
+      <clipPath id={`${id}p`}><rect width={right} height={low} /></clipPath>
+      <rect width={W} height={H} fill={`url(#${id}b)`} />
+      <rect width={right} height={low} fill="#E0C485" fillOpacity=".42" />
+      <path d={`M0 ${low}H${right}V0`} fill="none" stroke="#96691A" strokeWidth="2" strokeDasharray="7 6" />
+      <text x="16" y="29" fontSize="17" fontWeight="700" fill="#6E4C10">{say("Your plan")}</text>
+      <g fill="none" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round"><path d={way} stroke="#E25A50" /><path d={way} stroke="#0F1C37" clipPath={`url(#${id}p)`} /></g>
+      <circle cx={EDGE} cy={H / 2} r="6" fill="#0F1C37" />
+      <g transform={`translate(${x} ${y})`} className="cursor-grab touch-none active:cursor-grabbing">
+        <circle r="25" fill="#0F1C37" stroke={past ? "#E25A50" : "#E0C485"} strokeWidth="4" className="transition-[stroke]" /><Rook x={-10} y={-14} width={20} height={27} />
+      </g>
+    </svg>
+  );
+}
 
 /**
  * For the landing page: one open trade, set against the strategy the visitor picks. The rules and the words of the reminder
@@ -35,7 +69,9 @@ export function TryStrategy() {
 
       <div className="flex flex-col overflow-hidden rounded-3xl bg-white shadow-[0_30px_60px_-40px_rgb(21_41_79/.55)]">
         <div className="space-y-7 p-6 sm:p-8">
-          <p className="text-xl font-semibold">{say("You bought Bitcoin. Move the trade and see.")}</p>
+          <p className="text-balance text-xl font-semibold">{say("Say you bought Bitcoin. Drag the rook, and see what we would tell you.")}</p>
+          <PlanBoard time={time} move={move} maxHold={rules.max_hold} maxLoss={rules.max_loss} onMove={(t, m) => { setTime(t); setMove(m); }} />
+          <div className="grid gap-7 sm:grid-cols-2 sm:gap-10">
           <div>
             <span className="flex justify-between gap-4"><span className="text-neutral-600">{say("Open for")}</span><b className="tabular-nums">{holdText(hours)}</b></span>
             <Slider label={say("Open for")} valueText={holdText(hours)} className="mt-3 py-2" min={0} max={HOURS.length - 1} step={1} value={[time]} onValueChange={([v]) => setTime(v)} />
@@ -44,7 +80,8 @@ export function TryStrategy() {
             <span className="flex justify-between gap-4"><span className="text-neutral-600">{say("The price went")}</span><b className={cn("tabular-nums", move < 0 ? "text-red-600" : move > 0 && "text-emerald-600")}>{went}</b></span>
             <Slider label={say("The price went")} valueText={went} className="mt-3 py-2" min={-20} max={20} step={0.5} value={[move]} onValueChange={([v]) => setMove(v)} />
           </div>
-          <ul className="space-y-2.5 border-t border-neutral-200 pt-6">
+          </div>
+          <ul className="grid gap-x-8 gap-y-2.5 border-t border-neutral-200 pt-6 sm:grid-cols-2">
             {RULES.filter(r => rules[r.id] !== undefined).map(r => (
               <li key={r.id} className={cn("flex items-start gap-3", past[r.id] ? "font-semibold text-amber-800" : "text-neutral-700")}>
                 {past[r.id] ? <CircleAlert className="mt-1 h-4 w-4 shrink-0" aria-label={say("Past your plan")} /> : <Check className="mt-1 h-4 w-4 shrink-0 text-emerald-600" aria-hidden />}

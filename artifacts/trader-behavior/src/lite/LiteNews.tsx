@@ -20,7 +20,7 @@ export default function LiteNews() {
       <LiteHead title={t("nav.news")}>
         {data && data.checkedAt > 0 && <LiveSince age={(data.now - data.checkedAt) / 1000} got={dataUpdatedAt} within={5 * 60} />}
         <div className="seg text-sm" role="group" aria-label={say("Topic")}>
-          {TOPICS.map(([k, name]) => <button key={k} type="button" aria-pressed={topic === k} onClick={() => { setTopic(k); setShown(PAGE); }} className={cn("px-4 py-1.5 font-semibold", topic !== k && "text-muted-foreground")}>{say(name)}</button>)}
+          {TOPICS.map(([k, name]) => <button key={k} type="button" aria-pressed={topic === k} onClick={() => { setTopic(k); setShown(PAGE); }} className={cn("px-4 max-md:px-2.5 py-1.5 font-semibold", topic !== k && "text-muted-foreground")}>{say(name)}</button>)}
         </div>
       </LiteHead>
       {isError ? <LoadFailed onRetry={() => refetch()} /> : !data ? <Skeleton className="h-96 rounded-2xl" /> : <>

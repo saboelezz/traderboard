@@ -380,7 +380,7 @@ export default function Research() {
         <div className="flex flex-wrap items-center justify-between gap-3"><ResearchTabs /><DateChooser value={range} onChange={setRange} /></div>
       </div>
 
-      <Panel title={say("What helped people, in studies")} icon={Sparkles}>
+      <Panel folds title={say("What helped people, in studies")} icon={Sparkles}>
         <ul className="grid gap-3 sm:grid-cols-3">
           {HELPED.map(h => (
             <li key={h.topic}><button type="button" onClick={() => open(h.topic)} className="flex h-full w-full flex-col justify-between gap-2 rounded-lg bg-muted/60 px-3 py-2.5 text-start hover:bg-muted">
@@ -397,14 +397,14 @@ export default function Research() {
           <div ref={detail} className="min-w-0 scroll-mt-16 p-4 md:p-5"><div className="md:sticky md:top-16">{isLoading && !asked && !kept ? <Skeleton className="h-96 rounded-lg" /> : <TopicDetail topic={TOPIC[chosen]} seen={seen} range={range} />}</div></div>
         </section>
         <aside className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-1">
-          <Panel title={tx.cryptoTitle} icon={Bitcoin}>
+          <Panel folds title={tx.cryptoTitle} icon={Bitcoin}>
             <p className="text-sm leading-relaxed">{tx.cryptoText}</p>
             <ul className="mt-2 list-disc space-y-1 ps-5 text-sm text-muted-foreground">{tx.cryptoDiff.map(d => <li key={d}>{d}</li>)}</ul>
           </Panel>
-          <Panel title={say("Why habits matter")} icon={BrainCircuit}>
+          <Panel folds title={say("Why habits matter")} icon={BrainCircuit}>
             <ul className="space-y-2.5 text-sm">{tx.facts.map((fact, i) => <li key={i}><span className="block leading-snug">{fact}</span><span dir="ltr" className="block text-[11px] text-muted-foreground rtl:text-end">{tx.factSources[i]}</span></li>)}</ul>
           </Panel>
-          <Panel title={tx.limitsTitle} icon={Info}>
+          <Panel folds title={tx.limitsTitle} icon={Info}>
             <ul className="list-disc space-y-1.5 ps-5 text-sm leading-relaxed text-muted-foreground">{tx.limits.map(l => <li key={l}>{l}</li>)}</ul>
           </Panel>
         </aside>

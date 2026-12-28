@@ -14,6 +14,7 @@ import { getJson } from "@/lib/get-json";
 import { useI18n } from "@/lib/i18n";
 import { useReviewText, type ReviewKey } from "@/lib/review-text";
 import { say } from "@/lib/say";
+import { isPhone } from "@/lib/cards";
 import { useKept } from "@/lib/use-kept";
 import { cn } from "@/lib/utils";
 
@@ -100,8 +101,8 @@ export default function CheckIn() {
   const ax = useAlertText(), { t } = useI18n();
   const asked = useCheckInAsked(), [, go] = useLocation(), box = useRef<HTMLElement>(null);
   const { data, isPending, save } = useCheckIn();
-  // Before the answers the box is open, unless the customer likes it small; after them it is one line, unless it was opened today.
-  const [small, setSmall] = useKept("tb_checkin_small", false, x => (typeof x === "boolean" ? x : null));
+  // Before the answers the box is open, unless the customer likes it small (a phone starts that way); after them it is one line, unless it was opened today.
+  const [small, setSmall] = useKept("tb_checkin_small", isPhone(), x => (typeof x === "boolean" ? x : null));
   const [opened, setOpened] = useKept<string | null>("tb_checkin_opened", null, aDate);
 
   const date = data?.date, done = !!data?.mood && !!data.sleep;
@@ -121,8 +122,8 @@ export default function CheckIn() {
   if (!(done ? opened === date : !small)) return (
     <section ref={box} aria-label={say("Before you trade")} aria-live="polite" className={cn(FRAME, "flex flex-wrap items-center gap-x-4 gap-y-1 border-border py-2.5 text-sm")}>
       <span className="inline-flex items-center gap-2 font-semibold"><HeartPulse aria-hidden className="h-4 w-4 shrink-0 text-primary" />{said || say("Before you trade")}</span>
-      <span className="min-w-0 flex-1 basis-64 text-muted-foreground">{done ? sentence : !said ? say("How do you feel today, and how did you sleep?") : ax(mood ? "ciSleep" : "ciMood")}</span>
-      <button type="button" aria-expanded={false} onClick={() => show(true)} className="inline-flex shrink-0 items-center gap-1 font-medium text-primary hover:underline">{!done ? say("Answer") : patterns.length ? say("Worth knowing today") : say("Details")}<ChevronDown aria-hidden className="h-4 w-4" /></button>
+      <span className="min-w-0 flex-1 basis-64 text-muted-foreground max-md:order-last">{done ? sentence : !said ? say("How do you feel today, and how did you sleep?") : ax(mood ? "ciSleep" : "ciMood")}</span>
+      <button type="button" aria-expanded={false} onClick={() => show(true)} className="inline-flex shrink-0 items-center gap-1 font-medium text-primary hover:underline max-md:ms-auto">{!done ? say("Answer") : patterns.length ? say("Worth knowing today") : say("Details")}<ChevronDown aria-hidden className="h-4 w-4" /></button>
     </section>
   );
   return (

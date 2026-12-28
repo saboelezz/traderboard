@@ -7,6 +7,7 @@ import { Inside, TipBox } from "@/components/Tips";
 import { HELD, type Dim } from "@/lib/explore";
 import { say } from "@/lib/say";
 import { MEASURES, hasShares, isFeePart, type MeasureKey, type SourceTrade, type Unit } from "@/lib/source";
+import { adds } from "@/lib/adds";
 import { cn } from "@/lib/utils";
 
 const whole = (n: number) => Math.round(n).toLocaleString("en-US");
@@ -50,7 +51,7 @@ export function SplitRows({ m: measure, dim, trades, keyOf, picked, name, whole:
           const on = !!picked?.includes(r.k), v = r.v ?? 0, len = (Math.abs(v) / top) * (both ? 50 : 100);
           return (
             <li key={r.k}>
-              <button type="button" aria-pressed={on} onClick={e => onPick(r.k, e.ctrlKey || e.metaKey || e.shiftKey)} {...partTip(name(r.k), m.unit, r.v, r.ts, on, dim, measure)}
+              <button type="button" aria-pressed={on} onClick={e => onPick(r.k, adds(e))} {...partTip(name(r.k), m.unit, r.v, r.ts, on, dim, measure)}
                 className={cn("grid h-8 w-full grid-cols-[minmax(0,38%)_minmax(0,1fr)_auto] items-center gap-2 rounded-md px-1.5 text-start text-xs transition-[background-color,opacity] hover:bg-muted", on && "bg-primary/10 ring-1 ring-primary/40", !!picked?.length && !on && "opacity-40")}>
                 <span className="flex min-w-0 items-center gap-1.5">{dim === "coin" && <CoinLogo symbol={r.k} size={16} />}<span className="line-clamp-2 leading-[14px]">{name(r.k)}</span></span>
                 <span aria-hidden className="relative h-3">

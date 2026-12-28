@@ -10,7 +10,7 @@ import { amt } from "@/lib/currency";
 import { addDays, around, datesOf, dayCount, step, type DateRange } from "@/lib/dates";
 import { useI18n } from "@/lib/i18n";
 import { useReviewData, type ReviewData } from "@/lib/review-data";
-import { say } from "@/lib/say";
+import { listed, say, withoutBalance } from "@/lib/say";
 import { useDates } from "@/lib/use-dates";
 import { useTrades } from "@/lib/use-trades";
 import { Big, CARD, DayBars, Fact, LITE_START, LiteHead, LoadFailed, madeText, More, MoreInAdvanced, OneThing, TradeLines } from "./parts";
@@ -69,11 +69,11 @@ function Result({ data, dates, onDates }: { data: ReviewData; dates: DateRange; 
         <Big label={madeText(dates, now.net)} note={versus}><Amount v={now.net} /></Big>
         <DayBars data={data} onDates={onDates} />
       </div>
-      <div className="grid content-start gap-3 sm:grid-cols-3 lg:grid-cols-1">
+      <div className="grid content-start gap-3 max-sm:grid-cols-2 max-sm:gap-2 max-sm:[&>:last-child:nth-child(odd)]:col-span-2 sm:grid-cols-3 lg:grid-cols-1">
         <Fact label={say("Trades won")} value={say("{w} of {n}", { w: n(now.wins), n: n(now.finished) })} note={now.winRate == null ? undefined : say("{n} of every 100", { n: Math.round(now.winRate * 100) })} href="/trades" />
         <Fact label={say("Fees paid")} value={<Amount v={-now.fees} />} note={now.finished ? say("{a} for each trade", { a: `\u2066${amt(now.fees / now.finished)}\u2069` }) : undefined} />
-        {accounts.length ? <Fact label={say("Money you have now")} value={<Money v={sumOf(accounts)} />} note={places.join(", ")} href="/assets" />
-          : isPending ? <Skeleton className="h-24 rounded-xl" /> : <Fact label={say("Money you have now")} value="–" note={say("Connect your exchange to see it")} href="/import?way=api" />}
+        {accounts.length ? <Fact label={say("Money you have now")} value={<Money v={sumOf(accounts)} />} note={listed(places)} href="/assets" />
+          : isPending ? <Skeleton className="h-24 rounded-xl" /> : <Fact label={say("Money you have now")} value="–" note={withoutBalance() ? say("Not in a MetaTrader report") : say("Connect your exchange to see it")} href={withoutBalance() ? undefined : "/import?way=api"} />}
       </div>
     </section>
   );

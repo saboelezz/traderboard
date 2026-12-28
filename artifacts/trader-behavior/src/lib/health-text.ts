@@ -49,7 +49,7 @@ const ar: Text = {
   totals: "{f} مغلقة، و{o} مفتوحة. {i} من منصتك أو ملفاتك، و{h} مضافة يدويًا.",
   sourcesTitle: "من وين تجي صفقاتك",
   source: "المصدر", trades: "الصفقات", first: "أول صفقة", last: "آخر صفقة", ago: "قبل [n|يوم|يومين|# أيام|# يومًا]", today: "اليوم", yesterday: "أمس",
-  checksTitle: "الفحوصات",
+  checksTitle: "الفحوص",
   ok: "كل شيء تمام",
   found: "[n|صفقة واحدة|صفقتان|# صفقات|# صفقة]",
   showTrades: "عرض الصفقات", hideTrades: "إخفاء",

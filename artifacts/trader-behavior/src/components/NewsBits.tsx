@@ -3,7 +3,8 @@ import { Fill } from "@/components/Fill";
 import { Flag } from "@/components/Flag";
 import { inOwnWords } from "@/lib/news-about";
 import { CoinLogo } from "@/components/CoinLogo";
-import { say, when } from "@/lib/say";
+import { listed, say, when } from "@/lib/say";
+import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { getJson } from "@/lib/get-json";
 
@@ -53,7 +54,7 @@ export function dayOf(date: string): string {
 
 /** What a story is about, as the coin's own logo: the coins it names, or Bitcoin when it can move the whole market. */
 function StoryLogos({ a }: { a: Article }) {
-  const told = a.whole ? say("Can move the whole market, Bitcoin first") : a.logos.length ? a.logos.join(", ") : say("Not about a coin");
+  const told = a.whole ? say("Can move the whole market, Bitcoin first") : a.logos.length ? listed(a.logos) : say("Not about a coin");
   if (!a.logos.length) {
     const Icon = a.source === "US Energy Information Administration" ? Fuel : a.topic === "economy" ? ChartColumn : Landmark;
     return <span title={told} className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"><Icon role="img" aria-label={told} className="h-3.5 w-3.5" /></span>;
@@ -66,18 +67,18 @@ export function Story({ a, fresh, day }: { a: Article; fresh?: boolean; /** Say 
   const old = Date.now() - Date.parse(a.publishedAt) >= 86_400_000;
   return (
     <a href={a.url} target="_blank" rel="noopener noreferrer" className="group flex gap-3 px-4 py-3 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">
-      <span className="flex h-6 w-[4.75rem] shrink-0 items-center gap-2"><Flag country={a.country} /><StoryLogos a={a} /></span>
+      <span className="flex h-6 w-[4.75rem] shrink-0 items-center gap-2 max-md:h-auto max-md:w-12 max-md:flex-col"><Flag country={a.country} /><StoryLogos a={a} /></span>
       <div className="min-w-0 flex-1 space-y-1">
         {/* A story keeps its own language and direction. */}
         <h3 dir="auto" lang={a.lang} className="text-[15px] font-semibold leading-snug group-hover:text-primary">{a.title}</h3>
-        {a.body ? <p dir="auto" lang={a.lang} className="text-sm leading-relaxed text-muted-foreground">{a.body}</p> : <p className="text-sm leading-relaxed text-muted-foreground">{inOwnWords(a.about, a.source)}</p>}
+        {a.body ? <p dir="auto" lang={a.lang} className="text-sm leading-relaxed text-muted-foreground max-md:line-clamp-2">{a.body}</p> : <p className={cn("text-sm leading-relaxed text-muted-foreground", a.subject && "max-md:hidden")}>{inOwnWords(a.about, a.source)}</p>}
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1 font-medium text-primary group-hover:underline">{say("Read it at {name}", { name: a.source })}<ExternalLink aria-hidden className="h-3 w-3 shrink-0" /></span>
           <span aria-hidden>·</span>
           <bdi className="tabular-nums">{day && old ? when(a.publishedAt, { month: "short", day: "numeric" }) : timeOf(a.publishedAt)}</bdi>
           {a.subject && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">{subjectName(a.subject)}</span>}
           {fresh && <span className="rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">{say("New")}</span>}
-          {a.also.length > 0 && <span>{say("Also on {names}", { names: a.also.join(", ") })}</span>}
+          {a.also.length > 0 && <span>{say("Also on {names}", { names: listed(a.also) })}</span>}
         </p>
       </div>
     </a>

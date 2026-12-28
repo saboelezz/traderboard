@@ -14,7 +14,7 @@ from . import (accuracy, alerts, balance, behavior, board, calendar_year, cash_f
                risk, rule_test, settings, statement, strategy, trade_chart, trade_list, trade_story, trends, typed_trades)
 from .alert_sender import every_minute
 from .answers import answer
-from .auth import EXAMPLE_USER, Refused, viewer, visitor_address
+from .auth import EXAMPLE_USERS, Refused, viewer, visitor_address
 from .db import open_pool
 from .old_server import OldServer
 from .web import close_web
@@ -69,7 +69,7 @@ limit = Limit(600, 60)
 
 async def not_too_many(request: Request, user: str = Depends(viewer)) -> None:
     # Everyone shares the example account, so there it counts per address.
-    wait = limit.wait(visitor_address(request) if user == EXAMPLE_USER else user)
+    wait = limit.wait(visitor_address(request) if user in EXAMPLE_USERS else user)
     if wait:
         raise TooMany(wait)
 

@@ -51,7 +51,7 @@ def test_saved_reports_are_checked_before_they_are_kept():
 # ---- Open Trades ----
 
 def still_open(hours, size=1000, market="futures"):
-    return {**trade("2026-12-01T00:00", None, None, size), "opened_ms": NOW - hours * HOUR, "is_open": True, "instrument_type": market, "leverage": 1, "entry_price": 100, "position_size": 10, "fees": 2, "long": True}
+    return {**trade("2026-12-01T00:00", None, None, size), "opened_ms": NOW - hours * HOUR, "is_open": True, "instrument_type": market, "leverage": 1, "entry_price": 100, "position_size": 10, "lots": None, "fees": 2, "long": True}
 
 
 def closed(opened, hours, net, market="futures"):

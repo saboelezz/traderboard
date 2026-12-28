@@ -25,6 +25,8 @@ export function spansOf(days: BalanceDay[], keyOf: (day: string) => string): Spa
 
 /** One coin in one column. What is not named stood still. */
 export interface CashCoin { coin: string; start?: number; startAmount?: number; end?: number; endAmount?: number; price?: number; futures?: number; in?: number; out?: number; bought?: number; sold?: number; other?: number }
+/** The closed trades of a column, the same as on Profit & Loss, so both statements say one result. `lost` and `fees` are below zero; the three add up to `net`. */
+export interface Closed { won: number; lost: number; fees: number; net: number; coins: { coin: string; won: number; lost: number; fees: number }[] }
 /** start + joined + in - out + result + fee + funding + forced + cost + price + other = end. Null is what is not known. */
 export interface CashColumn {
   month: string; from: string; to: string; partial: boolean; cut?: boolean;
@@ -34,16 +36,18 @@ export interface CashColumn {
   result: number | null; fee: number | null; funding: number | null; forced: number | null; cost: number | null; price: number | null; other: number | null;
   high: number | null; low: number | null; average: number | null; toFutures: number | null; toSpot: number | null;
   accounts: { id: string; start: number; end: number }[]; coins: CashCoin[];
+  /** Left out while they are not loaded, or without any. */
+  closed?: Closed;
 }
 /** A deposit, withdrawal or payment: `value` is below zero when money left. Days are UTC, as those of the balance are. */
 export interface Entry { day: string; kind: string; who: string; coin: string; value: number }
 
 /** The lines of the statement. */
-export type CashKey = "start" | "joined" | "in" | "out" | "net" | "futures" | "price" | "cost" | "other" | "made" | "change" | "end" | "average" | "high" | "low" | "bought" | "sold" | "toFutures" | "toSpot";
+export type CashKey = "start" | "joined" | "in" | "out" | "net" | "won" | "lost" | "fees" | "pnl" | "market" | "both" | "futures" | "price" | "cost" | "other" | "made" | "change" | "end" | "average" | "high" | "low" | "bought" | "sold" | "toFutures" | "toSpot";
 /** What a line can be split by. */
 export type Split = "account" | "reason" | "kind" | "who" | "coin";
 export const SPLITS: Partial<Record<CashKey, Split[]>> = {
-  start: ["account", "coin"], end: ["account", "coin"], in: ["kind", "who", "coin"], out: ["kind", "who", "coin"], net: ["kind", "coin"],
+  start: ["account", "coin"], end: ["account", "coin"], in: ["kind", "who", "coin"], out: ["kind", "who", "coin"], net: ["kind", "coin"], won: ["coin"], lost: ["coin"], fees: ["coin"], pnl: ["coin"],
   futures: ["reason", "coin"], price: ["coin"], other: ["coin"], made: ["reason", "coin"], change: ["reason"], bought: ["coin"], sold: ["coin"],
 };
 const OF_FUTURES = ["result", "fee", "funding", "forced"] as const, OF_MADE = ["futures", "price", "cost", "other"] as const;
@@ -55,6 +59,11 @@ export function amountOf(c: CashColumn, k: CashKey, mine: Entry[] | null): numbe
   switch (k) {
     case "in": case "out": return c.known ? c[k] : mine && mine.reduce((a, e) => a + (k === "in" ? Math.max(0, e.value) : Math.max(0, -e.value)), 0);
     case "net": { const a = amountOf(c, "in", mine), b = amountOf(c, "out", mine); return a == null || b == null ? null : a - b; }
+    case "won": case "lost": case "fees": return c.closed ? c.closed[k] : null;
+    case "pnl": return c.closed ? c.closed.net : null;
+    // All the balance gained or lost beyond closed trades, so the two always add up to it.
+    case "market": { const all = amountOf(c, "made", mine); return all == null || !c.closed ? null : all - c.closed.net; }
+    case "both": { const a = amountOf(c, "net", mine); return a == null || !c.closed ? null : a + c.closed.net; }
     case "futures": return c.known ? OF_FUTURES.reduce((a, x) => a + (c[x] ?? 0), 0) : null;
     case "made": return all(x => amountOf(c, x, mine), OF_MADE);
     case "change": return c.known ? (c.in ?? 0) - (c.out ?? 0) + amountOf(c, "made", mine)! : null;
@@ -86,6 +95,8 @@ export function partsOf(c: CashColumn, k: CashKey, split: Split, mine: Entry[] |
     }
     return [...by.values()];
   }
+  if (k === "won" || k === "lost" || k === "fees") return some((c.closed?.coins ?? []).map(x => ({ key: x.coin, v: x[k] })));
+  if (k === "pnl") return some((c.closed?.coins ?? []).map(x => ({ key: x.coin, v: x.won + x.lost + x.fees })));
   if (k === "made") return some(c.coins.map(x => ({ key: x.coin, v: (x.price ?? 0) + (x.futures ?? 0) })));
   if (k === "start" || k === "end") return some(c.coins.map(x => ({ key: x.coin, v: x[k] ?? 0, n: x[`${k}Amount`] ?? 0 })));
   return k === "futures" || k === "price" || k === "other" || k === "bought" || k === "sold" ? some(c.coins.map(x => ({ key: x.coin, v: x[k] ?? 0 }))) : [];

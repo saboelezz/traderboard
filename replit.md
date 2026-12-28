@@ -21,15 +21,12 @@ artifacts/
   trader-behavior/     # TBA React + Vite frontend (port 21568)
   api-server/          # Express backend shared by both apps (port 8080)
 lib/
-  api-spec/            # OpenAPI 3.0 spec (openapi.yaml) — source of truth
-  api-zod/             # Generated Zod validation schemas (DO NOT EDIT)
-  api-client-react/    # Generated React Query hooks via Orval (DO NOT EDIT)
   db/                  # Drizzle ORM + PostgreSQL
 ```
 
 ### Shared Backend (artifacts/api-server)
 - **Framework**: Express + TypeScript
-- **Validation**: Zod (via generated schemas in lib/api-zod)
+- **Validation**: Zod
 - **Database**: PostgreSQL via Drizzle ORM
 - Routes at `artifacts/api-server/src/routes/`
 
@@ -82,10 +79,11 @@ lib/
 - **AppLayout**: Collapsible sidebar (`components/layout/Sidebar.tsx`), Dashboard alone at the top, then grouped by what the customer came to do: Results, Trades, Improve, Money, Market; My Data (Import and Source Health), Research (Habits and Library) and Settings at the foot. Folded groups are remembered. A page's title is its menu name with the same icon. Pages of results start with the last 90 days (`START` in `lib/use-dates.ts`); Trades and Money In & Out start with everything, Behavior with 12 months because habits need many trades. Sign out is in the account panel at the top right, data accuracy on Source Health. The old "top bar" layout was removed.
 - **Lite and Advanced** (`lib/view.ts`, `components/layout/ViewSwitch.tsx`): two views of the whole site. Everyone chooses once on a screen of its own before the first page (`ChooseView`), visitors of the example too; after that only Settings changes it (the example's Settings has just this). Kept in `settings.view` (migration 0013) and in the browser; an account without a saved choice is asked. Lite has 8 menu entries and its own pages in `src/lite/` (dashboard, profit & loss, trades, behavior, assets, news): one big number, one simple chart, plain words, one habit to work on, no trading terms. `inView` in `App.tsx` picks the page; pages only Advanced has still open from a link, with a note (`fullOnly`). Both views read the same addresses and must show the same numbers, also in comparisons. Never take anything out of Advanced to make Lite simpler. Advanced uses the full screen width.
 - **Columns of the trade list** (`columns` in `pages/Trades.tsx`): the customer chooses them, kept in `tb_trades_columns`; until then a wide screen shows more.
-- **The written name** (`components/Logo.tsx`): Philosopher (SIL Open Font License), drawn as outlines, "Trader" bold and "Board" regular, beside the rook on its board. The sharing picture `public/opengraph.jpg` uses the same.
-- **i18n**: English, Arabic and Turkish are complete on every page; es, zh, ru and ko are kept as they are and fall back to English for newer texts. See "Languages" below.
+- **The written name** (`components/Logo.tsx`): Philosopher (SIL Open Font License), drawn as outlines, "Trader" bold and "Board" regular, ending in a small gold square ("THE NAME" in `src/index.css`; add `logo-paper` on a light page) that runs under the letters on hover, beside the rook on its board. 
+- **Sharing banners** (`scripts/banners.py`): draws one banner for each line in `trader-behavior/src/lib/lines.ts` into `public/share/<id>.jpg`; run it after changing a line. The landing page shows them (`components/LineBanners.tsx`), and `/?line=<id>` opens on that line and shows that banner where the link is shared (`api-server/src/lib/site.ts`); other links show `opponent`.
+- **i18n**: all seven languages are complete on every page (since 2026-12-28); a text a language lacks shows in English. See "Languages" below.
 - **KPI Preset system**: 5 presets (Today's Focus, Recent History, Mid-Term, Long View, Full Snapshot) — saves to localStorage; clicking a card reveals Trades by Pair drill-down panel
-- **Color scheme**: Blue primary (#1D4ED8), single-hue KPI tile scale (blue-900 → blue-500)
+- **Color scheme**: Midnight navy (#0F1C37), ivory (#F1EDE3) and a quiet gold, in two themes set once in `src/index.css`. The logo and the chessboard squares keep their own lighter navy, so they stand out on it.
 
 ---
 
@@ -120,8 +118,6 @@ lib/
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | /api/health | Health check |
-| GET | /api/portfolio/summary | Stats (balance, PnL, win rate) |
-| GET | /api/portfolio/pnl | Daily PnL history |
 | GET | /api/trades | Trade list with advanced filtering/pagination (direction, leverage/PnL range, dates, tags, duration) |
 | GET | /api/trades/analytics | Every trade the filters leave with its few facts (day, coin, side, leverage, time held, result, tags), for the Trades page's totals |
 | GET | /api/trades/narrative | Totals of the trades in view (same filters) |
@@ -129,10 +125,6 @@ lib/
 | PUT | /api/trades/:id | Change a trade added by hand (409 for imported trades) |
 | DELETE | /api/trades/:id | Delete a trade added by hand (409 for imported trades) |
 | POST | /api/trades/import | Import a trade file; `dryRun: true` returns the preview only |
-| GET | /api/positions | Open positions |
-| GET | /api/insights | Behavioral insights |
-| GET | /api/exchange/prices | Live prices (Binance public API) |
-| GET | /api/exchange/status | Exchange API health |
 | GET | /api/settings | User settings |
 | PUT | /api/settings | Update settings |
 
@@ -155,11 +147,7 @@ lib/
 | DELETE | /api/tba/trades/:id/tags/:tag | Remove tag from trade |
 | GET | /api/tba/journal/:date | Get day journal |
 | PUT | /api/tba/journal/:date | Upsert day journal |
-| GET | /api/tba/source/health | Source health status |
-| GET | /api/tba/capital-efficiency | Capital efficiency analytics (period=week\|month\|quarter\|year\|all) |
-| GET | /api/tba/income-statement | Income statement with leverageAnalysis (period=month\|quarter\|year\|all) |
 | GET | /api/tba/risk | Sharpe, Sortino, VaR and spread, counted per day with a closed trade, from 20 such days (`api-python/traderboard/risk.py`) |
-| GET | /api/tba/trends | Rolling P&L, win rate trend, avg size trend, day-of-week performance |
 | GET, PUT | /api/reports/saved | The customer's saved reports, the whole list at once, 30 at most (`api-python/traderboard/reports.py`, column `settings.saved_reports`, migration 0012) |
 | GET | /api/cash-flow | The cash flow statement by week, month, quarter or year (`api-python/traderboard/cash_flow.py`); what the entries were for comes from `/api/payments` |
 | GET, POST, PUT, DELETE | /api/expenses | The customer's expenses, 500 at most; `?from=&to=` adds each payment in those days. POST takes many at once, all or none (`api-python/traderboard/expenses.py`, table `expenses`, migration 0014) |
@@ -284,9 +272,14 @@ Every number of the market has at least three sources; when one stops answering,
   ```
 
 ## Languages
-- Main languages: English, Arabic, Turkish. New text gets Arabic and Turkish in the same change. Spanish, Chinese, Russian and Korean are not revised any more; a text they lack shows in English.
+- Main languages: English, Arabic, Turkish. New text gets Arabic and Turkish in the same change. Spanish, Chinese, Russian and Korean were filled up on 2026-12-28: before each release fill what they lack, without revising their older lines. Until then the text shows in English.
 - New text: `say("English sentence", { vars })` from `src/lib/say.ts`, with its line in `src/lib/phrases/{ar,tr}.ts`. Longer page texts are in `src/lib/*-text.ts`, the shared ones in `i18n.tsx` with `i18n-tr.ts`, the ⓘ explanations in `src/lib/glossary-text/`.
-- Turkish: speaks to the customer as "sen" (legal pages "siz"), no suffix on a blank, no plural after a number. Trade işlem, open açık, finished kapanan, win rate kazanma oranı, P&L K/Z, fees ücretler, habit alışkanlık, exchange borsa, Long and Short unchanged. Percentages go through `percent()` in `say.ts`: %86 in Turkish, 86% elsewhere.
+- Easy to forget, because no `say("…")` shows them: names in lists (`strategies.ts`), sentences the server sends (`review.py`, `plan.py`), one-line summaries of studies (`library-found.ts`), the names in the example accounts, and the phone's plan reminders (`PLAN` in `alert_text.py`; `test_plan.py` checks every rule in every language).
+- One English word with two meanings needs two English texts: "Options" is the financial product, the button is "View options"; "Average entry" is a price, "Average per entry" is money.
+- A sentence that names the mouse or a key has a second wording for touch screens in `TOUCH` (`say.ts`).
+- Words in a row: `listed()` from `say.ts`, which uses the comma of the language (، 、).
+- A customer with only MetaTrader trades: `worded()` in `say.ts` says CFD for futures in every language, "pair" for coin in English and "parite" in Turkish with the right ending. Arabic keeps عملة, which already means a currency as well as a coin.
+- Turkish: speaks to the customer as "sen" (legal pages "siz"), no suffix on a blank, no plural after a number. Trade işlem, open açık, finished kapanan, win rate kazanma oranı, P&L K/Z, fees ücretler, habit alışkanlık, exchange borsa, statements Mali Tablolar, cash flow Nakit Akışı, expenses Giderler, my strategy Stratejim, day trading Gün içi işlem, Long and Short unchanged. Percentages go through `percent()` in `say.ts`: %86 in Turkish, 86% elsewhere.
 - English on screen is American (behavior, color, favor), like the menu. Clock times are 18:38 in every language: dates go through `when()`, which also drops the Russian "г.".
 - A sentence written by the server sends its amounts as `{"amount": n}`; `sayIt()` writes them in the customer's own number style.
 - Russian sentences put a month as "октябрь 2026 — value", never after "в" or "с", which would need another ending.
@@ -296,13 +289,14 @@ Every number of the market has at least three sources; when one stops answering,
 - Dates: `when()` from `say.ts`, never `toLocaleDateString`. In Arabic it writes the month's name.
 - Check long languages too: Turkish, Spanish and Russian words are the first to be cut off on cards, buttons and lists.
 - Arabic has a light Gulf voice: headings, questions, buttons and empty pages speak as people do in the Gulf (وش، ليش، وين، شوف، المرة الجاية), explanations are plain simple Arabic, legal and research texts stay formal.
-- Arabic words used everywhere: exchange المنصة, win rate نسبة النجاح, fees الرسوم, net P&L صافي الربح, P&L statement قائمة الأرباح والخسائر, finished trades الصفقات المغلقة, long and short لونق وشورت, signals توصيات, plan (to pay for) باقة, phone الجوال, click اضغط, liquidated مصفّاة, habit عادة.
+- Arabic words used everywhere: exchange المنصة, win rate نسبة النجاح, fees الرسوم, net P&L صافي الربح, P&L statement قائمة الأرباح والخسائر, statements القوائم المالية, cash flow التدفق النقدي, expenses المصاريف, my strategy استراتيجيتي, trading plan خطة, day trading التداول اليومي, swing trading تداول السوينق, finished trades الصفقات المغلقة, long and short لونق وشورت, signals توصيات, plan (to pay for) باقة, phone الجوال, click اضغط, liquidated مصفّاة, habit عادة, filter فلتر and الفلاتر (تصفية is only for liquidation), all time منذ البداية, deepest drop أعمق تراجع, Sharpe ratio نسبة شارب, chance مصادفة, how many times {n}× before the noun (3× حجمك المعتاد, never "3 ضعف" or "3× من").
+- Arabic was proofread line by line on 2026-12-28. Usual slips to avoid in new text: احتاج إلى (never without إلى), أي إن, سواء … أم, زاد على, مفتوحة منذ, في المتوسط, مقارنةً بـ, بعد الخسارة مباشرةً, الأيام الـ30 السابقة; no كـ for "as" (نسخ بصيغة نص), no بشكل + adjective, « » for quotes, a verb with a passive reading gets its vowels (تُحسب، أُغلقت).
 
 ## Arabic (right-to-left)
 - Use logical classes (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`, `text-start`, `text-end`), never left/right ones.
 - Add `rtl:-scale-x-100` to back and forward arrows. Never add `flex-row-reverse` for Arabic: the page direction already flips rows.
 - Shared rules are in `src/index.css` under "RIGHT-TO-LEFT". When a number and its sign or unit are split across elements, wrap them in `dir="ltr"`.
-- Font: IBM Plex Sans Arabic (loaded in `index.html`, set in `src/index.css`).
+- Font: IBM Plex Sans Arabic, from the site itself (`src/fonts.css`, set in `src/index.css`). Chinese and Korean use the device's own font.
 - Amounts from `lib/currency.ts` fence themselves in Arabic, so "$ 36K" keeps its order anywhere.
 - Text that starts with a Latin name or a number ("Binance · فوري") goes through `say()`, `fill()` or `directed()`, or the browser lays the whole line out left to right.
 - Never put `ms-` or `me-` on an element with `dir="ltr"`: the gap lands on the wrong side. Use a space, or put it on the parent.
@@ -313,14 +307,8 @@ Every number of the market has at least three sources; when one stops answering,
 
 ---
 
-## Generated Code (DO NOT EDIT DIRECTLY)
-- `lib/api-zod/src/generated/api.ts` — regenerated from `lib/api-spec/openapi.yaml`
-- `lib/api-client-react/src/generated/api.ts` — regenerated from openapi.yaml
-- To regenerate: `pnpm run --filter @workspace/api-spec codegen`
-
 ## Key Files
-- `lib/api-spec/openapi.yaml` — source of truth for the API contract
-- `artifacts/api-server/src/routes/tba.ts` — the TBA backend routes that have not moved to `artifacts/api-python` yet (its README lists what has)
+- `artifacts/api-server/src/routes/` — the routes that have not moved to `artifacts/api-python` yet (its README lists what has)
 - `artifacts/trader-behavior/src/App.tsx` — TBA routing + providers
 - `artifacts/trader-behavior/src/index.css` — dark charcoal theme, blue primary
 - `artifacts/trader-behavior/src/lib/i18n.tsx` — EN/ES/AR/ZH/RU translations for TBA

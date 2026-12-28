@@ -4,7 +4,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from .clock import DAY_MS
-from .plan import sentence
+from .plan import CLOSED, SENTENCES, sentence
 from .rounding import whole
 
 WORDS = {
@@ -40,9 +40,9 @@ WORDS = {
         "check_in_body": "كيف شعورك الآن؟ ضغطة وحدة، وتشوف كيف تمشي عادةً أيامك المشابهة.",
         "pattern_title": "نمطك اليوم",
         "weekday": "يوم {weekday} أصعب أيامك في الفترة الأخيرة: متوسط اليوم {avg} (الأيام: {n}).",
-        "behaviour": "بدون «{name}» كانت نتيجة آخر 30 يومًا بتكون أفضل بـ {net}.",
+        "behaviour": "لولا «{name}» لكانت نتيجة آخر 30 يومًا أفضل بـ {net}.",
         "import_title": "وقت تحديث صفقاتك",
-        "import_body": "الأيام من آخر مرة أضفت صفقات: {n}. استورد أحدث ملف عشان تبقى مراجعتك دقيقة.",
+        "import_body": "الأيام منذ آخر مرة أضفت فيها صفقات: {n}. استورد أحدث ملف عشان تبقى مراجعتك دقيقة.",
         "test_title": "التنبيهات مفعّلة",
         "test_body": "كذا بتظهر تنبيهات TraderBoard على هذا الجهاز.",
         "quick_after_loss": "الرجوع للتداول بسرعة بعد الخسارة",
@@ -54,9 +54,9 @@ WORDS = {
         "lottery": "شراء عملات تقفز قفزات ضخمة في يوم",
         "liquidated": "الصفقات المصفّاة",
         "long_title": "مفتوحة أطول من صفقاتك الرابحة",
-        "long_first": "{side} {symbol}: مفتوحة من {time}.",
+        "long_first": "{side} {symbol}: مفتوحة منذ {time}.",
         "long_others": "صفقات أخرى مفتوحة بهذا الطول: {n}.",
-        "long_limit": "9 من كل 10 من صفقاتك الرابحة تسكّرت خلال {time}.",
+        "long_limit": "9 من كل 10 من صفقاتك الرابحة أُغلقت خلال {time}.",
         "long_past": "صفقاتك السابقة بهذا الطول: {n}، ربحت {pct}% منها، والنتيجة {net}.",
         "long": "لونق", "short": "شورت", "min": "{n} د", "h": "{n} س", "d": "{n} ي",
     },
@@ -192,6 +192,100 @@ WORDS = {
     },
 }
 
+# The gentle reminders of a customer's own plan, by the English sentence (plan.py). The same words as in the bell on the site (lib/phrases).
+PLAN: dict[str, dict[str, str]] = {
+    "ar": {
+        "title": "تذكير لطيف بخطتك",
+        "more": "صفقات أخرى تجاوزت خطتك: {n}.",
+        SENTENCES["max_loss"]: "{symbol} تحرّك ضدك بنسبة \u2066{now}%\u2069. وحدّك أنت \u2066{limit}%\u2069.",
+        SENTENCES["max_hold"]: "{symbol}: مفتوحة منذ {now}. وخطتك حتى {limit}.",
+        SENTENCES["win_hold"]: "{symbol} أُغلقت على ربح بعد {now}. وخطتك تعطي الصفقة الرابحة {limit} أو أكثر.",
+        SENTENCES["max_size"]: "حجم {symbol} يساوي {now}× حجمك المعتاد. وخطتك حتى {limit}×.",
+        SENTENCES["max_per_day"]: "{symbol} كانت الصفقة رقم {now} في ذلك اليوم. وخطتك حتى {limit}.",
+        SENTENCES["wait_after_loss"]: "{symbol} فُتحت بعد خسارة. الدقائق بينهما: {now}، وخطتك تنتظر {limit}.",
+        SENTENCES["stop_after_losses"]: "{symbol} فُتحت بعد صفقات خاسرة في ذلك اليوم، وعددها {now}. وخطتك أن تتوقف بقية اليوم عند {limit}.",
+        SENTENCES["no_night"]: "{symbol} فُتحت بين منتصف الليل والسادسة صباحًا. وخطتك ترتاح في الليل.",
+        SENTENCES["buy_only"]: "{symbol} صفقة شورت. وخطتك شراء فقط.",
+        CLOSED["max_loss"]: "{symbol} أُغلقت على \u2066{now}%\u2069 ضدك. وحدّك أنت \u2066{limit}%\u2069.",
+        CLOSED["max_hold"]: "{symbol} بقيت مفتوحة {now}. وخطتك حتى {limit}.",
+    },
+    "tr": {
+        "title": "Planını nazikçe hatırlatalım",
+        "more": "Planının dışına çıkan diğer işlemler: {n}.",
+        SENTENCES["max_loss"]: "{symbol} %{now} aleyhine gitti. Kendi sınırın %{limit}.",
+        SENTENCES["max_hold"]: "{symbol}: {now} süredir açık. Planın en fazla {limit}.",
+        SENTENCES["win_hold"]: "{symbol} {now} sonra kazançla kapandı. Planın bir kazanana en az {limit} veriyor.",
+        SENTENCES["max_size"]: "{symbol} her zamanki boyutunun {now} katı. Planın en fazla {limit} katı.",
+        SENTENCES["max_per_day"]: "{symbol} o günün {now}. işlemiydi. Planın en fazla {limit}.",
+        SENTENCES["wait_after_loss"]: "{symbol} bir kayıptan {now} dakika sonra açıldı. Planın {limit} dakika bekliyor.",
+        SENTENCES["stop_after_losses"]: "{symbol} o gün {now} kayıplı işlemden sonra açıldı. Planın o gün için {limit} kayıpta duruyor.",
+        SENTENCES["no_night"]: "{symbol} gece yarısı ile sabah 6 arasında açıldı. Planın gece dinleniyor.",
+        SENTENCES["buy_only"]: "{symbol} bir short işlem. Planın yalnızca alıyor.",
+        CLOSED["max_loss"]: "{symbol} %{now} aleyhine kapandı. Kendi sınırın %{limit}.",
+        CLOSED["max_hold"]: "{symbol} {now} açık kaldı. Planın en fazla {limit}.",
+    },
+    "zh": {
+        "title": "温和提醒你的计划",
+        "more": "其他超出计划的交易：{n} 笔。",
+        SENTENCES["max_loss"]: "{symbol} 朝不利方向走了 {now}%。你自己的上限是 {limit}%。",
+        SENTENCES["max_hold"]: "{symbol}：已持仓 {now}。你的计划最多 {limit}。",
+        SENTENCES["win_hold"]: "{symbol} 在 {now}后盈利平仓。你的计划给盈利交易 {limit}或更久。",
+        SENTENCES["max_size"]: "{symbol} 是你平常仓位的 {now} 倍。你的计划最多 {limit} 倍。",
+        SENTENCES["max_per_day"]: "{symbol} 是当天第 {now} 笔交易。你的计划最多 {limit} 笔。",
+        SENTENCES["wait_after_loss"]: "{symbol} 在亏损后 {now} 分钟开仓。你的计划是等待 {limit} 分钟。",
+        SENTENCES["stop_after_losses"]: "{symbol} 在当天亏损 {now} 笔之后开仓。你的计划是亏损 {limit} 笔就停止当天交易。",
+        SENTENCES["no_night"]: "{symbol} 在午夜到早上 6 点之间开仓。你的计划在夜间休息。",
+        SENTENCES["buy_only"]: "{symbol} 是一笔做空交易。你的计划只买入。",
+        CLOSED["max_loss"]: "{symbol} 平仓时对你不利 {now}%。你自己的上限是 {limit}%。",
+        CLOSED["max_hold"]: "{symbol} 持仓 {now}。你的计划最多 {limit}。",
+    },
+    "ru": {
+        "title": "Мягкое напоминание о вашем плане",
+        "more": "Другие сделки вне вашего плана: {n}.",
+        SENTENCES["max_loss"]: "{symbol} ушёл на {now}% против вас. Ваш собственный предел: {limit}%.",
+        SENTENCES["max_hold"]: "{symbol}: открыта {now}. По вашему плану максимум {limit}.",
+        SENTENCES["win_hold"]: "{symbol}: сделка закрыта с прибылью через {now}. Ваш план даёт прибыльной сделке {limit} или больше.",
+        SENTENCES["max_size"]: "{symbol}: размер {now}× от обычного. По вашему плану максимум {limit}×.",
+        SENTENCES["max_per_day"]: "{symbol}: сделка номер {now} за тот день. По вашему плану до {limit}.",
+        SENTENCES["wait_after_loss"]: "{symbol}: сделка открыта через {now} мин после убытка. Ваш план ждёт {limit} мин.",
+        SENTENCES["stop_after_losses"]: "{symbol}: сделка открыта, когда убыточных за день было уже {now}. Ваш план останавливается на день при {limit}.",
+        SENTENCES["no_night"]: "{symbol}: сделка открыта между полуночью и 6 утра. Ваш план ночью отдыхает.",
+        SENTENCES["buy_only"]: "{symbol}: сделка в шорт. Ваш план только покупает.",
+        CLOSED["max_loss"]: "{symbol}: сделка закрыта на {now}% против вас. Ваш собственный предел: {limit}%.",
+        CLOSED["max_hold"]: "{symbol}: сделка была открыта {now}. По вашему плану максимум {limit}.",
+    },
+    "es": {
+        "title": "Un recordatorio amable de tu plan",
+        "more": "Otras operaciones fuera de tu plan: {n}.",
+        SENTENCES["max_loss"]: "{symbol} se ha movido un {now}% en tu contra. Tu propio límite es del {limit}%.",
+        SENTENCES["max_hold"]: "{symbol}: abierta desde hace {now}. Tu plan es de hasta {limit}.",
+        SENTENCES["win_hold"]: "{symbol} se cerró con ganancia tras {now}. Tu plan da a una ganadora {limit} o más.",
+        SENTENCES["max_size"]: "{symbol} es {now} veces tu tamaño habitual. Tu plan es de hasta {limit} veces.",
+        SENTENCES["max_per_day"]: "{symbol} fue la operación número {now} de ese día. Tu plan es de hasta {limit}.",
+        SENTENCES["wait_after_loss"]: "{symbol} se abrió {now} minutos después de una pérdida. Tu plan espera {limit}.",
+        SENTENCES["stop_after_losses"]: "{symbol} se abrió tras {now} operaciones perdedoras ese día. Tu plan para por hoy al llegar a {limit}.",
+        SENTENCES["no_night"]: "{symbol} se abrió entre medianoche y las 6 de la mañana. Tu plan descansa de noche.",
+        SENTENCES["buy_only"]: "{symbol} es una operación en corto. Tu plan solo compra.",
+        CLOSED["max_loss"]: "{symbol} se cerró un {now}% en tu contra. Tu propio límite es del {limit}%.",
+        CLOSED["max_hold"]: "{symbol} estuvo abierta {now}. Tu plan es de hasta {limit}.",
+    },
+    "ko": {
+        "title": "내 계획을 다정하게 알려 드려요",
+        "more": "계획을 벗어난 다른 거래: {n}건.",
+        SENTENCES["max_loss"]: "{symbol} 거래가 불리한 쪽으로 {now}% 움직였어요. 직접 정한 한도는 {limit}%예요.",
+        SENTENCES["max_hold"]: "{symbol}: {now}째 보유 중. 계획은 최대 {limit}이에요.",
+        SENTENCES["win_hold"]: "{symbol} 거래가 {now} 뒤 이익으로 청산됐어요. 계획은 이익 거래를 {limit} 이상 두는 거예요.",
+        SENTENCES["max_size"]: "{symbol} 거래가 평소 크기의 {now}배예요. 계획은 최대 {limit}배예요.",
+        SENTENCES["max_per_day"]: "{symbol} 거래가 그날 {now}번째였어요. 계획은 최대 {limit}건이에요.",
+        SENTENCES["wait_after_loss"]: "{symbol} 거래를 손실 {now}분 뒤에 열었어요. 계획은 {limit}분 기다리는 거예요.",
+        SENTENCES["stop_after_losses"]: "{symbol} 거래를 그날 손실 {now}건 뒤에 열었어요. 계획은 {limit}건이면 그날 쉬는 거예요.",
+        SENTENCES["no_night"]: "{symbol} 거래를 자정과 오전 6시 사이에 열었어요. 계획은 밤에 쉬는 거예요.",
+        SENTENCES["buy_only"]: "{symbol} 거래는 숏이에요. 계획은 사기만 하는 거예요.",
+        CLOSED["max_loss"]: "{symbol} 거래가 불리하게 {now}%에서 청산됐어요. 직접 정한 한도는 {limit}%예요.",
+        CLOSED["max_hold"]: "{symbol} 거래를 {now} 동안 보유했어요. 계획은 최대 {limit}이에요.",
+    },
+}
+
 
 def words_of(language: str | None) -> dict[str, Any]:
     return WORDS.get(language or "en", WORDS["en"])
@@ -240,14 +334,14 @@ def _open_for(t: dict[str, Any], hours: float) -> str:
     return t["min"].format(n=max(1, whole(hours * 60))) if hours < 1 else t["h"].format(n=whole(hours)) if hours < 48 else t["d"].format(n=whole(hours / 24))
 
 
-def plan_message(found: list[dict[str, Any]]) -> dict[str, str] | None:
-    """For what plan.reminders() gives. In English for now, in every language."""
+def plan_message(found: list[dict[str, Any]], language: str | None = None) -> dict[str, str] | None:
+    """For what plan.reminders() gives."""
     if not found:
         return None
-    t, (first, *more) = WORDS["en"], found
+    t, own, (first, *more) = words_of(language), PLAN.get(language or "en", {}), found
     said = sentence(first)
-    values = {k: _open_for(t, v["hours"]) if isinstance(v, dict) else v for k, v in said["v"].items()}
-    return written("A gentle reminder of your plan", " ".join([said["t"].format(**values), *([f"Other trades past your plan: {len(more)}."] if more else [])]), "/my-strategy", "plan")
+    values = {k: _open_for(t, v["hours"]) if isinstance(v, dict) else v for k, v in said["v"].items()} | {"symbol": _whole_in_arabic(t, first["symbol"])}
+    return written(own.get("title", "A gentle reminder of your plan"), " ".join([own.get(said["t"], said["t"]).format(**values), *([own.get("more", "Other trades past your plan: {n}.").format(n=len(more))] if more else [])]), "/my-strategy", "plan")
 
 
 def long_open_message(language: str | None, found: dict[str, Any]) -> dict[str, str] | None:

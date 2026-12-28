@@ -1,7 +1,8 @@
 """Who is signed in: checks the sign-in token that Clerk gives the browser.
 
-The example account is one shared set of invented trades that anyone can look at, signed in or not, and nobody can
-change. The site asks for it with the "x-example: 1" header. Sign-in ids start with "user_", so no customer can have its id.
+The example accounts are shared sets of invented trades that anyone can look at, signed in or not, and nobody can change:
+coins on exchanges, and currencies and gold on MetaTrader. The site asks for one with the "x-example" header. Sign-in ids
+start with "user_", so no customer can have their ids.
 """
 import base64
 import hashlib
@@ -16,7 +17,9 @@ from . import settings
 from .web import web
 
 SKEW_SECONDS = 5
-EXAMPLE_USER = "example"
+EXAMPLES = {"1": "example", "mt": "example-mt"}  # by header, as in api-server/src/lib/example-trades.ts
+EXAMPLE_USER = EXAMPLES["1"]
+EXAMPLE_USERS = set(EXAMPLES.values())
 _keys: dict[str, Any] = {}
 _keys_until = 0.0
 
@@ -76,7 +79,7 @@ class Refused(Exception):
 
 async def signed_in(request: Request) -> str:
     """The signed-in customer, for addresses the example account has no part in."""
-    if request.headers.get("x-example") == "1":
+    if request.headers.get("x-example") in EXAMPLES:
         raise Refused(403, "Not part of the example account" if request.method == "GET" else "The example account can't be changed")
     token = token_of(request)
     try:
@@ -90,9 +93,10 @@ async def signed_in(request: Request) -> str:
 
 async def viewer(request: Request) -> str:
     """Whose data to answer with: the signed-in customer's, or the example's, which can only be read."""
-    if request.headers.get("x-example") == "1" and request.method == "GET":
-        await request.app.state.old.fresh_example()
-        return EXAMPLE_USER
+    asked = request.headers.get("x-example")
+    if asked in EXAMPLES and request.method == "GET":
+        await request.app.state.old.fresh_example(asked)
+        return EXAMPLES[asked]
     return await signed_in(request)
 
 

@@ -6,6 +6,7 @@ import { CoinLogo } from "@/components/CoinLogo";
 import { hover } from "@/components/FollowTip";
 import { TipBox, TradesTip } from "@/components/Tips";
 import { coinPage, perCoin } from "@/lib/coins";
+import { fold } from "@/lib/cards";
 import { tinted, LEAST } from "@/lib/currency";
 import { press } from "@/lib/press";
 import { useNewestInView } from "@/components/SpanPicker";
@@ -62,10 +63,10 @@ export function CoinTable({ info: data, coins: rows }: { info: SpanInfo & { mont
   const top = Math.max(...coins.flatMap(c => c.months.map(m => Math.abs(m.net ?? 0)))) || 1;
   const { from, to } = data;
   return (
-    <section className="rounded-xl border border-border bg-card">
-      <div className="flex flex-wrap items-center justify-between gap-3 p-5 pb-3">
+    <section ref={fold} className="fold rounded-xl border border-border bg-card">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-5 pb-3 max-md:p-4">
         <div>
-          <h2 className="text-lg font-semibold">{say("Coins over time")}</h2>
+          <h2 className="text-lg font-semibold max-md:text-base">{say("Coins over time")}</h2>
           <p className="text-xs text-muted-foreground">{say("Net P&L of each coin, period by period. Click an amount to see where it comes from.")}</p>
         </div>
         <select value={sort} onChange={e => setSort(e.target.value as Sort)} aria-label={say("Order of coins")} className="h-9 rounded-lg border border-border bg-card px-2.5 text-sm">

@@ -85,16 +85,25 @@ export function FollowTip() {
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") clear(); };
     // A tap, or a page that slides under a resting mouse, says where it is without any move.
     const here = (e: PointerEvent) => { mouse.current = { x: e.clientX, y: e.clientY }; };
-    const press = (e: PointerEvent) => { here(e); clear(); };
+    let finger = false, read: { on: Element; x: number } | null = null;
+    const press = (e: PointerEvent) => { finger = e.pointerType === "touch"; here(e); clear(); };
+    // A finger on a chart reads first: only a second tap on the same place does what a click does.
+    const first = (e: globalThis.MouseEvent) => {
+      const t = e.target as Element, on = finger && !t.closest("button, a") ? t.closest(".recharts-wrapper") : null;
+      if (!on || (read?.on === on && Math.abs(read.x - e.clientX) <= 24)) { read = null; return; }
+      read = { on, x: e.clientX };
+      e.stopPropagation();
+    };
     window.addEventListener("pointermove", move, { passive: true, capture: true });
     window.addEventListener("pointerover", here, { passive: true, capture: true });
     window.addEventListener("pointerdown", press, true);
+    window.addEventListener("click", first, true);
     window.addEventListener("scroll", clear, { passive: true, capture: true });
     window.addEventListener("keydown", key);
     return () => {
       clear(); put = () => {}; drop = () => {};
       window.removeEventListener("pointermove", move, true); window.removeEventListener("pointerover", here, true);
-      window.removeEventListener("pointerdown", press, true);
+      window.removeEventListener("pointerdown", press, true); window.removeEventListener("click", first, true);
       window.removeEventListener("scroll", clear, true); window.removeEventListener("keydown", key);
     };
   }, []);

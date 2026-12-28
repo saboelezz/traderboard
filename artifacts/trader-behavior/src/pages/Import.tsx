@@ -2,11 +2,11 @@ import { MyDataHead } from "@/components/MyData";
 import { spanDates } from "@/lib/span";
 import { dollars } from "@/lib/currency";
 import { CoinLogo } from "@/components/CoinLogo";
-import { say } from "@/lib/say";
+import { listed, say } from "@/lib/say";
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { Link, useSearch } from "wouter";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AlertCircle, CheckCircle2, ChevronDown, Download, FileText, FileUp, Info, Link2, Loader2, ShieldCheck } from "lucide-react";
+import { AlertCircle, CandlestickChart, CheckCircle2, ChevronDown, Download, FileText, FileUp, Info, Link2, Loader2, ShieldCheck } from "lucide-react";
 import { OwnTrades } from "@/components/Example";
 import { Panel } from "@/components/Panel";
 import { IsItComplete, TradeSources } from "@/components/TradeSources";
@@ -24,7 +24,9 @@ import { useGuideText } from "@/lib/guide-text";
 import { LINKS_KEY, useExchangeLinks } from "@/components/ExchangeLinks";
 import { CONNECTED, KeyPromise, KeySteps, WAYS, type Connected } from "@/components/KeySteps";
 import { useDataHealth } from "@/lib/data-health";
-import { inExample } from "@/lib/example";
+import { exampleKind, inExample } from "@/lib/example";
+import { sizeText } from "@/lib/forex";
+import { MetaTraderSteps } from "@/components/MetaTrader";
 import { oneOf, useKept } from "@/lib/use-kept";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
@@ -32,7 +34,7 @@ import { cn } from "@/lib/utils";
 // ── what the API answers (routes/import.ts) ──────────────────────────────────
 
 interface PreviewTrade {
-  timestamp: string; symbol: string; direction: "buy" | "sell"; positionSize: number;
+  timestamp: string; symbol: string; direction: "buy" | "sell"; positionSize: number; lots?: number | null;
   entryPrice: number; exitPrice: number | null; fees: number; realizedPnl: number | null; isOpen: boolean;
 }
 interface ImportReply {
@@ -219,7 +221,7 @@ function Preview({ reply }: { reply: ImportReply }) {
           <TableBody>
             {preview.map((t, i) => {
               const net = t.realizedPnl === null ? null : t.realizedPnl - t.fees;
-              const cells = [amount(t.positionSize), amount(t.entryPrice), t.exitPrice === null ? "—" : amount(t.exitPrice), money(t.fees)];
+              const cells = [t.lots ? sizeText(t.positionSize, t.lots) : amount(t.positionSize), amount(t.entryPrice), t.exitPrice === null ? "—" : amount(t.exitPrice), money(t.fees)];
               return (
                 <TableRow key={i}>
                   <TableCell className="whitespace-nowrap text-xs"><bdi dir="ltr">{new Date(t.timestamp).toLocaleString("sv-SE").slice(0, 16)}</bdi></TableCell>
@@ -242,13 +244,17 @@ function Preview({ reply }: { reply: ImportReply }) {
 
 // ── file ─────────────────────────────────────────────────────────────────────
 
-function FileImport() {
+/** An invented report, made with mtReport in api-server/src/lib/example-forex.ts. It is only ever checked, never saved. */
+const SAMPLE = "metatrader-5-report.html";
+
+/** `mt`: for a MetaTrader report, with nothing to choose first. */
+function FileImport({ mt }: { mt?: boolean }) {
   const tx = useImportText();
   const { lang } = useI18n();
   const queryClient = useQueryClient();
   const picker = useRef<HTMLInputElement>(null);
-  const [source, setSource] = useState<{ name: string; text: string } | null>(null);
-  const [choices, setChoices] = useState<Choices>({ exchange: "binance", instrumentType: "spot" });
+  const [source, setSource] = useState<{ name: string; text: string; sample?: boolean } | null>(null);
+  const [choices, setChoices] = useState<Choices>(mt ? { exchange: "metatrader", instrumentType: "futures" } : { exchange: "binance", instrumentType: "spot" });
   const [pasting, setPasting] = useState(false);
   const [pasted, setPasted] = useState("");
   const [picked, setPicked] = useState<Record<string, string>>({});
@@ -271,8 +277,8 @@ function FileImport() {
   });
   const save = useMutation({ mutationFn: send(false), onSuccess: () => queryClient.invalidateQueries() });
 
-  const start = (name: string, text: string, next = choices) => {
-    setSource({ name, text });
+  const start = (name: string, text: string, next = choices, sample = false) => {
+    setSource({ name, text, sample });
     setChoices(next);
     setCorrected(false);
     save.reset();
@@ -280,7 +286,7 @@ function FileImport() {
   };
   const update = (patch: Partial<Choices>) => {
     const next = { ...choices, ...patch };
-    if (source) start(source.name, source.text, next);
+    if (source) start(source.name, source.text, next, source.sample);
     else setChoices(next);
   };
   /** A menu changed by hand while a file is open counts as the customer's own decision. */
@@ -306,6 +312,14 @@ function FileImport() {
       setReadError(e instanceof ImportError ? e.code : "failed");
     }
   };
+  const trySample = async () => {
+    reset();
+    try {
+      const r = await fetch(`${import.meta.env.BASE_URL}samples/${SAMPLE}`);
+      if (!r.ok) throw new Error(String(r.status));
+      start(SAMPLE, await r.text(), choices, true);
+    } catch { setReadError("failed"); }
+  };
   const onDrop = (e: DragEvent) => {
     e.preventDefault();
     setDragging(false);
@@ -325,7 +339,7 @@ function FileImport() {
 
   return (
     <div className="space-y-5">
-      <div className="grid gap-4 sm:grid-cols-2">
+      {!mt && <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label>{tx("exchange")}</Label>
           <Select value={choices.exchange} onValueChange={v => pick({ exchange: v as Choices["exchange"], timeZone: undefined, columns: undefined })}>
@@ -354,7 +368,7 @@ function FileImport() {
             </SelectContent>
           </Select>
         </div>}
-      </div>
+      </div>}
 
       <input ref={picker} type="file" accept=".csv,.txt,.tsv,.htm,.html,text/csv,text/html" className="hidden" data-testid="import-file"
         onChange={e => { void open(e.target.files?.[0]); e.target.value = ""; }} />
@@ -372,7 +386,8 @@ function FileImport() {
             <p className="font-medium">{tx("drop")}</p>
             <div className="flex flex-wrap items-center justify-center gap-3">
               <Button type="button" onClick={() => picker.current?.click()}>{tx("choose")}</Button>
-              <Button type="button" variant="ghost" onClick={() => setPasting(p => !p)} aria-expanded={pasting}>{tx("orPaste")}</Button>
+              {choices.exchange === "metatrader" ? <Button type="button" variant="ghost" onClick={() => void trySample()}>{say("Try it with a sample report")}</Button>
+                : <Button type="button" variant="ghost" onClick={() => setPasting(p => !p)} aria-expanded={pasting}>{tx("orPaste")}</Button>}
             </div>
           </div>
           {pasting && (
@@ -473,7 +488,12 @@ function FileImport() {
                 </ul>
               )}
               <Remarks reply={reply} />
-              {count > 0 && (
+              {source?.sample ? (
+                <Message tone="good">
+                  <p>{say("This is a sample with invented trades, so it isn't saved. Your own report is read the same way.")}</p>
+                  <Button type="button" size="sm" onClick={reset}>{say("Use my own report")}</Button>
+                </Message>
+              ) : count > 0 && (
                 <Button type="button" className="w-full gap-2" disabled={save.isPending} data-testid="import-confirm"
                   onClick={() => save.mutate({ text: source!.text, choices })}>
                   {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
@@ -593,7 +613,7 @@ function Connect({ exchange, onExchange }: { exchange: Connected; onExchange: (e
         </div>
       </details>
       {load.error && <Message tone="error"><p>{tx(load.error instanceof ImportError ? load.error.code : "failed")}</p>
-        {load.error instanceof ImportError && load.error.problems.length > 0 && <p>{form.exchange === "binance" ? say("On Binance, change this for the key:") : say("On {name}, take this away from the key:", { name })} <b><bdi>{load.error.problems.map(p => PERMISSIONS[p] ?? p).join(", ")}</bdi></b></p>}
+        {load.error instanceof ImportError && load.error.problems.length > 0 && <p>{form.exchange === "binance" ? say("On Binance, change this for the key:") : say("On {name}, take this away from the key:", { name })} <b><bdi>{listed(load.error.problems.map(p => PERMISSIONS[p] ?? p))}</bdi></b></p>}
         {load.error instanceof ImportError && load.error.code === "bad_key" && links.data?.address && <p>{say("If the key is limited to certain IP addresses, this one must be in the list:")} <b><bdi dir="ltr">{links.data.address}</bdi></b></p>}
       </Message>}
       <div className="space-y-2">
@@ -609,19 +629,19 @@ function Connect({ exchange, onExchange }: { exchange: Connected; onExchange: (e
 
 // ── page ─────────────────────────────────────────────────────────────────────
 
-type Way = "file" | "api";
-const way = oneOf<Way>(["api", "file"]);
+type Way = "file" | "api" | "mt";
+const way = oneOf<Way>(["api", "mt", "file"]);
 
-/** The two ways to bring trades in. A button on your own account; in the example it only tells. */
+/** The ways to bring trades in. A button on your own account; in the example it only tells. */
 function WayCard({ k, on, onClick }: { k: Way; on?: boolean; onClick?: () => void }) {
-  const tx = useImportText(), Icon = k === "api" ? Link2 : FileUp;
+  const tx = useImportText(), Icon = k === "api" ? Link2 : k === "mt" ? CandlestickChart : FileUp;
   const inside = (
     <>
       <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-lg", on ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}><Icon className="h-5 w-5" /></span>
       <span className="min-w-0 flex-1 space-y-0.5">
-        <span className="flex flex-wrap items-center gap-2 font-semibold">{tx(k === "api" ? "tabApi" : "tabFile")}{k === "api" && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">{say("Easiest")}</span>}</span>
-        <span className="block text-sm text-muted-foreground">{k === "api" ? say("New trades arrive by themselves, with a key that can only read.") : say("You check the trades before anything is saved.")}</span>
-        <span className="block text-xs text-muted-foreground"><bdi>{k === "api" ? CONNECTED.map(e => WAYS[e].name).join(" · ") : `${say("Any exchange")} · MetaTrader · ${say("Spreadsheet")}`}</bdi></span>
+        <span className="flex flex-wrap items-center gap-2 font-semibold">{k === "mt" ? <bdi>MetaTrader 4 / 5</bdi> : tx(k === "api" ? "tabApi" : "tabFile")}{k === "api" && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">{say("Easiest")}</span>}</span>
+        <span className="block text-sm text-muted-foreground">{k === "api" ? say("New trades arrive by themselves, with a key that can only read.") : k === "mt" ? say("Upload the report MetaTrader saves for you, in three steps.") : say("You check the trades before anything is saved.")}</span>
+        <span className="block text-xs text-muted-foreground"><bdi>{k === "api" ? CONNECTED.map(e => WAYS[e].name).join(" · ") : k === "mt" ? `${say("Forex")} · ${say("Gold")} · ${say("Indices")}` : `${say("Any exchange")} · ${say("Spreadsheet")}`}</bdi></span>
       </span>
       {onClick && <ChevronDown aria-hidden className={cn("mt-1 h-4 w-4 shrink-0 text-muted-foreground transition-transform", on && "rotate-180")} />}
     </>
@@ -637,10 +657,12 @@ function AddForm({ by }: { by: Way }) {
   const tx = useImportText(), [exchange, setExchange] = useState<Connected>("binance");
   return (
     <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_19rem]">
-      <Panel title={by === "api" ? tx("apiTitle") : tx("tabFile")} note={by === "api" ? tx("apiDesc") : undefined}>
-        {by === "file" ? <FileImport /> : <Connect exchange={exchange} onExchange={setExchange} />}
+      <Panel title={by === "api" ? tx("apiTitle") : by === "mt" ? say("Your MetaTrader report") : tx("tabFile")} note={by === "api" ? tx("apiDesc") : by === "mt" ? say("You check the trades before anything is saved.") : undefined}>
+        {by !== "api" ? <FileImport mt={by === "mt"} /> : <Connect exchange={exchange} onExchange={setExchange} />}
       </Panel>
-      {by === "file" ? (
+      {by === "mt" ? (
+        <Panel title={say("How to get the report")}><MetaTraderSteps className="text-sm" last={say("Upload that file here.")} /></Panel>
+      ) : by === "file" ? (
         <Panel title={tx("helpTitle")}>
           <div className="space-y-5 text-sm text-muted-foreground">
             <ol className="list-decimal space-y-2 ps-5">
@@ -686,7 +708,8 @@ export default function Import() {
       <aside className="min-w-0"><IsItComplete /></aside>
     </div>
   );
-  const pick = (k: Way) => { setLast(k); setOpen(o => (o === k && began === "has" ? null : k)); };
+  // On a phone the form opens below the other ways, out of sight, so go to it.
+  const pick = (k: Way) => { if (window.innerWidth < 768 && !(open === k && began === "has")) return go(k); setLast(k); setOpen(o => (o === k && began === "has" ? null : k)); };
   return (
     <div className="space-y-3 pb-10">
       <MyDataHead question={tx("subtitle")} />
@@ -695,13 +718,16 @@ export default function Import() {
           {began === "has" && sources}
           <div ref={form} className="scroll-mt-16 space-y-3">
             {inExample ? (
-              <Panel title={say("Bring in your own trades")} note={say("On your own account you connect an exchange or upload a file here. The example has its own, invented trades.")} aside={<OwnTrades />}>
-                <div className="grid gap-3 sm:grid-cols-2"><WayCard k="api" /><WayCard k="file" /></div>
+              <>
+              {exampleKind === "mt" && <Panel title={say("How to bring in your MetaTrader trades")} aside={<OwnTrades />}><MetaTraderSteps className="text-sm" last={say("On your own account, upload that file here. You see your trades before anything is saved.")} /></Panel>}
+              <Panel title={say("Bring in your own trades")} note={say("On your own account you connect an exchange or upload a file here. The example has its own, invented trades.")} aside={exampleKind === "mt" ? undefined : <OwnTrades />}>
+                <div className="grid gap-3 lg:grid-cols-3"><WayCard k="api" /><WayCard k="mt" /><WayCard k="file" /></div>
               </Panel>
+              </>
             ) : (
               <>
                 {began === "has" && <h2 className="px-1 pt-2 font-semibold">{say("Bring in more trades")}</h2>}
-                <div className="grid gap-3 sm:grid-cols-2">{(["api", "file"] as const).map(k => <WayCard key={k} k={k} on={open === k} onClick={() => pick(k)} />)}</div>
+                <div className="grid gap-3 lg:grid-cols-3">{(["api", "mt", "file"] as const).map(k => <WayCard key={k} k={k} on={open === k} onClick={() => pick(k)} />)}</div>
                 {open && <AddForm key={open} by={open} />}
               </>
             )}

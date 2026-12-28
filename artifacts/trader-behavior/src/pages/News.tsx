@@ -8,9 +8,10 @@ import { LiveSince } from "@/components/Live";
 import { NewsCredits, SeeAlso, Story, SUBJECTS, dayOf, subjectName, useNews, type Article, type Subject } from "@/components/NewsBits";
 import { PageHead } from "@/components/Panel";
 import { useI18n } from "@/lib/i18n";
+import { isPhone } from "@/lib/cards";
 import { cn } from "@/lib/utils";
 
-const PAGE = 25;
+const PAGE = isPhone() ? 12 : 25;
 const TOPICS = [["all", "All news"], ["big", "Can move the market"], ["mine", "My coins"], ["crypto", "Crypto"], ["economy", "Economy"], ["official", "Governments and central banks"]] as const;
 type Topic = (typeof TOPICS)[number][0];
 

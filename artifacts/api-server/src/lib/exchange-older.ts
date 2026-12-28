@@ -7,7 +7,7 @@ import { capitalFlows, fetchCapital, fetchForced, fetchLedger, fetchMargin, forc
 import { allPairs } from "./dollar-price";
 import { storeTrades } from "./trade-store";
 import { BUILD_RULES } from "./round-trips";
-import { autoSymbols, isAuto, symbolsOf, unpackSecret } from "./exchange-sync";
+import { autoSymbols, isAuto, newestPairs, symbolsOf, unpackSecret } from "./exchange-sync";
 import { unlock } from "./secret-box";
 import { logger } from "./logger";
 import { otherOlderLeft, otherStep } from "./older-okx-kucoin";
@@ -204,7 +204,7 @@ async function step(link: ExchangeLink): Promise<boolean> {
     h.pairs = { after: next.list.at(-1)!, read: before + next.list.length, total, again: next.again };
     // The first quick read may have changed the list meanwhile, so take it fresh.
     const [now] = await db.select({ symbols: exchangeLinksTable.symbols }).from(exchangeLinksTable).where(eq(exchangeLinksTable.id, link.id));
-    await save({ symbols: autoSymbols(symbolsOf(now?.symbols ?? link.symbols), found.fills), ...(stored.imported + stored.updated ? { lastAdded: stored.imported + stored.updated } : {}) });
+    await save({ symbols: autoSymbols(...symbolsOf(now?.symbols ?? link.symbols), ...newestPairs(found.fills)), ...(stored.imported + stored.updated ? { lastAdded: stored.imported + stored.updated } : {}) });
     return true;
   }
 

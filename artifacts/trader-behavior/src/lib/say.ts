@@ -14,13 +14,41 @@ import zh from "./phrases/zh.ts";
 
 /** English is the key itself, except where one of a thing reads differently from many. */
 const en: Record<string, string> = {
-  "{n} trades": "[n|# trade|# trades]", "{n} days": "[n|# day|# days]", "{n} times": "[n|# time|# times]", "{n} new comments": "[n|# new comment|# new comments]",
+  "{n} trades": "[n|# trade|# trades]", "{n} lots": "[n|# lot|# lots]", "{n} days": "[n|# day|# days]", "{n} times": "[n|# time|# times]", "{n} new comments": "[n|# new comment|# new comments]",
   "{n} days ago": "[n|# day ago|# days ago]", "{n} weeks ago": "[n|# week ago|# weeks ago]", "In {n} places": "In [n|# place|# places]",
   "The table follows what you chose: {n} trades.": "The table follows what you chose: [n|# trade|# trades].",
 };
 const PHRASES: Record<string, Record<string, string>> = { en, ar, es, ko, ru, tr, zh };
 let current = "en";
 export const setSayLang = (lang: string): void => { current = lang; fenceAmounts(lang === "ar"); };
+
+/** Someone who trades only on MetaTrader reads "pair" where the pages say "coin" (lib/pair-words.ts). */
+let pairs = false;
+export const setPairWords = (on: boolean): void => { pairs = on; };
+/** What a MetaTrader report cannot tell, for the places that ask others to connect an exchange. Null for everyone else. */
+export const withoutBalance = (): string | null => (pairs ? say("Your profit, loss and fees come from your MetaTrader report. Your balance and deposits are not read from it yet.") : null);
+/** "parite" takes the same vowels as "coin", so in Turkish only the joining letter changes: coine, pariteye. */
+const ENDINGS: Record<string, string> = { in: "nin", inin: "sinin", i: "yi", e: "ye", le: "yle" };
+/** A {blank} keeps its name. Arabic stays as it is: its word for a coin, عملة, is also the word for a currency. */
+export const worded = (text: string): string => (!pairs ? text : /^((USD )?(futures|vadeli|선물)|(ال)?عقود (ال)?آجلة( بالدولار)?|futuros( en USD)?|(USD-)?фьючерсы|(U 本位)?合约)$/i.test(text) ? "CFD"
+  : current === "en" ? text.replace(/coin prices/g, "market prices").replace(/(?<![{[]|Dollar )\b([Cc])oin(s?)\b/g, (_, c: string, s: string) => `${c === "C" ? "P" : "p"}air${s}`)
+  : current === "tr" ? text.replace(/coin fiyatları/g, "piyasa fiyatları").replace(/(?<![{[]|Dolar )\b([Cc])oin([a-z]*)/g, (_, c: string, end: string) => `${c === "C" ? "P" : "p"}arite${ENDINGS[end] ?? end}`)
+  : text);
+
+/** A touch screen has no mouse and no Ctrl key, so these sentences are said another way there. A tap adds to what is chosen (lib/adds.ts). */
+export const TOUCH: Record<string, string> = {
+  "Click any bar, coin or habit. Everything else follows. Hold Ctrl to choose several.": "Tap any bar, coin or habit. Everything else follows. Tap more to add them.",
+  "Click any bar or habit and the rest follows. Hold Ctrl to choose several.": "Tap any bar or habit and the rest follows. Tap more to add them.",
+  "Click to filter. Hold Ctrl to add.": "Tap to filter. Tap more to add them.",
+  "Click to filter, hold Ctrl to compare. Double-click to zoom in.": "Tap to filter. Tap more to add them.",
+  "Click to filter, hold Ctrl to compare. Double-click to open its report.": "Tap to filter. Tap more to add them.",
+  "Click to filter, or drag across several.": "Tap to filter. Tap more to add them.",
+  "Click to filter, or drag across several. Double-click to open the day.": "Tap to filter. Tap more to add them.",
+  "Click to filter, or drag across several. Double-click to zoom in.": "Tap to filter. Tap more to add them.",
+  "Drag across the chart to zoom in. Double-click to go back.": "Drag across the chart to zoom in. Double-tap to go back.",
+  "K stands for thousands and M for millions; rest the mouse on one to see the full amount. The scale beside a chart stays short. Coins and gold keep their own decimals.": "K stands for thousands and M for millions. The scale beside a chart stays short. Coins and gold keep their own decimals.",
+  "Under the mouse": "When you touch them",
+};
 
 type Vars = Record<string, string | number>;
 
@@ -43,16 +71,20 @@ export const directed = (text: string): string => (current === "ar" && /^[^\u060
 const place = (text: string, valueOf: (k: string) => string | undefined): string =>
   text.replace(/\{(\w+)\}(\.(?!\.))?/g, (all, k: string, dot = "") => { const v = valueOf(k); return v === undefined ? all : dot && v.endsWith(".") ? v : v + dot; });
 /** A sentence of the page dictionaries (lib/*-text.ts) with its values in place. */
-export const fill = (text: string, vars: Vars = {}): string => directed(place(withForms(text, k => vars[k]), k => String(vars[k] ?? "")));
+export const fill = (text: string, vars: Vars = {}): string => directed(place(withForms(worded(text), k => vars[k]), k => String(vars[k] ?? "")));
 
 export function say(text: string, vars?: Vars): string {
-  const found = PHRASES[current]?.[text] ?? text;
+  if (TOUCH[text] && globalThis.matchMedia?.("(hover: none)").matches) text = TOUCH[text];
+  const found = worded(PHRASES[current]?.[text] ?? text);
   return directed(vars ? place(withForms(found, k => vars[k]), k => (k in vars ? String(vars[k]) : undefined)) : found);
 }
 
 /** A value the server sends as a sentence with its numbers apart, so it can be read in any language. */
 export type Said = string | { t: string; v?: Record<string, string | number | { amount: number }> };
 export const sayIt = (s: Said): string => veiled(typeof s === "string" ? say(s) : say(s.t, s.v && Object.fromEntries(Object.entries(s.v).map(([k, v]) => [k, typeof v === "object" ? signedAmt(v.amount) : v]))));
+
+/** Words in a row, with the comma of the reader's language. */
+export const listed = (words: string[]): string => words.join(current === "ar" ? "، " : current === "zh" ? "、" : ", ");
 
 /** The reader's locale for dates, always with 0-9 digits and the common calendar. */
 export const locale = (): string => `${current}-u-ca-gregory-nu-latn`;

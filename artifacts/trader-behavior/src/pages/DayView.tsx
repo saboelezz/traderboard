@@ -6,22 +6,16 @@ import { hover } from "@/components/FollowTip";
 import { Sourced } from "@/components/Sourced";
 import { SourceTip, TradeByIdTip, TradesTip } from "@/components/Tips";
 import type { MeasureKey } from "@/lib/source";
+import { sizeText } from "@/lib/forex";
 import { say, percent } from "@/lib/say";
 import { useState, useEffect, useMemo, type ReactNode } from "react";
 import { tinted, LEAST } from "@/lib/currency";
 import { useParams, Link } from "wouter";
-import { ArrowLeft, ChevronLeft, ChevronRight, Plus, X, BookOpen, Layers, BrainCircuit, GraduationCap } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, ChevronDown, Plus, SlidersHorizontal, X, BookOpen, Layers, BrainCircuit, GraduationCap } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import {
-  useGetTbaJournal,
-  useUpsertTbaJournal,
-  useAddTbaTradeTag,
-  useRemoveTbaTradeTag,
-  getGetTbaJournalQueryKey,
-} from "@workspace/api-client-react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
@@ -30,7 +24,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useI18n } from "@/lib/i18n";
 import { backTo, leftAt } from "@/lib/calendar-place";
 import { localDay } from "@/lib/dates";
-import { getJson } from "@/lib/get-json";
+import { getJson, sendJson } from "@/lib/get-json";
 import { useDayTemplate, useDayText, type DayKey } from "@/lib/day-text";
 import { useReviewText } from "@/lib/review-text";
 import { useBoardText } from "@/lib/board-text";
@@ -46,7 +40,7 @@ type HabitId = "quick_after_loss" | "bigger_after_loss" | "held_losers" | "busy_
 interface DayTrade {
   id: number; timestamp: string; closedAt: string | null; habits: HabitId[];
   exchange: string; instrumentType: string; symbol: string; direction: string;
-  positionSize: number; entryPrice: number; exitPrice: number | null;
+  positionSize: number; lots?: number | null; entryPrice: number; exitPrice: number | null;
   fees: number; realizedPnl: number | null; netPnl: number | null; isOpen: boolean; tags: string[];
 }
 interface DayDetail {
@@ -269,6 +263,7 @@ function TradeList({ trades, date, fmtTime, held, f, setF }: {
     && (f.outcome === "all" || (f.outcome === "open" ? tr.netPnl == null : tr.netPnl != null && (f.outcome === "won") === (tr.netPnl > 0)))
     && (f.habit === "all" || (f.habit === "any" ? tr.habits.length > 0 : f.habit === "none" ? tr.habits.length === 0 : tr.habits.includes(f.habit as HabitId))))
     .sort((a, b) => (f.sort === "result" ? (a.netPnl ?? 0) - (b.netPnl ?? 0) : a.timestamp.localeCompare(b.timestamp)));
+  const [more, setMore] = useState(false);
   const shownNet = shown.reduce((a, b) => a + (b.netPnl ?? 0), 0);
   const filtered = Object.entries(f).some(([k, v]) => v !== NO_FILTERS[k as keyof Filters]);
   const set = (k: keyof Filters) => (v: string) => setF(old => ({ ...old, [k]: v }));
@@ -277,7 +272,8 @@ function TradeList({ trades, date, fmtTime, held, f, setF }: {
     <section className="@container space-y-2">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h2 className="text-sm font-semibold flex items-center gap-1.5"><Layers className="h-4 w-4 text-primary" />{tx("tradesTitle")}</h2>
-        <div className="grid grid-cols-3 gap-2 w-full sm:w-auto sm:flex sm:flex-wrap sm:items-center sm:gap-x-3 sm:gap-y-1.5">
+        <Button variant={more ? "secondary" : "outline"} size="sm" className="ms-auto h-8 gap-1.5 md:hidden" aria-expanded={more} onClick={() => setMore(!more)}><SlidersHorizontal className="h-3.5 w-3.5" />{say("More")}<ChevronDown aria-hidden className={cn("h-3 w-3", more && "rotate-180")} /></Button>
+        <div className={cn("grid grid-cols-3 gap-2 w-full sm:w-auto sm:flex sm:flex-wrap sm:items-center sm:gap-x-3 sm:gap-y-1.5", !more && "max-md:hidden")}>
           {coins.length > 1 && <Pick label={tx("coin")} value={f.coin} onChange={set("coin")} options={[["all", tx("all")], ...coins.map(c => [c, c] as [string, string])]} />}
           <Pick label={tx("side")} value={f.side} onChange={set("side")} options={[["all", tx("all")], ["long", tx("long")], ["short", tx("short")]]} />
           <Pick label={tx("outcome")} value={f.outcome} onChange={set("outcome")} options={[["all", tx("all")], ["won", tx("won")], ["lost", tx("lost")], ["open", tx("open")]]} />
@@ -302,7 +298,7 @@ function TradeList({ trades, date, fmtTime, held, f, setF }: {
           <TradeRow key={tr.id} tr={tr} date={date} time={fmtTime(tr.timestamp)} held={held(tr)} market={market(tr.instrumentType)} />
         ))}
       </div>
-      <p className="text-[11px] text-muted-foreground">{t("dayview.tagHint")}</p>
+      <p className="text-[11px] text-muted-foreground max-md:hidden">{t("dayview.tagHint")}</p>
     </section>
   );
 }
@@ -313,8 +309,8 @@ function TradeRow({ tr, date, time, held, market }: { tr: DayTrade; date: string
   const rv = useReviewText();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const addTag = useAddTbaTradeTag();
-  const removeTag = useRemoveTbaTradeTag();
+  const addTag = useMutation({ mutationFn: (tag: string) => sendJson(`/api/tba/trades/${tr.id}/tags`, "POST", { tag }) });
+  const removeTag = useMutation({ mutationFn: (tag: string) => sendJson(`/api/tba/trades/${tr.id}/tags/${encodeURIComponent(tag)}`, "DELETE") });
   const [tagging, setTagging] = useState(false);
   const [custom, setCustom] = useState("");
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["day", date] });
@@ -322,27 +318,27 @@ function TradeRow({ tr, date, time, held, market }: { tr: DayTrade; date: string
   const add = (tag: string) => {
     const clean = tag.trim();
     if (!clean || tr.tags.includes(clean)) return;
-    addTag.mutate({ id: tr.id, data: { tag: clean } }, {
+    addTag.mutate(clean, {
       onSuccess: () => { setCustom(""); refresh(); },
       onError: () => toast({ title: t("settings.error"), description: t("dayview.tagError"), variant: "destructive" }),
     });
   };
 
   return (
-    <div className="px-3 py-2 space-y-1.5 text-sm">
+    <div className="px-3 py-2 space-y-1.5 text-sm max-md:relative max-md:py-3">
       <div {...hover(() => <TradeByIdTip id={tr.id} />)} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 @xl:grid @xl:grid-cols-[64px_minmax(0,1.3fr)_minmax(0,1.7fr)_76px_76px_92px] @xl:gap-2">
         <bdi className="text-xs tabular-nums text-muted-foreground whitespace-nowrap">{time}</bdi>
         <div className="min-w-0 truncate">
-          <Link href={`/trade/${tr.id}`} className="hover:underline"><CoinLogo symbol={tr.symbol} size={18} className="me-1.5" /><Num className="font-semibold text-primary">{tr.symbol}</Num></Link>
+          <Link href={`/trade/${tr.id}`} className="hover:underline max-md:after:absolute max-md:after:inset-0"><CoinLogo symbol={tr.symbol} size={18} className="me-1.5" /><Num className="font-semibold text-primary">{tr.symbol}</Num></Link>
           <span className={cn("ms-1.5 text-[10px] font-semibold uppercase rounded px-1 py-px",
             isLong(tr.direction) ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "bg-red-500/10 text-red-700 dark:text-red-400")}>
             {isLong(tr.direction) ? tx("long") : tx("short")}
           </span>
           <span className="ms-1.5 text-[11px] text-muted-foreground">{market}</span>
         </div>
-        <div className="order-last basis-full @xl:basis-auto @xl:order-none text-xs text-muted-foreground truncate">
+        <div className="order-last basis-full @xl:basis-auto @xl:order-none text-xs text-muted-foreground truncate max-md:hidden">
           <bdi dir={dir} className="tabular-nums">{price(tr.entryPrice)}{tr.exitPrice != null ? ` ${dir === "rtl" ? "←" : "→"} ${price(tr.exitPrice)}` : ""}</bdi>
-          <span className="mx-1">·</span><Num>{price(tr.positionSize)}</Num>
+          <span className="mx-1">·</span><Num>{tr.lots ? sizeText(tr.positionSize, tr.lots) : price(tr.positionSize)}</Num>
           <span className="@xl:hidden"><span className="mx-1">·</span>{held}{tr.fees > 0 && <><span className="mx-1">·</span>{tx("fees")} <Num className="text-red-600 dark:text-red-400">{money(-tr.fees)}</Num></>}{tr.habits.includes("liquidated") && <Liquidated className="ms-1" />}</span>
         </div>
         <span className="hidden @xl:block text-xs text-muted-foreground">{held}</span>
@@ -352,19 +348,19 @@ function TradeRow({ tr, date, time, held, market }: { tr: DayTrade; date: string
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1 @xl:ps-[72px]">
+      <div className="flex flex-wrap items-center gap-1 max-md:hidden @xl:ps-[72px]">
         {tr.habits.filter(h => h !== "liquidated").map(h => (
           <span key={h} className="text-[10px] px-1.5 py-px rounded-full border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400">{rv(`short_${h}` as never)}</span>
         ))}
         {tr.tags.map(tag => (
           <span key={tag} className="inline-flex items-center gap-1 text-[10px] px-1.5 py-px rounded-full bg-secondary text-secondary-foreground border border-border">
             {say(tag)}
-            <button type="button" aria-label="x" onClick={() => removeTag.mutate({ id: tr.id, tag }, { onSuccess: refresh })} className="text-muted-foreground hover:text-foreground">
+            <button type="button" aria-label="x" onClick={() => removeTag.mutate(tag, { onSuccess: refresh })} className="tap text-muted-foreground hover:text-foreground">
               <X className="h-2.5 w-2.5" />
             </button>
           </span>
         ))}
-        <button type="button" onClick={() => setTagging(v => !v)} className="text-[11px] text-primary hover:underline">
+        <button type="button" onClick={() => setTagging(v => !v)} className="tap text-[11px] text-primary hover:underline">
           {tagging ? t("dayview.done") : t("dayview.addTag")}
         </button>
       </div>
@@ -375,7 +371,7 @@ function TradeRow({ tr, date, time, held, market }: { tr: DayTrade; date: string
             <button key={p} type="button" onClick={() => add(p)} className="text-[10px] px-1.5 py-px rounded-full border border-border hover:bg-muted">+ {say(p)}</button>
           ))}
           <div className="flex items-center gap-1">
-            <Input placeholder={t("dayview.customTag")} className="h-6 text-[11px] px-2 w-24" value={custom}
+            <Input placeholder={t("dayview.customTag")} className="h-6 max-md:h-10 max-md:w-40 text-[11px] px-2 w-24" value={custom}
               onChange={e => setCustom(e.target.value)} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); add(custom); } }} />
             <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => add(custom)} aria-label="+"><Plus className="h-3 w-3" /></Button>
           </div>
@@ -390,8 +386,9 @@ function Journal({ date }: { date: string }) {
   const tx = useDayText();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { data: journal, isLoading } = useGetTbaJournal(date, { query: { queryKey: getGetTbaJournalQueryKey(date) } });
-  const upsert = useUpsertTbaJournal();
+  const url = `/api/tba/journal/${date}`;
+  const { data: journal, isLoading } = useQuery<z.infer<typeof journalSchema>>({ queryKey: [url], queryFn: () => getJson(url) });
+  const upsert = useMutation({ mutationFn: (entry: z.infer<typeof journalSchema>) => sendJson(url, "PUT", entry) });
   const form = useForm<z.infer<typeof journalSchema>>({
     resolver: zodResolver(journalSchema),
     defaultValues: { emotionalState: null, sleepQuality: null, planFollowed: null, notes: "", marketContext: "" },
@@ -409,11 +406,11 @@ function Journal({ date }: { date: string }) {
   const sleep = form.watch("sleepQuality");
   const plan = form.watch("planFollowed");
 
-  const save = () => upsert.mutate({ date, data: form.getValues() }, {
+  const save = () => upsert.mutate(form.getValues(), {
     onSuccess: () => {
       toast({ title: t("dayview.journalSaved") });
       queryClient.invalidateQueries({ queryKey: GUIDE_KEY });
-      queryClient.invalidateQueries({ queryKey: getGetTbaJournalQueryKey(date) });
+      queryClient.invalidateQueries({ queryKey: [url] });
     },
     onError: () => toast({ title: t("settings.error"), description: t("dayview.journalError"), variant: "destructive" }),
   });

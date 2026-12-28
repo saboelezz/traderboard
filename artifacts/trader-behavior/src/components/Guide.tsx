@@ -145,6 +145,7 @@ export function Guide({ onImport }: { onImport?: () => void }) {
             <p className={text}>{gx("s1Text")}</p>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <Button asChild size="sm"><Link href="/import?way=api">{say("Connect an exchange")}</Link></Button>
+              <Button asChild size="sm" variant="outline"><Link href="/import?way=mt">MetaTrader</Link></Button>
               <Button asChild size="sm" variant="outline"><Link href="/import?way=file">{say("Import a file")}</Link></Button>
               <Link href="/trades?add=1" className="text-sm text-primary hover:underline">{tx("orByHand")}</Link>
             </div>

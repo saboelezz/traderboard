@@ -4,7 +4,7 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, Coins, Scale } from "lucide-react";
 import { Amount } from "@/components/Amount";
 import { BoxPicker } from "@/components/BoxPicker";
-import { CashAside, CashFigures, CashTip, useCash, type Cash } from "@/components/CashDays";
+import { CashAside, CashFigures, CashTip, tradedIn, useCash, type Cash } from "@/components/CashDays";
 import { CoinLogo } from "@/components/CoinLogo";
 import DayList from "@/components/DayList";
 import { hover } from "@/components/FollowTip";
@@ -25,7 +25,7 @@ import { sumsBy } from "@/lib/explore";
 import { getJson } from "@/lib/get-json";
 import { useI18n } from "@/lib/i18n";
 import type { ReportTrade } from "@/lib/report";
-import { say, percent as sign } from "@/lib/say";
+import { say, percent as sign, withoutBalance } from "@/lib/say";
 import { sorted } from "@/lib/sort";
 import { oneOf } from "@/lib/use-kept";
 import type { Unit } from "@/lib/source";
@@ -146,14 +146,15 @@ export default function Calendar() {
 
   // The all-years view reads from the first year with trades, at least the last three, so there is something to compare.
   const first = useQuery<{ year: number | null }>({ queryKey: ["tba-first-year"], queryFn: () => getJson("/api/tba/first-year") });
-  const money = useCash(kind === "cash", thisYear), cash = money.cash;
-  const firstYear = Math.max(2009, Math.min(first.data?.year ?? thisYear, thisYear - 2, Number(cash?.days[0]?.date.slice(0, 4) ?? thisYear)));
+  const money = useCash(kind === "cash", thisYear);
+  const firstYear = Math.max(2009, Math.min(first.data?.year ?? thisYear, thisYear - 2, Number(money.cash?.days[0]?.date.slice(0, 4) ?? thisYear)));
   const years = Array.from({ length: thisYear - firstYear + 1 }, (_, i) => thisYear - i);
-  const needed = kind === "cash" ? [] : view !== "years" ? [year] : first.data ? years : [];
+  const needed = view !== "years" ? [year] : first.data ? years : [];
   const results = useQueries({ queries: needed.map(n => ({ queryKey: ["tba-calendar-year", n], queryFn: (): Promise<YearData> => getJson(`/api/tba/calendar-year?year=${n}`) })) });
-  const isError = kind === "cash" ? money.isError : results.some(r => r.isError) || (view === "years" && first.isError);
-  const isLoading = !isError && (kind === "cash" ? !cash : results.some(r => r.isLoading) || (view === "years" && first.isLoading));
+  const isError = (kind === "cash" && money.isError) || results.some(r => r.isError) || (view === "years" && first.isError);
+  const isLoading = !isError && ((kind === "cash" && !money.cash) || results.some(r => r.isLoading) || (view === "years" && first.isLoading));
   const have = results.map(r => r.dataUpdatedAt).join() + needed.join();
+  const cash = useMemo<Cash | null>(() => money.cash && { ...money.cash, traded: results.flatMap(r => r.data?.days ?? []) }, [have, money.cash]); // eslint-disable-line react-hooks/exhaustive-deps
   const look: Look = { kind, show, cash };
   /** The days that have something to say in their box. */
   const byDate = useMemo(() => new Map((kind === "cash" ? cash?.days ?? [] : results.flatMap(r => r.data?.days ?? [])).filter(d => says(kind, show, d)).map(d => [d.date, d])), [have, kind, show, cash]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -206,11 +207,11 @@ function Whole({ from, to, days, averages, best, worst, bestName, worstName, emp
 }) {
   const { kind, cash } = look, moved = useMemo(() => cash?.days.filter(d => d.date >= from && d.date <= to) ?? [], [cash, from, to]);
   if (kind === "cash" && cash) {
-    const beside = !wide && cash.entries.some(e => e.day >= from && e.day <= to);
+    const traded = tradedIn(cash, from, to), beside = !wide && cash.entries.some(e => e.day >= from && e.day <= to);
     return (
       <>
-        {moved.length ? <CashFigures sum={sumOf(moved)} from={from} to={to} since={cash.days.find(d => d.cash!.end != null)?.date} />
-          : <p className="rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">{cash.days.length ? say("Nothing came in or went out in this time.") : <>{say("Connect your exchange to see how your money moves.")} <Link href="/import" className="text-primary hover:underline">{say("Connect an exchange")}</Link></>}</p>}
+        {moved.length || traded.trades ? <CashFigures sum={sumOf(moved)} traded={traded} from={from} to={to} since={cash.days.find(d => d.cash!.end != null)?.date} />
+          : <p className="rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">{cash.days.length ? say("Nothing came in or went out in this time.") : withoutBalance() ?? <>{say("Connect your exchange to see how your money moves.")} <Link href="/import" className="text-primary hover:underline">{say("Connect an exchange")}</Link></>}</p>}
         <div className={cn("grid items-start gap-4", beside && "xl:grid-cols-[minmax(0,1fr)_19rem]")}>
           <div className="min-w-0 space-y-3">{children}<Legend look={look} />{wide && <div className="grid items-start gap-3 lg:grid-cols-2"><CashAside cash={cash} from={from} to={to} /></div>}</div>
           {beside && <aside className="min-w-0 space-y-3"><CashAside cash={cash} from={from} to={to} /></aside>}
@@ -264,7 +265,7 @@ function Aside({ from, to, days, wide }: { from: string; to: string; days: DayEn
   const head = (key: (typeof COLUMNS)[number], label: string) => <th className={cn("px-1 pb-1 font-medium", key === "coin" ? "text-start" : "text-end")} aria-sort={ariaSort(sort, key)}><SortButton id={key} label={label} sort={sort} onSort={setSort} names={key === "coin"} /></th>;
   return (
     <aside className={cn("min-w-0", wide ? "grid items-start gap-3 lg:grid-cols-2" : "space-y-3")}>
-      <Panel icon={Coins} title={say("Coins")} aside={<Link href={`/reports?from=${from}&to=${to}`} className="inline-flex items-center gap-0.5 text-xs text-primary hover:underline">{say("Open the report")}<ArrowUpRight className="h-3 w-3 rtl:-scale-x-100" /></Link>}>
+      <Panel folds icon={Coins} title={say("Coins")} aside={<Link href={`/reports?from=${from}&to=${to}`} className="inline-flex items-center gap-0.5 text-xs text-primary hover:underline">{say("Open the report")}<ArrowUpRight className="h-3 w-3 rtl:-scale-x-100" /></Link>}>
         {isError ? <div className="space-y-2 text-sm"><p>{say("The coins could not be loaded.")}</p><Button size="sm" variant="outline" onClick={() => void refetch()}>{say("Try again")}</Button></div> : !trades ? <Skeleton className="h-40 rounded-lg" /> : (
           <div className="max-h-[22rem] overflow-y-auto">
             <table className="w-full text-sm">
@@ -325,7 +326,7 @@ function TwoKinds({ days, trades }: { days: DayEntry[]; trades: ReportTrade[] | 
     { by: busy / calm, text: () => say("Your winning days are calmer: {a} trades a day, against {b} on losing days.", { a: one(calm), b: one(busy) }) }].sort((a, b) => b.by - a.by)[0];
   const cell = "border-t border-border/60 px-1 py-1.5 text-end font-medium";
   return (
-    <Panel icon={Scale} title={say("Winning and losing days")}>
+    <Panel folds icon={Scale} title={say("Winning and losing days")}>
       <table className="w-full text-sm">
         <thead className="text-[11px] text-muted-foreground"><tr><th /><th className="px-1 pb-1 text-end font-medium">{say("Winning")}</th><th className="px-1 pb-1 text-end font-medium">{say("Losing")}</th></tr></thead>
         <tbody>{rows.map(([name, u, of]) => (

@@ -7,7 +7,7 @@ import type { Note, RowIssue } from "./trade-file.ts";
  * MT4: Account History → Save as Report ("Closed Transactions" and "Open Trades").
  * MT5: History → Report → HTML ("Positions" and "Open Positions").
  *
- * Each closed position becomes one trade. Sizes stay in lots, prices in the symbol's own quote,
+ * Each closed position becomes one trade. Sizes are kept in lots and as an amount (sizeLots), prices in the symbol's own quote,
  * money (profit, swap, commission) in the account's currency; the import route turns that into
  * dollars. Times in the report are the broker's server time, read in the zone given.
  */
@@ -66,11 +66,40 @@ function date(s: string | undefined, zone: string): Date | null {
   return new Date(wallToUtc(wall, zone));
 }
 
+const MONEY = "USD|EUR|GBP|JPY|CHF|CAD|AUD|NZD|SGD|HKD|CNH|SEK|NOK|DKK|PLN|HUF|CZK|TRY|MXN|ZAR|SAR|AED";
+/** Currency pairs and metals, whatever the broker adds behind the name: "EURUSDm", "XAUUSDpro". */
+const FOREX = new RegExp(`^(${MONEY}|XAU|XAG|XPT|XPD)(${MONEY})`);
+
 /** "XAUUSD.m" → symbol XAUUSD, asset XAU; "US30" stays as it is. */
 function symbolOf(raw: string): { symbol: string; asset: string } {
   const symbol = raw.toUpperCase().replace(/[.#_-].*$/, "").replace(/[^A-Z0-9]/g, "") || raw.toUpperCase();
-  const fx = /^([A-Z]{3})(USD|USDT|EUR|GBP|JPY|CHF|CAD|AUD|NZD)$/.exec(symbol);
-  return { symbol, asset: fx ? fx[1] : symbol };
+  const fx = FOREX.exec(symbol) ?? /^([A-Z]{3})(?:USDT?|EUR|GBP|JPY)$/.exec(symbol);
+  return fx ? { symbol: fx[0], asset: fx[1] } : { symbol, asset: symbol };
+}
+
+/** What one lot earns, in dollars, when the price rises by 1: a standard lot is 100,000 of a currency, or 100 ounces of gold. */
+function standardLot(symbol: string, price: number): number {
+  if (/^XAU/.test(symbol)) return 100;
+  if (/^XAG/.test(symbol)) return 5000;
+  if (!FOREX.test(symbol)) return 1;
+  // shortcut: a pair without the dollar, such as EURGBP, is counted as if its first currency were one; only used when the report has no result to go by
+  return symbol.endsWith("USD") ? 100_000 : 100_000 / price;
+}
+
+/**
+ * A lot is a different amount for every market and broker, but each result shows it: profit = price move × what one lot
+ * earns per point. With it, size × price is the amount traded in the account's money, as for every other trade.
+ */
+function sizeLots(rows: { trade: TradeDraft; now: number | null; profit: number | null }[]): void {
+  const perLot = rows.map(({ trade: t, now, profit }) => {
+    const moved = now == null ? 0 : (now - t.entryPrice) * (t.direction === "buy" ? 1 : -1) * t.lots!;
+    return profit != null && Math.abs(profit) >= 1 && profit / moved > 0 && moved ? profit / moved : null; // cents are too coarse to measure with
+  });
+  const known = new Map(rows.flatMap(({ trade: t }, i) => (perLot[i] ? [[t.symbol, perLot[i]!] as const] : [])));
+  rows.forEach(({ trade: t }, i) => {
+    const usual = standardLot(t.symbol, t.entryPrice), one = perLot[i] ?? known.get(t.symbol) ?? usual;
+    t.positionSize = t.lots! * (Math.abs(one / usual - 1) < 0.02 ? usual : one);
+  });
 }
 
 type Section = "closed" | "open" | null;
@@ -91,6 +120,7 @@ export function readMtReport(html: string, zone: string): MtReport {
     ?? /Account:\s*\d+\s*\(([A-Z]{3})/i.exec(head)?.[1] ?? "USD").toUpperCase();
   const report: MtReport = { version, account, currency, trades: [], issues: [], notes: [], skipped: 0 };
 
+  const sized: Parameters<typeof sizeLots>[0] = [];
   let section: Section = null;
   let col: Record<string, number> | null = null;
   const all = rows(text);
@@ -136,7 +166,7 @@ export function readMtReport(html: string, zone: string): MtReport {
     }
     const { symbol, asset } = symbolOf(cells[c.symbol] ?? "");
     const isOpen = section === "open";
-    report.trades.push({
+    const trade: TradeDraft = {
       key: "mt:" + hash(account ?? "", ticket || `${symbol}|${opened.getTime()}|${size}|${entry}`),
       timestamp: opened,
       closedAt: isOpen ? null : closed,
@@ -144,7 +174,8 @@ export function readMtReport(html: string, zone: string): MtReport {
       instrumentType: "futures",
       asset, symbol,
       direction: type,
-      positionSize: size,
+      positionSize: size, // sizeLots puts the amount here
+      lots: size,
       entryPrice: entry,
       exitPrice: isOpen ? null : exit,
       // Commission and taxes are costs (written negative); swap is part of the position's result.
@@ -154,8 +185,11 @@ export function readMtReport(html: string, zone: string): MtReport {
       marginUsed: null,
       remarks: ticket ? `MT${version} ticket ${ticket}` : null,
       isOpen,
-    });
+    };
+    report.trades.push(trade);
+    sized.push({ trade, now: exit, profit });
   });
+  sizeLots(sized);
   if (report.trades.length) report.notes.push({ code: "mt_server_time", count: report.trades.length, value: zone });
   return report;
 }

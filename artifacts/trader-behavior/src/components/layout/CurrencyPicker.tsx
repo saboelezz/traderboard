@@ -54,7 +54,7 @@ export function CurrencyPicker() {
     <DropdownMenu dir={dir}>
       <DropdownMenuTrigger asChild>
         <button title={say("Display currency")} aria-label={`${say("Display currency")}: ${say(cur.name)}`}
-          className="flex items-center gap-1.5 h-8 px-2.5 rounded-full text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
+          className="flex items-center gap-1.5 h-8 max-md:h-10 px-2.5 rounded-full text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
           {sign !== cur.code && <bdi dir="ltr" className="text-sm font-bold text-foreground">{sign}</bdi>}{cur.unit ? say("Gold") : cur.code}
         </button>
       </DropdownMenuTrigger>

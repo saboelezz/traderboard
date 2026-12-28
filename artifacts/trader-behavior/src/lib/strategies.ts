@@ -1,4 +1,4 @@
-import { say } from "./say.ts";
+import { listed, say } from "./say.ts";
 
 /**
  * The strategies a customer can choose from: what each one is in plain words, how long its trades last, and the rules to start with.
@@ -45,7 +45,7 @@ export const RULES: Rule[] = [
 ];
 export const RULE = Object.fromEntries(RULES.map(r => [r.id, r])) as Record<RuleId, Rule>;
 export const ruleText = (id: RuleId, n: number): string => say(RULE[id].text, { x: RULE[id].shown(n) });
-export const pastText = (rules: Rules): string => (Object.entries(rules) as [RuleId, number][]).map(([id, n]) => RULE[id].past(n)).join(", ");
+export const pastText = (rules: Rules): string => listed((Object.entries(rules) as [RuleId, number][]).map(([id, n]) => RULE[id].past(n)));
 
 export interface Strategy {
   id: StrategyId;
@@ -77,7 +77,7 @@ export const STRATEGIES: Strategy[] = [
     market: "all", rules: { max_loss: 2, max_hold: 12, max_per_day: 5, stop_after_losses: 3, wait_after_loss: 30 },
   },
   {
-    id: "reversion", name: "Mean reversion", line: "Buy after a sharp fall or sell after a sharp rise, expecting the price to come back to its average.", time: "Days", hours: [24, 240],
+    id: "reversion", name: "Mean reversion", line: "Buy after a sharp fall or sell after a sharp rise, expecting the price to come back to its average.", time: "A few days", hours: [24, 240],
     how: ["Find the price's own average, and how far it usually strays from it.", "Enter when it is unusually far away.", "Close when it is back near the average, or when your time is up."],
     good: "In calm markets that swing around one level.", hard: "Sometimes a fall is the start of a longer one. That is why this plan has a time limit.",
     market: "all", rules: { max_loss: 10, max_hold: 120, max_size: 1.5 }, from: "Connors and Alvarez found that tight limits made the results worse in their tests on stocks, so this limit starts wide.",

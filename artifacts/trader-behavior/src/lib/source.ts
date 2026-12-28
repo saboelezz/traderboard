@@ -10,7 +10,7 @@ import { heldKey } from "./explore.ts";
  * liquidation add up to the whole. `unknown`, in a sum, is what the trades without parts paid.
  */
 export interface FeeParts { liquidation: number; taker: number; maker: number; rebate: number; other: number; unknown?: number }
-export interface SourceTrade extends ExploreTrade { /** Null when only the whole fee is known. */ feeParts?: FeeParts | null; funding?: number | null; habits?: string[]; liquidated?: boolean; leverage?: number; entry?: number | null; size?: number | null }
+export interface SourceTrade extends ExploreTrade { /** Null when only the whole fee is known. */ feeParts?: FeeParts | null; funding?: number | null; habits?: string[]; liquidated?: boolean; leverage?: number; entry?: number | null; size?: number | null; lots?: number | null }
 
 export const HABITS = ["quick_after_loss", "bigger_after_loss", "held_losers", "late_night", "busy_days", "chasing", "lottery"];
 /** The habit to write beside a trade. A liquidation has its sign beside the fees, so the trade's next habit is named instead. */

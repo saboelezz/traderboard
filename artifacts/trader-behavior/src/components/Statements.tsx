@@ -19,7 +19,7 @@ export function StatementsHead({ question, children }: { question: string; child
       <PageHead icon={Receipt} title={title} question={question} />
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <PageTabs label={title} tabs={[{ href: "/income", icon: Receipt, name: t("nav.pnl") }, { href: "/cash-flow", icon: Banknote, name: t("nav.cashFlow") }, { href: "/expenses", icon: Wallet, name: say("Expenses") }]} />
-        <div className="flex flex-wrap items-center gap-2">{children}</div>
+        <div className="flex flex-wrap items-center gap-2 max-md:min-w-0">{children}</div>
       </div>
     </div>
   );
@@ -29,7 +29,7 @@ export function StatementsHead({ question, children }: { question: string; child
 export function StatementOptions({ of, options }: { of: Kind; options: ReturnType<typeof useStatementOptions> }) {
   return (
     <Popover>
-      <PopoverTrigger asChild><Button size="sm" variant="outline" className="gap-1.5"><SlidersHorizontal className="h-4 w-4" />{say("Options")}</Button></PopoverTrigger>
+      <PopoverTrigger asChild><Button size="sm" variant="outline" className="gap-1.5"><SlidersHorizontal className="h-4 w-4" />{say("View options")}</Button></PopoverTrigger>
       <PopoverContent align="end" className="w-80 space-y-3">
         {EXTRAS.filter(e => !e.on || e.on === of).map(e => (
           <label key={e.key} className="flex cursor-pointer items-start justify-between gap-4">

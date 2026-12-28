@@ -8,6 +8,7 @@ import { dayText, exchangeName, gapsOf, noteText, useCoverage, type CoverItem, t
 import { say } from "@/lib/say";
 import { spanDates } from "@/lib/span";
 import { useKept } from "@/lib/use-kept";
+import { cards } from "@/lib/cards";
 import { cn } from "@/lib/utils";
 
 const STATE: Record<CoverItem["state"], { icon: typeof Info; label: () => string; tone: string }> = {
@@ -59,7 +60,7 @@ export function CoverageReport() {
       </div>
       <div className="overflow-x-auto px-4 py-3">
         {exchanges.length === 1 && <h3 className="font-semibold">{exchangeName(shown)}</h3>}
-        <table className="w-full min-w-[720px] table-fixed text-sm">
+        <table ref={cards} className="cards w-full table-fixed text-sm md:min-w-[720px]">
           <colgroup><col className="w-[22%]" /><col className="w-[14%]" /><col className="w-[8%]" /><col className="w-[24%]" /><col /></colgroup>
           <thead><tr className="text-xs text-muted-foreground">
             <th className="py-2 text-start font-medium">{say("Data")}</th><th className="py-2 text-start font-medium">{say("Do we have it?")}</th><th className="py-2 pe-4 text-end font-medium">{say("Entries")}</th>
@@ -75,10 +76,10 @@ export function CoverageReport() {
                     <TipBox title={say(i.name)} sub={S.label()} lines={[{ name: say("Entries"), value: i.count.toLocaleString("en-US") }, !!i.first && { name: say("First"), value: dayText(i.first) }, !!(i.last ?? i.first) && { name: say("Latest"), value: dayText((i.last ?? i.first)!) }, i.state === "part" && !!i.since && { name: say("Complete from"), value: dayText(i.since) }]} />
                   ))}>
                     <td className="py-2 pe-3 font-medium">{say(i.name)}</td>
-                    <td className="py-2 pe-2"><span className={cn("inline-flex items-center gap-1.5 text-xs font-semibold", S.tone)}><S.icon aria-hidden className={cn("h-3.5 w-3.5 shrink-0", i.state === "reading" && "animate-spin")} />{S.label()}</span></td>
+                    <td className="card-net py-2 pe-2"><span className={cn("inline-flex items-center gap-1.5 text-xs font-semibold", S.tone)}><S.icon aria-hidden className={cn("h-3.5 w-3.5 shrink-0", i.state === "reading" && "animate-spin")} />{S.label()}</span></td>
                     <td className="py-2 pe-4 text-end tabular-nums">{i.state === "none" && !i.count ? "–" : i.count.toLocaleString("en-US")}</td>
-                    <td className="py-2 pe-4"><span className="mt-1.5 block"><Line item={i} c={c} /></span>{i.first && i.group !== "balance" && <span className="mt-1 block whitespace-nowrap text-[10px] text-muted-foreground">{i.last && i.last !== i.first ? spanDates(i.first, i.last) : dayText(i.first)}</span>}</td>
-                    <td className="py-2 text-xs text-muted-foreground">
+                    <td className="card-bare py-2 pe-4"><span className="mt-1.5 block"><Line item={i} c={c} /></span>{i.first && i.group !== "balance" && <span className="mt-1 block whitespace-nowrap text-[10px] text-muted-foreground">{i.last && i.last !== i.first ? spanDates(i.first, i.last) : dayText(i.first)}</span>}</td>
+                    <td className="card-bare py-2 text-xs text-muted-foreground">
                       {i.state === "part" && i.since && <b className="text-foreground">{say("Complete from {date}.", { date: dayText(i.since) })} </b>}{noteText(i.note)}{i.fix && <span className="block">{noteText(i.fix)}</span>}
                     </td>
                   </tr>); })}

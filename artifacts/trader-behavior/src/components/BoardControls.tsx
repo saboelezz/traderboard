@@ -108,10 +108,10 @@ export function CoinSearch({ value, coins, onChange }: { value: string; coins: s
 
 function Picker({ icon, label, value, onChange, children }: { icon: ReactNode; label: string; value: string; onChange: (v: string) => void; children: ReactNode }) {
   return (
-    <label className={cn(BOX, "relative flex items-center gap-2 ps-2.5 cursor-pointer")}>
+    <label className={cn(BOX, "relative flex items-center gap-2 ps-2.5 cursor-pointer max-md:order-1 max-md:h-12 max-md:flex-[1_1_40%]")}>
       {icon}
-      <span className="text-muted-foreground whitespace-nowrap">{label}</span>
-      <select value={value} onChange={e => onChange(e.target.value)} className="h-full appearance-none bg-transparent font-medium outline-none cursor-pointer pe-8">{children}</select>
+      <span className="text-muted-foreground whitespace-nowrap max-md:self-start max-md:pt-1.5 max-md:text-[11px] max-md:leading-4">{label}</span>
+      <select value={value} onChange={e => onChange(e.target.value)} className="h-full appearance-none bg-transparent font-medium outline-none cursor-pointer pe-8 max-md:absolute max-md:inset-0 max-md:w-full max-md:truncate max-md:ps-9! max-md:pt-4!">{children}</select>
       <ChevronDown className="h-4 w-4 absolute end-2.5 pointer-events-none text-muted-foreground" />
     </label>
   );

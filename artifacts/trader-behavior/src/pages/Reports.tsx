@@ -30,10 +30,14 @@ import { PageHead } from "@/components/Panel";
 import { useI18n } from "@/lib/i18n";
 import { COLS, COL_IDS, KINDS, PLANS, daysBefore, factsOf, paidOnly, readView, viewOf, type ColId, type Facts, type Kind, type Layout, type Order, type ReportTrade, type View } from "@/lib/report";
 import type { Doc, DocTable } from "@/lib/report-files";
-import { say, spanText, when, percent } from "@/lib/say";
+import { sizeText } from "@/lib/forex";
+import { listed as inWords, say, spanText, when, percent } from "@/lib/say";
 import { openSource } from "@/lib/source-view";
 import { useDates } from "@/lib/use-dates";
 import { useTrades } from "@/lib/use-trades";
+import { adds } from "@/lib/adds";
+import { cards } from "@/lib/cards";
+import { TradeSub } from "@/components/SortHead";
 import { cn } from "@/lib/utils";
 
 /**
@@ -180,7 +184,7 @@ export default function Reports() {
     title, cols: [["Opened", "moment"], ["Coin", "text"], ["Side", "text"], ["Market", "text"], ["Time held", "time"], ["Net P&L", "money"]].map(([name, unit]) => ({ name: say(name), unit: unit as DocTable["cols"][number]["unit"] })),
     rows: ts.map(x => ({ cells: [x.at, x.symbol, names("side", x.side), names("market", x.market.toLowerCase()), minutes(x), x.net] })),
   });
-  const scopeOf = () => active.map(d => `${say(DIM_TITLES[d])}: ${picks[d]!.map(k => nameOf(d, k)).join(", ")}`);
+  const scopeOf = () => active.map(d => `${say(DIM_TITLES[d])}: ${inWords(picks[d]!.map(k => nameOf(d, k)))}`);
   const make = (hide: boolean): Doc => {
     const chart = sumsBy(chosen, keys.time), gaps = gapsOf(cover, "trades", from);
     // Without amounts the sentences say nothing, and the win rate is the chart to show.
@@ -201,7 +205,7 @@ export default function Reports() {
         ...(plan.list === "ends" ? [shortTrades(ends.best, say("Best trades")), shortTrades(ends.worst, say("Toughest trades"))] : plan.list === "all" ? [tradeTable(listed, say("Every trade"), MOST_ROWS)] : []),
       ],
       missing: gaps.map(gapText),
-      foot: `TraderBoard · ${COMPANY}`, logo: logoSvg("#15294f"),
+      foot: `TraderBoard Beta · ${COMPANY}`, logo: logoSvg("#0f1c37"),
     };
   };
   const datesPart: Record<string, string> = range.preset === "custom" ? { from: range.from, to: range.to } : { range: range.preset };
@@ -214,7 +218,7 @@ export default function Reports() {
     if (kind !== "own" && unmarked(d) && !picks[d]?.length) return null;
     if (d !== "time") {
       const order = d === "held" ? (choices.held.includes("") ? [...HELD, ""] : HELD) : d === "side" ? ["long", "short"] : undefined;
-      return <Panel key={d} title={say(DIM_TITLES[d])} active={!!picks[d]?.length} onClear={clear(d)}><Bars items={items(d, order)} by={by[d]} m={shown} picked={picks[d]} onPick={click(d)} fixed={!!order} wide={d === "habit"} inside={inside(d)} />{d === "habit" && <HabitsOnce trades={seen.habit} />}</Panel>;
+      return <Panel key={d} title={say(DIM_TITLES[d])} active={!!picks[d]?.length} onClear={clear(d)} folds={kind === "full"}><Bars items={items(d, order)} by={by[d]} m={shown} picked={picks[d]} onPick={click(d)} fixed={!!order} wide={d === "habit"} inside={inside(d)} />{d === "habit" && <HabitsOnce trades={seen.habit} />}</Panel>;
     }
     return (
       <Panel key={d} title={`${say(NAMES[shown])} · ${say(DIM_TITLES.time)}`} active={!!picks.time?.length} onClear={clear("time")} className={wide ? "lg:col-span-2" : "lg:col-span-full"}
@@ -235,14 +239,14 @@ export default function Reports() {
   return (
     <div className="space-y-4">
       <PageHead icon={FileText} title={t("nav.reports")} question={say("Click anything to look closer, then save or share what you see.")}>
-        <div className="flex items-center gap-2"><SavedReports view={view} range={range} name={reportName} onOpen={(v, r) => { if (r) setRange(r); show(v); go("/reports", { replace: true }); }} />
+        <div className="flex max-md:flex-wrap items-center gap-2"><SavedReports view={view} range={range} name={reportName} onOpen={(v, r) => { if (r) setRange(r); show(v); go("/reports", { replace: true }); }} />
           <SaveReport make={make} trades={() => tradeTable(listed, say("Every trade"))} link={link} disabled={!chosen.length} /></div>
       </PageHead>
 
-      <div role="group" aria-label={t("nav.reports")} className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-8">
+      <div role="group" aria-label={t("nav.reports")} className="grid grid-cols-4 gap-2 max-md:gap-1.5 xl:grid-cols-8">
         {KINDS.map(k => { const { icon: Icon, name, about } = REPORTS[k], on = k === kind; return (
           <button key={k} type="button" data-report={k} aria-pressed={on} title={say(about)} onClick={() => { if (!on) show(viewOf(k, view)); }}
-            className={cn("flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-xl border bg-card px-2 py-2.5 text-center text-xs font-medium leading-tight", on ? "border-primary bg-primary text-primary-foreground" : "border-border text-foreground")}>
+            className={cn("flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-xl border bg-card px-2 py-2.5 text-center text-xs font-medium leading-tight max-md:min-w-0 max-md:gap-1 max-md:px-1 max-md:py-1.5 max-md:text-[11px] max-md:[overflow-wrap:anywhere]", on ? "border-primary bg-primary text-primary-foreground" : "border-border text-foreground")}>
             <Icon className={cn("h-4 w-4", on ? "" : "text-primary")} />{say(name)}
           </button>); })}
       </div>
@@ -264,13 +268,13 @@ export default function Reports() {
           {(kind === "full" || kind === "time") && words.length > 0 && (
             <section className="rounded-xl border border-border bg-card p-4" aria-label={say("In short")}>
               <h2 className="mb-1.5 text-sm font-semibold">{say("In short")}</h2>
-              <ul className="grid gap-x-8 gap-y-1 text-sm lg:grid-cols-2">{words.map(w => <li key={w.text} className="flex items-start gap-2"><span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />{w.on ? <button type="button" data-said onClick={() => about(w)} {...hover(() => saidTip(w))} className="rounded text-start hover:text-primary hover:underline hover:decoration-dotted hover:underline-offset-4">{w.text}</button> : <span className="tipped" {...hover(() => saidTip(w))}>{w.text}</span>}</li>)}</ul>
+              <ul data-dense="" className="grid gap-x-8 gap-y-1 text-sm lg:grid-cols-2">{words.map(w => <li key={w.text} className="flex items-start gap-2"><span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />{w.on ? <button type="button" data-said onClick={() => about(w)} {...hover(() => saidTip(w))} className="rounded text-start hover:text-primary hover:underline hover:decoration-dotted hover:underline-offset-4">{w.text}</button> : <span className="tipped" {...hover(() => saidTip(w))}>{w.text}</span>}</li>)}</ul>
             </section>
           )}
 
           {kind === "own" && <Builder own={view.own} onChange={own => change(() => ({ own }))} />}
           <div className="grid gap-3 lg:grid-cols-2 xl:grid-cols-3">{charts.map(d => chart(d, charts.length > 1))}</div>
-          {layouts.map(l => <ReportTable key={idOf(l)} title={titleOf(l)} layout={l} trades={seen[l.rows]} chosen={chosen} keys={keys} order={orderOf(l)} onOrder={o => setOrders(x => ({ ...x, [idOf(l)]: o }))}
+          {layouts.map(l => <ReportTable key={idOf(l)} folds={kind === "full" && l.rows === "time"} title={titleOf(l)} layout={l} trades={seen[l.rows]} chosen={chosen} keys={keys} order={orderOf(l)} onOrder={o => setOrders(x => ({ ...x, [idOf(l)]: o }))}
             open={openOf(l)} onOpen={(ks, on) => setOpened(x => { const next = new Set(x[idOf(l)]); ks.forEach(k => (on ? next.add(k) : next.delete(k))); return { ...x, [idOf(l)]: next }; })}
             picked={picks[l.rows]} onPick={click(l.rows)} onPickIn={(k, u) => change(v => ({ picks: { ...v.picks, [l.rows]: [k], [l.then!]: [u] } }))} nameOf={nameOf} dates={{ from, to }} />)}
 
@@ -279,7 +283,7 @@ export default function Reports() {
           {plan.list === "ends" && <div className="grid gap-3 lg:grid-cols-2">{([["Best trades", ends.best], ["Toughest trades", ends.worst]] as const).map(([name, ts]) => ts.length > 0 && (
             <section key={name} aria-label={say(name)} className="rounded-xl border border-border bg-card p-3"><h3 className="mb-1 text-sm font-semibold">{say(name)}</h3>
               <ul className="divide-y divide-border/60 text-sm">{ts.map(x => (
-                <li key={x.id}><Link href={`/trade/${x.id}`} {...hover(() => <TradeTip t={x} hint={say("Click to open the trade")} />)} className="flex items-center gap-2 rounded px-1.5 py-1.5 hover:bg-muted">
+                <li key={x.id}><Link href={`/trade/${x.id}`} {...hover(() => <TradeTip t={x} hint={say("Click to open the trade")} />)} className="flex items-center gap-2 rounded px-1.5 py-1.5 hover:bg-muted max-md:min-h-10">
                   <CoinLogo symbol={x.coin} size={18} /><bdi className="font-medium">{x.coin}</bdi><span className="text-xs text-muted-foreground">{names("side", x.side)} · {when(x.at, { day: "numeric", month: "short", year: "numeric" })}{x.closedAt && ` · ${spanText(minutes(x)!)}`}</span>
                   <Value unit="money" v={x.net} className="ms-auto font-semibold" /><ArrowUpRight className="h-4 w-4 text-primary rtl:-scale-x-100" />
                 </Link></li>))}</ul></section>))}</div>}
@@ -287,7 +291,7 @@ export default function Reports() {
           {plan.list === "all" && (
             <section aria-label={say("Every trade")} className="rounded-xl border border-border bg-card p-3">
               <h3 className="mb-1 text-sm font-semibold">{say("The {n} trades behind this", { n: chosen.length.toLocaleString("en-US") })}</h3>
-              <div className="overflow-x-auto"><table className="w-full text-sm">
+              <div className="overflow-x-auto"><table ref={cards} className="cards w-full text-sm">
                 <thead className="border-b border-border text-xs text-muted-foreground"><tr>
                   {([["Opened", "at"], ["Coin"], ["Side"], ["Market"], ["Size"], ["Entry / exit"], ["Time held", "held"], ["Habit"], ["Before fees", "gross"], ["Fees", "fees"], ["Net P&L", "net"]] as [string, ListCol?][]).map(([name, c]) => {
                     const end = ["Size", "Entry / exit", "Time held", "Before fees", "Fees", "Net P&L"].includes(name), on = list.by === c && !!c;
@@ -295,18 +299,19 @@ export default function Reports() {
                       {c ? <button type="button" title={say("Sort")} onClick={() => setList(l => ({ ...l, by: c, up: l.by === c ? !l.up : false }))} className={cn("hover:text-foreground", on && "text-foreground")}>{say(name)}{on ? (list.up ? " ↑" : " ↓") : ""}</button> : say(name)}</th>;
                   })}<th className="w-9"><span className="sr-only">{say("Open")}</span></th></tr></thead>
                 <tbody>{listed.slice(0, list.most).map(x => {
-                  const cell = (d: Dim, body: ReactNode) => <button type="button" onClick={e => click(d)(keys[d](x), e.ctrlKey || e.metaKey || e.shiftKey)} className="rounded px-1 text-start leading-tight hover:bg-primary/10 hover:text-primary">{body}</button>;
+                  const cell = (d: Dim, body: ReactNode) => <button type="button" onClick={e => click(d)(keys[d](x), adds(e))} className="rounded px-1 text-start leading-tight hover:bg-primary/10 hover:text-primary">{body}</button>;
                   return (
                     <tr key={x.id} {...hover(() => <TradeTip t={x} hint={say("Click a coin, side, market or habit to show only those.")} />)} className="border-b border-border/50 hover:bg-muted/50">
                       <td className="whitespace-nowrap px-2 py-1.5">{when(x.at, { day: "numeric", month: "short", year: "numeric" })}</td>
-                      <td className="whitespace-nowrap px-1 py-1">{cell("coin", <><CoinLogo symbol={x.coin} size={16} className="me-1.5" /><bdi>{x.coin}</bdi></>)}</td>
+                      <td className="card-lead whitespace-nowrap px-1 py-1">{cell("coin", <><CoinLogo symbol={x.coin} size={16} className="me-1.5" /><bdi>{x.coin}</bdi></>)}</td>
                       <td className="px-1 py-1">{cell("side", names("side", x.side))}</td><td className="px-1 py-1">{cell("market", names("market", x.market.toLowerCase()))}</td>
-                      <td className="px-2 py-1 text-end"><bdi dir="ltr" className="tabular-nums">{price(x.size)}</bdi></td>
+                      <td className="px-2 py-1 text-end"><bdi dir="ltr" className="tabular-nums">{x.lots ? sizeText(x.size ?? 0, x.lots) : price(x.size)}</bdi></td>
                       <td className="px-2 py-1 text-end text-xs leading-4"><bdi dir="ltr" className="block tabular-nums">{price(x.entry)}</bdi><bdi dir="ltr" className="block tabular-nums text-muted-foreground">{price(x.exit)}</bdi></td>
                       <td className="whitespace-nowrap px-2 py-1 text-end">{x.closedAt ? spanText(minutes(x)!) : "–"}</td>
                       <td className="px-1 py-1 text-xs text-muted-foreground">{x.habit && x.habit !== "liquidated" ? cell("habit", habitName(x.habit)) : <span className="px-1">{namedHabit(x) ? habitName(namedHabit(x)!) : "–"}</span>}</td>
-                      {[x.gross, -x.fees, x.net].map((v, i) => <td key={i} className={cn("whitespace-nowrap px-2 py-1 text-end", i === 2 && "font-semibold")}>{i === 1 && x.liquidated && <Liquidated className="me-1" />}<Value unit="money" v={v} /></td>)}
-                      <td className="py-1 text-center"><Link href={`/trade/${x.id}`} aria-label={say("Open this trade")} className="inline-block rounded p-1 text-primary hover:bg-primary/10"><ArrowUpRight className="h-4 w-4 rtl:-scale-x-100" /></Link></td>
+                      {[x.gross, -x.fees, x.net].map((v, i) => <td key={i} className={cn("whitespace-nowrap px-2 py-1 text-end", i === 2 && "card-net font-semibold")}>{i === 1 && x.liquidated && <Liquidated className="me-1" />}<Value unit="money" v={v} /></td>)}
+                      <td className="card-link py-1 text-center"><Link href={`/trade/${x.id}`} aria-label={say("Open this trade")} className="inline-block rounded p-1 text-primary hover:bg-primary/10"><ArrowUpRight className="h-4 w-4 rtl:-scale-x-100" /></Link></td>
+                      <TradeSub side={names("side", x.side)} at={x.at} />
                     </tr>);
                 })}</tbody></table></div>
               {listed.length > list.most && <button type="button" onClick={() => setList(l => ({ ...l, most: l.most + 100 }))} className="mt-2 text-sm font-medium text-primary hover:underline">{say("Show more")}</button>}

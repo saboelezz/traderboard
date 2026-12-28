@@ -7,7 +7,7 @@ import { CoinLogo } from "@/components/CoinLogo";
 import { amtSum } from "@/lib/currency";
 import { getJson } from "@/lib/get-json";
 import { inExample } from "@/lib/example";
-import { say, when } from "@/lib/say";
+import { listed, say, when } from "@/lib/say";
 import { cn } from "@/lib/utils";
 
 /** What the connected exchange accounts are worth: the data and small pieces. The page is components/Assets.tsx.
@@ -49,7 +49,7 @@ export function LiveMark() {
   const { data, dataUpdatedAt } = useLive();
   if (!data?.readAt) return null;
   const old = data.accounts.filter(a => !a.live);
-  return <LiveSince age={(dataUpdatedAt - Date.parse(data.readAt)) / 1000} got={dataUpdatedAt} within={90} live={data.live} title={old.length ? say("Not live now: {list}", { list: old.map(accountName).join(", ") }) : undefined} />;
+  return <LiveSince age={(dataUpdatedAt - Date.parse(data.readAt)) / 1000} got={dataUpdatedAt} within={90} live={data.live} title={old.length ? say("Not live now: {list}", { list: listed(old.map(accountName)) }) : undefined} />;
 }
 
 /** One line at the top of the dashboard: what the trader owns now, everywhere. */

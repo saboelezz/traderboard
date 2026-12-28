@@ -12,232 +12,463 @@ export const PRIVACY: Record<Lang, Doc> = {
   en: {
     title: "Privacy policy", updated: "Last updated", contact: "Questions or requests about your data: write to", back: "Back",
     sections: [
-      ["Who we are", [`TraderBoard is a platform of ${COMPANY}. In this policy "we" and "us" mean that company, which decides how your data is used.`]],
-      ["What we collect", [
-        "Your account: email address and name. Sign-in is handled by Clerk, our sign-in provider; we never see your password.",
-        "Trading data you import or type in: dates, pairs, prices, amounts, fees and results.",
-        "If you connect an exchange: the API key you give us. We use it only to read your trades and, if you stay connected, what your trading account holds, your deposits, withdrawals and transfers, and what futures cost you. We never place orders or move money. If you ask us to keep your trades up to date, we store the key encrypted until you disconnect, one balance a day, and those money moves: the amount, the date and what the exchange shows about the other side (such as the name or nickname, account number, wallet address and payment method, but never an email address or phone number); for a one-time import none of these is saved.",
-        "What you write: daily notes, mood, sleep, whether you kept to your plan, and the costs of your trading that you type in or bring from a sheet.",
-        "Messages you send us on the Feedback page, the page you wrote them from, and our answers. The people who run TraderBoard read them together with your name and email address.",
-        "Settings: language, time zone and alert times.",
-        "If you turn on phone alerts: the address your browser's push service gives us to deliver them.",
-        "Technical records of requests and errors, kept to keep the service secure and working.",
-        "On the pages open to everyone, before you sign in: which pages are opened, where people click, how far they scroll, the website they came from, the type of device and browser, the language, and the approximate location (country and city). We count this on our own server, without cookies and without saving your internet address. It stops when you go to sign in.",
+      ["Welcome", [
+        "Thank you for trusting TraderBoard with something as personal as your trading history. We value that trust and work to deserve it: we collect what the service needs, we explain it openly, and we leave the important choices to you.",
+        "This policy describes, in plain words, what information reaches us, why we use it, who helps us look after it, how long it stays with us, and what you can ask of us at any time. We kindly invite you to read it, and to write to us if anything is unclear.",
       ]],
-      ["What we never collect", ["Your exchange password.", "Payment card details."]],
-      ["Why we use it", [
-        "Only to show you your own analysis, send the alerts you turn on, keep the service secure, and see how the pages open to everyone are used.",
+      ["Who we are", [
+        `TraderBoard is a platform of ${COMPANY}. In this policy "we" and "us" mean that company, which decides how your data is used.`,
+        "TraderBoard is meant for people aged 18 or older, as our terms of use explain.",
+      ]],
+      ["Your account and your trades", [
+        "When you open an account, we receive your name and email address. Clerk, our sign-in provider, looks after sign-in, so we never see your password.",
+        "To show you your own analysis, we keep the trading data you import or type in: dates, pairs, prices, amounts, fees and results.",
+        "Numbers alone rarely tell the whole story, so you may also choose to add daily notes, your mood and sleep, whether you kept to your plan, tags on your trades, and the costs of your trading. Sharing these is entirely up to you.",
+      ]],
+      ["When you connect an exchange", [
+        "Connecting an exchange is always your choice. If you do, you give us an API key, and we use it only to read your trades and, if you stay connected, what your trading account holds, your deposits, withdrawals and transfers, and what futures cost you. We never place orders or move money.",
+        "If you ask us to keep your trades up to date, we store the key encrypted until you disconnect, and for such a connection we do not accept a key that can withdraw your money. We also save one balance a day and those money moves: the amount, the date and what the exchange shows about the other side, such as the name or nickname, account number, wallet address and payment method, but never an email address or phone number.",
+        "If you prefer a one-time import, we save the trades themselves. The key, your balance and your money moves are not saved.",
+      ]],
+      ["When you write to us", [
+        "Your messages on the Feedback page are always welcome. We keep the message, the page you wrote it from and our answer. The people who run TraderBoard read them together with your name and email address, so that they can help you properly.",
+      ]],
+      ["Settings, alerts and technical records", [
+        "We remember your preferences so that you do not have to set them again: for example your language, currency, time zone and alert times, the reports you save, and the strategy and rules you choose.",
+        "If you turn on phone alerts, your browser's push service gives us an address for delivering them. We keep that address for this purpose, together with a short record of the alerts already sent, so that none reaches you twice.",
+        "Like most online services, ours also keeps technical records of requests and errors. They help us keep the service secure and working.",
+      ]],
+      ["Visits to our open pages", [
+        "Some of our pages are open to everyone, before signing in. We take an interest in how they are used, so that they become clearer and more helpful. For this we count which pages are opened, where people click, how far they scroll, the website they came from, the type of device and browser, the language, and the approximate location (country and city).",
+        "We count this on our own server, without cookies and without saving your internet address. The counting stops when you go to sign in, so what you do inside your account is never part of it.",
+      ]],
+      ["Cookies and your device", [
+        "Clerk uses cookies to keep you signed in. We add two small ones of our own, which remember your currency and your time zone. Your browser also keeps a few of your choices on your own device, such as the language and the light or dark look. None of this is used for advertising.",
+      ]],
+      ["What we never ask for", [
+        "We never collect your exchange password or your payment card details. If someone asks you for them in our name, please do not share them, and kindly let us know.",
+      ]],
+      ["How we use your data", [
+        "We use your data only for a few clear purposes: to show you your own analysis, to send the alerts you turn on, to answer your messages, to keep the service secure, and to see how the pages open to everyone are used.",
         "We do not sell your data, show advertising, or share your data with other customers.",
       ]],
-      ["Who else handles it", [
-        "Our hosting provider, which runs the servers and the database. Depending on its location, your data may be stored outside Saudi Arabia.",
-        "Clerk, for sign-in.",
-        "Google Fonts, which sends your browser the letters the site is written in, and sees its internet address when it does.",
-        "The exchange you connect, which receives your key when we read your trades and balance from it.",
-        "Browser push services (Google, Apple, Mozilla, Microsoft), which carry alert messages encrypted so that only your device can read them.",
+      ["Those who help us", [
+        "Like most services, TraderBoard relies on a few established providers, each for its own part of the work.",
+        "Our hosting provider runs the servers and the database. Depending on its location, your data may be stored outside Saudi Arabia. Clerk looks after sign-in.",
+        "The exchange you connect receives your key when we read your trades and balance from it. The push services of browsers (Google, Apple, Mozilla, Microsoft) carry the alert messages, encrypted so that only your device can read them.",
       ]],
-      ["How long we keep it", ["As long as you have an account. When you delete your account in Settings, your trades, expenses, notes, messages to us, settings, exchange keys, balances, money moves and alert data are deleted from our database straight away. Copies in our host's routine backups expire on their normal schedule."]],
-      ["Your rights", ["Under Saudi Arabia's Personal Data Protection Law you may ask to see, correct or delete your data, and withdraw your consent. You can delete everything yourself in Settings, or write to us."]],
-      ["Security", ["All connections are encrypted (HTTPS). Every account sees only its own data."]],
-      ["Changes", ["If this policy changes, we will update it here and change the date above."]],
+      ["How long we keep it", [
+        "We keep your data for as long as you have an account. When you disconnect an exchange, we delete its key, while the trades, balances and money moves already saved stay in your account.",
+        "If you ever decide to leave, you can delete your account yourself in Settings. Your trades, expenses, notes, messages to us, settings, exchange keys, balances, money moves and alert data are then deleted from our database straight away, and we ask Clerk to delete your sign-in as well. Copies in our host's routine backups expire on their normal schedule.",
+      ]],
+      ["How we protect it", [
+        "All connections are encrypted (HTTPS), the exchange keys we keep are stored encrypted, and every account sees only its own data.",
+        "We would also like to be open with you: other customers cannot see your data, but the people who run TraderBoard can access the database, because looking after the service requires it.",
+        "No online service can promise complete security, so we kindly ask for your help too: please keep your sign-in safe, and never give us a key that can withdraw money.",
+      ]],
+      ["Your rights", [
+        "Under Saudi Arabia's Personal Data Protection Law you may ask to see, correct or delete your data, and withdraw your consent.",
+        "You can delete everything yourself in Settings at any time. If you would rather write to us, we will be glad to help.",
+      ]],
+      ["Changes to this policy", [
+        "As TraderBoard grows, we may need to refine this policy. When we do, we will update it here and change the date above, so that you always know which version you are reading. Thank you for taking the time to read it.",
+      ]],
     ],
   },
   ar: {
     title: "سياسة الخصوصية", updated: "آخر تحديث", contact: "للأسئلة أو الطلبات المتعلقة ببياناتك، راسلنا على", back: "رجوع",
     sections: [
-      ["من نحن", [`TraderBoard منصة تابعة لشركة ${COMPANY}. تعني «نحن» في هذه السياسة تلك الشركة، وهي التي تقرر كيف تُستخدم بياناتك.`]],
-      ["ما الذي نجمعه", [
-        "حسابك: البريد الإلكتروني والاسم. يتولى Clerk، مزوّد تسجيل الدخول لدينا، عملية الدخول؛ ولا نرى كلمة مرورك أبدًا.",
-        "بيانات التداول التي تستوردها أو تكتبها: التواريخ والأزواج والأسعار والكميات والرسوم والنتائج.",
-        "إذا ربطت منصة: مفتاح API الذي تعطينا إياه. نستخدمه فقط لقراءة صفقاتك، وإذا بقيت مرتبطًا نقرأ أيضًا ما في حساب التداول لديك، وإيداعاتك وسحوباتك وتحويلاتك، وتكاليف العقود الآجلة. لا ننفّذ أوامر ولا ننقل أموالًا أبدًا. إذا طلبت تحديث صفقاتك تلقائيًا نحفظ المفتاح مشفّرًا إلى أن تلغي الربط، ونحفظ رصيدًا واحدًا لكل يوم، وتلك الحركات المالية: المبلغ والتاريخ وما تعرضه المنصة عن الطرف الآخر (مثل الاسم أو الاسم المستعار ورقم الحساب وعنوان المحفظة وطريقة الدفع، ولا نحفظ أبدًا بريدًا إلكترونيًا أو رقم هاتف). أما في الاستيراد لمرة واحدة فلا نحفظ شيئًا من ذلك.",
-        "ما تكتبه: الملاحظات اليومية والمزاج والنوم وهل التزمت بخطتك.",
-        "الرسائل التي ترسلها إلينا من صفحة «رأيك»، والصفحة التي كتبتها منها، وإجاباتنا. يقرؤها القائمون على TraderBoard مع اسمك وبريدك الإلكتروني.",
-        "الإعدادات: اللغة والمنطقة الزمنية وأوقات التنبيهات.",
-        "إذا فعّلت تنبيهات الجوال: العنوان الذي تعطينا إياه خدمة الإشعارات في متصفحك لإيصالها.",
-        "سجلات تقنية للطلبات والأخطاء، نحتفظ بها لحماية الخدمة واستمرار عملها.",
-        "في الصفحات المفتوحة للجميع قبل تسجيل الدخول: الصفحات التي تُفتح، ومواضع النقر، ومقدار التمرير، والموقع الذي جاء منه الزائر، ونوع الجهاز والمتصفح، واللغة، والمكان التقريبي (الدولة والمدينة). نحصي ذلك على خادمنا الخاص، بلا ملفات تعريف ارتباط وبلا حفظ عنوانك على الإنترنت، ويتوقف عند انتقالك إلى تسجيل الدخول.",
+      ["أهلًا بك", [
+        "نشكرك على ثقتك في TraderBoard حين تضع بين أيدينا أمرًا خاصًا مثل سجل صفقاتك. ونحن نقدّر هذه الثقة ونعمل على أن نستحقها: نجمع ما تحتاج إليه الخدمة، ونشرحه بوضوح، ونترك لك القرارات المهمة.",
+        "توضح هذه السياسة بلغة بسيطة ما يصلنا من معلومات، ولماذا نستخدمها، ومن يساعدنا في العناية بها، وكم تبقى لدينا، وما يمكنك أن تطلبه منا في أي وقت. ندعوك إلى قراءتها، ويسعدنا أن تراسلنا إذا كان فيها ما يحتاج إلى توضيح.",
       ]],
-      ["ما لا نجمعه أبدًا", ["كلمة مرورك في المنصة.", "بيانات بطاقات الدفع."]],
-      ["لماذا نستخدمها", [
-        "فقط لنعرض عليك تحليلاتك أنت، ونرسل التنبيهات التي تفعّلها، ونحمي الخدمة، ونعرف كيف تُستخدم الصفحات المفتوحة للجميع.",
+      ["من نحن", [
+        `TraderBoard منصة تابعة لشركة ${COMPANY}. تعني «نحن» في هذه السياسة تلك الشركة، وهي التي تقرر كيف تُستخدم بياناتك.`,
+        "منصة TraderBoard مخصّصة لمن أتمّوا 18 عامًا، كما توضح شروط الاستخدام.",
+      ]],
+      ["حسابك وصفقاتك", [
+        "عند فتح حسابك يصلنا اسمك وبريدك الإلكتروني. ويتولى Clerk، مزوّد تسجيل الدخول لدينا، عملية الدخول، فلا نرى كلمة مرورك أبدًا.",
+        "ولكي نعرض عليك تحليلاتك أنت، نحفظ بيانات التداول التي تستوردها أو تكتبها: التواريخ والأزواج والأسعار والكميات والرسوم والنتائج.",
+        "ولأن الأرقام وحدها نادرًا ما تروي القصة كاملة، يمكنك أيضًا أن تضيف ملاحظاتك اليومية، ومزاجك ونومك، وهل التزمت بخطتك، ووسومًا على صفقاتك، ومصاريف تداولك. ومشاركة ذلك متروكة لك تمامًا.",
+      ]],
+      ["عند ربط منصة تداول", [
+        "ربط المنصة خيارك دائمًا. فإذا ربطتها أعطيتنا مفتاح API، ونستخدمه فقط لقراءة صفقاتك، وإذا بقيت مرتبطًا نقرأ أيضًا ما في حساب التداول لديك، وإيداعاتك وسحوباتك وتحويلاتك، وتكاليف العقود الآجلة. ولا ننفّذ أوامر ولا ننقل أموالًا أبدًا.",
+        "وإذا طلبت تحديث صفقاتك تلقائيًا، نحفظ المفتاح مشفّرًا إلى أن تلغي الربط، ولا نقبل لهذا الربط مفتاحًا يسمح بسحب أموالك. ونحفظ كذلك رصيدًا واحدًا لكل يوم، وتلك الحركات المالية: المبلغ والتاريخ وما تعرضه المنصة عن الطرف الآخر، مثل الاسم أو الاسم المستعار ورقم الحساب وعنوان المحفظة وطريقة الدفع، ولا نحفظ أبدًا بريدًا إلكترونيًا أو رقم هاتف.",
+        "أما إذا فضّلت الاستيراد لمرة واحدة، فنحفظ الصفقات نفسها، ولا نحفظ المفتاح ولا رصيدك ولا حركاتك المالية.",
+      ]],
+      ["عندما تراسلنا", [
+        "نرحّب دائمًا برسائلك في صفحة «رأيك». ونحفظ الرسالة، والصفحة التي كتبتها منها، وإجابتنا. ويقرؤها القائمون على TraderBoard مع اسمك وبريدك الإلكتروني، ليتمكنوا من مساعدتك على أفضل وجه.",
+      ]],
+      ["الإعدادات والتنبيهات والسجلات التقنية", [
+        "نتذكّر تفضيلاتك حتى لا تضطر إلى ضبطها من جديد، مثل اللغة والعملة والمنطقة الزمنية وأوقات التنبيهات، والتقارير التي تحفظها، والاستراتيجية والقواعد التي تختارها.",
+        "وإذا فعّلت تنبيهات الجوال، تعطينا خدمة الإشعارات في متصفحك عنوانًا لإيصالها. نحتفظ بهذا العنوان لهذا الغرض، ومعه سجل قصير بالتنبيهات المرسلة، حتى لا يصلك التنبيه نفسه مرتين.",
+        "وكمعظم الخدمات على الإنترنت، نحتفظ بسجلات تقنية للطلبات والأخطاء، تساعدنا على حماية الخدمة واستمرار عملها.",
+      ]],
+      ["زيارات الصفحات المفتوحة", [
+        "بعض صفحاتنا مفتوحة للجميع قبل تسجيل الدخول. ونهتم بمعرفة كيف تُستخدم، لتصبح أوضح وأنفع. ولهذا نحصي الصفحات التي تُفتح، ومواضع النقر، ومقدار التمرير، والموقع الذي جاء منه الزائر، ونوع الجهاز والمتصفح، واللغة، والمكان التقريبي (الدولة والمدينة).",
+        "نحصي ذلك على خادمنا الخاص، بلا ملفات تعريف ارتباط وبلا حفظ عنوانك على الإنترنت. ويتوقف الإحصاء عند انتقالك إلى تسجيل الدخول، فلا يشمل أبدًا ما تفعله داخل حسابك.",
+      ]],
+      ["ملفات تعريف الارتباط وجهازك", [
+        "يستخدم Clerk ملفات تعريف الارتباط ليبقيك مسجّل الدخول. ونضيف نحن ملفين صغيرين يتذكران عملتك ومنطقتك الزمنية. كما يحفظ متصفحك بعض اختياراتك على جهازك أنت، مثل اللغة والمظهر الفاتح أو الداكن. ولا يُستخدم شيء من ذلك في الإعلانات.",
+      ]],
+      ["ما لا نطلبه أبدًا", [
+        "لا نجمع أبدًا كلمة مرورك في منصة التداول ولا بيانات بطاقات الدفع. وإذا طلبها منك أحد باسمنا، فنرجو ألا تشاركها معه، وأن تتكرم بإبلاغنا.",
+      ]],
+      ["كيف نستخدم بياناتك", [
+        "نستخدم بياناتك لأغراض قليلة وواضحة فقط: لنعرض عليك تحليلاتك أنت، ونرسل التنبيهات التي تفعّلها، ونجيب عن رسائلك، ونحمي الخدمة، ونعرف كيف تُستخدم الصفحات المفتوحة للجميع.",
         "لا نبيع بياناتك، ولا نعرض إعلانات، ولا نشارك بياناتك مع عملاء آخرين.",
       ]],
-      ["من يتعامل معها أيضًا", [
-        "مزوّد الاستضافة الذي يشغّل الخوادم وقاعدة البيانات. قد تُخزَّن بياناتك خارج المملكة العربية السعودية بحسب موقعه.",
-        "Clerk، لتسجيل الدخول.",
-        "Google Fonts، التي ترسل إلى متصفحك الخطوط التي يُكتب بها الموقع، وترى عنوانه على الإنترنت عند ذلك.",
-        "المنصة التي تربطها، وتستلم مفتاحك عندما نقرأ منها صفقاتك ورصيدك.",
-        "خدمات الإشعارات في المتصفحات (Google وApple وMozilla وMicrosoft)، التي تنقل رسائل التنبيه مشفّرة بحيث لا يقرؤها إلا جهازك.",
+      ["من يساعدنا", [
+        "كمعظم الخدمات، يعتمد TraderBoard على عدد قليل من الجهات المتخصصة، ولكل منها دورها في العمل.",
+        "يشغّل مزوّد الاستضافة الخوادم وقاعدة البيانات، وقد تُخزَّن بياناتك خارج المملكة العربية السعودية بحسب موقعه. ويتولى Clerk تسجيل الدخول.",
+        "وتستلم المنصة التي تربطها مفتاحك عندما نقرأ منها صفقاتك ورصيدك. أما خدمات الإشعارات في المتصفحات (Google وApple وMozilla وMicrosoft) فتنقل رسائل التنبيه مشفّرة بحيث لا يقرؤها إلا جهازك.",
       ]],
-      ["مدة الاحتفاظ", ["طوال وجود حسابك. عند حذف حسابك من الإعدادات تُحذف فورًا من قاعدة بياناتنا صفقاتك وملاحظاتك ورسائلك إلينا وإعداداتك ومفاتيح المنصات والأرصدة والحركات المالية وبيانات التنبيهات. أما النسخ الموجودة في النسخ الاحتياطية الدورية لدى مزوّد الاستضافة فتنتهي وفق جدولها المعتاد."]],
-      ["حقوقك", ["بموجب نظام حماية البيانات الشخصية في المملكة العربية السعودية يحق لك طلب الاطلاع على بياناتك أو تصحيحها أو حذفها، وسحب موافقتك. يمكنك حذف كل شيء بنفسك من الإعدادات، أو مراسلتنا."]],
-      ["الأمان", ["جميع الاتصالات مشفّرة (HTTPS). ولا يرى كل حساب إلا بياناته."]],
-      ["التغييرات", ["إذا تغيّرت هذه السياسة سنحدّثها هنا ونغيّر التاريخ أعلاه."]],
+      ["مدة الاحتفاظ", [
+        "نحتفظ ببياناتك طوال وجود حسابك. وعندما تلغي ربط منصة نحذف مفتاحها، وتبقى في حسابك الصفقات والأرصدة والحركات المالية التي حُفظت من قبل.",
+        "وإذا قررت يومًا أن تغادرنا، يمكنك حذف حسابك بنفسك من الإعدادات. عندها تُحذف فورًا من قاعدة بياناتنا صفقاتك ومصاريفك وملاحظاتك ورسائلك إلينا وإعداداتك ومفاتيح المنصات والأرصدة والحركات المالية وبيانات التنبيهات، ونطلب من Clerk حذف بيانات دخولك أيضًا. أما النسخ الاحتياطية الدورية لدى مزوّد الاستضافة فتنتهي وفق جدولها المعتاد.",
+      ]],
+      ["كيف نحميها", [
+        "جميع الاتصالات مشفّرة (HTTPS)، ومفاتيح المنصات التي نحتفظ بها مخزّنة مشفّرة، ولا يرى كل حساب إلا بياناته.",
+        "ونودّ أن نكون صريحين معك: لا يستطيع العملاء الآخرون رؤية بياناتك، لكن القائمين على TraderBoard يستطيعون الوصول إلى قاعدة البيانات، لأن العناية بالخدمة تتطلب ذلك.",
+        "ولا تستطيع أي خدمة على الإنترنت أن تعد بأمان كامل، لذلك نرجو مساعدتك أيضًا: حافظ على بيانات دخولك، ولا تعطنا أبدًا مفتاحًا يسمح بسحب الأموال.",
+      ]],
+      ["حقوقك", [
+        "بموجب نظام حماية البيانات الشخصية في المملكة العربية السعودية يحق لك طلب الاطلاع على بياناتك أو تصحيحها أو حذفها، وسحب موافقتك.",
+        "ويمكنك حذف كل شيء بنفسك من الإعدادات في أي وقت. وإذا فضّلت مراسلتنا، فسنساعدك بكل سرور.",
+      ]],
+      ["التغييرات على هذه السياسة", [
+        "مع تطوّر TraderBoard قد نحتاج إلى تحديث هذه السياسة. وعندها سنحدّثها هنا ونغيّر التاريخ أعلاه، لتعرف دائمًا أي نسخة تقرأ. ونشكرك على وقتك في قراءتها.",
+      ]],
     ],
   },
   tr: {
     title: "Gizlilik politikası", updated: "Son güncelleme", contact: "Verilerinizle ilgili soru veya talepleriniz için bize yazın:", back: "Geri",
     sections: [
-      ["Biz kimiz", [`TraderBoard, ${COMPANY} şirketinin bir platformudur. Bu politikada "biz", verilerinizin nasıl kullanılacağına karar veren bu şirketi ifade eder.`]],
-      ["Neleri topluyoruz", [
-        "Hesabınız: e-posta adresi ve ad. Oturum açma işlemini giriş sağlayıcımız Clerk yürütür; şifrenizi asla görmeyiz.",
-        "İçe aktardığınız veya elle girdiğiniz işlem verileri: tarihler, çiftler, fiyatlar, miktarlar, ücretler ve sonuçlar.",
-        "Bir borsa bağlarsanız: bize verdiğiniz API anahtarı. Bunu yalnızca işlemlerinizi ve bağlı kalırsanız işlem hesabınızda bulunanları, yatırma, çekme ve transferlerinizi ve vadeli işlemlerin size maliyetini okumak için kullanırız. Asla emir vermeyiz veya para aktarmayız. İşlemlerinizi güncel tutmamızı isterseniz, bağlantıyı kesene kadar anahtarı şifreli olarak, günde bir bakiye ve bu para hareketlerini saklarız: tutar, tarih ve borsanın karşı taraf hakkında gösterdikleri (ad veya takma ad, hesap numarası, cüzdan adresi ve ödeme yöntemi gibi; ancak asla e-posta adresi veya telefon numarası değil). Tek seferlik içe aktarmada bunların hiçbiri kaydedilmez.",
-        "Yazdıklarınız: günlük notlar, ruh hâli, uyku ve planınıza uyup uymadığınız.",
-        "Görüşün sayfasından bize gönderdiğiniz mesajlar, bunları yazdığınız sayfa ve yanıtlarımız. TraderBoard'u yönetenler bunları adınız ve e-posta adresinizle birlikte okur.",
-        "Ayarlar: dil, saat dilimi ve uyarı saatleri.",
-        "Telefon uyarılarını açarsanız: tarayıcınızın bildirim hizmetinin, uyarıları iletmemiz için bize verdiği adres.",
-        "Hizmeti güvenli ve çalışır durumda tutmak için saklanan istek ve hatalara ilişkin teknik kayıtlar.",
-        "Oturum açmadan önce herkese açık sayfalarda: hangi sayfaların açıldığı, nerelere tıklandığı, sayfanın ne kadar kaydırıldığı, ziyaretçinin geldiği site, cihaz ve tarayıcı türü, dil ve yaklaşık konum (ülke ve şehir). Bunu kendi sunucumuzda, çerez kullanmadan ve internet adresinizi kaydetmeden sayarız. Oturum açmaya geçtiğinizde durur.",
+      ["Hoş geldiniz", [
+        "İşlem geçmişiniz gibi kişisel bir konuda TraderBoard'a güvendiğiniz için teşekkür ederiz. Bu güvene değer veriyor ve onu hak etmek için çalışıyoruz: hizmetin ihtiyaç duyduğu bilgileri topluyor, bunu açıkça anlatıyor ve önemli kararları size bırakıyoruz.",
+        "Bu politika, bize hangi bilgilerin ulaştığını, bunları neden kullandığımızı, korunmasında bize kimlerin yardımcı olduğunu, bilgilerin bizde ne kadar kaldığını ve bizden her zaman neler isteyebileceğinizi sade bir dille açıklar. Sizi okumaya davet ediyoruz; açık olmayan bir nokta varsa bize yazmanızdan memnuniyet duyarız.",
       ]],
-      ["Asla toplamadıklarımız", ["Borsa şifreniz.", "Ödeme kartı bilgileri."]],
-      ["Neden kullanıyoruz", [
-        "Yalnızca size kendi analizinizi göstermek, açtığınız uyarıları göndermek, hizmeti güvenli tutmak ve herkese açık sayfaların nasıl kullanıldığını görmek için.",
+      ["Biz kimiz", [
+        `TraderBoard, ${COMPANY} şirketinin bir platformudur. Bu politikada "biz", verilerinizin nasıl kullanılacağına karar veren bu şirketi ifade eder.`,
+        "Kullanım koşullarımızda da belirtildiği gibi TraderBoard, 18 yaşını doldurmuş kişiler içindir.",
+      ]],
+      ["Hesabınız ve işlemleriniz", [
+        "Hesap açtığınızda adınız ve e-posta adresiniz bize ulaşır. Oturum açma işlemini giriş sağlayıcımız Clerk yürütür; bu nedenle şifrenizi asla görmeyiz.",
+        "Size kendi analizinizi gösterebilmek için içe aktardığınız veya elle girdiğiniz işlem verilerini saklarız: tarihler, çiftler, fiyatlar, miktarlar, ücretler ve sonuçlar.",
+        "Rakamlar tek başına hikâyenin tamamını nadiren anlatır. Bu nedenle dilerseniz günlük notlarınızı, ruh hâlinizi ve uykunuzu, planınıza uyup uymadığınızı, işlemlerinize verdiğiniz etiketleri ve işlem giderlerinizi de ekleyebilirsiniz. Bunları paylaşmak tamamen size kalmıştır.",
+      ]],
+      ["Bir borsa bağladığınızda", [
+        "Borsa bağlamak her zaman sizin tercihinizdir. Bağlarsanız bize bir API anahtarı verirsiniz. Bunu yalnızca işlemlerinizi ve bağlı kalırsanız işlem hesabınızda bulunanları, yatırma, çekme ve transferlerinizi ve vadeli işlemlerin size maliyetini okumak için kullanırız. Asla emir vermeyiz veya para aktarmayız.",
+        "İşlemlerinizi güncel tutmamızı isterseniz, bağlantıyı kesene kadar anahtarı şifreli olarak saklarız; böyle bir bağlantı için paranızı çekebilen bir anahtarı kabul etmeyiz. Ayrıca günde bir bakiye ile bu para hareketlerini kaydederiz: tutar, tarih ve borsanın karşı taraf hakkında gösterdikleri; örneğin ad veya takma ad, hesap numarası, cüzdan adresi ve ödeme yöntemi, ancak asla e-posta adresi veya telefon numarası değil.",
+        "Tek seferlik içe aktarmayı tercih ederseniz yalnızca işlemleri kaydederiz. Anahtar, bakiyeniz ve para hareketleriniz kaydedilmez.",
+      ]],
+      ["Bize yazdığınızda", [
+        "Görüşün sayfasından gönderdiğiniz mesajlar bizim için her zaman değerlidir. Mesajı, yazdığınız sayfayı ve yanıtımızı saklarız. TraderBoard'u yönetenler, size gereği gibi yardımcı olabilmek için bunları adınız ve e-posta adresinizle birlikte okur.",
+      ]],
+      ["Ayarlar, uyarılar ve teknik kayıtlar", [
+        "Yeniden ayarlamak zorunda kalmamanız için tercihlerinizi hatırlarız: örneğin diliniz, para biriminiz, saat diliminiz ve uyarı saatleriniz, kaydettiğiniz raporlar, seçtiğiniz strateji ve kurallar.",
+        "Telefon uyarılarını açarsanız tarayıcınızın bildirim hizmeti, uyarıları iletmemiz için bize bir adres verir. Bu adresi bu amaçla saklarız; aynı uyarı size iki kez ulaşmasın diye gönderilen uyarıların kısa bir kaydını da tutarız.",
+        "Çoğu çevrim içi hizmet gibi biz de isteklere ve hatalara ilişkin teknik kayıtlar tutarız. Bunlar hizmeti güvenli ve çalışır durumda tutmamıza yardımcı olur.",
+      ]],
+      ["Herkese açık sayfalarımıza yapılan ziyaretler", [
+        "Bazı sayfalarımız, oturum açmadan önce herkese açıktır. Daha açık ve yararlı olmaları için nasıl kullanıldıklarıyla ilgileniriz. Bu amaçla hangi sayfaların açıldığını, nerelere tıklandığını, sayfanın ne kadar kaydırıldığını, ziyaretçinin geldiği siteyi, cihaz ve tarayıcı türünü, dili ve yaklaşık konumu (ülke ve şehir) sayarız.",
+        "Bunu kendi sunucumuzda, çerez kullanmadan ve internet adresinizi kaydetmeden yaparız. Sayım, oturum açmaya geçtiğinizde durur; hesabınızın içinde yaptıklarınız hiçbir zaman buna dâhil olmaz.",
+      ]],
+      ["Çerezler ve cihazınız", [
+        "Clerk, oturumunuzu açık tutmak için çerez kullanır. Biz de para biriminizi ve saat diliminizi hatırlayan iki küçük çerez ekleriz. Tarayıcınız ayrıca dil ve açık veya koyu görünüm gibi bazı tercihlerinizi kendi cihazınızda saklar. Bunların hiçbiri reklam için kullanılmaz.",
+      ]],
+      ["Asla istemediklerimiz", [
+        "Borsa şifrenizi veya ödeme kartı bilgilerinizi asla toplamayız. Biri bunları bizim adımıza isterse lütfen paylaşmayın ve bize haber verin.",
+      ]],
+      ["Verilerinizi nasıl kullanıyoruz", [
+        "Verilerinizi yalnızca birkaç açık amaç için kullanırız: size kendi analizinizi göstermek, açtığınız uyarıları göndermek, mesajlarınızı yanıtlamak, hizmeti güvenli tutmak ve herkese açık sayfaların nasıl kullanıldığını görmek.",
         "Verilerinizi satmayız, reklam göstermeyiz ve verilerinizi başka müşterilerle paylaşmayız.",
       ]],
-      ["Verileri başka kim işliyor", [
-        "Sunucuları ve veri tabanını çalıştıran barındırma sağlayıcımız. Konumuna bağlı olarak verileriniz Suudi Arabistan dışında saklanabilir.",
-        "Oturum açma için Clerk.",
-        "Sitenin yazı tiplerini tarayıcınıza gönderen ve bunu yaparken tarayıcınızın internet adresini gören Google Fonts.",
-        "Bağladığınız borsa; işlemlerinizi ve bakiyenizi okuduğumuzda anahtarınızı alır.",
-        "Uyarı mesajlarını yalnızca cihazınızın okuyabileceği şekilde şifreli taşıyan tarayıcı bildirim hizmetleri (Google, Apple, Mozilla, Microsoft).",
+      ["Bize yardımcı olanlar", [
+        "Çoğu hizmet gibi TraderBoard da her biri işin kendi bölümünü üstlenen birkaç yerleşik sağlayıcıdan yararlanır.",
+        "Barındırma sağlayıcımız sunucuları ve veri tabanını çalıştırır. Konumuna bağlı olarak verileriniz Suudi Arabistan dışında saklanabilir. Oturum açma işlemini Clerk yürütür.",
+        "Bağladığınız borsa, işlemlerinizi ve bakiyenizi okuduğumuzda anahtarınızı alır. Tarayıcıların bildirim hizmetleri (Google, Apple, Mozilla, Microsoft) uyarı mesajlarını yalnızca cihazınızın okuyabileceği şekilde şifreli taşır.",
       ]],
-      ["Ne kadar süre saklıyoruz", ["Hesabınız olduğu sürece. Ayarlar'dan hesabınızı sildiğinizde işlemleriniz, notlarınız, bize gönderdiğiniz mesajlar, ayarlarınız, borsa anahtarlarınız, bakiyeleriniz, para hareketleriniz ve uyarı verileriniz veri tabanımızdan hemen silinir. Barındırma sağlayıcımızın düzenli yedeklerindeki kopyalar olağan takvimlerine göre sona erer."]],
-      ["Haklarınız", ["Suudi Arabistan Kişisel Verilerin Korunması Kanunu uyarınca verilerinizi görmeyi, düzeltmeyi veya silmeyi talep edebilir ve onayınızı geri çekebilirsiniz. Her şeyi Ayarlar'dan kendiniz silebilir veya bize yazabilirsiniz."]],
-      ["Güvenlik", ["Tüm bağlantılar şifrelidir (HTTPS). Her hesap yalnızca kendi verilerini görür."]],
-      ["Değişiklikler", ["Bu politika değişirse burada günceller ve yukarıdaki tarihi değiştiririz."]],
+      ["Ne kadar süre saklıyoruz", [
+        "Verilerinizi hesabınız olduğu sürece saklarız. Bir borsanın bağlantısını kestiğinizde anahtarını sileriz; daha önce kaydedilen işlemler, bakiyeler ve para hareketleri hesabınızda kalır.",
+        "Bir gün ayrılmaya karar verirseniz hesabınızı Ayarlar'dan kendiniz silebilirsiniz. O zaman işlemleriniz, giderleriniz, notlarınız, bize gönderdiğiniz mesajlar, ayarlarınız, borsa anahtarlarınız, bakiyeleriniz, para hareketleriniz ve uyarı verileriniz veri tabanımızdan hemen silinir; Clerk'ten de giriş bilgilerinizi silmesini isteriz. Barındırma sağlayıcımızın düzenli yedeklerindeki kopyalar olağan takvimlerine göre sona erer.",
+      ]],
+      ["Nasıl koruyoruz", [
+        "Tüm bağlantılar şifrelidir (HTTPS), sakladığımız borsa anahtarları şifreli tutulur ve her hesap yalnızca kendi verilerini görür.",
+        "Size karşı açık olmak isteriz: diğer müşteriler verilerinizi göremez, ancak hizmetin bakımı bunu gerektirdiği için TraderBoard'u yönetenler veri tabanına erişebilir.",
+        "Hiçbir çevrim içi hizmet tam güvenlik sözü veremez. Bu nedenle sizden de yardım rica ediyoruz: lütfen giriş bilgilerinizi koruyun ve bize asla para çekebilen bir anahtar vermeyin.",
+      ]],
+      ["Haklarınız", [
+        "Suudi Arabistan Kişisel Verilerin Korunması Kanunu uyarınca verilerinizi görmeyi, düzeltmeyi veya silmeyi talep edebilir ve onayınızı geri çekebilirsiniz.",
+        "Her şeyi istediğiniz zaman Ayarlar'dan kendiniz silebilirsiniz. Bize yazmayı tercih ederseniz memnuniyetle yardımcı oluruz.",
+      ]],
+      ["Bu politikadaki değişiklikler", [
+        "TraderBoard geliştikçe bu politikayı güncellememiz gerekebilir. Böyle bir durumda politikayı burada günceller ve yukarıdaki tarihi değiştiririz; böylece hangi sürümü okuduğunuzu her zaman bilirsiniz. Okumaya zaman ayırdığınız için teşekkür ederiz.",
+      ]],
     ],
   },
   es: {
     title: "Política de privacidad", updated: "Última actualización", contact: "Preguntas o solicitudes sobre tus datos: escribe a", back: "Volver",
     sections: [
-      ["Quiénes somos", [`TraderBoard es una plataforma de ${COMPANY}. En esta política, «nosotros» significa esa empresa, que decide cómo se usan tus datos.`]],
-      ["Qué recogemos", [
-        "Tu cuenta: correo electrónico y nombre. Clerk, nuestro proveedor de acceso, gestiona el inicio de sesión; nunca vemos tu contraseña.",
-        "Los datos de trading que importas o escribes: fechas, pares, precios, cantidades, comisiones y resultados.",
-        "Si conectas un exchange: la clave API que nos das. La usamos solo para leer tus operaciones y, si sigues conectado, lo que hay en tu cuenta de trading, tus depósitos, retiradas y transferencias, y lo que te cuestan los futuros. Nunca damos órdenes ni movemos dinero. Si pides mantener tus operaciones al día, guardamos la clave cifrada hasta que desconectes, un saldo por día y esos movimientos de dinero: el importe, la fecha y lo que el exchange muestra de la otra parte (como el nombre o apodo, el número de cuenta, la dirección de la billetera y el método de pago, pero nunca un correo ni un teléfono); en una importación única no se guarda nada de esto.",
-        "Lo que escribes: notas diarias, ánimo, sueño y si seguiste tu plan.",
-        "Los mensajes que nos envías en la página Comentarios, la página desde la que los escribiste y nuestras respuestas. Quienes gestionan TraderBoard los leen junto con tu nombre y tu correo.",
-        "Ajustes: idioma, zona horaria y horas de las alertas.",
-        "Si activas las alertas en el móvil: la dirección que nos da el servicio de notificaciones de tu navegador para entregarlas.",
-        "Registros técnicos de solicitudes y errores, para que el servicio sea seguro y funcione.",
-        "En las páginas abiertas a todos, antes de iniciar sesión: qué páginas se abren, dónde se hace clic, hasta dónde se desplaza la página, el sitio de procedencia, el tipo de dispositivo y navegador, el idioma y la ubicación aproximada (país y ciudad). Lo contamos en nuestro propio servidor, sin cookies y sin guardar tu dirección de internet. Se detiene cuando vas a iniciar sesión.",
+      ["Te damos la bienvenida", [
+        "Gracias por confiar a TraderBoard algo tan personal como tu historial de trading. Valoramos esa confianza y trabajamos para merecerla: recogemos lo que el servicio necesita, lo explicamos con claridad y dejamos en tus manos las decisiones importantes.",
+        "Esta política describe, con palabras sencillas, qué información nos llega, para qué la usamos, quién nos ayuda a cuidarla, cuánto tiempo permanece con nosotros y qué puedes pedirnos en cualquier momento. Te invitamos a leerla y a escribirnos si algo no queda claro.",
       ]],
-      ["Qué no recogemos nunca", ["Tu contraseña del exchange.", "Datos de tarjetas de pago."]],
-      ["Para qué los usamos", [
-        "Solo para mostrarte tu propio análisis, enviarte las alertas que actives, mantener el servicio seguro y ver cómo se usan las páginas abiertas a todos.",
+      ["Quiénes somos", [
+        `TraderBoard es una plataforma de ${COMPANY}. En esta política, «nosotros» significa esa empresa, que decide cómo se usan tus datos.`,
+        "TraderBoard está pensado para personas de 18 años o más, como explican nuestras condiciones de uso.",
+      ]],
+      ["Tu cuenta y tus operaciones", [
+        "Cuando abres una cuenta, recibimos tu nombre y tu correo electrónico. Clerk, nuestro proveedor de acceso, se ocupa del inicio de sesión, así que nunca vemos tu contraseña.",
+        "Para mostrarte tu propio análisis, guardamos los datos de trading que importas o escribes: fechas, pares, precios, cantidades, comisiones y resultados.",
+        "Los números por sí solos rara vez cuentan toda la historia. Por eso, si quieres, también puedes añadir notas diarias, tu ánimo y tu sueño, si seguiste tu plan, etiquetas en tus operaciones y los gastos de tu trading. Compartirlos depende por completo de ti.",
+      ]],
+      ["Cuando conectas un exchange", [
+        "Conectar un exchange es siempre decisión tuya. Si lo haces, nos das una clave API, y la usamos solo para leer tus operaciones y, si sigues conectado, lo que hay en tu cuenta de trading, tus depósitos, retiradas y transferencias, y lo que te cuestan los futuros. Nunca damos órdenes ni movemos dinero.",
+        "Si nos pides mantener tus operaciones al día, guardamos la clave cifrada hasta que desconectes, y para esa conexión no aceptamos una clave que permita retirar tu dinero. También guardamos un saldo por día y esos movimientos de dinero: el importe, la fecha y lo que el exchange muestra de la otra parte, como el nombre o apodo, el número de cuenta, la dirección de la billetera y el método de pago, pero nunca un correo ni un teléfono.",
+        "Si prefieres una importación única, guardamos las operaciones. No se guardan la clave, tu saldo ni tus movimientos de dinero.",
+      ]],
+      ["Cuando nos escribes", [
+        "Tus mensajes en la página Comentarios son siempre bienvenidos. Guardamos el mensaje, la página desde la que lo escribiste y nuestra respuesta. Quienes gestionan TraderBoard los leen junto con tu nombre y tu correo, para poder ayudarte como mereces.",
+      ]],
+      ["Ajustes, alertas y registros técnicos", [
+        "Recordamos tus preferencias para que no tengas que elegirlas de nuevo: por ejemplo, el idioma, la moneda, la zona horaria y las horas de las alertas, los informes que guardas, y la estrategia y las reglas que eliges.",
+        "Si activas las alertas en el móvil, el servicio de notificaciones de tu navegador nos da una dirección para entregarlas. La guardamos con ese fin, junto con un breve registro de las alertas ya enviadas, para que ninguna te llegue dos veces.",
+        "Como la mayoría de los servicios en línea, también conservamos registros técnicos de solicitudes y errores. Nos ayudan a que el servicio sea seguro y funcione.",
+      ]],
+      ["Visitas a nuestras páginas abiertas", [
+        "Algunas de nuestras páginas están abiertas a todos, antes de iniciar sesión. Nos interesa saber cómo se usan para que sean más claras y útiles. Por eso contamos qué páginas se abren, dónde se hace clic, hasta dónde se desplaza la página, el sitio de procedencia, el tipo de dispositivo y navegador, el idioma y la ubicación aproximada (país y ciudad).",
+        "Lo contamos en nuestro propio servidor, sin cookies y sin guardar tu dirección de internet. El recuento se detiene cuando vas a iniciar sesión, así que lo que haces dentro de tu cuenta nunca forma parte de él.",
+      ]],
+      ["Las cookies y tu dispositivo", [
+        "Clerk usa cookies para mantener tu sesión iniciada. Nosotros añadimos dos pequeñas, que recuerdan tu moneda y tu zona horaria. Tu navegador también guarda algunas de tus preferencias en tu propio dispositivo, como el idioma y el aspecto claro u oscuro. Nada de esto se usa para publicidad.",
+      ]],
+      ["Lo que nunca te pediremos", [
+        "Nunca recogemos la contraseña de tu exchange ni los datos de tus tarjetas de pago. Si alguien te los pide en nuestro nombre, por favor, no los compartas y ten la amabilidad de avisarnos.",
+      ]],
+      ["Cómo usamos tus datos", [
+        "Usamos tus datos solo para unos pocos fines claros: mostrarte tu propio análisis, enviarte las alertas que actives, responder a tus mensajes, mantener el servicio seguro y ver cómo se usan las páginas abiertas a todos.",
         "No vendemos tus datos, no mostramos publicidad y no compartimos tus datos con otros clientes.",
       ]],
-      ["Quién más los trata", [
-        "Nuestro proveedor de alojamiento, que gestiona los servidores y la base de datos. Según su ubicación, tus datos pueden guardarse fuera de Arabia Saudí.",
-        "Clerk, para el inicio de sesión.",
-        "Google Fonts, que envía a tu navegador las letras con las que se escribe el sitio y, al hacerlo, ve su dirección de internet.",
-        "El exchange que conectes, que recibe tu clave cuando leemos en él tus operaciones y tu saldo.",
-        "Los servicios de notificaciones de los navegadores (Google, Apple, Mozilla, Microsoft), que transportan las alertas cifradas para que solo tu dispositivo pueda leerlas.",
+      ["Quiénes nos ayudan", [
+        "Como la mayoría de los servicios, TraderBoard cuenta con unos pocos proveedores consolidados, cada uno para su parte del trabajo.",
+        "Nuestro proveedor de alojamiento gestiona los servidores y la base de datos. Según su ubicación, tus datos pueden guardarse fuera de Arabia Saudí. Clerk se ocupa del inicio de sesión.",
+        "El exchange que conectes recibe tu clave cuando leemos en él tus operaciones y tu saldo. Los servicios de notificaciones de los navegadores (Google, Apple, Mozilla, Microsoft) transportan las alertas cifradas para que solo tu dispositivo pueda leerlas.",
       ]],
-      ["Cuánto tiempo los guardamos", ["Mientras tengas una cuenta. Al eliminar tu cuenta en Ajustes, se borran de inmediato de nuestra base de datos tus operaciones, notas, mensajes, ajustes, claves de exchange, saldos, movimientos de dinero y datos de alertas. Las copias de seguridad rutinarias del alojamiento caducan según su calendario normal."]],
-      ["Tus derechos", ["Según la Ley de Protección de Datos Personales de Arabia Saudí, puedes pedir ver, corregir o borrar tus datos y retirar tu consentimiento. Puedes borrarlo todo en Ajustes o escribirnos."]],
-      ["Seguridad", ["Todas las conexiones están cifradas (HTTPS). Cada cuenta ve solo sus propios datos."]],
-      ["Cambios", ["Si esta política cambia, la actualizaremos aquí y cambiaremos la fecha de arriba."]],
+      ["Cuánto tiempo los guardamos", [
+        "Guardamos tus datos mientras tengas una cuenta. Cuando desconectas un exchange, borramos su clave; las operaciones, los saldos y los movimientos de dinero ya guardados permanecen en tu cuenta.",
+        "Si algún día decides irte, puedes eliminar tu cuenta en Ajustes. Entonces se borran de inmediato de nuestra base de datos tus operaciones, gastos, notas, mensajes, ajustes, claves de exchange, saldos, movimientos de dinero y datos de alertas, y pedimos a Clerk que elimine también tu acceso. Las copias de seguridad rutinarias del alojamiento caducan según su calendario normal.",
+      ]],
+      ["Cómo los protegemos", [
+        "Todas las conexiones están cifradas (HTTPS), las claves de exchange que conservamos se guardan cifradas y cada cuenta ve solo sus propios datos.",
+        "También queremos ser transparentes contigo: los demás clientes no pueden ver tus datos, pero quienes gestionan TraderBoard pueden acceder a la base de datos, porque cuidar del servicio lo requiere.",
+        "Ningún servicio en línea puede prometer una seguridad total, así que también te pedimos ayuda: por favor, protege tu acceso y no nos des nunca una clave que permita retirar dinero.",
+      ]],
+      ["Tus derechos", [
+        "Según la Ley de Protección de Datos Personales de Arabia Saudí, puedes pedir ver, corregir o borrar tus datos y retirar tu consentimiento.",
+        "Puedes borrarlo todo en Ajustes en cualquier momento. Si prefieres escribirnos, te ayudaremos con mucho gusto.",
+      ]],
+      ["Cambios en esta política", [
+        "A medida que TraderBoard crezca, es posible que debamos ajustar esta política. Cuando lo hagamos, la actualizaremos aquí y cambiaremos la fecha de arriba, para que siempre sepas qué versión estás leyendo. Gracias por dedicar tiempo a leerla.",
+      ]],
     ],
   },
   zh: {
     title: "隐私政策", updated: "最后更新", contact: "有关你的数据的问题或请求，请联系", back: "返回",
     sections: [
-      ["我们是谁", [`TraderBoard 是 ${COMPANY} 旗下平台。本政策中的“我们”指该公司，由其决定如何使用你的数据。`]],
-      ["我们收集什么", [
-        "你的账户：电子邮箱和姓名。登录由我们的登录服务商 Clerk 处理；我们从不会看到你的密码。",
-        "你导入或输入的交易数据：日期、交易对、价格、数量、手续费和结果。",
-        "如果你连接交易所：你提供的 API 密钥。我们仅用它读取你的交易；如果你保持连接，还会读取你交易账户中的资产、充值、提现和转账，以及合约产生的费用。我们绝不下单或转移资金。如果你选择自动更新交易，我们会加密保存密钥直到你断开连接，并保存每天一次的余额以及上述资金变动：金额、日期和交易所显示的对方信息（例如姓名或昵称、账号、钱包地址和付款方式，但绝不包括电子邮箱或电话号码）；一次性导入时不会保存以上任何内容。",
-        "你写下的内容：每日笔记、情绪、睡眠以及是否遵守计划。",
-        "你在“反馈”页面发送给我们的消息、你撰写时所在的页面以及我们的回复。运营 TraderBoard 的人员会连同你的姓名和电子邮箱一起阅读。",
-        "设置：语言、时区和提醒时间。",
-        "如果你开启手机提醒：浏览器推送服务提供给我们的投递地址。",
-        "请求和错误的技术记录，用于保障服务安全和正常运行。",
-        "在登录前所有人都可访问的页面上：打开了哪些页面、点击位置、滚动深度、来源网站、设备和浏览器类型、语言，以及大致位置（国家和城市）。我们在自己的服务器上统计，不使用 Cookie，也不保存你的网络地址。当你前往登录时即停止。",
+      ["欢迎", [
+        "感谢你把交易记录这样私人的内容托付给 TraderBoard。我们珍视这份信任，并努力不辜负它：收集服务所需的信息，坦诚说明用途，并把重要的选择留给你。",
+        "本政策用平实的语言说明：我们会收到哪些信息、为什么使用、谁协助我们保管、保存多久，以及你随时可以向我们提出哪些要求。诚邀你阅读；如有任何不清楚之处，欢迎随时联系我们。",
       ]],
-      ["我们绝不收集什么", ["你的交易所密码。", "支付卡信息。"]],
-      ["用途", [
-        "仅用于向你展示你自己的分析、发送你开启的提醒、保障服务安全，以及了解公开页面的使用情况。",
+      ["我们是谁", [
+        `TraderBoard 是 ${COMPANY} 旗下平台。本政策中的“我们”指该公司，由其决定如何使用你的数据。`,
+        "正如使用条款所述，TraderBoard 面向年满 18 岁的人士。",
+      ]],
+      ["你的账户与交易", [
+        "当你开设账户时，我们会收到你的姓名和电子邮箱。登录由我们的登录服务商 Clerk 处理，因此我们从不会看到你的密码。",
+        "为了向你展示你自己的分析，我们会保存你导入或输入的交易数据：日期、交易对、价格、数量、手续费和结果。",
+        "数字本身往往说不完整个故事。因此，你也可以选择添加每日笔记、情绪和睡眠、是否遵守计划、交易标签，以及你的交易支出。是否分享这些内容，完全由你决定。",
+      ]],
+      ["当你连接交易所时", [
+        "是否连接交易所，始终由你选择。如果你选择连接，你会向我们提供 API 密钥。我们仅用它读取你的交易；如果你保持连接，还会读取你交易账户中的资产、充值、提现和转账，以及合约产生的费用。我们绝不下单或转移资金。",
+        "如果你选择自动更新交易，我们会加密保存密钥，直到你断开连接；对于这类连接，我们不接受可以提取你资金的密钥。我们还会保存每天一次的余额以及上述资金变动：金额、日期和交易所显示的对方信息，例如姓名或昵称、账号、钱包地址和付款方式，但绝不包括电子邮箱或电话号码。",
+        "如果你更愿意一次性导入，我们只保存交易本身，不保存密钥、余额和资金变动。",
+      ]],
+      ["当你写信给我们时", [
+        "我们始终欢迎你在“反馈”页面留言。我们会保存你的消息、你撰写时所在的页面以及我们的回复。为了更好地帮助你，运营 TraderBoard 的人员会连同你的姓名和电子邮箱一起阅读。",
+      ]],
+      ["设置、提醒与技术记录", [
+        "我们会记住你的偏好，免去你重新设置的麻烦，例如语言、货币、时区和提醒时间，你保存的报告，以及你选择的策略和规则。",
+        "如果你开启手机提醒，浏览器推送服务会向我们提供一个投递地址。我们仅为此目的保存该地址，并简短记录已发送的提醒，以免同一提醒重复送达。",
+        "与大多数在线服务一样，我们也会保留请求和错误的技术记录，它们有助于保障服务安全和正常运行。",
+      ]],
+      ["公开页面的访问", [
+        "我们的部分页面在登录前对所有人开放。我们希望了解这些页面的使用情况，让它们更清晰、更有帮助。为此，我们会统计：打开了哪些页面、点击位置、滚动深度、来源网站、设备和浏览器类型、语言，以及大致位置（国家和城市）。",
+        "我们在自己的服务器上统计，不使用 Cookie，也不保存你的网络地址。当你前往登录时统计即停止，因此你在账户内的操作绝不会计入其中。",
+      ]],
+      ["Cookie 与你的设备", [
+        "Clerk 使用 Cookie 来保持你的登录状态。我们自己另外使用两个小型 Cookie，用于记住你的货币和时区。你的浏览器还会在你自己的设备上保存一些选择，例如语言以及浅色或深色外观。这些都不会用于广告。",
+      ]],
+      ["我们绝不索取的内容", [
+        "我们绝不收集你的交易所密码或支付卡信息。如果有人以我们的名义向你索取，请不要提供，并烦请告知我们。",
+      ]],
+      ["我们如何使用你的数据", [
+        "我们仅将你的数据用于少数几个明确的目的：向你展示你自己的分析、发送你开启的提醒、回复你的消息、保障服务安全，以及了解公开页面的使用情况。",
         "我们不出售你的数据，不展示广告，也不与其他客户共享你的数据。",
       ]],
-      ["还有谁会处理", [
-        "我们的托管服务商，负责运行服务器和数据库。视其所在地而定，你的数据可能存储在沙特阿拉伯境外。",
-        "Clerk，用于登录。",
-        "Google Fonts，向你的浏览器提供网站所用的字体，并在此过程中获知其网络地址。",
-        "你连接的交易所，我们从中读取交易和余额时，它会收到你的密钥。",
-        "浏览器推送服务（Google、Apple、Mozilla、Microsoft），以加密方式传送提醒，只有你的设备能读取。",
+      ["协助我们的服务商", [
+        "与大多数服务一样，TraderBoard 依靠少数几家成熟的服务商，它们各自负责其中一部分工作。",
+        "我们的托管服务商负责运行服务器和数据库。视其所在地而定，你的数据可能存储在沙特阿拉伯境外。Clerk 负责登录。",
+        "当我们从你连接的交易所读取交易和余额时，该交易所会收到你的密钥。浏览器推送服务（Google、Apple、Mozilla、Microsoft）以加密方式传送提醒，只有你的设备能读取。",
       ]],
-      ["保存多久", ["在你拥有账户期间保存。当你在设置中删除账户时，你的交易、笔记、发给我们的消息、设置、交易所密钥、余额、资金变动和提醒数据会立即从我们的数据库中删除。托管商例行备份中的副本会按正常周期过期。"]],
-      ["你的权利", ["根据沙特阿拉伯《个人数据保护法》，你可以要求查看、更正或删除你的数据，并撤回同意。你可以在设置中自行删除全部内容，或联系我们。"]],
-      ["安全", ["所有连接均已加密（HTTPS）。每个账户只能看到自己的数据。"]],
-      ["变更", ["如果本政策有变更，我们会在此更新，并修改上方日期。"]],
+      ["保存多久", [
+        "在你拥有账户期间，我们会保存你的数据。当你断开某个交易所时，我们会删除其密钥；此前已保存的交易、余额和资金变动会保留在你的账户中。",
+        "如果有一天你决定离开，可以在设置中自行删除账户。届时，你的交易、支出、笔记、发给我们的消息、设置、交易所密钥、余额、资金变动和提醒数据会立即从我们的数据库中删除，我们也会请 Clerk 删除你的登录信息。托管商例行备份中的副本会按正常周期过期。",
+      ]],
+      ["我们如何保护数据", [
+        "所有连接均已加密（HTTPS），我们保存的交易所密钥以加密形式存储，每个账户只能看到自己的数据。",
+        "我们也愿意向你坦诚说明：其他客户无法看到你的数据，但运营 TraderBoard 的人员可以访问数据库，因为维护服务需要这样做。",
+        "没有任何在线服务能够承诺绝对安全，因此我们也恳请你的协助：请妥善保管你的登录信息，并且绝不要向我们提供可以提现的密钥。",
+      ]],
+      ["你的权利", [
+        "根据沙特阿拉伯《个人数据保护法》，你可以要求查看、更正或删除你的数据，并撤回同意。",
+        "你可以随时在设置中自行删除全部内容。如果你更愿意联系我们，我们很乐意提供帮助。",
+      ]],
+      ["本政策的变更", [
+        "随着 TraderBoard 的发展，我们可能需要完善本政策。届时我们会在此更新，并修改上方日期，让你始终清楚自己阅读的是哪个版本。感谢你抽出时间阅读。",
+      ]],
     ],
   },
   ru: {
     title: "Политика конфиденциальности", updated: "Обновлено", contact: "Вопросы и запросы о ваших данных: пишите на", back: "Назад",
     sections: [
-      ["Кто мы", [`TraderBoard — платформа компании ${COMPANY}. В этой политике «мы» означает эту компанию; она решает, как используются ваши данные.`]],
-      ["Что мы собираем", [
-        "Ваш аккаунт: адрес почты и имя. Вход обеспечивает наш поставщик Clerk; вашего пароля мы никогда не видим.",
-        "Торговые данные, которые вы импортируете или вводите: даты, пары, цены, объёмы, комиссии и результаты.",
-        "Если вы подключаете биржу: ваш API-ключ. Мы используем его только для чтения сделок, а пока вы подключены — также того, что есть на вашем торговом счёте, пополнений, выводов и переводов и ваших расходов на фьючерсы. Мы никогда не выставляем заявки и не переводим деньги. Если вы просите обновлять сделки автоматически, мы храним ключ в зашифрованном виде, пока вы не отключите биржу, один баланс за день и эти движения денег: сумму, дату и то, что биржа показывает о другой стороне (например, имя или никнейм, номер счёта, адрес кошелька и способ оплаты, но никогда — адрес почты или номер телефона); при разовом импорте ничего из этого не сохраняется.",
-        "То, что вы пишете: ежедневные заметки, настроение, сон и следование плану.",
-        "Сообщения, которые вы отправляете нам на странице «Отзывы», страница, с которой вы их написали, и наши ответы. Команда TraderBoard читает их вместе с вашим именем и адресом почты.",
-        "Настройки: язык, часовой пояс и время уведомлений.",
-        "Если вы включаете уведомления: адрес доставки, который даёт служба уведомлений вашего браузера.",
-        "Технические записи о запросах и ошибках — для безопасности и работы сервиса.",
-        "На страницах, открытых для всех, до входа: какие страницы открывают, куда нажимают, насколько прокручивают, с какого сайта пришли, тип устройства и браузера, язык и примерное местоположение (страна и город). Мы считаем это на собственном сервере, без файлов cookie и без сохранения вашего интернет-адреса. Подсчёт прекращается, когда вы переходите ко входу.",
+      ["Добро пожаловать", [
+        "Благодарим вас за то, что вы доверяете TraderBoard нечто столь личное, как история ваших сделок. Мы ценим это доверие и стараемся его оправдать: собираем то, что нужно для работы сервиса, открыто об этом рассказываем и оставляем важные решения за вами.",
+        "В этой политике простыми словами описано, какие сведения к нам поступают, зачем мы их используем, кто помогает нам о них заботиться, как долго они у нас остаются и о чём вы можете попросить нас в любое время. Приглашаем вас прочитать её и написать нам, если что-то покажется неясным.",
       ]],
-      ["Чего мы никогда не собираем", ["Ваш пароль от биржи.", "Данные платёжных карт."]],
-      ["Зачем они нужны", [
-        "Только чтобы показывать вам ваш собственный анализ, отправлять включённые вами уведомления, защищать сервис и видеть, как используются страницы, открытые для всех.",
+      ["Кто мы", [
+        `TraderBoard — платформа компании ${COMPANY}. В этой политике «мы» означает эту компанию; она решает, как используются ваши данные.`,
+        "TraderBoard предназначен для людей от 18 лет, как сказано в наших условиях использования.",
+      ]],
+      ["Ваш аккаунт и ваши сделки", [
+        "Когда вы открываете аккаунт, мы получаем ваше имя и адрес почты. Вход обеспечивает наш поставщик Clerk, поэтому вашего пароля мы никогда не видим.",
+        "Чтобы показывать вам ваш собственный анализ, мы храним торговые данные, которые вы импортируете или вводите: даты, пары, цены, объёмы, комиссии и результаты.",
+        "Одни только цифры редко рассказывают всю историю. Поэтому по желанию вы можете добавить ежедневные заметки, настроение и сон, следование плану, теги к сделкам и расходы на торговлю. Делиться этим или нет — решаете только вы.",
+      ]],
+      ["Когда вы подключаете биржу", [
+        "Подключать биржу или нет — всегда ваш выбор. Если вы её подключаете, вы даёте нам API-ключ. Мы используем его только для чтения сделок, а пока вы подключены — также того, что есть на вашем торговом счёте, пополнений, выводов и переводов и ваших расходов на фьючерсы. Мы никогда не выставляем заявки и не переводим деньги.",
+        "Если вы просите обновлять сделки автоматически, мы храним ключ в зашифрованном виде, пока вы не отключите биржу, и не принимаем для такого подключения ключ, который позволяет выводить ваши деньги. Мы также сохраняем один баланс за день и эти движения денег: сумму, дату и то, что биржа показывает о другой стороне, например имя или никнейм, номер счёта, адрес кошелька и способ оплаты, но никогда — адрес почты или номер телефона.",
+        "Если вам удобнее разовый импорт, мы сохраняем сами сделки. Ключ, ваш баланс и движения денег не сохраняются.",
+      ]],
+      ["Когда вы пишете нам", [
+        "Мы всегда рады вашим сообщениям на странице «Отзывы». Мы храним сообщение, страницу, с которой вы его написали, и наш ответ. Команда TraderBoard читает их вместе с вашим именем и адресом почты, чтобы помочь вам как следует.",
+      ]],
+      ["Настройки, уведомления и технические записи", [
+        "Мы запоминаем ваши предпочтения, чтобы вам не приходилось задавать их заново: например, язык, валюту, часовой пояс и время уведомлений, сохранённые отчёты, а также выбранные вами стратегию и правила.",
+        "Если вы включаете уведомления на телефоне, служба уведомлений вашего браузера даёт нам адрес для их доставки. Мы храним его для этой цели вместе с краткой записью об уже отправленных уведомлениях, чтобы ни одно не пришло вам дважды.",
+        "Как и большинство онлайн-сервисов, мы ведём технические записи о запросах и ошибках. Они помогают поддерживать безопасность и работу сервиса.",
+      ]],
+      ["Посещения открытых страниц", [
+        "Некоторые наши страницы открыты для всех ещё до входа. Нам важно понимать, как ими пользуются, чтобы делать их понятнее и полезнее. Для этого мы считаем, какие страницы открывают, куда нажимают, насколько прокручивают, с какого сайта пришли, тип устройства и браузера, язык и примерное местоположение (страна и город).",
+        "Мы считаем это на собственном сервере, без файлов cookie и без сохранения вашего интернет-адреса. Подсчёт прекращается, когда вы переходите ко входу, поэтому то, что вы делаете внутри аккаунта, в него никогда не попадает.",
+      ]],
+      ["Файлы cookie и ваше устройство", [
+        "Clerk использует файлы cookie, чтобы вы оставались в аккаунте. Мы добавляем два небольших своих: они запоминают вашу валюту и часовой пояс. Кроме того, браузер хранит некоторые ваши настройки на вашем устройстве, например язык и светлое или тёмное оформление. Ничто из этого не используется для рекламы.",
+      ]],
+      ["О чём мы никогда не просим", [
+        "Мы никогда не собираем ваш пароль от биржи и данные платёжных карт. Если кто-то попросит их от нашего имени, пожалуйста, не сообщайте их и, будьте добры, дайте нам знать.",
+      ]],
+      ["Как мы используем ваши данные", [
+        "Мы используем ваши данные только для нескольких понятных целей: показывать вам ваш собственный анализ, отправлять включённые вами уведомления, отвечать на ваши сообщения, защищать сервис и видеть, как используются страницы, открытые для всех.",
         "Мы не продаём ваши данные, не показываем рекламу и не передаём данные другим клиентам.",
       ]],
-      ["Кто ещё их обрабатывает", [
-        "Наш хостинг-провайдер, на котором работают серверы и база данных. В зависимости от его расположения данные могут храниться за пределами Саудовской Аравии.",
-        "Clerk — для входа.",
-        "Google Fonts — передаёт вашему браузеру шрифты сайта и при этом видит его интернет-адрес.",
-        "Биржа, которую вы подключаете: она получает ваш ключ, когда мы читаем с неё сделки и баланс.",
-        "Службы уведомлений браузеров (Google, Apple, Mozilla, Microsoft), которые передают сообщения в зашифрованном виде: прочитать их может только ваше устройство.",
+      ["Кто нам помогает", [
+        "Как и большинство сервисов, TraderBoard опирается на нескольких надёжных поставщиков, и каждый отвечает за свою часть работы.",
+        "На серверах нашего хостинг-провайдера работают сайт и база данных. В зависимости от его расположения данные могут храниться за пределами Саудовской Аравии. Вход обеспечивает Clerk.",
+        "Биржа, которую вы подключаете, получает ваш ключ, когда мы читаем с неё сделки и баланс. Службы уведомлений браузеров (Google, Apple, Mozilla, Microsoft) передают сообщения в зашифрованном виде: прочитать их может только ваше устройство.",
       ]],
-      ["Как долго мы их храним", ["Пока у вас есть аккаунт. При удалении аккаунта в настройках ваши сделки, заметки, сообщения нам, настройки, ключи бирж, балансы, движения денег и данные уведомлений сразу удаляются из нашей базы. Копии в регулярных резервных копиях хостинга истекают по обычному графику."]],
-      ["Ваши права", ["По Закону Саудовской Аравии о защите персональных данных вы можете запросить доступ к данным, их исправление или удаление и отозвать согласие. Всё можно удалить самостоятельно в настройках или написать нам."]],
-      ["Безопасность", ["Все соединения зашифрованы (HTTPS). Каждый аккаунт видит только свои данные."]],
-      ["Изменения", ["Если политика изменится, мы обновим её здесь и поменяем дату выше."]],
+      ["Как долго мы их храним", [
+        "Мы храним ваши данные, пока у вас есть аккаунт. Когда вы отключаете биржу, мы удаляем её ключ, а уже сохранённые сделки, балансы и движения денег остаются в вашем аккаунте.",
+        "Если однажды вы решите уйти, вы можете сами удалить аккаунт в настройках. Тогда ваши сделки, расходы, заметки, сообщения нам, настройки, ключи бирж, балансы, движения денег и данные уведомлений сразу удаляются из нашей базы, и мы просим Clerk удалить также ваши данные для входа. Копии в регулярных резервных копиях хостинга истекают по обычному графику.",
+      ]],
+      ["Как мы их защищаем", [
+        "Все соединения зашифрованы (HTTPS), ключи бирж хранятся у нас в зашифрованном виде, и каждый аккаунт видит только свои данные.",
+        "Мы хотим быть с вами откровенны: другие клиенты не видят ваших данных, но команда TraderBoard имеет доступ к базе данных, потому что этого требует забота о сервисе.",
+        "Ни один онлайн-сервис не может обещать полную безопасность, поэтому мы просим и вас о помощи: пожалуйста, берегите свои данные для входа и никогда не давайте нам ключ, который позволяет выводить деньги.",
+      ]],
+      ["Ваши права", [
+        "По Закону Саудовской Аравии о защите персональных данных вы можете запросить доступ к данным, их исправление или удаление и отозвать согласие.",
+        "Всё можно в любое время удалить самостоятельно в настройках. Если вам удобнее написать нам, мы с радостью поможем.",
+      ]],
+      ["Изменения в этой политике", [
+        "По мере развития TraderBoard нам может понадобиться уточнить эту политику. Тогда мы обновим её здесь и поменяем дату выше, чтобы вы всегда знали, какую версию читаете. Благодарим вас за время, уделённое чтению.",
+      ]],
     ],
   },
   ko: {
     title: "개인정보 처리방침", updated: "최종 업데이트", contact: "내 데이터에 관한 문의나 요청:", back: "뒤로",
     sections: [
-      ["운영자", [`TraderBoard는 ${COMPANY}의 플랫폼입니다. 이 방침에서 ‘저희’는 데이터 이용 방법을 결정하는 해당 회사를 뜻합니다.`]],
-      ["수집하는 정보", [
-        "계정: 이메일 주소와 이름. 로그인은 로그인 제공업체인 Clerk가 처리하며, 저희는 비밀번호를 볼 수 없습니다.",
-        "가져오거나 입력한 거래 데이터: 날짜, 종목, 가격, 수량, 수수료, 결과.",
-        "거래소를 연결하는 경우: 제공한 API 키. 이 키는 거래를 읽는 데에만 사용하며, 연결을 유지하면 거래 계정의 보유 자산, 입금·출금·이체, 선물 비용도 읽습니다. 주문을 내거나 돈을 옮기는 일은 절대 없습니다. 거래 자동 업데이트를 선택하면 연결을 끊을 때까지 키를 암호화해 보관하고, 하루 한 번의 잔고와 위의 자금 이동을 보관합니다. 자금 이동에는 금액, 날짜, 거래소가 보여 주는 상대방 정보(이름이나 닉네임, 계좌 번호, 지갑 주소, 결제 수단 등)가 포함되지만 이메일 주소와 전화번호는 절대 보관하지 않습니다. 일회성 가져오기에서는 이 중 아무것도 저장하지 않습니다.",
-        "직접 쓴 내용: 일일 메모, 기분, 수면, 계획을 지켰는지 여부.",
-        "‘의견’ 페이지에서 보낸 메시지, 작성한 페이지, 저희의 답변. TraderBoard 운영자가 이름, 이메일 주소와 함께 읽습니다.",
-        "설정: 언어, 시간대, 알림 시간.",
-        "휴대폰 알림을 켠 경우: 알림 전달을 위해 브라우저의 푸시 서비스가 제공하는 주소.",
-        "서비스의 보안과 정상 작동을 위한 요청 및 오류의 기술 기록.",
-        "로그인 전 누구나 볼 수 있는 페이지에서: 열린 페이지, 클릭한 위치, 스크롤한 정도, 방문 전 사이트, 기기와 브라우저 종류, 언어, 대략적인 위치(국가와 도시). 쿠키를 쓰지 않고 인터넷 주소를 저장하지 않으며 자체 서버에서 집계합니다. 로그인으로 이동하면 중단됩니다.",
+      ["환영합니다", [
+        "거래 기록처럼 개인적인 정보를 TraderBoard에 맡겨 주셔서 감사합니다. 저희는 그 신뢰를 소중히 여기며, 이에 보답하기 위해 노력합니다. 서비스에 필요한 정보를 수집하고, 이를 투명하게 설명하며, 중요한 선택은 이용자에게 맡깁니다.",
+        "이 방침은 저희에게 어떤 정보가 전달되는지, 왜 사용하는지, 누가 관리를 돕는지, 얼마나 보관하는지, 그리고 언제든지 무엇을 요청하실 수 있는지를 쉬운 말로 설명합니다. 읽어 보시고 분명하지 않은 점이 있으면 언제든지 편하게 연락해 주시기 바랍니다.",
       ]],
-      ["절대 수집하지 않는 정보", ["거래소 비밀번호.", "결제 카드 정보."]],
-      ["사용 목적", [
-        "본인의 분석을 보여주고, 켜 둔 알림을 보내고, 서비스를 안전하게 유지하고, 누구나 볼 수 있는 페이지가 어떻게 이용되는지 파악하는 데만 사용합니다.",
+      ["운영자", [
+        `TraderBoard는 ${COMPANY}의 플랫폼입니다. 이 방침에서 ‘저희’는 데이터 이용 방법을 결정하는 해당 회사를 뜻합니다.`,
+        "이용약관에서 설명하듯이 TraderBoard는 만 18세 이상을 위한 서비스입니다.",
+      ]],
+      ["계정과 거래", [
+        "계정을 만들면 이름과 이메일 주소가 저희에게 전달됩니다. 로그인은 로그인 제공업체인 Clerk가 처리하므로 저희는 비밀번호를 볼 수 없습니다.",
+        "본인의 분석을 보여드리기 위해 가져오거나 입력한 거래 데이터를 보관합니다. 날짜, 종목, 가격, 수량, 수수료, 결과가 여기에 포함됩니다.",
+        "숫자만으로는 모든 이야기를 알기 어렵습니다. 그래서 원하시면 일일 메모, 기분과 수면, 계획을 지켰는지 여부, 거래에 붙이는 태그, 거래 비용도 추가하실 수 있습니다. 이러한 내용을 공유할지는 전적으로 이용자의 선택입니다.",
+      ]],
+      ["거래소를 연결할 때", [
+        "거래소 연결은 언제나 이용자의 선택입니다. 연결하면 API 키를 제공하게 되며, 이 키는 거래를 읽는 데에만 사용합니다. 연결을 유지하면 거래 계정의 보유 자산, 입금·출금·이체, 선물 비용도 읽습니다. 주문을 내거나 돈을 옮기는 일은 절대 없습니다.",
+        "거래 자동 업데이트를 선택하면 연결을 끊을 때까지 키를 암호화해 보관하며, 이러한 연결에는 자금을 출금할 수 있는 키를 받지 않습니다. 또한 하루 한 번의 잔고와 위의 자금 이동을 보관합니다. 자금 이동에는 금액, 날짜, 거래소가 보여 주는 상대방 정보(이름이나 닉네임, 계좌 번호, 지갑 주소, 결제 수단 등)가 포함되지만 이메일 주소와 전화번호는 절대 보관하지 않습니다.",
+        "일회성 가져오기를 원하시면 거래만 저장합니다. 키, 잔고, 자금 이동은 저장하지 않습니다.",
+      ]],
+      ["저희에게 글을 남기실 때", [
+        "‘의견’ 페이지에 남겨 주시는 메시지는 언제나 환영합니다. 메시지, 작성한 페이지, 저희의 답변을 보관합니다. 제대로 도와드릴 수 있도록 TraderBoard 운영자가 이름, 이메일 주소와 함께 읽습니다.",
+      ]],
+      ["설정, 알림, 기술 기록", [
+        "다시 설정하지 않으셔도 되도록 선호 사항을 기억합니다. 예를 들어 언어, 통화, 시간대, 알림 시간, 저장한 보고서, 선택한 전략과 규칙이 있습니다.",
+        "휴대폰 알림을 켜면 브라우저의 푸시 서비스가 알림을 전달할 주소를 저희에게 제공합니다. 이 주소는 해당 목적으로 보관하며, 같은 알림이 두 번 가지 않도록 이미 보낸 알림의 간단한 기록도 함께 보관합니다.",
+        "대부분의 온라인 서비스와 마찬가지로 요청과 오류의 기술 기록을 보관합니다. 이 기록은 서비스를 안전하고 정상적으로 유지하는 데 도움이 됩니다.",
+      ]],
+      ["공개 페이지 방문", [
+        "일부 페이지는 로그인 전에 누구나 볼 수 있습니다. 이 페이지들을 더 명확하고 유용하게 만들기 위해 어떻게 이용되는지 살펴봅니다. 이를 위해 열린 페이지, 클릭한 위치, 스크롤한 정도, 방문 전 사이트, 기기와 브라우저 종류, 언어, 대략적인 위치(국가와 도시)를 집계합니다.",
+        "쿠키를 쓰지 않고 인터넷 주소를 저장하지 않으며 자체 서버에서 집계합니다. 로그인으로 이동하면 집계가 중단되므로 계정 안에서 하시는 일은 절대 포함되지 않습니다.",
+      ]],
+      ["쿠키와 이용자의 기기", [
+        "Clerk는 로그인 상태를 유지하기 위해 쿠키를 사용합니다. 저희는 통화와 시간대를 기억하는 작은 쿠키 두 개를 추가로 사용합니다. 또한 언어, 밝은 화면이나 어두운 화면 같은 일부 선택은 브라우저가 이용자의 기기에 보관합니다. 이 중 어느 것도 광고에 사용하지 않습니다.",
+      ]],
+      ["절대 요청하지 않는 정보", [
+        "거래소 비밀번호와 결제 카드 정보는 절대 수집하지 않습니다. 누군가 저희 이름으로 이를 요구한다면 알려 주지 마시고, 저희에게 알려 주시면 감사하겠습니다.",
+      ]],
+      ["데이터를 사용하는 방법", [
+        "데이터는 몇 가지 분명한 목적으로만 사용합니다. 본인의 분석을 보여드리고, 켜 둔 알림을 보내고, 메시지에 답하고, 서비스를 안전하게 유지하고, 누구나 볼 수 있는 페이지가 어떻게 이용되는지 파악하기 위해서입니다.",
         "데이터를 판매하지 않고, 광고를 표시하지 않으며, 다른 고객과 공유하지 않습니다.",
       ]],
-      ["함께 처리하는 곳", [
-        "서버와 데이터베이스를 운영하는 호스팅 업체. 위치에 따라 데이터가 사우디아라비아 밖에 저장될 수 있습니다.",
-        "로그인을 위한 Clerk.",
-        "Google Fonts: 사이트 글꼴을 브라우저에 보내며, 이때 브라우저의 인터넷 주소를 알게 됩니다.",
-        "연결한 거래소: 거래와 잔고를 읽을 때 키를 전달받습니다.",
-        "브라우저 푸시 서비스(Google, Apple, Mozilla, Microsoft). 알림은 암호화되어 전달되며 본인 기기에서만 읽을 수 있습니다.",
+      ["저희를 돕는 곳", [
+        "대부분의 서비스와 마찬가지로 TraderBoard는 검증된 몇몇 제공업체의 도움을 받으며, 각 업체는 맡은 역할을 담당합니다.",
+        "호스팅 업체는 서버와 데이터베이스를 운영합니다. 위치에 따라 데이터가 사우디아라비아 밖에 저장될 수 있습니다. 로그인은 Clerk가 담당합니다.",
+        "연결한 거래소는 저희가 거래와 잔고를 읽을 때 키를 전달받습니다. 브라우저 푸시 서비스(Google, Apple, Mozilla, Microsoft)는 알림을 암호화된 상태로 전달하며, 알림은 본인 기기에서만 읽을 수 있습니다.",
       ]],
-      ["보관 기간", ["계정이 있는 동안 보관합니다. 설정에서 계정을 삭제하면 거래, 메모, 저희에게 보낸 메시지, 설정, 거래소 키, 잔고, 자금 이동, 알림 데이터가 데이터베이스에서 즉시 삭제됩니다. 호스팅 업체의 정기 백업에 있는 사본은 정해진 일정에 따라 만료됩니다."]],
-      ["이용자의 권리", ["사우디아라비아 개인정보보호법에 따라 데이터의 열람, 정정, 삭제를 요청하고 동의를 철회할 수 있습니다. 설정에서 직접 모두 삭제하거나 저희에게 연락하세요."]],
-      ["보안", ["모든 연결은 암호화됩니다(HTTPS). 각 계정은 자신의 데이터만 볼 수 있습니다."]],
-      ["변경", ["이 방침이 바뀌면 이곳을 업데이트하고 위의 날짜를 변경합니다."]],
+      ["보관 기간", [
+        "계정이 있는 동안 데이터를 보관합니다. 거래소 연결을 끊으면 해당 키를 삭제하며, 이미 저장된 거래, 잔고, 자금 이동은 계정에 남습니다.",
+        "언젠가 떠나기로 하신다면 설정에서 직접 계정을 삭제하실 수 있습니다. 그러면 거래, 비용, 메모, 저희에게 보낸 메시지, 설정, 거래소 키, 잔고, 자금 이동, 알림 데이터가 데이터베이스에서 즉시 삭제되며, Clerk에도 로그인 정보 삭제를 요청합니다. 호스팅 업체의 정기 백업에 있는 사본은 정해진 일정에 따라 만료됩니다.",
+      ]],
+      ["보호 방법", [
+        "모든 연결은 암호화되고(HTTPS), 보관하는 거래소 키는 암호화된 상태로 저장되며, 각 계정은 자신의 데이터만 볼 수 있습니다.",
+        "한 가지 솔직하게 말씀드리면, 다른 고객은 데이터를 볼 수 없지만 TraderBoard 운영자는 데이터베이스에 접근할 수 있습니다. 서비스를 관리하는 데 필요하기 때문입니다.",
+        "어떤 온라인 서비스도 완벽한 보안을 약속할 수는 없습니다. 그래서 이용자의 도움도 부탁드립니다. 로그인 정보를 안전하게 지켜 주시고, 출금할 수 있는 키는 절대 제공하지 마시기 바랍니다.",
+      ]],
+      ["이용자의 권리", [
+        "사우디아라비아 개인정보보호법에 따라 데이터의 열람, 정정, 삭제를 요청하고 동의를 철회할 수 있습니다.",
+        "언제든지 설정에서 직접 모두 삭제하실 수 있습니다. 저희에게 연락하시는 편이 좋다면 기꺼이 도와드리겠습니다.",
+      ]],
+      ["방침의 변경", [
+        "TraderBoard가 성장함에 따라 이 방침을 다듬어야 할 수 있습니다. 그럴 때는 이곳을 업데이트하고 위의 날짜를 변경하여, 어떤 버전을 읽고 계신지 언제나 아실 수 있게 하겠습니다. 시간을 내어 읽어 주셔서 감사합니다.",
+      ]],
     ],
   },
 };

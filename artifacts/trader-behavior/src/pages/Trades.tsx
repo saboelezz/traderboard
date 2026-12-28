@@ -11,7 +11,8 @@ import { Fill } from "@/components/Fill";
 import { hover } from "@/components/FollowTip";
 import { Liquidated } from "@/components/MoneyMoves";
 import { PageHead, Tile } from "@/components/Panel";
-import { AmountSide } from "@/components/SortHead";
+import { AmountSide, tradeSub } from "@/components/SortHead";
+import { isPhone } from "@/lib/cards";
 import { netBy, StepBars, stepsFor } from "@/components/Steps";
 import { TradeTip } from "@/components/Tips";
 import { TradeActions, TradeForm, type EditableTrade } from "@/components/TradeForm";
@@ -28,7 +29,8 @@ import { amt, displayCurrency, settleAmount, settleText, tinted } from "@/lib/cu
 import { getJson } from "@/lib/get-json";
 import { useI18n } from "@/lib/i18n";
 import { press } from "@/lib/press";
-import { say, spanText, when, percent } from "@/lib/say";
+import { exchangeName } from "@/lib/coverage";
+import { listed as inWords, say, spanText, when, percent } from "@/lib/say";
 import { namedHabit, type FeeParts } from "@/lib/source";
 import { useTradeFormText } from "@/lib/trade-form-text";
 import { byDay, ends, GROUPINGS, isLong, LEVERAGE, type Grouping, type ListedTrade } from "@/lib/trade-groups";
@@ -56,6 +58,8 @@ interface TradeItem {
   symbol: string;
   direction: string;
   positionSize: number;
+  /** The size in lots, for MetaTrader trades. */
+  lots?: number | null;
   entryPrice: number;
   exitPrice: number | null;
   fees: number;
@@ -179,7 +183,7 @@ function countActiveFilters(f: Filters): number {
 
 /** Everything about a row of the list. */
 const tradeTip = (x: TradeItem) => <TradeTip hint={say("Click to open the trade")} t={{ symbol: x.symbol, side: ["buy", "long", "open_long"].includes(x.direction) ? "long" : "short", market: x.instrumentType, at: x.timestamp, closedAt: x.isOpen ? null : x.closedAt,
-  entry: x.entryPrice, exit: x.exitPrice, size: x.positionSize, fees: x.fees, gross: (x.netPnl ?? 0) + x.fees, net: x.netPnl ?? 0, habit: null, mood: null, planFollowed: null }} />;
+  entry: x.entryPrice, exit: x.exitPrice, size: x.positionSize, lots: x.lots, fees: x.fees, gross: (x.netPnl ?? 0) + x.fees, net: x.netPnl ?? 0, habit: null, mood: null, planFollowed: null }} />;
 
 /** As in the box that opens over a trade. */
 const price = (n: number) => <bdi dir="ltr">{n.toLocaleString("en-US", { maximumSignificantDigits: 7 })}</bdi>;
@@ -202,7 +206,7 @@ export default function Trades() {
   const [showFilters, setShowFilters] = useState(false);
   // A link that asks for certain trades but names no dates means all of them.
   const [timeRange, setTimeRange] = useDates("all", window.location.search.length > 1);
-  const [limit, setLimit] = useState(50);
+  const [limit, setLimit] = useState(() => (isPhone() ? 20 : 50));
 
   // The form for adding a trade by hand, or changing one. "?add=1" opens it, as the guide's link does.
   const tx = useTradeFormText();
@@ -330,11 +334,11 @@ export default function Trades() {
     { key: "coin", name: say("Coin"), always: true, by: [["symbol", say("Coin")]], look: "whitespace-nowrap", cell: x => (
       <span className="flex items-center gap-2"><CoinLogo symbol={x.symbol} size={22} />
         <span className="leading-tight"><Link href={`/trade/${x.id}`} className="font-semibold text-primary hover:underline"><bdi dir="ltr">{x.symbol}</bdi></Link>
-          <span className="block text-[11px] text-muted-foreground"><span className="capitalize">{x.exchange === "manual" ? say("Manual") : x.exchange}</span> · {say(x.instrumentType)}</span></span></span>) },
+          <span className="block text-[11px] text-muted-foreground">{x.exchange === "manual" ? say("Manual") : exchangeName(x.exchange)} · {say(x.instrumentType)}</span></span></span>) },
     { key: "value", name: say("Amount"), by: [["value", say("Amount")], ["side", t("trades.direction")]],
       // Binance does not say which leverage a past trade used.
       title: x => ((x.leverage ?? 1) <= 1 && /futures|margin/.test(x.instrumentType) && !x.addedByHand ? say("The exchange did not give the leverage of this trade.") : undefined),
-      cell: x => <AmountSide value={x.positionSize * x.entryPrice} side={t(isLong(x.direction) ? "trades.long" : "trades.short")} leverage={x.leverage} size={x.positionSize} coin={x.asset} /> },
+      cell: x => <AmountSide value={x.positionSize * x.entryPrice} side={t(isLong(x.direction) ? "trades.long" : "trades.short")} leverage={x.leverage} size={x.positionSize} lots={x.lots} coin={x.asset} /> },
     { key: "margin", name: say("Margin used"), look: "whitespace-nowrap", cell: x => (x.marginUsed ? amt(x.marginUsed) : NONE) },
     { key: "prices", name: t("trades.entryExit"), look: "text-xs tabular-nums", cell: x => <><span className="block">{price(x.entryPrice)}</span>{x.exitPrice != null && <span className="block text-muted-foreground">{price(x.exitPrice)}</span>}</> },
     { key: "gross", name: say("Before fees"), look: "whitespace-nowrap", cell: x => (x.isOpen || x.netPnl == null ? NONE : <Amount v={x.netPnl + x.fees} />) },
@@ -363,12 +367,12 @@ export default function Trades() {
   const chips: [string, ReactNode, (keyof Filters)[]][] = ([
     ["symbol", <bdi dir="ltr">{filters.symbol}</bdi>, ["symbol"]],
     ["liquidated", filters.result === "liquidated" && say("Liquidated"), ["result"]],
-    ["exchange", isOn(filters.exchange) && <span className="capitalize">{filters.exchange === "manual" ? say("Manual") : filters.exchange}</span>, ["exchange"]],
+    ["exchange", isOn(filters.exchange) && (filters.exchange === "manual" ? say("Manual") : exchangeName(filters.exchange)), ["exchange"]],
     ["plan", isOn(filters.plan) && <>{say("On plan?")} {filters.plan === "yes" ? say("Yes") : filters.plan === "no" ? say("No") : say("Not marked")}</>, ["plan"]],
     ["mood", isOn(filters.mood) && <>{say("Mood")}: {say(filters.mood)}</>, ["mood"]],
     ["notes", isOn(filters.notes) && (filters.notes === "with" ? say("With a note") : say("Without a note")), ["notes"]],
     ["tagged", isOn(filters.tagged) && (filters.tagged === "yes" ? say("With a tag") : say("Without a tag")), ["tagged"]],
-    ["tags", filters.tags && <>{t("trades.tags")}: <bdi>{filters.tags.split(",").map(x => say(x.trim())).join(", ")}</bdi></>, ["tags"]],
+    ["tags", filters.tags && <>{t("trades.tags")}: <bdi>{inWords(filters.tags.split(",").map(x => say(x.trim())))}</bdi></>, ["tags"]],
     ["value", (filters.valueMin || filters.valueMax) && <>{say("Position value")}: {range(filters.valueMin, filters.valueMax)}</>, ["valueMin", "valueMax"]],
     ["leverage", (filters.leverageMin || filters.leverageMax) && <>{t("trades.leverage")}: {range(filters.leverageMin, filters.leverageMax)}</>, ["leverageMin", "leverageMax"]],
     ["pnl", (filters.pnlMin || filters.pnlMax) && <>{t("trades.pnlRange")}: {range(filters.pnlMin, filters.pnlMax)}</>, ["pnlMin", "pnlMax"]],
@@ -410,6 +414,8 @@ export default function Trades() {
             <Input aria-label={t("trades.asset")} placeholder={t("trades.searchAsset")} className="h-8 ps-9 text-xs" list="trade-coins" value={filters.asset} onChange={e => updateFilter("asset", e.target.value)} />
             <datalist id="trade-coins">{overview?.coins.map(c => <option key={c.key} value={c.key}>{say("Trades: {n}", { n: c.n })}</option>)}</datalist>
           </div>
+          {/* A phone starts with the search alone; "More" opens every filter. */}
+          <div className={cn("contents", !showFilters && "max-md:hidden")}>
           <Field label={say("Result")}>{inList("result", [["won", say("Won")], ["lost", say("Lost")], ["open", say("Still open")]])}</Field>
           <Field label={t("trades.direction")}>{inList("direction", [["long", t("trades.long")], ["short", t("trades.short")]])}</Field>
           {(overview?.kinds.length ?? 0) > 1 && <Field label={t("trades.instrumentType")}>
@@ -424,6 +430,7 @@ export default function Trades() {
               {([["", say("Any time")], ["hour", say("Under 1 hour")], ["day", say("1 to 24 hours")], ["week", say("1 to 7 days")], ["longer", say("Over 7 days")]]).map(([k, name]) => <option key={k} value={k}>{name}</option>)}
             </select>
           </Field>
+          </div>
           <Button variant={showFilters ? "secondary" : "outline"} size="sm" className="h-8 gap-1.5" aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)}>
             <SlidersHorizontal className="h-3.5 w-3.5" />{say("More")}{showFilters ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
           </Button>
@@ -521,29 +528,20 @@ export default function Trades() {
                 <ColumnPicker columns={columns} on={on} onChange={setPicked} />
               </div>
             </div>
-          {/* Phone: one easy card per trade. Wider screens: the full table. */}
+          {/* Phone: one line per trade, and a tap opens the trade with everything. Wider screens: the full table. */}
           <ul className="md:hidden divide-y divide-border">
-            {isLoading ? Array.from({ length: 5 }, (_, i) => <li key={i} className="p-4"><Skeleton className="h-12 w-full" /></li>)
+            {isLoading ? Array.from({ length: 5 }, (_, i) => <li key={i} className="px-4 py-2.5"><Skeleton className="h-6 w-full" /></li>)
               : trades.length === 0 ? <li className="text-center py-12 text-sm text-muted-foreground">{t("trades.noResults")}</li>
               : trades.map(trade => {
                 const long = ["buy", "long", "open_long"].includes(trade.direction);
                 const net = trade.realizedPnl != null && !trade.isOpen ? trade.realizedPnl - trade.fees : null;
                 return (
                   <li key={trade.id} className="flex items-center gap-1 pe-2">
-                    <Link href={`/trade/${trade.id}`} className="flex-1 min-w-0 flex items-center justify-between gap-3 px-4 py-3 active:bg-muted/60">
-                      <span className="min-w-0 space-y-1">
-                        <span className="flex items-center gap-2">
-                          <CoinLogo symbol={trade.symbol} size={20} className="" /><bdi dir="ltr" className="font-semibold truncate">{trade.symbol}</bdi>
-                          <Badge variant={long ? "default" : "destructive"} className="uppercase text-[10px] shrink-0">{t(["buy", "long", "open_long"].includes(trade.direction) ? "trades.long" : "trades.short")}</Badge>
-                          {(trade.leverage ?? 1) > 1 && <bdi dir="ltr" className="text-xs text-muted-foreground shrink-0">{trade.leverage}×</bdi>}
-                        </span>
-                        <span className="block text-xs text-muted-foreground"><bdi>{when(trade.timestamp, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</bdi> · <span className="capitalize">{trade.exchange}</span></span>
-                      </span>
-                      <span className="text-end shrink-0 space-y-1">
-                        {net == null ? <Badge variant="outline">{t("trades.open")}</Badge>
-                          : <bdi dir="ltr" className={`block font-semibold tabular-nums ${moneyTone(net)}`}>{tinted(net)}</bdi>}
-                        {!trade.isOpen && <span className="block text-xs text-muted-foreground">{formatDuration(trade.durationMinutes, false, t("trades.open"))}</span>}
-                      </span>
+                    <Link href={`/trade/${trade.id}`} className="flex min-h-11 min-w-0 flex-1 items-center gap-2 ps-4 pe-2 text-sm active:bg-muted/60">
+                      <CoinLogo symbol={trade.symbol} size={18} className="" /><bdi dir="ltr" className="truncate font-semibold">{trade.symbol}</bdi>
+                      <span className="min-w-[4.5rem] flex-1 truncate text-xs text-muted-foreground">{tradeSub(t(long ? "trades.long" : "trades.short"), trade.timestamp)}</span>
+                      {net == null ? <Badge variant="outline">{t("trades.open")}</Badge>
+                        : <bdi dir="ltr" className={`shrink-0 font-semibold tabular-nums ${moneyTone(net)}`}>{tinted(net)}</bdi>}
                     </Link>
                     {trade.addedByHand && <TradeActions trade={trade} onEdit={editTrade} />}
                   </li>
@@ -580,10 +578,10 @@ export default function Trades() {
                   {[20, 50, 100, 250].map(n => <option key={n} value={n}>{n}</option>)}
                 </select>
               </label>
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1 max-md:[&>button]:px-2">
                 <Button variant="ghost" size="sm" onClick={() => setPage(1)} disabled={page === 1}>{say("First")}</Button>
                 <Button variant="ghost" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>{t("trades.previous")}</Button>
-                <span className="px-2 text-muted-foreground tabular-nums">{page} / {totalPages}</span>
+                <span className="whitespace-nowrap px-2 text-muted-foreground tabular-nums">{page} / {totalPages}</span>
                 <Button variant="ghost" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages}>{t("trades.next")}</Button>
                 <Button variant="ghost" size="sm" onClick={() => setPage(totalPages)} disabled={page >= totalPages}>{say("Last")}</Button>
               </div>
@@ -606,23 +604,27 @@ function Summary({ st, items, from, to }: { st: NonNullable<NarrativeResponse["s
   const { t, lang } = useI18n(), n = (x: number) => x.toLocaleString("en-US");
   const done = useMemo(() => items.flatMap(x => (x.netPnl == null ? [] : [{ day: x.day, net: x.netPnl }])), [items]);
   const steps = useMemo(() => stepsFor(done.map(x => x.day), from, to, lang), [done, from, to, lang]), top = useMemo(() => ends(items), [items]);
+  const [open, setOpen] = useState(false), more = !open && "max-md:hidden", rate = percent(st.winRate.toFixed(0));
   return (
-    <section className="space-y-3 rounded-xl border border-border bg-card p-4">
+    <section className={cn("space-y-3 rounded-xl border border-border bg-card p-4", !open && "max-md:space-y-0")}>
       <div className="grid items-center gap-x-6 gap-y-3 lg:grid-cols-[minmax(11rem,15rem)_minmax(0,1fr)]">
         <div className="min-w-0">
           <p className="text-xs text-muted-foreground">{say("What these trades gave you, after fees")}</p>
-          <p className="text-3xl font-bold leading-tight"><Amount v={st.netPnl} /></p>
-          <p className="text-xs text-muted-foreground">{say("Finished: {n}", { n: n(st.closedTrades) })}{st.openTrades > 0 && <> · {say("Still open: {n}", { n: n(st.openTrades) })}</>}{st.avgLeverage > 1.5 && <> · {say("Average leverage: {x}", { x: `\u2066${st.avgLeverage.toFixed(1)}×\u2069` })}</>}</p>
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-3xl font-bold leading-tight"><Amount v={st.netPnl} /></p>
+            <Button variant="outline" size="sm" className="h-8 gap-1.5 md:hidden" aria-expanded={open} onClick={() => setOpen(!open)}>{say("More")}{open ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}</Button>
+          </div>
+          <p className="text-xs text-muted-foreground"><span className="md:hidden">{t("trades.statWinRate")} <bdi dir="ltr" className="font-semibold text-foreground">{rate}</bdi> · </span>{say("Finished: {n}", { n: n(st.closedTrades) })}{st.openTrades > 0 && <> · {say("Still open: {n}", { n: n(st.openTrades) })}</>}{st.avgLeverage > 1.5 && <> · {say("Average leverage: {x}", { x: `\u2066${st.avgLeverage.toFixed(1)}×\u2069` })}</>}</p>
         </div>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <Tile label={t("trades.statWinRate")} value={percent(st.winRate.toFixed(0))} note={say("{w} won, {l} lost", { w: n(st.winners), l: n(st.losers) })} />
+        <div className={cn("grid grid-cols-1 gap-2 sm:grid-cols-3", more)}>
+          <Tile label={t("trades.statWinRate")} value={rate} note={say("{w} won, {l} lost", { w: n(st.winners), l: n(st.losers) })} />
           <Tile label={say("Average win and loss")} value={<span className="flex flex-wrap items-baseline gap-x-1.5">{st.avgWin == null ? "–" : <Amount v={st.avgWin} />}<span className="font-normal text-muted-foreground">/</span>{st.avgLoss == null ? "–" : <Amount v={st.avgLoss} />}</span>}
             note={st.avgWin != null && st.avgLoss ? say("a win brings {x} times a loss", { x: (st.avgWin / -st.avgLoss).toFixed(1) }) : undefined} />
           <Tile label={t("trades.fees")} value={<Fees fees={st.totalFees} parts={st.feeParts}><Amount v={-st.totalFees} /></Fees>} note={<>{say("{a} for each trade", { a: `\u2066${amt(st.totalFees / st.closedTrades)}\u2069` })}{st.liquidated > 0 && <> · {say("Liquidated: {n}", { n: n(st.liquidated) })}</>}</>} />
         </div>
       </div>
-      {steps.keys.length > 1 && <StepBars values={netBy(done, steps)} steps={steps} name={say("Net P&L")} className="h-10" />}
-      {top.others >= 15 && <p className="text-xs text-muted-foreground"><Fill text={say("Your {n} best trades gave {a}. The other {m} together: {b}.")} parts={{ n: top.few, a: <Amount v={top.top} className="font-semibold" />, m: n(top.others), b: <Amount v={top.rest} className="font-semibold" /> }} /></p>}
+      {steps.keys.length > 1 && <div className={cn(more)}><StepBars values={netBy(done, steps)} steps={steps} name={say("Net P&L")} className="h-10" /></div>}
+      {top.others >= 15 && <p className={cn("text-xs text-muted-foreground", more)}><Fill text={say("Your {n} best trades gave {a}. The other {m} together: {b}.")} parts={{ n: top.few, a: <Amount v={top.top} className="font-semibold" />, m: n(top.others), b: <Amount v={top.rest} className="font-semibold" /> }} /></p>}
     </section>
   );
 }

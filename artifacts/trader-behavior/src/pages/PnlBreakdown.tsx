@@ -27,6 +27,7 @@ import { say, when } from "@/lib/say";
 import { MEASURES, behind, partOf, type FeeParts, type MeasureKey, type Where } from "@/lib/source";
 import { spanQuery, useSpan, type SpanInfo } from "@/lib/span";
 import { useExpenses } from "@/lib/use-expenses";
+import { isPhone } from "@/lib/cards";
 import { someOf, useKept } from "@/lib/use-kept";
 import { useTrades } from "@/lib/use-trades";
 import { cn } from "@/lib/utils";
@@ -82,7 +83,7 @@ interface Held { open: { id: number; symbol: string; side: string; openedAt: str
 export default function PnlBreakdown() {
   const options = useStatementOptions();
   /** The rows that show what they are made of. */
-  const [openList, setOpen] = useKept<string[]>("tb_pnl_rows", ["trades", "days", "open", "win", "loss", "fees", "net", "exp"], someOf), open = new Set(openList);
+  const [openList, setOpen] = useKept<string[]>("tb_pnl_rows", isPhone() ? [] : ["trades", "days", "open", "win", "loss", "fees", "net", "exp"], someOf), open = new Set(openList);
   /** How many single trades a line shows, when more than the first few were asked for. */
   const [shownOf, setShownOf] = useState<Record<string, number>>({});
   const tx = usePnlText();

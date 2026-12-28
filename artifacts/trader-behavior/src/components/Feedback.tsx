@@ -76,15 +76,15 @@ export function FeedbackButton() {
   const [location, go] = useLocation();
   const { data } = useQuery<{ unread: number; waiting: number }>({ queryKey: ["feedback", "count"], queryFn: () => getJson("/api/feedback/count"), refetchInterval: 300_000, enabled: !inExample, retry: false });
   if (inExample) return null;
-  const look = "flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors";
+  const look = "flex h-8 max-md:h-10 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors";
   return (
     <>
-      {!!data?.waiting && <Link href="/admin" className={cn(look, "bg-primary/10 text-primary hover:bg-primary/20")}>{say(data.waiting === 1 ? "1 new comment" : "{n} new comments", { n: data.waiting })}</Link>}
+      {!!data?.waiting && <Link href="/admin" className={cn(look, "bg-primary/10 text-primary hover:bg-primary/20")}><span aria-hidden className="md:hidden">{data.waiting}</span><span className="max-md:sr-only">{say(data.waiting === 1 ? "1 new comment" : "{n} new comments", { n: data.waiting })}</span></Link>}
       {data?.unread ? (
-        <button type="button" onClick={() => go("/feedback")} className={cn(look, "bg-primary/10 text-primary hover:bg-primary/20")}><MessageSquare className="h-3.5 w-3.5" aria-hidden />{say("We answered you")}</button>
+        <button type="button" onClick={() => go("/feedback")} className={cn(look, "bg-primary/10 text-primary hover:bg-primary/20")}><MessageSquare className="h-3.5 w-3.5 max-md:h-4 max-md:w-4" aria-hidden /><span className="max-md:sr-only">{say("We answered you")}</span></button>
       ) : (
         <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger asChild><button type="button" className={cn(look, "text-muted-foreground hover:bg-muted hover:text-foreground")}><MessageSquare className="h-3.5 w-3.5" aria-hidden />{say("Feedback")}</button></DialogTrigger>
+          <DialogTrigger asChild><button type="button" className={cn(look, "text-muted-foreground hover:bg-muted hover:text-foreground")}><MessageSquare className="h-3.5 w-3.5 max-md:h-4 max-md:w-4" aria-hidden /><span className="max-md:sr-only">{say("Feedback")}</span></button></DialogTrigger>
           <DialogContent closeLabel={say("Close")}>
             <DialogHeader>
               <DialogTitle>{say("Tell us what you think")}</DialogTitle>

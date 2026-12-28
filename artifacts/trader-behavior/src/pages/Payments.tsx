@@ -25,10 +25,11 @@ import { naturalStep } from "@/lib/explore";
 import { getJson } from "@/lib/get-json";
 import { useI18n } from "@/lib/i18n";
 import { KINDS, kindOf, whoOf, type Kind } from "@/lib/money-kinds";
-import { say, when } from "@/lib/say";
+import { listed, say, when, withoutBalance } from "@/lib/say";
 import { sorted, type SortValue } from "@/lib/sort";
 import { useHistory } from "@/lib/use-history";
 import { oneOf, useKept } from "@/lib/use-kept";
+import { cards, fold } from "@/lib/cards";
 import { cn } from "@/lib/utils";
 
 /**
@@ -154,7 +155,7 @@ export default function Payments() {
   if (isError || !data) return <div className="space-y-3">{header}<div className="space-y-2 rounded-xl border border-border bg-card p-4 text-sm"><p>{say("Your money in and out could not be loaded.")}</p><Button size="sm" variant="outline" onClick={() => void refetch()}>{say("Try again")}</Button></div></div>;
   if (!data.known) return (
     <div className="space-y-3">{header}
-      <div className="rounded-xl border border-border bg-card p-8 text-center text-sm"><h2 className="font-semibold">{say("Nothing here yet")}</h2><p className="mx-auto mt-1 max-w-lg text-muted-foreground">{say("Connect Binance with a reading key to see Binance Pay, P2P, deposits and withdrawals. OKX and KuCoin give deposits and withdrawals.")}</p><Link href="/import" className="mt-2 inline-block text-primary hover:underline">{say("Connect an exchange")}</Link></div>
+      <div className="rounded-xl border border-border bg-card p-8 text-center text-sm"><h2 className="font-semibold">{say("Nothing here yet")}</h2><p className="mx-auto mt-1 max-w-lg text-muted-foreground">{withoutBalance() ?? say("Connect Binance with a reading key to see Binance Pay, P2P, deposits and withdrawals. OKX and KuCoin give deposits and withdrawals.")}</p><Link href={withoutBalance() ? "/cash-flow" : "/import"} className="mt-2 inline-block text-primary hover:underline">{withoutBalance() ? say("See your cash flow") : say("Connect an exchange")}</Link></div>
     </div>
   );
 
@@ -206,7 +207,7 @@ export default function Payments() {
           <Side title={say("How complete is this?")}>
             {gaps.length ? gaps.map(g => <Check key={g.id} title={gapPart(g)}>{noteText(g.note)}</Check>) : <Check good title={say("Nothing we know of is missing for these dates.")} />}
             <Check good title={say("Worth on its day")}>{say("Each amount is worth what its coin was worth that day.")}</Check>
-            {unpriced.length > 0 && <Check title={say("No price found")}>{say("Not counted: {coins}", { coins: unpriced.slice(0, 8).join(", ") })}</Check>}
+            {unpriced.length > 0 && <Check title={say("No price found")}>{say("Not counted: {coins}", { coins: listed(unpriced.slice(0, 8)) })}</Check>}
             {data.most && <Check title={say("Only the newest {n}", { n: data.most.toLocaleString("en-US") })}>{say("Choose shorter dates to see older ones.")}</Check>}
             <Link href="/health" className="block text-xs font-semibold text-primary hover:underline">{say("See everything that was read")}</Link>
           </Side>
@@ -229,7 +230,7 @@ function Hero({ total, rows, who }: { total: Sums; rows: Row[]; who: Group<strin
           <p className="text-3xl font-bold leading-tight"><Money v={total.in - total.out} /></p>
           <p className="text-xs text-muted-foreground">{say("Neither a profit nor a loss")}</p>
         </div>
-        <div className="grid flex-1 gap-2 sm:grid-cols-[repeat(3,minmax(min-content,1fr))]">
+        <div className="grid flex-1 max-sm:basis-[min-content] max-sm:grid-cols-[minmax(min-content,1fr)] gap-2 sm:grid-cols-[repeat(3,minmax(min-content,1fr))]">
           <Tile label={<Mark paint={PAINT.in}>{SIDE.in()}</Mark>} value={<Money v={total.in} />} note={count("in")} />
           <Tile label={<Mark paint={PAINT.out}>{SIDE.out()}</Mark>} value={<Money v={total.out} />} note={count("out")} />
           {top && top[side] > 0 ? <Tile label={side === "out" ? say("Received the most") : say("Sent you the most")} value={<bdi className="block max-w-44 truncate">{top.name}</bdi>} note={say("{p} of it, in {n}", { p: pct(top[side] / total[side]), n: entries(top.rows.filter(r => (r.amount > 0) === (side === "in")).length) })} />
@@ -247,7 +248,7 @@ function Flow({ way, rows, view, who, onKind, onWho }: { way: Way; rows: Row[]; 
   const mine = rows.filter(r => (r.amount > 0) === (way === "in")), kinds = groupBy(mine, kindOf).sort((a, b) => b[way] - a[way]), all = sums(mine)[way];
   const [shown, setShown] = useSession<Record<string, boolean>>(`tb_money_names_${way}`, {}), [more, setMore] = useState<Record<string, boolean>>({});
   return (
-    <Panel title={way === "in" ? say("Came in from") : say("Went out to")} aside={<Money v={all} className="font-semibold" />}>
+    <Panel folds title={way === "in" ? say("Came in from") : say("Went out to")} aside={<Money v={all} className="font-semibold" />}>
       {!kinds.length ? <p className="text-sm text-muted-foreground">{way === "in" ? say("Nothing came in.") : say("Nothing went out.")}</p> : <ul className="space-y-3">
         {kinds.map(k => {
           const names = groupBy(k.rows.filter(r => whoOf(r)), r => same(whoOf(r))).sort((a, b) => b[way] - a[way]), open = shown[k.key] ?? false, on = view.kind === k.key && view.side === way, dim = (view.kind || view.side !== "all") && !on && !(view.side === way && !view.kind);
@@ -346,7 +347,7 @@ function Entries({ rows }: { rows: Row[] }) {
                 <td className={cn(TD, "whitespace-nowrap")}>{day(r.at)}<span className="block text-[11px] leading-4 text-muted-foreground">{exchangeName(r.exchange)}</span></td>
                 <td className={TD}><span className="inline-flex items-center gap-1.5 whitespace-nowrap font-medium"><Way aria-hidden className="h-3.5 w-3.5" style={{ color: r.amount > 0 ? "var(--series-2)" : "var(--series-1)" }} />{r.amount > 0 ? say("In") : say("Out")}</span><span className="block text-[11px] leading-4 text-muted-foreground">{KINDS[kindOf(r)].name()}</span></td>
                 <td className={cn(TD, "max-w-80")}><bdi className="block truncate">{whoOf(r) || "–"}</bdi>{more && <span className="block truncate text-[11px] leading-4 text-muted-foreground">{more}</span>}</td>
-                <td className={cn(TD, "whitespace-nowrap text-end")}>{r.value !== null && <Money v={r.value} className="block font-semibold" />}<span className={cn("inline-flex items-center gap-1", r.value !== null && "text-[11px] leading-4 text-muted-foreground")}><CoinLogo symbol={r.coin} size={13} className="" /><bdi dir="ltr" className="tabular-nums">{coins(r.amount)} {r.coin}</bdi></span></td>
+                <td className={cn(TD, "card-net whitespace-nowrap text-end")}>{r.value !== null && <Money v={r.value} className="block font-semibold" />}<span className={cn("inline-flex items-center gap-1", r.value !== null && "text-[11px] leading-4 text-muted-foreground")}><CoinLogo symbol={r.coin} size={13} className="" /><bdi dir="ltr" className="tabular-nums">{coins(r.amount)} {r.coin}</bdi></span></td>
               </tr>
             );
   };
@@ -354,14 +355,14 @@ function Entries({ rows }: { rows: Row[] }) {
   const left = sort.key === "at" ? byMonth.length - months : list.length - shown;
   return (
     <div className="-mx-4 -mb-2 overflow-x-auto">
-      <table className="w-full text-sm">
+      <table ref={cards} className="cards w-full text-sm">
         <thead className="text-xs text-muted-foreground"><tr className="border-b border-border">{head("at", say("Date"))}{head("kind", say("Kind"))}{head("who", say("With whom"))}{head("value", say("Amount"))}</tr></thead>
         {sort.key !== "at" ? <tbody>{list.slice(0, shown).map(line)}</tbody> : byMonth.slice(0, months).map((m, i) => {
           const now = open[m.key] ?? (few || i === 0);
           return (
             <tbody key={m.key}>
               <tr className="border-b border-border bg-muted/40"><th colSpan={4} className="p-0 font-normal">
-                <button type="button" aria-expanded={now} onClick={() => setOpen(o => ({ ...o, [m.key]: !now }))} className="flex w-full items-center gap-2 px-4 py-2 text-start text-sm hover:bg-muted/70">
+                <button type="button" aria-expanded={now} onClick={() => setOpen(o => ({ ...o, [m.key]: !now }))} className="flex max-md:flex-wrap w-full items-center gap-2 px-4 py-2 text-start text-sm hover:bg-muted/70">
                   <ChevronDown aria-hidden className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", !now && "-rotate-90 rtl:rotate-90")} />
                   <span className="font-semibold">{when(`${m.key}-01T12:00:00`, { month: "long", year: "numeric" })}</span><span className="text-xs text-muted-foreground">{entries(m.n)}</span>
                   <span className="ms-auto flex gap-4 text-xs font-semibold">{(["in", "out"] as const).map(w => m[w] > 0 && <span key={w} className="inline-flex items-center gap-1">{w === "in" ? <ArrowDownToLine role="img" aria-label={SIDE.in()} className="h-3.5 w-3.5" style={{ color: PAINT.in }} /> : <ArrowUpFromLine role="img" aria-label={SIDE.out()} className="h-3.5 w-3.5" style={{ color: PAINT.out }} />}<Money v={m[w]} /></span>)}</span>
@@ -378,7 +379,7 @@ function Entries({ rows }: { rows: Row[] }) {
 }
 
 // ── beside it ───────────────────────────────────────────────────────────────
-const Side = ({ title, children }: { title: ReactNode; children: ReactNode }) => <section className="space-y-2 rounded-xl border border-border bg-card p-3"><h2 className={heading}>{title}</h2>{children}</section>;
+const Side = ({ title, children }: { title: ReactNode; children: ReactNode }) => <section ref={fold} className="fold space-y-2 rounded-xl border border-border bg-card p-3"><h2 className={heading}>{title}</h2>{children}</section>;
 const Line = ({ name, children }: { name: ReactNode; children: ReactNode }) => <div className="flex items-baseline justify-between gap-3 text-xs"><dt className="min-w-0 text-muted-foreground">{name}</dt><dd className="shrink-0 font-semibold">{children}</dd></div>;
 const Check = ({ good, title, children }: { good?: boolean; title: ReactNode; children?: ReactNode }) => (
   <div className="flex gap-2 text-xs">{good ? <CircleCheck aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" /> : <Info aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />}<span><b className="font-semibold">{title}</b>{children && <span className="block text-muted-foreground">{children}</span>}</span></div>

@@ -133,7 +133,7 @@ async def trade_list(request: Request, user: str = Depends(viewer)) -> Response:
         trades, currency = await prepared(rows, clock, asked_currency(request))
     tags, _ = await asyncio.gather(tags_of(pool, trades), add_fee_parts(pool, user, trades))
     return answer(request, {"trades": [{
-        **sent(t, "id", "timestamp", "exchange", "instrument_type", "asset", "symbol", "direction", "position_size", "entry_price", "exit_price", "fees", "funding_rate",
+        **sent(t, "id", "timestamp", "exchange", "instrument_type", "asset", "symbol", "direction", "position_size", "lots", "entry_price", "exit_price", "fees", "funding_rate",
                "realized_pnl", "remarks", "leverage", "margin_used", "is_open", "expiry", "strike_price", "option_type", "closed_at", "liquidated", "funding"),
         "day": t["day"], "netPnl": t["net"], "feeParts": t["fee_parts"], "durationMinutes": minutes_held(t), "tags": tags[t["id"]], "addedByHand": t["source_key"] is None,
     } for t in trades], "total": total, "page": int(page), "limit": int(limit)}, currency=currency)

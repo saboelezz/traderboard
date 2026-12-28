@@ -14,7 +14,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { amtSum, LEAST } from "@/lib/currency";
 import { addDays, named, startOf, type DateRange } from "@/lib/dates";
-import { say, when, percent } from "@/lib/say";
+import { listed, say, when, percent, withoutBalance } from "@/lib/say";
+import { cards } from "@/lib/cards";
 import { cn } from "@/lib/utils";
 
 /**
@@ -67,9 +68,10 @@ export const NoBalance = ({ connected, onStrategies }: { connected: boolean; onS
     <h2 className="font-semibold">{connected ? say("Your balance has not been read yet") : say("See your real balance here")}</h2>
     <p className="max-w-md text-sm text-muted-foreground">{connected
       ? say("We read it together with your trades. If it stays empty, make a new read-only key that may also read your account, then connect again.")
-      : say("Connect your exchange with a read-only key. A file of trades does not include your balance.")}</p>
+      : withoutBalance() ?? say("Connect your exchange with a read-only key. A file of trades does not include your balance.")}</p>
     <div className="flex gap-4 text-sm">
-      <Link href={connected ? "/import" : "/import?way=api"} className="text-primary hover:underline">{connected ? say("Check your connection") : say("Connect an exchange")}</Link>
+      {withoutBalance() ? <Link href="/cash-flow" className="text-primary hover:underline">{say("See your cash flow")}</Link>
+        : <Link href={connected ? "/import" : "/import?way=api"} className="text-primary hover:underline">{connected ? say("Check your connection") : say("Connect an exchange")}</Link>}
       {onStrategies && <button type="button" onClick={onStrategies} className="text-primary hover:underline">{say("See what your trades did")}</button>}
     </div>
   </div>
@@ -334,7 +336,7 @@ function Coins({ rows, total, from, to }: { rows: CoinRow[]; total: number; from
     <section className="space-y-2 rounded-xl border border-border bg-card p-4">
       <h3 className="font-semibold">{say("Your coins, and what each one did")}</h3>
       <div className="overflow-x-auto">
-        <table className="w-full text-xs">
+        <table ref={cards} className="cards w-full text-xs">
           <thead className="border-b border-border text-muted-foreground"><tr>
             <th className="px-2 py-2 text-start font-medium">{say("Coin")}</th><th className="px-2 py-2 text-end font-medium">{say("Held")}</th>{th("worth", say("Worth"))}
             <th className="w-28 px-2 py-2 text-start font-medium">{say("Share of total")}</th>{th("price", say("From its price"))}{th("futures", say("From futures"))}{th("together", say("Together"))}
@@ -350,7 +352,7 @@ function Coins({ rows, total, from, to }: { rows: CoinRow[]; total: number; from
                   { name: say("Held at the end"), value: r.coin === "$" ? <Money v={r.end.usd} /> : <>{units(r.end.amount)} <span className="font-normal text-muted-foreground">· <Money v={r.end.usd} /></span></>, strong: true }]} />)}>
                 <td className="whitespace-nowrap px-2 py-1.5 font-semibold"><Logo coin={r.coin} size={18} />{href ? <Link href={href} className="hover:underline">{coinName(r.coin)}</Link> : coinName(r.coin)}</td>
                 <td className="px-2 py-1.5 text-end text-muted-foreground">{r.coin === "$" ? "–" : units(r.end.amount, 5)}</td>
-                <td className="px-2 py-1.5 text-end font-medium"><Money v={r.end.usd} className={r.end.usd < -0.005 ? moneyTone(r.end.usd) : ""} /></td>
+                <td className="card-net px-2 py-1.5 text-end font-medium"><Money v={r.end.usd} className={r.end.usd < -0.005 ? moneyTone(r.end.usd) : ""} /></td>
                 <td className="px-2 py-1.5"><span className="flex items-center gap-2"><span aria-hidden className="h-1.5 flex-1 rounded-full bg-muted"><span className="block h-full rounded-full" style={{ width: `${share * 100}%`, background: "var(--series-1)" }} /></span><bdi dir="ltr" className="w-8 text-end tabular-nums text-muted-foreground">{percent(Math.round(share * 100))}</bdi></span></td>
                 {[r.price, r.futures].map((v, i) => <td key={i} className="px-2 py-1.5 text-end">{small(v) ? <span className="text-muted-foreground">–</span> : <Amount v={v} />}</td>)}
                 <td className="px-2 py-1.5 text-end font-semibold">{small(sum) ? <span className="text-muted-foreground">–</span> : <Amount v={sum} />}</td>
@@ -381,7 +383,7 @@ function Accounts({ data }: { data: BalanceData }) {
           <Money v={a.total} className="font-semibold" />
         </div>
       ))}
-      {unpriced.length > 0 && <p className="text-[10px] text-muted-foreground">{say("No price found, so not counted: {coins}", { coins: unpriced.slice(0, 8).join(", ") })}</p>}
+      {unpriced.length > 0 && <p className="text-[10px] text-muted-foreground">{say("No price found, so not counted: {coins}", { coins: listed(unpriced.slice(0, 8)) })}</p>}
       {has("bybit", "bitget") && <p className="text-[10px] text-muted-foreground">{say("For Bybit and Bitget, money in funding or savings wallets is not included.")}</p>}
       {has("okx", "kucoin") && <p className="text-[10px] text-muted-foreground">{say("For OKX and KuCoin, money in Earn is not included.")}</p>}
     </div>

@@ -8,7 +8,7 @@ import { ShareBar } from "@/components/Panel";
 import { TradesTip } from "@/components/Tips";
 import { Skeleton } from "@/components/ui/skeleton";
 import { coinPage, perCoin } from "@/lib/coins";
-import { cellAmt } from "@/lib/currency";
+import { cellAmt, dayAmt } from "@/lib/currency";
 import { addDays, around, localDay, startOf, type DateRange } from "@/lib/dates";
 import { heat, most } from "@/lib/heat";
 import { useI18n } from "@/lib/i18n";
@@ -89,15 +89,15 @@ function Month({ day }: { day: string }) {
         <div className="flex gap-1.5">{arrow(-1)}{arrow(1)}</div>
       </div>
       {isError ? <LoadFailed onRetry={() => refetch()} /> : (
-        <div className={cn("grid grid-cols-7 gap-1.5 transition-opacity", !data && "opacity-50")}>
+        <div className={cn("grid grid-cols-7 gap-1.5 max-md:gap-1 transition-opacity", !data && "opacity-50")}>
           {[0, 1, 2, 3, 4, 5, 6].map(i => <span key={i} className="truncate pb-1 text-center text-[13px] text-muted-foreground">{when(new Date(2023, 0, 1 + i), { weekday: "short" })}</span>)}
           {cells.map(d => {
             if (d < first || d > last) return <span key={d} />;
-            const e = by.get(d), hot = e && heat(e.net, top), box = "flex h-16 min-w-0 flex-col justify-between rounded-lg p-2 text-[13px]", number = <span className={cn(d === today && "font-bold text-primary", !hot && d !== today && "text-muted-foreground")}>{Number(d.slice(8))}</span>;
+            const e = by.get(d), hot = e && heat(e.net, top), box = "flex h-16 min-w-0 flex-col justify-between rounded-lg p-2 max-md:p-1.5 text-[13px]", number = <span className={cn(d === today && "font-bold text-primary", !hot && d !== today && "text-muted-foreground")}>{Number(d.slice(8))}</span>;
             if (!e) return <span key={d} className={cn(box, "bg-muted/40")}>{number}</span>;
             return (
               <Link key={d} href={`/day/${d}`} aria-label={f.full(d)} style={hot?.style} {...hover(() => <TradesTip title={f.full(d)} from={d} to={d} hint={say("Click to open the day")} />)}
-                className={cn(box, "transition hover:ring-2 hover:ring-primary/50", hot ? hot.className : "bg-muted/40")}>{number}<bdi dir="ltr" className="truncate text-end text-[15px] font-bold leading-tight tabular-nums">{cellAmt(e.net, 11)}</bdi></Link>
+                className={cn(box, "transition hover:ring-2 hover:ring-primary/50", hot ? hot.className : "bg-muted/40")}>{number}<bdi dir="ltr" className="truncate text-end text-[15px] max-md:text-xs font-bold leading-tight tabular-nums">{window.innerWidth < 768 ? dayAmt(e.net, 5) : cellAmt(e.net, 11)}</bdi></Link>
             );
           })}
         </div>

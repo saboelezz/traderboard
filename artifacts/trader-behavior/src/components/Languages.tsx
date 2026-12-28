@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useUser } from "@clerk/react";
-import { useUpdateSettings } from "@workspace/api-client-react";
 import { Check, ChevronDown } from "lucide-react";
 import { inExample } from "@/lib/example";
+import { sendJson } from "@/lib/get-json";
 import { useI18n, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -17,12 +17,12 @@ const LANGUAGES: { code: Lang; name: string }[] = [
   { code: "ko", name: "한국어" },
 ];
 
-function Name({ code, name, chosen }: { code: Lang; name: string; chosen: boolean }) {
+function Name({ code, name, chosen, inBar }: { code: Lang; name: string; chosen: boolean; /** On a phone the bar has room for the code only. */ inBar?: boolean }) {
   return (
     <>
       <span dir="ltr" lang="en" className={cn("inline-flex h-5 w-7 shrink-0 items-center justify-center rounded border text-[0.65rem] font-semibold",
         chosen ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground")}>{code.toUpperCase()}</span>
-      <span lang={code} className="whitespace-nowrap">{name}</span>
+      <span lang={code} className={cn("whitespace-nowrap", inBar && "max-md:sr-only")}>{name}</span>
     </>
   );
 }
@@ -44,15 +44,15 @@ export function LanguageMenu() {
   return (
     <div ref={box} className="relative">
       <button type="button" aria-haspopup="menu" aria-expanded={open} aria-label={`${t("settings.language")}: ${now.name}`} onClick={() => setOpen(o => !o)}
-        className="flex h-8 items-center gap-1.5 rounded-md px-2 text-xs text-foreground transition-colors hover:bg-muted">
-        <Name {...now} chosen={false} />
+        className="flex h-8 max-md:h-10 items-center gap-1.5 rounded-md px-2 text-xs text-foreground transition-colors hover:bg-muted">
+        <Name {...now} chosen={false} inBar />
         <ChevronDown className={cn("h-3 w-3 text-muted-foreground transition-transform", open && "rotate-180")} />
       </button>
       {open && (
         <div role="menu" className="absolute end-0 top-full z-50 mt-1 w-44 overflow-hidden rounded-lg border border-border bg-popover py-1 shadow-lg">
           {LANGUAGES.map(l => (
             <button key={l.code} type="button" role="menuitemradio" aria-checked={l.code === lang} onClick={() => { setLang(l.code); setOpen(false); }}
-              className={cn("flex w-full items-center gap-2.5 px-3 py-2 text-sm transition-colors hover:bg-muted", l.code === "es" && "border-t border-border", l.code === lang ? "font-semibold text-foreground" : "text-foreground")}>
+              className={cn("flex w-full items-center gap-2.5 px-3 py-2 max-md:py-2.5 text-sm transition-colors hover:bg-muted", l.code === "es" && "border-t border-border", l.code === lang ? "font-semibold text-foreground" : "text-foreground")}>
               <Name {...l} chosen={l.code === lang} />
               {l.code === lang && <Check className="ms-auto h-3.5 w-3.5 text-primary" />}
             </button>
@@ -83,11 +83,9 @@ export function LanguageButtons({ label }: { label: string }) {
 export function useSavedLanguage() {
   const { lang } = useI18n();
   const { user } = useUser();
-  const { mutate } = useUpdateSettings();
   const now = user && !inExample ? `${user.id}:${lang}` : null;
   useEffect(() => {
     if (!now || localStorage.getItem("tb_lang_saved") === now) return;
-    // The API client's own type lists only three of the languages.
-    mutate({ data: { language: lang as "en" } }, { onSuccess: () => localStorage.setItem("tb_lang_saved", now) });
-  }, [now, lang, mutate]);
+    sendJson("/api/settings", "PUT", { language: lang }).then(() => localStorage.setItem("tb_lang_saved", now), () => { /* asked again on the next visit */ });
+  }, [now, lang]);
 }

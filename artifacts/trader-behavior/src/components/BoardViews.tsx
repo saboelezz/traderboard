@@ -45,7 +45,7 @@ export function SideBySide({ filter, tiles, open, today, compare, onChoose, onOp
   const dates = useTileDates();
   const early = !!useEarly();
   return (
-    <div className="grid gap-3 grid-cols-[14.5rem_minmax(0,1fr)] h-[calc(100vh-18rem)] min-h-[32rem]">
+    <div className="grid gap-3 md:grid-cols-[14.5rem_minmax(0,1fr)] md:h-[calc(100vh-18rem)] md:min-h-[32rem]">
       <div className="flex flex-col gap-2 overflow-y-auto" role="group" aria-label={say("Periods")}>
         {tiles.map((x, i) => {
           const t = x.totals, active = i === open;
@@ -96,11 +96,11 @@ export function OnePeriod({ filter, tiles, open, today, compare, filtered, onCho
   return (
     <SourceScope from={t.finished ? tile.from : ""} to={tile.to} where={whereOf(filter)}>
     <div className="space-y-4">
-      <div className="grid grid-cols-5 gap-3" role="tablist" aria-label={say("Periods")}>
+      <div className="grid grid-cols-5 max-md:grid-cols-2 gap-3" role="tablist" aria-label={say("Periods")}>
         {tiles.map((x, i) => (
           <button key={i} type="button" role="tab" aria-selected={i === open} onClick={() => onOpen(i)}
             {...hover(() => <PeriodTip tile={x} title={tileName(tx, x)} sub={dates(x.from, x.to)} filter={filter} hint={i === open ? undefined : say("Click to open this period")} />)}
-            className={cn("rounded-xl border p-3 text-start min-w-0 transition-colors", i === open ? "tile-head-0 border-transparent text-white" : "border-border bg-card hover:border-primary/60")}>
+            className={cn("rounded-xl border p-3 text-start min-w-0 max-md:last:odd:col-span-2 transition-colors", i === open ? "tile-head-0 border-transparent text-white" : "border-border bg-card hover:border-primary/60")}>
             <span className="block font-semibold truncate">{tileName(tx, x)}</span>
             <span className={cn("block text-xs truncate", i === open ? "opacity-90" : "text-muted-foreground")}>{dates(x.from, x.to)}</span>
             {/* The dark button is no background for red and green, so the open period's result is only in the panel below. */}

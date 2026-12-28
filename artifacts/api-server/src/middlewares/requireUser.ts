@@ -1,7 +1,7 @@
 import { getAuth } from "@clerk/express";
 import type { RequestHandler, Response } from "express";
-import { EXAMPLE_USER, freshExample } from "../lib/example-account";
-import { exampleAnswer } from "../lib/example-trades";
+import { freshExample } from "../lib/example-account";
+import { EXAMPLES, exampleAnswer } from "../lib/example-trades";
 
 /**
  * Rejects requests without a signed-in user. Every route that touches user data sits behind this.
@@ -11,8 +11,8 @@ export const requireUser: RequestHandler = async (req, res, next) => {
   res.set("Cache-Control", "private, no-store");
   const example = exampleAnswer(req.headers["x-example"], req.method, req.path);
   if (example === "yes") {
-    await freshExample();
-    res.locals.userId = EXAMPLE_USER;
+    res.locals.userId = EXAMPLES[req.headers["x-example"] as string];
+    await freshExample(res.locals.userId);
     next();
     return;
   }

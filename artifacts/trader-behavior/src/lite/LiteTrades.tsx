@@ -8,6 +8,7 @@ import { TradeForm } from "@/components/TradeForm";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { isPhone } from "@/lib/cards";
 import { coinTitle } from "@/lib/coin-names";
 import { around, localDay, named } from "@/lib/dates";
 import { useI18n } from "@/lib/i18n";
@@ -17,7 +18,7 @@ import { useDates } from "@/lib/use-dates";
 import { useTrades } from "@/lib/use-trades";
 import { Big, CARD, LITE_START, LiteHead, LoadFailed, madeText, MoreInAdvanced, TradeLines } from "./parts";
 
-const PAGE = 25;
+const PAGE = isPhone() ? 15 : 25;
 type Kind = "all" | "won" | "lost";
 
 /** Trades in Lite: the coin, when, and what it gave. */

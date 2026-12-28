@@ -38,6 +38,21 @@ test("the lines of the cash flow add up to the balance at the end", () => {
   assert.equal(v("start") + v("change"), v("end"));
 });
 
+const CLOSED = { won: 160, lost: -60, fees: -10, net: 90, coins: [{ coin: "BTC", won: 160, lost: -20, fees: -7 }, { coin: "ETH", won: 0, lost: -40, fees: -3 }] };
+test("closed trades and what the market changed on top of them add up to what trading made", () => {
+  const c = { ...DEC, closed: CLOSED }, v = (k: CashKey) => amountOf(c, k, dec)!;
+  assert.deepEqual([v("won"), v("lost"), v("fees"), v("pnl")], [160, -60, -10, 90]);
+  assert.equal(v("won") + v("lost") + v("fees"), v("pnl"));
+  assert.equal(v("pnl") + v("market"), v("made"));
+  assert.equal(v("start") + v("net") + v("pnl") + v("market"), v("end"));
+});
+
+test("closed trades are known where the balance is not", () => {
+  const v = (k: CashKey) => amountOf({ ...NOV, closed: CLOSED }, k, nov);
+  assert.deepEqual([v("pnl"), v("both"), v("market"), v("made")], [90, 140, null, null]);
+  assert.deepEqual([amountOf(NOV, "pnl", nov), amountOf(NOV, "both", nov), amountOf(DEC, "market", dec)], [null, null, null]);
+});
+
 test("before the balance is known only money in and out are", () => {
   const v = (k: CashKey) => amountOf(NOV, k, nov);
   assert.deepEqual([v("in"), v("out"), v("net"), v("made"), v("change"), v("start"), v("end")], [50, 0, 50, null, null, null, 1000]);
@@ -45,10 +60,11 @@ test("before the balance is known only money in and out are", () => {
 });
 
 test("what a line is made of adds up to the line", () => {
+  const c = { ...DEC, closed: CLOSED };
   for (const k of Object.keys(SPLITS) as CashKey[]) for (const by of SPLITS[k]!) {
     // Fees of spot trades belong to no coin.
     const missing = k === "made" && by === "coin" ? -5 : 0;
-    assert.equal(sum(partsOf(DEC, k, by, dec)) + missing, amountOf(DEC, k, dec), `${k} by ${by}`);
+    assert.equal(sum(partsOf(c, k, by, dec)) + missing, amountOf(c, k, dec), `${k} by ${by}`);
   }
   assert.deepEqual(partsOf(DEC, "in", "who", dec), [{ key: "omar a", name: "Omar  A", v: 500, n: 2 }]);
   assert.deepEqual(partsOf(DEC, "out", "kind", dec), [{ key: "crypto", name: undefined, v: 200, n: 1 }]);

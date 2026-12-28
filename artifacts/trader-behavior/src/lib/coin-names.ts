@@ -1,3 +1,5 @@
+import { pairTitle } from "./forex.ts";
+
 /** The full names of well-known coins, for pages that don't expect the customer to know a ticker. Names are written the same in every language. */
 const NAMES: Record<string, string> = {
   BTC: "Bitcoin", ETH: "Ethereum", BNB: "BNB", SOL: "Solana", XRP: "XRP", DOGE: "Dogecoin", ADA: "Cardano", TRX: "TRON", AVAX: "Avalanche", DOT: "Polkadot", LINK: "Chainlink", LTC: "Litecoin",
@@ -7,5 +9,5 @@ const NAMES: Record<string, string> = {
   WLD: "Worldcoin", RUNE: "THORChain", ZEC: "Zcash", DASH: "Dash", CAKE: "PancakeSwap", GALA: "Gala", ENJ: "Enjin Coin", CHZ: "Chiliz", KAS: "Kaspa", MATIC: "Polygon", POL: "Polygon", HYPE: "Hyperliquid",
   PAXG: "PAX Gold", XAUT: "Tether Gold", USDT: "Tether", USDC: "USD Coin", FDUSD: "First Digital USD", DAI: "Dai", WBTC: "Wrapped Bitcoin", ENS: "Ethereum Name Service", IMX: "Immutable", STX: "Stacks",
 };
-/** "Bitcoin" for BTC; a coin without a known name keeps its ticker. */
-export const coinTitle = (coin: string): string => NAMES[coin] ?? coin;
+/** "Bitcoin" for BTC, "EUR/USD" for EURUSD; a coin without a known name keeps its ticker. */
+export const coinTitle = (coin: string): string => NAMES[coin] ?? pairTitle(coin) ?? coin;

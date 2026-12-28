@@ -28,10 +28,35 @@ const TRADES = `
 const total = (list: typeof TRADES) => list.reduce((sum, t) => sum + t.net, 0);
 
 /** Half a square across and down, and the height of the tallest tower. */
-const A = 42, B = 21, TALL = 190, TOP = 114, MID = 8 * A + 8;
+export const B = 21;
+const A = 42, TALL = 190, TOP = 114, MID = 8 * A + 8;
 const MOST = Math.max(...TRADES.map(t => Math.abs(t.net)));
-const at = (c: number, r: number) => [MID + (c - r) * A, TOP + (c + r) * B] as const;
+export const at = (c: number, r: number) => [MID + (c - r) * A, TOP + (c + r) * B] as const;
 const SKEW = Math.atan(B / A) * 180 / Math.PI;
+const [LEFT] = at(0, 8), [RIGHT] = at(8, 0), [, FOOT] = at(8, 8), SIDE = FOOT - B * 8;
+/** The room the board and its towers take, for the drawing around them. */
+export const BOARD_BOX = `0 0 ${2 * MID} ${FOOT + 26}`;
+
+/** The empty board. `gold`: squares that were won, counted from the back corner. */
+export const BareBoard = ({ gold = [] }: { gold?: number[] }) => (
+  <>
+    <path d={`M${LEFT} ${SIDE}L${MID} ${FOOT}L${RIGHT} ${SIDE}v16L${MID} ${FOOT + 16}L${LEFT} ${SIDE + 16}z`} className="hb-slab" />
+    {Array.from({ length: 64 }, (_, i) => { const [x, y] = at(i % 8, i >> 3); return <path key={i} d={`M${x} ${y}l${A} ${B}l${-A} ${B}l${-A} ${-B}z`} className={gold.includes(i) ? "hb-won" : (i + (i >> 3)) % 2 ? "hb-dark" : "hb-light"} />; })}
+    <path d={`M${LEFT} ${SIDE}L${MID} ${FOOT}L${RIGHT} ${SIDE}L${MID} ${TOP}z`} className="hb-rim" />
+  </>
+);
+
+/** A tower on square `i`, `h` high and `slim` of the square wide. */
+export function Tower({ i, h, slim, tone, quiet, onClick }: { i: number; h: number; slim: number; tone: "up" | "down"; quiet: boolean; onClick?: () => void }) {
+  const [x, y] = at(i % 8, i >> 3), a = A * slim, b = B * slim, cy = y + B;
+  return (
+    <g className={cn("hb-tower", onClick && "cursor-pointer")} data-tone={tone} data-quiet={quiet || undefined} style={{ "--h": h, "--i": (i % 8) + (i >> 3) } as CSSProperties} onClick={onClick}>
+      <g transform={`translate(${x - a} ${cy}) skewY(${SKEW})`}><rect y="-1" width={a} height="1" className="hb-side hb-l" /></g>
+      <g transform={`translate(${x} ${cy + b}) skewY(${-SKEW})`}><rect y="-1" width={a} height="1" className="hb-side hb-r" /></g>
+      <path d={`M${x} ${cy - b}l${a} ${b}l${-a} ${b}l${-a} ${-b}z`} className="hb-top" />
+    </g>
+  );
+}
 
 const Money = ({ n }: { n: number }) => <bdi dir="ltr" className={cn("font-bold tabular-nums", n < 0 ? "text-red-400" : "text-emerald-400")}>$&nbsp;{Math.abs(n).toLocaleString("en")}</bdi>;
 
@@ -39,23 +64,13 @@ export function HabitBoard() {
   const [feeling, setFeeling] = useState<Feeling | null>(null);
   const chosen = FEELINGS.find(f => f.id === feeling), its = TRADES.filter(t => t.by === feeling);
   const all = total(TRADES), without = all - total(its);
-  const [left] = at(0, 8), [right] = at(8, 0), [, foot] = at(8, 8), side = foot - B * 8;
   return (
     <figure className="min-w-0">
-      <svg viewBox={`0 0 ${2 * MID} ${foot + 26}`} role="img" aria-label={say("A chessboard where every square is a trade. Green towers are gains, red towers are losses.")} className="habit-board block h-auto w-full">
-        <path d={`M${left} ${side}L${MID} ${foot}L${right} ${side}v16L${MID} ${foot + 16}L${left} ${side + 16}z`} className="hb-slab" />
-        {TRADES.map((_, i) => { const [x, y] = at(i % 8, i >> 3); return <path key={i} d={`M${x} ${y}l${A} ${B}l${-A} ${B}l${-A} ${-B}z`} className={(i + (i >> 3)) % 2 ? "hb-dark" : "hb-light"} />; })}
-        <path d={`M${left} ${side}L${MID} ${foot}L${right} ${side}L${MID} ${TOP}z`} className="hb-rim" />
+      <svg viewBox={BOARD_BOX} role="img" aria-label={say("A chessboard where every square is a trade. Green towers are gains, red towers are losses.")} className="habit-board block h-auto w-full">
+        <BareBoard />
         {TRADES.map((t, i) => {
-          const [x, y] = at(i % 8, i >> 3), a = A * 0.8, b = B * 0.8, cy = y + B, quiet = feeling !== null && t.by !== feeling;
-          const h = quiet ? 1 : 6 + Math.abs(t.net) / MOST * TALL;
-          return (
-            <g key={i} className={cn("hb-tower", t.by && "cursor-pointer")} data-tone={quiet ? "quiet" : t.net < 0 ? "down" : "up"} style={{ "--h": h, "--i": (i % 8) + (i >> 3) } as CSSProperties} onClick={() => t.by && setFeeling(t.by === feeling ? null : t.by)}>
-              <g transform={`translate(${x - a} ${cy}) skewY(${SKEW})`}><rect y="-1" width={a} height="1" className="hb-side hb-l" /></g>
-              <g transform={`translate(${x} ${cy + b}) skewY(${-SKEW})`}><rect y="-1" width={a} height="1" className="hb-side hb-r" /></g>
-              <path d={`M${x} ${cy - b}l${a} ${b}l${-a} ${b}l${-a} ${-b}z`} className="hb-top" />
-            </g>
-          );
+          const quiet = feeling !== null && t.by !== feeling;
+          return <Tower key={i} i={i} h={quiet ? 1 : 6 + Math.abs(t.net) / MOST * TALL} slim={t.net < 0 ? 0.6 : 0.5} tone={t.net < 0 ? "down" : "up"} quiet={quiet} onClick={t.by ? () => setFeeling(t.by === feeling ? null : t.by) : undefined} />;
         })}
       </svg>
       <figcaption className="mt-2 space-y-4">
@@ -68,8 +83,8 @@ export function HabitBoard() {
         </div>
         <p aria-live="polite" className="min-h-12 text-balance text-center leading-relaxed text-white/80">
           {chosen
-            ? <><b className="text-white">{say(chosen.habit)}.</b> {say("{n} trades took", { n: its.length })} <Money n={total(its)} />. {say("Without them this account stands at")} <Money n={without} /> {without < 0 ? say("lost") : say("gained")}.</>
-            : <>{say("64 example trades, one on each square, ending at")} <Money n={all} /> {say("lost")}. {say("Press a feeling to see what it built.")}</>}
+            ? <><b className="text-white">{say(chosen.habit)}.</b> {say("{n} trades took", { n: its.length })} <Money n={total(its)} />. {say("Without them, this account would be")} <Money n={without} /> {without < 0 ? say("behind") : say("ahead")}.</>
+            : <>{say("64 example trades, one on each square. Together they lost")} <Money n={all} />. {say("Press a feeling to see what it built.")}</>}
         </p>
       </figcaption>
     </figure>

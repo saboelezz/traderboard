@@ -20,7 +20,7 @@ const COLUMNS = [
 export type Mark = "!" | "!!" | "?" | "??";
 /** Column of the board, and the mark its move gets. */
 const MOVES: [number, Mark][] = [[0, "!"], [2, "??"], [4, "??"], [5, "?"], [7, "!!"]];
-const GREEN = "#34C78A", CORAL = "#FF7A70", CREAM = "#F1EDE3", NAVY = "#15294F", MUTED = "#C3CEE4";
+const GREEN = "#34C78A", CORAL = "#FF7A70", CREAM = "#F1EDE3", NAVY = "#0F1C37", MUTED = "#C3CEE4";
 const MARK: Record<Mark, [string, string]> = { "!": [GREEN, NAVY], "!!": [GREEN, NAVY], "??": [CORAL, NAVY], "?": ["#F2B23E", NAVY] };
 const Q = 62, X0 = 62, Y0 = 18;
 const sum = (v: number[]) => v.reduce((a, b) => a + b, 0);
@@ -35,7 +35,7 @@ export const MoveMark = ({ mark }: { mark: Mark }) => <svg viewBox="0 0 36 36" c
 
 /** `active`: which of the marked moves to look at; the rest of the board steps back. */
 export function VolumeBoard({ className, active }: { className?: string; active?: number }) {
-  const now = active === undefined ? undefined : MOVES[active][0], away = (i: number) => ({ opacity: now === undefined || now === i ? 1 : 0.28, transition: "opacity .35s" });
+  const now = active === undefined ? undefined : MOVES[active][0], away = (i: number) => ({ opacity: now === undefined || now === i ? 1 : 0.42, transition: "opacity .35s" });
   return (
     <svg viewBox="0 0 580 584" direction="ltr" overflow="visible" role="img" aria-label={say("A chessboard drawn as a market: time across, price up, and the volume in each square. Marks show the trader's good moves and lessons.")} className={cn("block h-auto w-full", className)} xmlns="http://www.w3.org/2000/svg">
       {Array.from({ length: 64 }, (_, i) => <rect key={i} x={X0 + (i % 8) * Q} y={Y0 + Math.floor(i / 8) * Q} width={Q} height={Q} fill={(i + Math.floor(i / 8)) % 2 === 0 ? "#35579A" : "#22396B"} />)}

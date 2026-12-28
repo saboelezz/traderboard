@@ -27,7 +27,7 @@ const COINS = [["BTC", 75_000], ["ETH", 2_250], ["SOL", 92], ["XRP", 1.35], ["DO
 const TAGS = ["Breakout", "Pullback", "Range"];
 
 /** Repeatable random numbers from 0 to 1 for a text. */
-function dice(seed: string): () => number {
+export function dice(seed: string): () => number {
   let a = 2166136261;
   for (const c of seed) a = Math.imul(a ^ c.charCodeAt(0), 16777619);
   return () => {
@@ -37,11 +37,12 @@ function dice(seed: string): () => number {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-const round = (n: number, d: number) => Number(n.toFixed(d));
-const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+export const round = (n: number, d: number) => Number(n.toFixed(d));
+export const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
 /** A calm wave around a usual price, so prices look alive without following any real market. */
-const priceAt = (base: number, ms: number) => base * (1 + 0.09 * Math.sin(ms / DAY / 17) + 0.03 * Math.sin(ms / DAY / 3.1));
+export const invented = (base: number, ms: number, swing: number) => base * (1 + swing * Math.sin(ms / DAY / 17) + (swing / 3) * Math.sin(ms / DAY / 3.1));
+const priceAt = (base: number, ms: number) => invented(base, ms, 0.09);
 const nice = (p: number) => round(p, p > 1000 ? 1 : p > 10 ? 2 : 5);
 
 export function exampleDay(date: string): { trades: ExampleTrade[]; note: ExampleNote | null } {
@@ -80,15 +81,19 @@ export function exampleDay(date: string): { trades: ExampleTrade[]; note: Exampl
     lost = gross - fees < 0;
     at = closedAt.getTime() + (lost ? between(4, 18) : between(50, 170)) * MIN;
   }
+  return { trades, note: noteOf(r, date, net, chased || busy) };
+}
+
+/** What the trader wrote about a day, on some of them. */
+export function noteOf(r: () => number, date: string, net: number, astray: boolean): ExampleNote | null {
   const noted = r() < 0.45, feel = r(), slept = r();
   const good = net >= 0;
-  const note = noted ? {
+  return noted ? {
     date,
     mood: good ? (feel < 0.5 ? "focused" : feel < 0.8 ? "confident" : "neutral") : feel < 0.45 ? "anxious" : feel < 0.7 ? "distracted" : "neutral",
     sleep: good ? (slept < 0.65 ? "good" : "average") : slept < 0.5 ? "poor" : "average",
-    planFollowed: !chased && !busy,
+    planFollowed: !astray,
   } : null;
-  return { trades, note };
 }
 
 /** Two trades that are still open: a new one every five days takes the place of the oldest. */
@@ -206,13 +211,16 @@ export function exampleBalance(now: Date, days = 365): ExampleReading[] {
   return readings;
 }
 
-/** The only addresses the example answers here (those moved to Python have their own list: their routes use `viewer`). Everything else (admin, diagnostics, live prices) needs a sign-in. */
-const OPEN_TO_ALL = /^\/(portfolio|positions|data-health|risk|insights|tba)(\/|$)/;
+/** The only addresses the example answers here (those moved to Python have their own list: their routes use `viewer`). Everything else (admin, exchange links) needs a sign-in. */
+const OPEN_TO_ALL = /^\/(data-health|tba)(\/|$)/;
 
 export type ExampleAnswer = "no" | "yes" | "read_only" | "sign_in";
+/** The two example accounts by what the "x-example" header asks for: coins on exchanges, or currencies and gold on MetaTrader. */
+export const EXAMPLES: Record<string, string> = { "1": "example", mt: "example-mt" };
+export const isExample = (user: string) => Object.values(EXAMPLES).includes(user);
 /** What to do with a request, from its header, method and path. */
 export function exampleAnswer(header: unknown, method: string, path: string): ExampleAnswer {
-  if (header !== "1") return "no";
+  if (typeof header !== "string" || !Object.hasOwn(EXAMPLES, header)) return "no";
   if (method !== "GET") return "read_only";
   return OPEN_TO_ALL.test(path) ? "yes" : "sign_in";
 }

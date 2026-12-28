@@ -89,7 +89,7 @@ export default function ReviewLines({ data, onAll }: { data: ReviewData; onAll?:
   const days: Line | false = closed.length > 1 && { id: "days", icon: CalendarCheck, name: say("All days"), href: calendarOf(data), to: t("nav.calendar"), text: say("Days that made money: {a} of {b}.", { a: good, b: closed.length }) };
 
   return (
-    <Panel title={say("Look closer")} note={say("Each line opens the page that shows it in full, for the same dates.")}>
+    <Panel folds title={say("Look closer")} note={say("Each line opens the page that shows it in full, for the same dates.")}>
       <Lines rows={[...why, habits, mood, weekday, days]} />
       {answers && !answers.enough && answers.total.trades > 0 && (
         <p className="mt-2 text-xs text-muted-foreground">{say("There are fewer than 10 closed trades here, which is too few to explain a result.")}{" "}

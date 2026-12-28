@@ -1,3 +1,5 @@
+import { pairOf } from "./forex.ts";
+
 /** What the Trades page counts from GET /api/trades/analytics: every trade its filters leave, not only the rows on the page. */
 export interface ListedTrade {
   id: number; asset: string; symbol: string; direction: string; leverage: number | null; isOpen: boolean;
@@ -13,7 +15,7 @@ const heldOf = (minutes: number | null) => (minutes == null ? "unknown" : minute
 export const LEVERAGE: Record<string, [min: string, max: string]> = { "1": ["", "1"], "2-5": ["1.01", "5"], "6-20": ["5.01", "20"], "20+": ["20.01", ""] };
 const leverageOf = (x: number) => (x <= 1 ? "1" : x <= 5 ? "2-5" : x <= 20 ? "6-20" : "20+");
 const keyOf: Record<Grouping, (t: ListedTrade) => string> = {
-  coin: t => t.asset, side: t => (isLong(t.direction) ? "long" : "short"), held: t => heldOf(t.durationMinutes), leverage: t => leverageOf(t.leverage ?? 1),
+  coin: t => (pairOf(t.symbol) ? t.symbol : t.asset), side: t => (isLong(t.direction) ? "long" : "short"), held: t => heldOf(t.durationMinutes), leverage: t => leverageOf(t.leverage ?? 1),
   weekday: t => String(new Date(t.day + "T12:00:00Z").getUTCDay()),
 };
 const ORDER: Partial<Record<Grouping, string[]>> = { held: ["hour", "day", "week", "longer", "unknown"], leverage: Object.keys(LEVERAGE), weekday: ["0", "1", "2", "3", "4", "5", "6"] };

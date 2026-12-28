@@ -115,6 +115,7 @@ async function importMt(text: string, zone: string, dryRun: boolean, userId: str
     for (const t of r.trades) {
       const perDollar = (rates[(t.closedAt ?? t.timestamp).toISOString().slice(0, 10)] ?? 1) * cents;
       t.fees /= perDollar;
+      t.positionSize /= perDollar; // so that size × price is in dollars too
       if (t.realizedPnl != null) t.realizedPnl /= perDollar;
     }
   }

@@ -22,7 +22,7 @@ export interface Doc {
 }
 
 const DOTS = "•••", NONE = "–";
-export const INK = { text: "#1b2333", soft: "#5d6679", line: "#d9dee8", navy: "#15294f", pale: "#f3f5f9", up: "#0b7a53", down: "#b42318", other: "#3366b8" };
+export const INK = { text: "#1b2333", soft: "#5d6679", line: "#d9dee8", navy: "#0f1c37", pale: "#f3f5f9", up: "#0b7a53", down: "#b42318", other: "#3366b8" };
 const grouped = (n: number, dec: number) => n.toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
 const signed = (u: DocUnit) => u === "money";
 /** The size of a trade goes with the amounts: with both prices it would give them away. */
@@ -223,9 +223,8 @@ export async function toWord(d: Doc, chart: { png: Uint8Array; w: number; h: num
 
 // ---- A web page, also used for printing ----
 
-export const FONTS = "https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap";
-/** One file that opens anywhere without the site. Tables sort when a heading is clicked, and bars answer the mouse. */
-export function toPage(d: Doc): string {
+/** One file that opens anywhere without the site; `fonts` is the address of the site's own letters, for printing. Tables sort when a heading is clicked, and bars answer the mouse. */
+export function toPage(d: Doc, fonts?: string): string {
   const cls = (t: number) => (t > 0 ? " up" : t < 0 ? " down" : "");
   const num = (unit: DocUnit, v: Cell | undefined) => { const s = shown(d, unit, v); return `<bdi class="n${cls(s.tone)}"${isNumber(unit) && !/[^\d,.%•–\s]/.test(s.text) ? ' dir="ltr"' : ""}>${esc(s.text)}</bdi>`; };
   const sort = (v: Cell | undefined, unit: DocUnit) => (v == null || veiled(d, unit) ? "" : String(v));
@@ -234,7 +233,7 @@ export function toPage(d: Doc): string {
   const every = Math.max(1, Math.ceil(ps.length / 10));
   const chart = !ps.length || (d.hide && d.chart.unit === "money") ? "" : `<section><h2>${esc(d.chart.title)}</h2><svg viewBox="0 0 1000 ${H + 22}" direction="ltr" role="img" aria-label="${esc(d.chart.title)}">${ps.map((p, i) => { const v = p.v ?? 0, a = Math.min(y(v), y(0)), h = Math.max(v ? 1.5 : 0, Math.abs(y(v) - y(0))), s = shown(d, d.chart.unit, p.v); return `<g class="bar"><title>${esc(p.name)}: ${esc(s.text)}</title><rect x="${(i * w).toFixed(2)}" y="0" width="${w.toFixed(2)}" height="${H}" fill="transparent"/><rect x="${(i * w + w * 0.14).toFixed(2)}" y="${a.toFixed(2)}" width="${(w * 0.72).toFixed(2)}" height="${h.toFixed(2)}" rx="2" fill="${d.chart.unit !== "money" ? INK.other : v < 0 ? INK.down : INK.up}"/></g>${i % every ? "" : `<text x="${(i * w + w * 0.14).toFixed(2)}" y="${H + 17}" font-size="12" fill="${INK.soft}">${esc(p.short)}</text>`}`; }).join("")}<line x1="0" x2="1000" y1="${y(0)}" y2="${y(0)}" stroke="${INK.soft}" stroke-width="1"/></svg></section>`;
   const landscape = d.tables.some(t => t.cols.length > 8), { top: under, end } = lacks(d);
-  return `<!DOCTYPE html><html lang="${d.lang}" dir="${d.dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(d.title)} · ${esc(d.period)}</title><link rel="stylesheet" href="${FONTS}"><style>
+  return `<!DOCTYPE html><html lang="${d.lang}" dir="${d.dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(d.title)} · ${esc(d.period)}</title>${fonts ? `<link rel="stylesheet" href="${fonts}">` : ""}<style>
 @page{size:A4 ${landscape ? "landscape" : "portrait"};margin:12mm}*{box-sizing:border-box}body{font:14px/1.5 "IBM Plex Sans Arabic","Open Sans","Segoe UI",system-ui,sans-serif;color:${INK.text};background:#fff;max-width:${landscape ? 1180 : 920}px;margin:0 auto;padding:28px;-webkit-print-color-adjust:exact;print-color-adjust:exact}html[lang="en"] body,html[lang="es"] body,html[lang="ru"] body{font-family:"Open Sans","Segoe UI",system-ui,sans-serif}
 header{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;border-bottom:3px solid ${INK.navy};padding-bottom:12px}header svg{height:30px;width:auto;color:${INK.navy}}h1{font-size:25px;line-height:1.25;margin:0;color:${INK.navy}}h2{font-size:16px;margin:26px 0 8px;color:${INK.navy};break-after:avoid}p{margin:2px 0}.soft{color:${INK.soft};font-size:12px}
 .figs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}.fig{background:${INK.pale};border-radius:8px;padding:9px 12px;break-inside:avoid}.fig span{display:block;font-size:12px;color:${INK.soft}}.fig b{font-size:19px;line-height:1.35}.n{unicode-bidi:isolate;font-variant-numeric:tabular-nums}.up{color:${INK.up}}.down{color:${INK.down}}

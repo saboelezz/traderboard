@@ -58,11 +58,11 @@ function AccountPanel({ onClose }: { onClose: () => void }) {
     <>
       <div className="fixed inset-0 z-40 bg-black/20 backdrop-blur-[1px]" onClick={onClose} />
       <div className="fixed inset-y-0 end-0 z-50 w-72 bg-card border-s border-border shadow-2xl flex flex-col">
-        <div className="flex items-center justify-between px-4 py-3.5 border-b border-border shrink-0">
+        <div className="flex items-center justify-between px-4 py-3.5 max-md:py-2 max-md:pt-[calc(.5rem+env(safe-area-inset-top))] border-b border-border shrink-0">
           <h3 className="text-sm font-semibold text-foreground">{say("Account")}</h3>
           <button
             onClick={onClose}
-            className="h-7 w-7 flex items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+            className="h-7 w-7 max-md:h-10 max-md:w-10 flex items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
           >
             <X className="h-4 w-4" />
           </button>
@@ -114,7 +114,7 @@ function AccountPanel({ onClose }: { onClose: () => void }) {
           )}
         </div>
 
-        <div className="border-t border-border p-3 shrink-0 space-y-0.5">
+        <div className="border-t border-border p-3 max-md:pb-[calc(.75rem+env(safe-area-inset-bottom))] max-md:[&>*]:min-h-11 shrink-0 space-y-0.5">
           {([["/settings", say("Account Settings"), Settings], ["/plans", t("nav.plans"), Zap], ["/feedback", t("nav.feedback"), MessageSquare], ["/about", t("nav.about"), BookMarked]] as const).map(([to, label, Icon]) => (
             <Link key={to} href={to} onClick={onClose} className="flex items-center gap-2 px-3 py-2 rounded-md text-sm text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
               <Icon className="h-4 w-4" />
@@ -154,7 +154,7 @@ function TopBar() {
 
   return (
     <>
-      <div className="sticky top-0 z-30 h-11 bg-background/95 border-b border-border/50 backdrop-blur-sm flex items-center justify-end px-4 md:px-8 gap-1 shrink-0">
+      <div className="sticky top-0 z-30 h-11 bg-background/95 border-b border-border/50 backdrop-blur-sm flex items-center justify-end px-4 max-md:px-2 md:px-8 gap-1 max-md:gap-0 shrink-0">
         <LiveData />
         <FeedbackButton />
         <LanguageMenu />
@@ -163,7 +163,7 @@ function TopBar() {
         <Bell />
         {!inExample && <button
           onClick={() => setAccountOpen(true)}
-          className="flex items-center gap-2 h-8 ps-1.5 pe-2.5 rounded-md hover:bg-muted transition-colors ms-0.5"
+          className="flex items-center gap-2 h-8 max-md:h-10 ps-1.5 pe-2.5 rounded-md hover:bg-muted transition-colors ms-0.5"
         >
           <div className="h-6 w-6 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-[10px] font-bold shrink-0 select-none">
             {initials}
@@ -219,9 +219,10 @@ export function AppLayout({ children }: { children: ReactNode }) {
             {view ? children : <div className="space-y-4" aria-busy="true"><Skeleton className="h-9 w-48" /><Skeleton className="h-64 rounded-xl" /></div>}
           </div>
         </main>
-        <footer className="border-t border-border/60 px-4 py-4 text-xs text-muted-foreground md:px-8">
+        {/* On a phone it ends above the bar at the bottom. */}
+        <footer className="border-t border-border/60 px-4 py-4 max-md:pb-[calc(4.75rem+env(safe-area-inset-bottom))] text-xs text-muted-foreground md:px-8">
           <div className={cn("mx-auto flex flex-wrap items-center justify-between gap-x-6 gap-y-2", width)}>
-            <p>{say("TraderBoard is a platform of {company}", { company: COMPANY })}</p>
+            <p>{say("TraderBoard is a platform of {company}", { company: COMPANY })}. {say("Beta version")}.</p>
             <nav aria-label={say("About TraderBoard")} className="flex gap-4">
               {([["/about", say("About")], ["/privacy", say("Privacy")], ["/terms", say("Terms")]] as const).map(([to, label]) => <Link key={to} href={to} className="hover:text-primary hover:underline">{label}</Link>)}
             </nav>

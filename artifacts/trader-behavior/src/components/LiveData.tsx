@@ -76,7 +76,7 @@ export default function LiveData() {
       onClick={() => { void refetch(); void reloadAll().then(() => setUpdatedAt(Date.now())); }}
       title={text.refresh}
       aria-label={`${label}. ${text.refresh}`}
-      className="flex items-center gap-1.5 h-8 px-2 rounded-md text-xs text-muted-foreground hover:bg-muted hover:text-foreground transition-colors me-auto"
+      className="flex items-center gap-1.5 h-8 max-md:h-10 px-2 rounded-md text-xs text-muted-foreground hover:bg-muted hover:text-foreground transition-colors me-auto"
     >
       <span className={cn("h-1.5 w-1.5 rounded-full", busy ? "bg-amber-500" : "bg-green-500")} />
       <RefreshCw className={cn("h-3.5 w-3.5", busy && "animate-spin")} />

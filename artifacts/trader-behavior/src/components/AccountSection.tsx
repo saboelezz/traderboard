@@ -22,9 +22,9 @@ const TEXT = {
   ar: {
     title: "حسابك وبياناتك", privacy: "سياسة الخصوصية", terms: "شروط الاستخدام",
     delete: "حذف حسابي", deleteText: "يحذف جميع صفقاتك وملاحظاتك وإعداداتك وتنبيهاتك، وحساب الدخول. لا يمكن التراجع عن ذلك.",
-    confirmTitle: "حذف حسابك؟", confirmText: "كل اللي حفظته في TraderBoard ينحذف فورًا. للتأكيد، اكتب {word} تحت.",
+    confirmTitle: "حذف حسابك؟", confirmText: "يُحذف فورًا كل ما حفظته في TraderBoard. للتأكيد، اكتب {word} في الأسفل.",
     word: "حذف", cancel: "إلغاء", go: "حذف كل شيء", busy: "جارٍ الحذف…",
-    failed: "ما انحذف حسابك. جرّب مرة ثانية.", partly: "انحذفت بياناتك، لكن ما قدرنا نحذف حساب الدخول. تواصل معنا.",
+    failed: "لم يُحذف حسابك. جرّب مرة ثانية.", partly: "حُذفت بياناتك، لكن تعذّر حذف حساب الدخول. تواصل معنا.",
   },
   tr: {
     title: "Hesabın ve verilerin", privacy: "Gizlilik politikası", terms: "Kullanım koşulları",

@@ -6,7 +6,6 @@
  * every select of whole trade rows converts its finished trades as the rows come out of the
  * database: realised P&L, fees and prices, each at the rate of the day the trade closed (UTC),
  * as accounting does (IAS 21); open trades at the day they opened. Position sizes stay in coins.
- * The positions and exchange pages stay in dollars, because they use live dollar prices.
  *
  * If rates can't be read, rows stay in dollars and the reply says so in the
  * "x-display-currency" header (the site shows a note).
@@ -29,8 +28,7 @@ export function requestedCurrency(req: Request): string {
 export function displayCurrency(req: Request, res: Response, next: NextFunction): void {
   const cur = requestedCurrency(req);
   // "x-dollars: 1" asks for stored dollars (the trade edit form).
-  const live = /^\/(positions|exchange)/.test(req.path);
-  if (req.method !== "GET" || cur === "USD" || live || req.headers["x-dollars"] === "1") { res.setHeader("x-display-currency", "USD"); next(); return; }
+  if (req.method !== "GET" || cur === "USD" || req.headers["x-dollars"] === "1") { res.setHeader("x-display-currency", "USD"); next(); return; }
   res.setHeader("x-display-currency", cur);
   store.run({ cur, res, failed: false }, next);
 }
@@ -39,23 +37,6 @@ export function displayCurrency(req: Request, res: Response, next: NextFunction)
 export function currentDisplay(): string {
   const ctx = store.getStore();
   return ctx && !ctx.failed ? ctx.cur : "USD";
-}
-
-const SIGNS: Record<string, string> = { USD: "$", SAR: "\u20c1", AED: "\u20c3", EUR: "€", TRY: "₺", BRL: "R$", BTC: "₿", ETH: "Ξ" };
-
-/**
- * A signed amount for sentences the server writes, the way the site shows money: cash currencies in
- * whole units, losses in brackets: "$ 12", "($ 1,235)", "12.400 g" (the space never breaks).
- */
-export function moneyText(n: number, signed = true): string {
-  const cur = currentDisplay();
-  const coins: Record<string, number> = { BTC: 6, ETH: 5, BNB: 5, SOL: 4, XAU: 4, GAU: 3 };
-  const whole = coins[cur] ?? 0;
-  const digits = Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: whole, maximumFractionDigits: whole });
-  const text = cur === "GAU" || cur === "XAU" ? `${digits}\u00a0${cur === "GAU" ? "g" : "oz"}` : `${SIGNS[cur] ?? cur}\u00a0${digits}`;
-  const zero = Number(digits.replace(/,/g, "")) === 0;
-  if (!signed || zero) return text;
-  return n < 0 ? `(${text})` : text;
 }
 
 let installed = false;

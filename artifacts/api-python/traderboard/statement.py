@@ -3,6 +3,7 @@
 Rows: what winning trades made, losing trades lost (before fees) and the fees paid, each also by coin, and the
 result; then the same result split by habit (money.py). A trade belongs to the period it was opened in.
 """
+import asyncio
 from typing import Any, NamedTuple
 
 from fastapi import APIRouter, Depends, Request
@@ -112,7 +113,7 @@ async def pnl_statement(request: Request, user: str = Depends(viewer)) -> Respon
     if not asked:
         return answer(request, {"error": "Those dates can't be used."}, 400)
     await add_fee_parts(request.app.state.pool, user, asked.trades)
-    return answer(request, {**asked.about, **statement(asked.trades, asked.periods, asked.clock)}, currency=asked.currency)
+    return answer(request, {**asked.about, **await asyncio.to_thread(statement, asked.trades, asked.periods, asked.clock)}, currency=asked.currency)
 
 
 @router.get("/api/pnl-breakdown/coins")

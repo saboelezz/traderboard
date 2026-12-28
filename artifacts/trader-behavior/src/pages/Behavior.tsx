@@ -13,6 +13,7 @@ import { Label as Explain } from "@/components/Info";
 import { LatestTrades } from "@/components/LatestTrades";
 import type { Liquidations } from "@/components/LiquidationHabit";
 import { PageHead, Panel, ShareBar, Switch, Tile } from "@/components/Panel";
+import { unfold } from "@/lib/cards";
 import { BarRows, TipBox, TradesTip } from "@/components/Tips";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -83,10 +84,11 @@ export default function Behavior() {
   const habits = useHabits(data?.evidence, data?.liquidations), first = firstOf(habits), chosen = habits.find(h => h.id === picked) ?? first;
   // A line on another page opens the part it tells of.
   const asked = oneOf(LOOKS)(new URLSearchParams(useSearch()).get("look")), ready = !!data && !!deep;
-  useEffect(() => { if (!asked || !ready) return; setLook(asked); closer.current?.scrollIntoView({ block: "start" }); }, [asked, ready, setLook]);
+  useEffect(() => { if (!asked || !ready) return; setLook(asked); unfold(closer.current?.firstElementChild); closer.current?.scrollIntoView({ block: "start" }); }, [asked, ready, setLook]);
   const open = (to: Look | { habit: string }) => {
     if (typeof to !== "string") return setPicked(to.habit);
     setLook(to);
+    unfold(closer.current?.firstElementChild);
     closer.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
@@ -109,7 +111,7 @@ export default function Behavior() {
               {deep && <Effects data={data} deep={deep} onOpen={open} />}
               <HabitList habits={habits} chosen={chosen?.id} onPick={setPicked} />
               <div ref={closer} className="scroll-mt-16">
-                <Panel title={say("Look closer")} aside={<Switch<Look> value={look} onChange={k => setLook(k)} label={say("Look closer")}
+                <Panel folds title={say("Look closer")} aside={<Switch<Look> value={look} onChange={k => setLook(k)} label={say("Look closer")}
                   options={[["habits", say("Each habit in money")], ["time", say("When you trade")], ["runs", say("After wins and losses")], ["mood", say("Mood, sleep and plan")], ["luck", say("Skill or luck")]]} />}>
                   {look === "habits" ? <HabitResults from={range.from} to={range.to} /> : look === "luck" ? <Luck result={data.evidence.result} /> : !deep ? <Skeleton className="h-48 rounded-lg" />
                     : look === "time" ? <WhenYouTrade data={deep.heatmap} hourly={data.hourlyBreakdown ?? []} from={range.from} to={range.to} />

@@ -19,7 +19,7 @@ export default function SpanPicker({ value: { span, choose, setStep }, info }: {
   const dates: DateRange = span.count === "all" ? { ...datesOf("all"), from: from ?? datesOf("all").from } : { from: from ?? localDay(), to: to ?? localDay(), preset: span.preset ?? "custom" };
   const name = own ? (dates.preset === "custom" ? few.find(x => x.range.from === from && x.range.to === to)?.name : undefined) : countName(by, Number(span.count));
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2 max-md:min-w-0">
       <div className="seg" role="group" aria-label={say("Show by")}>
         {STEPS.map(s => (
           <button key={s} type="button" onClick={() => setStep(s)} aria-pressed={by === s} disabled={tooMany(s)}
@@ -39,7 +39,22 @@ export function useNewestInView(what: unknown) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = box.current;
-    if (el) el.scrollLeft = getComputedStyle(el).direction === "rtl" ? -el.scrollWidth : el.scrollWidth;
+    if (!el) return;
+    const rtl = getComputedStyle(el).direction === "rtl";
+    el.scrollLeft = rtl ? -el.scrollWidth : el.scrollWidth;
+    if (rtl || window.innerWidth >= 768) return;
+    // On a phone long amounts next to the total can still have their first digits under the names, and then read as smaller ones: go back until they show.
+    // From right to left it is the last digits that hide, and going back would cut the first digits of the total instead.
+    const text = document.createRange();
+    let hid = 0;
+    for (const { cells } of el.querySelectorAll("tr")) {
+      const cell = cells[cells.length - 2];
+      if (cells.length < 3 || !cell.textContent || !cells[cells.length - 1].classList.contains("sticky")) continue;
+      text.selectNodeContents(cell);
+      const fade = parseFloat(getComputedStyle(cells[0], "::after").width) || 0;
+      hid = Math.max(hid, cells[0].getBoundingClientRect().right + fade - text.getBoundingClientRect().left);
+    }
+    el.scrollLeft -= hid;
   }, [what]);
   return box;
 }

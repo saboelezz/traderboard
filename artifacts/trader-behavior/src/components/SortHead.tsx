@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { amt } from "@/lib/currency";
+import { digits, sizeText } from "@/lib/forex";
 import type { Sort } from "@/lib/sort";
-import { say } from "@/lib/say";
+import { say, when } from "@/lib/say";
 import { cn } from "@/lib/utils";
 
 /** Remembers how a list was sorted last, under `store`. */
@@ -27,10 +28,13 @@ export function SortButton<K extends string>({ id, label, sort, onSort, names }:
 }
 export const ariaSort = (sort: Sort, ...ids: string[]) => (ids.includes(sort.key) ? (sort.down ? "descending" : "ascending") : "none") as "descending" | "ascending" | "none";
 
-const digits = (n: number) => n.toLocaleString("en-US", { maximumSignificantDigits: Math.abs(n) >= 1000 ? 7 : 6 });
+/** On a phone a trade is one line: the coin, this, and the result. A tap opens the trade itself, with everything else. The last cell of its row. */
+export const tradeSub = (side: string, at: string) => <>{side} · <bdi>{when(at, { month: "short", day: "numeric", year: new Date(at).getFullYear() === new Date().getFullYear() ? undefined : "numeric" })}</bdi></>;
+export const TradeSub = ({ side, at }: { side: string; at: string }) => <td className="card-sub md:hidden">{tradeSub(side, at)}</td>;
+
 /** What a trade was worth when it opened comes first; the side, leverage and number of coins stand small under it, or beside it on one line. */
-export function AmountSide({ value, side, leverage = 1, size, coin, line }: { value: number; side: string; leverage?: number | null; size?: number; coin?: string; line?: boolean }) {
-  const more = <>{side}{(leverage ?? 1) > 1 && <> <bdi dir="ltr">{digits(leverage!)}x</bdi></>}{!line && size != null && <> · <bdi dir="ltr">{digits(size)}{coin && ` ${coin}`}</bdi></>}</>;
+export function AmountSide({ value, side, leverage = 1, size, lots, coin, line }: { value: number; side: string; leverage?: number | null; size?: number; lots?: number | null; coin?: string; line?: boolean }) {
+  const more = <>{side}{(leverage ?? 1) > 1 && <> <bdi dir="ltr">{digits(leverage!)}x</bdi></>}{!line && size != null && <> · <bdi dir="ltr">{sizeText(size, lots, coin)}</bdi></>}</>;
   return (
     <span className="whitespace-nowrap">
       <bdi dir="ltr" className="font-semibold tabular-nums">{amt(value)}</bdi>

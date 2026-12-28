@@ -104,16 +104,16 @@ const clerkAppearance = {
     colorForeground: "#fafafa",
     colorMutedForeground: "#A9B2C1",
     colorDanger: "#ef4444",
-    colorBackground: "#10203F",
-    colorInput: "#1B2F57",
+    colorBackground: "#0C152C",
+    colorInput: "#14203C",
     colorInputForeground: "#fafafa",
-    colorNeutral: "#35497A",
+    colorNeutral: "#263255",
     fontFamily: "Inter, system-ui, sans-serif",
     borderRadius: "0.75rem",
   },
   elements: {
     rootBox: "w-full flex justify-center",
-    cardBox: "bg-[#10203F] border border-[#35497A] rounded-2xl w-[440px] max-w-full overflow-hidden shadow-2xl",
+    cardBox: "bg-[#0C152C] border border-[#263255] rounded-2xl w-[440px] max-w-full overflow-hidden shadow-2xl",
     card: "!shadow-none !border-0 !bg-transparent !rounded-none",
     footer: "!shadow-none !border-0 !bg-transparent !rounded-none",
     headerTitle: "text-white font-bold",
@@ -128,13 +128,13 @@ const clerkAppearance = {
     alertText: "text-white",
     logoBox: "flex justify-center py-2",
     logoImage: "h-10 w-auto",
-    socialButtonsBlockButton: "border border-[#35497A] bg-[#1B2F57] hover:bg-[#35497A] text-white",
+    socialButtonsBlockButton: "border border-[#263255] bg-[#14203C] hover:bg-[#263255] text-white",
     formButtonPrimary: "bg-white hover:bg-neutral-200 !text-brand",
-    formFieldInput: "bg-[#1B2F57] border-[#35497A] text-white",
+    formFieldInput: "bg-[#14203C] border-[#263255] text-white",
     footerAction: "bg-transparent",
-    dividerLine: "bg-[#35497A]",
-    alert: "bg-[#1B2F57] border-[#35497A]",
-    otpCodeFieldInput: "bg-[#1B2F57] border-[#35497A] text-white",
+    dividerLine: "bg-[#263255]",
+    alert: "bg-[#14203C] border-[#263255]",
+    otpCodeFieldInput: "bg-[#14203C] border-[#263255] text-white",
     formFieldRow: "gap-2",
     main: "gap-4",
   },
@@ -172,9 +172,9 @@ function PublicPage({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="border-b border-border">
-        <div className="max-w-6xl mx-auto flex items-center justify-between gap-3 px-4 py-3">
-          <a href={`${basePath}/`}><Logo size={28} /></a>
-          <nav className="flex items-center gap-3 sm:gap-4 text-sm">
+        <div className="max-w-6xl mx-auto flex max-md:flex-wrap items-center justify-between gap-3 max-md:gap-y-1 px-4 py-3 max-md:pb-1.5">
+          <a href={`${basePath}/`}><Logo size={28} className="logo-paper" /></a>
+          <nav className="flex max-md:w-full max-md:justify-between max-md:[&>a]:py-2.5 items-center gap-3 sm:gap-4 text-sm">
             <LanguageMenu />
             <a href={`${basePath}/library`} className="hover:text-primary">{say("Library")}</a>
             <a href={`${basePath}/about`} className="hover:text-primary">{say("About")}</a>

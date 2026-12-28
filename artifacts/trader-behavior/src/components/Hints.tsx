@@ -38,12 +38,19 @@ export default function Hints() {
       if (body) showTip({ of: el, body });
     };
     // A click can change what the title says, so the page gets it back first.
-    const down = () => { back(); now = null; };
+    let finger = false;
+    const down = (e: PointerEvent) => { back(); now = null; finger = e.pointerType === "touch"; };
+    // A finger cannot rest on a word: a tap shows its title, unless the tap already does something else.
+    const tap = (e: MouseEvent) => {
+      const el = finger ? (e.target as Element).closest(TIPS) : null, text = el?.getAttribute("title");
+      if (el && text && !el.closest("button, a, label, select, input, summary")) showTip({ of: el, body: () => <p className="whitespace-pre-line">{text}</p> });
+    };
     const out = (e: PointerEvent) => { if (!e.relatedTarget && now) { back(); hideTip(now); now = null; } };
     document.addEventListener("pointerover", over, { passive: true });
     document.addEventListener("pointerout", out, { passive: true });
     document.addEventListener("pointerdown", down, true);
-    return () => { back(); document.removeEventListener("pointerover", over); document.removeEventListener("pointerout", out); document.removeEventListener("pointerdown", down, true); };
+    document.addEventListener("click", tap);
+    return () => { back(); document.removeEventListener("pointerover", over); document.removeEventListener("pointerout", out); document.removeEventListener("pointerdown", down, true); document.removeEventListener("click", tap); };
   }, [lang]);
   return null;
 }

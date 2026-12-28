@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, CircleCheck, Hourglass, Info, Layers } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CircleCheck, Hourglass, Info, Layers } from "lucide-react";
 import { Amount, moneyTone } from "@/components/Amount";
 import { CoinLogo, coinOf } from "@/components/CoinLogo";
 import { Fill } from "@/components/Fill";
@@ -20,9 +20,10 @@ import { amt, dollars } from "@/lib/currency";
 import { useDimNames } from "@/lib/dim-names";
 import { getJson } from "@/lib/get-json";
 import { useI18n } from "@/lib/i18n";
-import { ago, say, spanText, when, percent } from "@/lib/say";
+import { ago, listed, say, spanText, when, percent } from "@/lib/say";
 import { sorted, type SortValue } from "@/lib/sort";
 import { oneOf, useKept } from "@/lib/use-kept";
+import { cards, fold } from "@/lib/cards";
 import { cn } from "@/lib/utils";
 
 /**
@@ -31,7 +32,7 @@ import { cn } from "@/lib/utils";
  * Numbers from GET /api/positions-view (api-python/traderboard/positions.py).
  */
 interface Row {
-  id: number; openedAt: string; symbol: string; exchange: string; market: string; side: "long" | "short"; leverage: number | null; entryPrice: number; quantity: number;
+  id: number; openedAt: string; symbol: string; exchange: string; market: string; side: "long" | "short"; leverage: number | null; entryPrice: number; quantity: number; lots: number | null;
   /** How much of it is still in the account, when a part has left. */
   part: number | null; size: number; price: number | null; moved: number | null; fees: number; result: number | null; hoursOpen: number;
   /** Its column in "How long you keep a trade". */
@@ -198,17 +199,19 @@ function OpenList({ rows }: { rows: Row[] }) {
   const head = (id: SortBy, label: string, end = true) => <th aria-sort={ariaSort(sort, id)} className={cn(TH, end ? "text-end" : "text-start")}><SortButton id={id} label={label} sort={sort} onSort={setSort} names={id === "coin"} /></th>;
   return (
     <div className="-mx-4 -mb-2 overflow-x-auto">
-      <table className="w-full text-sm">
+      <table ref={cards} className="cards w-full text-sm">
         <thead className="text-xs text-muted-foreground"><tr className="border-b border-border">{head("coin", say("Coin"), false)}{head("size", say("Size"), false)}{head("price", say("Price"))}{head("result", say("Result so far"))}{head("held", say("Open for"))}{head("usual", say("Worth a look"), false)}</tr></thead>
         <tbody>
           {sorted(rows, of[sort.key], sort.down).map(r => (
             <tr key={r.id} onClick={() => go(`/trade/${r.id}`)} className="cursor-pointer border-b border-border/60 last:border-0 hover:bg-muted/40">
               <td className={TD}><span className="flex items-center gap-2.5"><CoinLogo symbol={r.symbol} size={24} className="" /><span><Link href={coinPage(coinOf(r.symbol))} onClick={e => e.stopPropagation()} className="font-semibold hover:text-primary hover:underline"><bdi dir="ltr">{coinOf(r.symbol)}</bdi></Link><span className="block whitespace-nowrap text-[11px] leading-4 text-muted-foreground">{names("market", marketOf(r))} · {r.exchange === "manual" ? say("Added by hand") : names("exchange", r.exchange)}</span></span></span></td>
-              <td className={TD}><AmountSide value={r.size} side={names("side", r.side)} leverage={r.market === "spot" ? 1 : r.leverage} size={r.quantity} /></td>
+              <td className={TD}><AmountSide value={r.size} side={names("side", r.side)} leverage={r.market === "spot" ? 1 : r.leverage} size={r.quantity} lots={r.lots} /></td>
               <td className={cn(TD, "whitespace-nowrap text-end")}><Ltr className="block font-medium">{r.price == null ? "–" : price(r.price)}</Ltr><span className="block text-[11px] leading-4 text-muted-foreground"><Fill text={say("from {p}")} parts={{ p: <Ltr>{price(r.entryPrice)}</Ltr> }} /></span></td>
-              <td className={cn(TD, "whitespace-nowrap text-end")}>{r.result == null ? "–" : <><Amount v={r.result} className="font-semibold" /><Ltr className={cn("block text-[11px] leading-4", moneyTone(r.moved! * 1e6))}>{percent((Math.abs(r.moved!) * 100).toFixed(1))}</Ltr></>}</td>
+              <td className={cn(TD, "card-net whitespace-nowrap text-end")}>{r.result == null ? "–" : <><Amount v={r.result} className="font-semibold" /><Ltr className={cn("block text-[11px] leading-4", moneyTone(r.moved! * 1e6))}>{percent((Math.abs(r.moved!) * 100).toFixed(1))}</Ltr></>}</td>
               <td className={cn(TD, "whitespace-nowrap text-end font-medium")}>{span(r.hoursOpen)}</td>
-              <td className={cn(TD, "min-w-32 text-[11px] leading-4 text-amber-800 dark:text-amber-300")}>{looks(r).map(x => <span key={x} className="block">{x}</span>)}</td>
+              <td className={cn(TD, "card-wide min-w-32 text-[11px] leading-4 text-amber-800 dark:text-amber-300")}>{looks(r).map(x => <span key={x} className="block">{x}</span>)}</td>
+              {/* On a phone a tap on the row opens it in its place. */}
+              <td className="card-link md:hidden"><Link href={`/trade/${r.id}`} aria-label={say("Open this trade")} className="inline-block text-primary"><ArrowUpRight className="h-4 w-4 rtl:-scale-x-100" /></Link></td>
             </tr>
           ))}
         </tbody>
@@ -225,7 +228,7 @@ function Holding({ usual, open }: { usual: Usual[]; open: Row[] }) {
   const high = Math.max(0, ...steps.map(s => s.net)), low = Math.max(0, ...steps.map(s => -s.net)), all = high + low || 1, best = steps.reduce((a, s, i) => (s.net > steps[a].net ? i : a), 0);
   const bar = (s: Part) => <span aria-hidden className={cn("w-3/5 max-w-14", s.net > 0 ? "rounded-t" : "rounded-b")} style={{ height: Math.max(2, (Math.abs(s.net) / all) * HEIGHT), background: s.net > 0 ? "var(--up-600)" : "var(--down-600)" }} />;
   return (
-    <Panel icon={Hourglass} title={say("How long you keep a trade, and what it brings")} aside={list.length > 1 && <Switch value={u.market} options={list.map(x => [x.market, names("market", marketOf(x))] as const)} onChange={setKept} label={say("Market")} />}>
+    <Panel folds icon={Hourglass} title={say("How long you keep a trade, and what it brings")} aside={list.length > 1 && <Switch value={u.market} options={list.map(x => [x.market, names("market", marketOf(x))] as const)} onChange={setKept} label={say("Market")} />}>
       <p className="text-sm">
         {turn ? <Fill parts={{ t: <b className="font-semibold">{WITHIN[turn.step - 1]()}</b>, a: <Amount v={turn.before.net} className="font-semibold" />, b: <Amount v={turn.after.net} className="font-semibold" />, n: strong(turn.after.trades.toLocaleString("en-US")) }} text={say("Trades you closed within {t} made {a} together. The {n} you kept longer gave back {b}.")} />
           : steps[best].net > 0 && steps[best].trades >= 5 ? <Fill parts={{ t: <b className="font-semibold">{STEPS[best]()}</b>, a: <Amount v={steps[best].net} className="font-semibold" /> }} text={say("Your best time: {t}, with {a} together.")} />
@@ -255,7 +258,7 @@ function Holding({ usual, open }: { usual: Usual[]; open: Row[] }) {
 }
 
 // ── beside it ───────────────────────────────────────────────────────────────
-const Side = ({ title, count, children }: { title: string; count?: number; children: ReactNode }) => <section className="space-y-2 rounded-xl border border-border bg-card p-3"><h2 className={heading}>{title}{count != null && <Ltr className="ms-1.5 text-muted-foreground">{count}</Ltr>}</h2>{children}</section>;
+const Side = ({ title, count, children }: { title: string; count?: number; children: ReactNode }) => <section ref={fold} className="fold space-y-2 rounded-xl border border-border bg-card p-3"><h2 className={heading}>{title}{count != null && <Ltr className="ms-1.5 text-muted-foreground">{count}</Ltr>}</h2>{children}</section>;
 const Line = ({ name, children }: { name: ReactNode; children: ReactNode }) => <div className="flex items-baseline justify-between gap-3 text-xs"><dt className="min-w-0 text-muted-foreground">{name}</dt><dd className="shrink-0 font-semibold">{children}</dd></div>;
 
 function UsualCard({ usual }: { usual: Usual[] }) {
@@ -308,7 +311,7 @@ function About({ data }: { data: View }) {
     <Side title={say("About these numbers")}>
       {data.by && line(CircleCheck, true, <>{say("Prices now")}: <Out href={data.page!}>{credit(data.by)}</Out></>)}
       {line(CircleCheck, true, say("The result so far is after the fees paid until now. It joins your net P&L when the trade closes."))}
-      {unpriced.length > 0 && line(Info, false, say("No price could be read for: {coins}.", { coins: unpriced.join(", ") }))}
+      {unpriced.length > 0 && line(Info, false, say("No price could be read for: {coins}.", { coins: listed(unpriced) }))}
     </Side>
   );
 }

@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
-import { ArrowUpRight, Layers, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Layers, SlidersHorizontal, X } from "lucide-react";
 import { LatestTrades } from "@/components/LatestTrades";
 import { around, type DateRange } from "@/lib/dates";
 import { Bar, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -21,6 +21,7 @@ import { useI18n } from "@/lib/i18n";
 import { say, shortYear, spanText, when, percent } from "@/lib/say";
 import type { MeasureKey, SourceSpec } from "@/lib/source";
 import { useStrategyText } from "@/lib/strategy-text";
+import { cards } from "@/lib/cards";
 import { cn } from "@/lib/utils";
 
 /**
@@ -125,6 +126,7 @@ export function StrategiesView({ from, to, q, set, onDates }: { from: string; to
     return [...map].map(([k, g]) => ({ ...statsOf(k, g.label, g.trades), coin: by === "coin" })).filter(s => s.n >= min).sort((a, b) => (natural && q.get("sort") == null
       ? (by === "hold" ? HOLDS.indexOf(a.key) - HOLDS.indexOf(b.key) : Number(a.key) - Number(b.key)) : val(b) - val(a)));
   }, [trades, by, sort, min, names, tx]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [moreFilters, setMoreFilters] = useState(false);
   if (isLoading) return <Skeleton className="h-96 rounded-xl" />;
   if (isError) return (
     <div className="space-y-2 rounded-xl border border-border p-4 text-sm"><p>{tx("failed")}</p><Button size="sm" variant="outline" onClick={() => refetch()}>{tx("retry")}</Button></div>
@@ -147,7 +149,7 @@ export function StrategiesView({ from, to, q, set, onDates }: { from: string; to
     </button>
   );
   const select = "h-8 rounded-md border border-input bg-background px-1.5 text-xs text-foreground";
-  const filtersOn = market !== "all" || side !== "all" || ex !== "all" || min > 1;
+  const hide = !moreFilters && "max-md:hidden", filtersOn = market !== "all" || side !== "all" || ex !== "all" || min > 1;
   return (
     <SourceScope from={from} to={to}><div className="space-y-3">
       <div className="flex flex-wrap items-end gap-x-5 gap-y-2 rounded-xl border border-border bg-card px-4 py-2.5">
@@ -157,6 +159,8 @@ export function StrategiesView({ from, to, q, set, onDates }: { from: string; to
               className={cn("rounded-full border px-2.5 py-1 text-xs font-medium transition-colors", by === b ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:border-primary/50 hover:bg-primary/12 hover:text-primary")}>{tx(`g_${b}` as "g_coin")}</button>
           ))}</div>
         </Field>
+        <Button variant={moreFilters ? "secondary" : "outline"} size="sm" className="h-8 gap-1.5 md:hidden" aria-expanded={moreFilters} onClick={() => setMoreFilters(!moreFilters)}><SlidersHorizontal className="h-3.5 w-3.5" />{say("More")}<ChevronDown aria-hidden className={cn("h-3 w-3", moreFilters && "rotate-180")} /></Button>
+        <div className={cn("contents", hide)}>
         <Field label={tx("market")}><Seg label={tx("market")} value={market} onChange={v => set({ market: v === "all" ? null : v, sel: null })} options={[["all", tx("all")], ["spot", tx("spot")], ["derivatives", tx("derivatives")]]} /></Field>
         <Field label={tx("side")}><Seg label={tx("side")} value={side} onChange={v => set({ side: v === "all" ? null : v, sel: null })} options={[["all", tx("all")], ["long", tx("long")], ["short", tx("short")]]} /></Field>
         {exchanges.length > 1 && <Field label={tx("exchange")}>
@@ -169,6 +173,7 @@ export function StrategiesView({ from, to, q, set, onDates }: { from: string; to
             {[...new Set([1, 3, 5, 10, 20, min])].sort((a, b) => a - b).map(n => <option key={n} value={n}>{n === 1 ? say("Any number of trades") : tx("minTrades", { n })}</option>)}
           </select>
         </Field>
+        </div>
         {filtersOn && <button type="button" onClick={() => set({ market: null, side: null, ex: null, min: null, sel: null })} className="inline-flex h-8 items-center gap-1 text-xs text-primary hover:underline"><X className="h-3 w-3" />{tx("clear")}</button>}
       </div>
 
@@ -290,7 +295,7 @@ function GroupTable({ groups, steps, sel, sort, onSort, onPick }: { groups: Stat
   const td = "px-2 py-1.5 text-end";
   return (
     <div className="@container overflow-x-auto rounded-xl border border-border bg-card">
-      <table className="w-full text-xs">
+      <table ref={cards} className="cards w-full text-xs">
         <thead className="border-b border-border bg-muted/30 text-muted-foreground"><tr>
           <th className="px-2 py-2 text-start font-medium">{tx("group")}</th>
           <th className="hidden w-28 px-2 py-2 text-start font-medium @xl:table-cell">{steps.by === "day" ? say("Day by day") : steps.by === "week" ? say("Week by week") : say("Month by month")}</th>
@@ -304,7 +309,7 @@ function GroupTable({ groups, steps, sel, sort, onSort, onPick }: { groups: Stat
             <td className="hidden px-2 py-1.5 @xl:table-cell"><StepBars values={netBy(g.trades, steps)} steps={steps} name={tx("net")} /></td>
             <td className={td}><Of s={g} m="trades" name={tx("trades")}><Num>{g.n}</Num></Of></td>
             <td className={td}><Of s={g} m="winRate" name={tx("winRate")}><Num className={g.winRate >= 0.5 ? GAIN : "text-muted-foreground"}>{percent(Math.round(g.winRate * 100))}</Num></Of></td>
-            <td className={cn(td, "font-semibold")}><Of s={g} m="net" name={tx("net")}><Num className={tone(g.net)}>{full$(g.net)}</Num></Of></td>
+            <td className={cn(td, "card-net font-semibold")}><Of s={g} m="net" name={tx("net")}><Num className={tone(g.net)}>{full$(g.net)}</Num></Of></td>
             <td className={cn(td, "hidden @lg:table-cell")}><Of s={g} m="fees" name={tx("fees")}><Num className={OUT}>{acct(-g.fees)}</Num></Of></td>
             <td className={cn(td, "hidden @md:table-cell")}><Of s={g} m="factor" name={tx("pf")}><Num>{pfText(g)}</Num></Of></td>
             <td className={cn(td, "hidden @2xl:table-cell")}><Of s={g} m="avg" name={tx("exp")}><Num className={tone(g.exp)}>{full$(g.exp)}</Num></Of></td>

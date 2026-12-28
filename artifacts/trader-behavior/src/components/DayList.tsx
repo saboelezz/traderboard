@@ -14,6 +14,7 @@ import { useDayNames, useReviewData, type DayRow, type PatternId } from "@/lib/r
 import { useReviewText, type ReviewKey } from "@/lib/review-text";
 import { say } from "@/lib/say";
 import { sorted } from "@/lib/sort";
+import { cards } from "@/lib/cards";
 import { cn } from "@/lib/utils";
 
 /** The trading days under the calendar, one on each line: the result, the habits that showed and what was noted. */
@@ -54,7 +55,7 @@ export default function DayList({ from, to }: { from: string; to: string }) {
   return (
     <Panel icon={ListOrdered} title={say("All days")} aside={all.length > FIRST && <button type="button" onClick={() => setMore(!more)} className="text-sm text-primary hover:underline">{more ? say("Show fewer") : say("Show all {n} days", { n: all.length })}</button>}>
       <div className="-mx-4 overflow-x-auto">
-        <table className="w-full text-sm">
+        <table ref={cards} className="cards w-full text-sm">
           <thead className="text-xs text-muted-foreground">
             <tr className="border-b border-border">
               {head("date", rx("colDate"), true)}{head("net", rx("colResult"))}{head("trades", rx("colTrades"))}{head("fees", rx("colFees"))}{head("habits", rx("colStoodOut"), true)}
@@ -64,12 +65,13 @@ export default function DayList({ from, to }: { from: string; to: string }) {
           <tbody>
             {days.map(d => (
               <tr key={d.date} className="border-b border-border/60 last:border-0 hover:bg-muted/30" {...hover(() => <TradesTip title={f.full(d.date)} from={d.date} to={d.date} hint={say("Click to open the day")} />)} {...press(() => go(`/day/${d.date}`))}>
-                <td className={cn(TD, "whitespace-nowrap")}><Link href={`/day/${d.date}`} className="font-medium text-primary hover:underline">{f.day(d.date)}</Link></td>
-                <td className={cn(TD, "whitespace-nowrap text-end font-semibold")}>{d.finished > 0 ? <Amount v={d.net} /> : "–"}</td>
+                <td className={cn(TD, "card-lead whitespace-nowrap")}><Link href={`/day/${d.date}`} className="font-medium text-primary hover:underline">{f.day(d.date)}</Link></td>
+                <td className={cn(TD, "card-net whitespace-nowrap text-end font-semibold")}>{d.finished > 0 ? <Amount v={d.net} /> : "–"}</td>
                 <td className={cn(TD, "whitespace-nowrap text-end")}><Ltr>{d.trades}</Ltr><span className="block text-[11px] leading-4 text-muted-foreground">{rx("colWonLost")} <Ltr>{d.wins} / {d.losses}</Ltr></span></td>
                 <td className={cn(TD, "whitespace-nowrap text-end text-muted-foreground")}>{d.patterns.includes("liquidated") && <Liquidated className="me-1" />}<Ltr>{amt(d.fees)}</Ltr></td>
-                <td className={TD}><HabitBadges ids={d.patterns.filter(x => x !== "liquidated")} /></td>
-                <td className={cn(TD, "text-xs")}><NoteText day={d} /></td>
+                <td className={cn(TD, "card-wide")}><HabitBadges ids={d.patterns.filter(x => x !== "liquidated")} /></td>
+                <td className={cn(TD, "card-wide text-xs")}><NoteText day={d} /></td>
+                <td className="card-sub md:hidden">{say("Trades: {n}", { n: d.trades })}</td>
               </tr>
             ))}
           </tbody>

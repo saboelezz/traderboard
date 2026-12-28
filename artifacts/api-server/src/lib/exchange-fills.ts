@@ -6,6 +6,7 @@ import { MoreError, bitgetFills, bitgetKeyAccess, okxAccess } from "./exchange-o
 import { okxAsk, okxConverts, okxRecent, type Forced } from "./okx.ts";
 import { kucoinFutures, kucoinKeyAccess, kucoinSpot } from "./kucoin.ts";
 import type { Flow } from "./trade-flows.ts";
+import { noteAnswer, takeTurn } from "./binance-pace.ts";
 
 /**
  * Reads a customer's executed trades straight from Binance, Bybit, OKX, Bitget or KuCoin with a read-only key.
@@ -24,6 +25,8 @@ export interface ApiRequest {
   since: Date | null;
   until: Date | null;
   symbols: string[];
+  /** Binance spot, with no `symbols`: these as well as the likely ones. */
+  known?: string[];
   /** Binance spot: also read coins bought and sold with Convert. */
   converts?: boolean;
 }
@@ -124,12 +127,15 @@ export interface RawFill {
 interface RawResult { rows: RawFill[]; checked: string[]; limitedDays: number | null; coinToCoin?: number; flows?: Flow[]; /** Contracts whose size is not known, so their trades are left out. */ unknown?: string[] }
 
 export async function getJson(request: Fetch, url: string, headers: Record<string, string>): Promise<{ status: number; body: any }> {
+  if (request === fetch && !await takeTurn(url)) throw new ExchangeError("rate_limited");
   let resp: Response;
+  const sentAt = Date.now();
   try {
     resp = await request(url, { headers, signal: AbortSignal.timeout(15_000) });
   } catch {
     throw new ExchangeError("exchange_error");
   }
+  if (request === fetch) noteAnswer(url, resp, sentAt);
   if (resp.status === 451 || resp.status === 403) throw new ExchangeError("region_blocked");
   if (resp.status === 429 || resp.status === 418) throw new ExchangeError("rate_limited");
   return { status: resp.status, body: await resp.json().catch(() => null) };
@@ -351,7 +357,7 @@ async function binanceTrades(r: ApiRequest, base: string, symbols: string[], req
   const oldest = now - 89 * DAY;
   const since = futures ? Math.max(r.since?.getTime() ?? oldest, oldest) : r.since?.getTime() ?? 0;
   const rows: RawFill[] = [], checked: string[] = [];
-  const pairs = symbols.length ? symbols : futures ? await futuresPairs(base.replace("/userTrades", ""), r, request, since, until) : await spotPairs(r, request);
+  const pairs = symbols.length ? symbols : futures ? await futuresPairs(base.replace("/userTrades", ""), r, request, since, until) : [...new Set([...r.known ?? [], ...await spotPairs(r, request)])];
   let coinToCoin = 0;
 
   const readPair = async (symbol: string) => {

@@ -27,6 +27,7 @@ import { say, when, percent } from "@/lib/say";
 import { sorted } from "@/lib/sort";
 import type { SourceTrade, Where } from "@/lib/source";
 import { useDates } from "@/lib/use-dates";
+import { cards, isPhone } from "@/lib/cards";
 import { cn } from "@/lib/utils";
 
 /**
@@ -189,7 +190,7 @@ function DayShapes({ days }: { days: View["belowBest"] }) {
   const span = (b: Bin) => (b.end === "low" ? say("Lost more than {a}", { a: edge(-b.to) }) : b.end === "high" ? say("Made more than {a}", { a: edge(b.from) })
     : b.to <= 0 ? say("Lost {a} to {b}", { a: edge(-b.to), b: edge(-b.from) }) : say("Made {a} to {b}", { a: edge(b.from), b: edge(b.to) }));
   return (
-    <Panel icon={Gauge} title={say("What a day can look like")}>
+    <Panel folds icon={Gauge} title={say("What a day can look like")}>
       {rough != null && rough < 0
         ? <p className="text-sm"><Fill text={say("On 19 of 20 trading days, you lost less than {a}.")} parts={{ a: <Lost v={rough} /> }} /></p>
         : <p className="text-sm text-muted-foreground">{rough != null ? say("On 19 of 20 trading days, you did not lose money.") : say("After 20 trading days, this also shows how much a tough day costs you.")}</p>}
@@ -231,7 +232,7 @@ function Worst({ d, from, to }: { d: View; from: string; to: string }) {
 function Balance({ d, from, to }: { d: View; from: string; to: string }) {
   const tx = useRiskText(), { avgWin: w, avgLoss: l, breakEvenWinRate: need } = d;
   return (
-    <Panel icon={Scale} title={<Explain term="avgWinLoss">{tx("avgTitle")}</Explain>}>
+    <Panel folds icon={Scale} title={<Explain term="avgWinLoss">{tx("avgTitle")}</Explain>}>
       {w != null && l != null ? (
         <div className="space-y-3">
           <div><ShareBar name={say("Average win")} v={w} most={Math.max(w, -l)} value={<Sourced m="avgWinNet" name={say("Average win")} from={from} to={to}><Amount v={w} /></Sourced>} /></div>
@@ -250,7 +251,7 @@ const Toughest = (p: { d: View; from: string; to: string }) => <Panel icon={Tren
 function Streaks({ d }: { d: View }) {
   const s = d.longestLosingStreak, usual = d.usualStreak, most = Math.max(s?.trades ?? 0, usual ?? 0, d.currentLosingStreak);
   return (
-    <Panel icon={Repeat} title={<Explain term="losingStreak">{say("Losing trades in a row")}</Explain>}>
+    <Panel folds icon={Repeat} title={<Explain term="losingStreak">{say("Losing trades in a row")}</Explain>}>
       <div className="space-y-3">
         {([[say("Your longest"), s?.trades ?? 0], ...(usual ? [[say("Normal at your win rate"), usual]] : []), [say("Right now"), d.currentLosingStreak]] as [string, number][]).map(([name, n], i) => (
           <div key={name}><ShareBar name={name} v={n} most={most} value={<Ltr>{n}</Ltr>} paint={i === 0 ? "var(--series-1)" : "hsl(var(--muted-foreground))"} /></div>
@@ -288,13 +289,13 @@ function Bands<K extends string>({ store, first, name, rows, from, to, of }: {
   const head = (id: typeof sort.key, label: string) => <th aria-sort={ariaSort(sort, id)} className={cn(TH, "px-2", id === "band" ? "text-start" : "text-end")}><SortButton id={id} label={label} sort={sort} onSort={setSort} names={id === "band"} /></th>;
   return (
     <div className="-mx-4 overflow-x-auto">
-      <table className="w-full text-sm">
+      <table ref={cards} className="cards w-full text-sm">
         <thead className="text-xs text-muted-foreground"><tr className="border-b border-border">{head("band", first)}{head("net", tx("levNet"))}{head("trades", tx("levTrades"))}{head("avg", tx("levAvg"))}{head("rate", tx("levWin"))}</tr></thead>
         <tbody>
           {sorted(rows, value, sort.down).map(r => (
             <tr key={r.band} className="border-b border-border/60 last:border-0 hover:bg-muted/30" {...hover(() => <TradesTip title={name(r.band)} from={from} to={to} {...of(r.band)} />)}>
               <td className={cn(TD, "px-2")}>{name(r.band)}</td>
-              <td className={cn(TD, "px-2 whitespace-nowrap text-end font-semibold")}><Amount v={r.net} /></td>
+              <td className={cn(TD, "card-net px-2 whitespace-nowrap text-end font-semibold")}><Amount v={r.net} /></td>
               <td className={cn(TD, "px-2 text-end")}><Ltr>{r.trades.toLocaleString("en-US")}</Ltr></td>
               <td className={cn(TD, "px-2 whitespace-nowrap text-end")}><Amount v={r.avgNet} /></td>
               <td className={cn(TD, "px-2 text-end")}><Ltr>{pct(r.winRate)}</Ltr></td>
@@ -310,7 +311,7 @@ function Sizes({ d, from, to }: { d: View; from: string; to: string }) {
   const tx = useRiskText(), size = d.size;
   const names: Record<Size, string> = { small: say("Up to half your usual size"), usual: say("Your usual size"), large: say("1.5 to 2 times your usual"), double: say("Over twice your usual") };
   return (
-    <Panel icon={Layers} title={<Explain term="biggestTrades">{say("Result by trade size")}</Explain>} note={size && <Fill text={say("Your usual trade is worth {a}.")} parts={{ a: <Ltr className="font-semibold">{amt(size.usual)}</Ltr> }} />}>
+    <Panel folds icon={Layers} title={<Explain term="biggestTrades">{say("Result by trade size")}</Explain>} note={size && <Fill text={say("Your usual trade is worth {a}.")} parts={{ a: <Ltr className="font-semibold">{amt(size.usual)}</Ltr> }} />}>
       {size && d.sizes.length ? <>
         <Bands store="tb_risk_sizes" first={say("Trade size")} name={k => names[k]} rows={d.sizes} from={from} to={to}
           of={k => ({ keep: t => { const x = ((t.entry ?? 0) * Math.abs(t.size ?? 0)) / size.usual; return x > SIZES[k][0] && x <= SIZES[k][1]; } })} />
@@ -324,7 +325,7 @@ function Leverage({ rows, from, to }: { rows: View["leverage"]; from: string; to
   const tx = useRiskText(), name = (b: Band) => (b === "1" ? say("None (spot)") : b === "unknown" ? say("Futures, leverage not known") : `${b}×`);
   const weakest = rows.length > 1 ? rows.filter(l => l.trades >= 5 && l.avgNet < 0 && l.band !== "unknown").sort((a, b) => a.avgNet - b.avgNet)[0] : undefined;
   return (
-    <Panel icon={Gauge} title={tx("levTitle")} note={weakest && <Sentence k="levWorst" parts={{ band: <span className="font-semibold">{name(weakest.band)}</span>, v: <Amount v={weakest.avgNet} /> }} />}>
+    <Panel folds icon={Gauge} title={tx("levTitle")} note={weakest && <Sentence k="levWorst" parts={{ band: <span className="font-semibold">{name(weakest.band)}</span>, v: <Amount v={weakest.avgNet} /> }} />}>
       {rows.every(r => r.band === "unknown") ? <p className="text-sm text-muted-foreground">{say("Your trades do not say how much leverage you used, so there is nothing to compare here.")}</p> :
       <Bands store="tb_risk_leverage" first={tx("levBand")} name={name} rows={rows} from={from} to={to} of={k => ({ where: LEVERAGE[k] })} />}
     </Panel>
@@ -345,7 +346,7 @@ function Experts({ data }: { data: Expert }) {
     { k: "ex_stdDev", label: t("risk.stdDev"), v: <Ltr>{amt(e.stdDev)}</Ltr> },
   ] : [];
   return (
-    <details open className="group rounded-xl border border-border bg-card">
+    <details open={!isPhone()} className="group rounded-xl border border-border bg-card">
       <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-semibold">{tx("expertsTitle")}<ChevronDown aria-hidden className="h-4 w-4 transition-transform group-open:rotate-180" /></summary>
       <div className="space-y-3 px-4 pb-4">
         <p className="text-xs text-muted-foreground">{tx("expertsIntro")}</p>

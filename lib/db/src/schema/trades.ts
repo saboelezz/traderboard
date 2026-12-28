@@ -25,6 +25,8 @@ export const tradesTable = pgTable("trades", {
   symbol: text("symbol").notNull(),
   direction: text("direction").notNull(),
   positionSize: real("position_size").notNull(),
+  /** The size in lots, for MetaTrader trades. `positionSize` is then what makes size × price the amount in dollars. */
+  lots: real("lots"),
   entryPrice: real("entry_price").notNull(),
   exitPrice: real("exit_price"),
   fees: real("fees").notNull().default(0),

@@ -12,6 +12,7 @@ import { useI18n } from "@/lib/i18n";
 import { FOUND } from "@/lib/library-found";
 import { useLibraryText } from "@/lib/library-text";
 import { say } from "@/lib/say";
+import { isPhone } from "@/lib/cards";
 import { useKept } from "@/lib/use-kept";
 import { cn } from "@/lib/utils";
 
@@ -30,7 +31,7 @@ export interface Item {
 interface Data { built: string; source: string; items: Item[] }
 
 const ICONS: Record<Stream, LucideIcon> = { strategies: Compass, biases: BrainCircuit, emotions: HeartPulse, social: Users, risk: ShieldAlert, markets: BarChart3, fixes: Sparkles };
-const PAGE = 20;
+const PAGE = isPhone() ? 8 : 20;
 /** What is being looked for. Kept on this device, so the library is as it was left. `every`: also the works we have not summed up. */
 const START = { stream: "all", q: "", topic: "all", kind: "all", market: "all", from: "all", to: "all", every: false, habit: false, sort: "cited" };
 type Search = typeof START;
@@ -197,7 +198,7 @@ function Row({ i, open, onTopic }: { i: Item; open?: boolean; onTopic: (topic: s
         </a>
         <p className="mt-0.5 text-xs text-muted-foreground" dir="ltr">{i.authors.join(", ")}{i.more ? " et al." : ""}{i.year ? ` (${i.year})` : ""}{i.venue ? ` · ${i.venue}` : ""}</p>
         <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
-          <button type="button" onClick={() => onTopic(i.topic)} className={cn(chip, "font-medium text-foreground hover:border-primary/60")}>{lx(`t_${i.topic}`)}</button>
+          <button type="button" onClick={() => onTopic(i.topic)} className={cn(chip, "tap font-medium text-foreground hover:border-primary/60")}>{lx(`t_${i.topic}`)}</button>
           {i.market !== "general" && <span className={chip}>{lx(`m_${i.market}`)}</span>}
           {i.kind !== "study" && <span className={chip}>{i.kind === "book" ? say("Book") : say("Review")}</span>}
           {i.habit && open && <span className={chip}>{lx("habitLink", { h: lx(`h_${i.habit}`) })}</span>}

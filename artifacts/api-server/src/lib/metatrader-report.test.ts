@@ -68,6 +68,25 @@ test("MT5 report: positions only, server time read in the zone given", () => {
   assert.equal(t.remarks, "MT5 ticket 777");
 });
 
+test("a lot becomes the amount it stands for, measured from the report's own results", () => {
+  const line = (ticket: number, type: string, lots: string, symbol: string, entry: string, exit: string, profit: string) =>
+    `<tr><td>${ticket}</td><td>2026.11.02 10:15:00</td><td>${type}</td><td>${lots}</td><td>${symbol}</td><td>${entry}</td><td>0.00</td><td>0.00</td><td>2026.11.02 14:40:30</td><td>${exit}</td><td>0.00</td><td>0.00</td><td>0.00</td><td>${profit}</td></tr>`;
+  const head = MT4.slice(0, MT4.indexOf("<tr><td>1001"));
+  const r = readMtReport(head + [
+    line(1, "buy", "0.50", "EURUSDm", "1.08000", "1.08400", "200.00"),
+    line(2, "sell", "0.20", "USDJPY", "150.000", "149.250", "100.50"),
+    line(3, "buy", "1.00", "EURGBP", "0.85000", "0.85100", "127.00"),
+    line(4, "buy", "0.10", "EURGBP", "0.85000", "0.85000", "0.00"),
+    line(5, "sell", "2.00", "US30", "40000.0", "39950.0", "500.00"),
+    line(6, "buy", "0.01", "XAUUSD", "2650.00", "2650.00", "0.00"),
+  ].join("") + "</table></body></html>", "UTC");
+  const amounts = r.trades.map(t => Math.round(t.positionSize * t.entryPrice));
+  // 50,000 euros; 20,000 dollars; 100,000 euros at 1.27 dollars a pound, and a tenth of it; 5 dollars a point each; 1 ounce.
+  assert.deepEqual(amounts, [54_000, 20_000, 107_950, 10_795, 400_000, 2_650]);
+  assert.deepEqual(r.trades.map(t => t.lots), [0.5, 0.2, 1, 0.1, 2, 0.01]);
+  assert.deepEqual([r.trades[0].symbol, r.trades[0].asset], ["EURUSD", "EUR"]);
+});
+
 test("a plain CSV is not taken for a MetaTrader report", () => {
   assert.equal(isMtReport("time,symbol,side\n2026-01-01,BTCUSDT,buy"), false);
 });

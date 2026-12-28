@@ -19,6 +19,7 @@ import { say, when } from "@/lib/say";
 import { MEASURES, behind, isFeePart, origins, partOf, tradesLink, type SourceSpec, type SourceTrade, type Unit } from "@/lib/source";
 import { openSource, useSourcePref } from "@/lib/source-view";
 import { useTrades } from "@/lib/use-trades";
+import { adds } from "@/lib/adds";
 import { cn } from "@/lib/utils";
 
 /**
@@ -203,7 +204,7 @@ function Strip({ ps, trades, of, u, m, keyOf, picked, name, onPick }: {
         {ps.map((p, i) => {
           const v = vs[i], on = !!picked?.includes(p.key), n = by.get(p.key)?.length ?? 0;
           return (
-            <button key={p.key} type="button" aria-pressed={on} aria-label={name(p)} disabled={!n} onClick={e => onPick(p.key, e.ctrlKey || e.metaKey || e.shiftKey)} {...(n ? partTip(name(p), u, v, by.get(p.key)!, on, "time", m) : {})}
+            <button key={p.key} type="button" aria-pressed={on} aria-label={name(p)} disabled={!n} onClick={e => onPick(p.key, adds(e))} {...(n ? partTip(name(p), u, v, by.get(p.key)!, on, "time", m) : {})}
               className={cn("relative h-full min-w-0 flex-1 transition-[background-color,opacity] enabled:hover:bg-muted", !!picked?.length && !on && "opacity-35")}>
               <span className="absolute inset-x-[10%] rounded-[2px] transition-[bottom,height] duration-300 motion-reduce:transition-none"
                 style={{ bottom: `${y(Math.min(0, v))}%`, height: `${v === 0 ? 0 : Math.max(2, (Math.abs(v) / size) * 100)}%`, background: barColour(u, null, v) }} />

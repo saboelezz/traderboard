@@ -57,6 +57,13 @@ def test_a_missing_record_stops_the_walk_or_is_named():
     assert (s["other"], s["price"]) == (50, 0) and adds_up(s)
 
 
+def test_a_wallet_read_for_the_first_time_joins_in_the_shown_currency():
+    first = reading("binance", "2026-12-04", [account("spot", 500, [("USDT", 500, 500)])])
+    later = reading("binance", "2026-12-05", [account("spot", 500, [("USDT", 500, 500)], "2026-12-05T12:00"), account("futures", 1000, [("USDT", 1000, 1000)], "2026-12-05T12:00")])
+    s = explain(first, later, [], {}, lambda day: 3.75)
+    assert (s["start"], s["other"], s["end"]) == (5625, 0, 5625) and adds_up(s)
+
+
 def test_futures_wallets_and_open_positions():
     fills = [fill("2026-12-01T10:00", "buy", 1, 100), fill("2026-12-03T10:00", "sell", 1, 118, pnl=18, fee=2),
              fill("2026-12-01T11:00", "sell", 200, 100, "BTCUSD_PERP"), fill("2026-12-04T10:00", "buy", 200, 90, "BTCUSD_PERP", pnl=20)]

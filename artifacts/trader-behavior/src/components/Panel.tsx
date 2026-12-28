@@ -4,6 +4,7 @@ import type { LucideIcon } from "lucide-react";
 import { hover } from "@/components/FollowTip";
 import { Label as Explain } from "@/components/Info";
 import type { Term } from "@/lib/glossary";
+import { fold } from "@/lib/cards";
 import { cn } from "@/lib/utils";
 
 /** What the calendar, the statement and the Review, Risk and Fundamentals pages are built of. */
@@ -27,17 +28,17 @@ export function PageTabs({ label, tabs }: { label: string; tabs: { href: string;
   return (
     <nav className="seg" aria-label={label}>
       {tabs.map(({ href, icon: Icon, name }) => (
-        <Link key={href} href={href} aria-current={here === href ? "page" : undefined} className={cn("inline-flex items-center gap-1.5 px-5 py-1.5 text-sm font-semibold", here !== href && "text-muted-foreground")}><Icon aria-hidden className="h-4 w-4" />{name}</Link>
+        <Link key={href} href={href} aria-current={here === href ? "page" : undefined} className={cn("inline-flex items-center gap-1.5 px-5 py-1.5 text-sm font-semibold max-md:min-h-10 max-md:px-3", here !== href && "text-muted-foreground")}><Icon aria-hidden className="h-4 w-4 max-md:hidden" />{name}</Link>
       ))}
     </nav>
   );
 }
 
-export function Panel({ title, icon: Icon, note, aside, className, children }: { title: ReactNode; icon?: LucideIcon; note?: ReactNode; aside?: ReactNode; className?: string; children: ReactNode }) {
+export function Panel({ title, icon: Icon, note, aside, className, folds, children }: { /** Starts closed on a phone. */ folds?: boolean; title: ReactNode; icon?: LucideIcon; note?: ReactNode; aside?: ReactNode; className?: string; children: ReactNode }) {
   return (
-    <section className={cn("min-w-0 rounded-xl border border-border bg-card p-4", className)}>
+    <section ref={folds ? fold : undefined} className={cn(folds && "fold", "min-w-0 rounded-xl border border-border bg-card p-4", className)}>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <h2 className="flex items-center gap-1.5 font-semibold">{Icon && <Icon aria-hidden className="h-4 w-4 shrink-0 text-primary" />}{title}</h2>
+        <h2 className="flex items-center gap-1.5 font-semibold max-md:[&>span]:min-w-0 max-md:[&_.truncate]:whitespace-normal">{Icon && <Icon aria-hidden className="h-4 w-4 shrink-0 text-primary" />}{title}</h2>
         {aside}
       </div>
       {note && <p className="mt-0.5 max-w-3xl text-xs text-muted-foreground">{note}</p>}

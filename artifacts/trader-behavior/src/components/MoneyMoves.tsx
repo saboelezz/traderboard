@@ -8,7 +8,7 @@ import { hover } from "@/components/FollowTip";
 import { TipBox } from "@/components/Tips";
 import { amtSum } from "@/lib/currency";
 import { getJson } from "@/lib/get-json";
-import { say, when } from "@/lib/say";
+import { listed, say, when } from "@/lib/say";
 import { cn } from "@/lib/utils";
 
 /** Money that moved without a trade, and liquidations. Data: GET /api/tba/money-moves (api-server lib/binance-money.ts). */
@@ -88,8 +88,8 @@ export function MoneyMoves({ from, to }: { from: string; to: string }) {
         )}
         <p className="text-[10px] text-muted-foreground">
           {say("Each amount is at the price of its day. Binance shares P2P only for the last 6 months and Pay for the last 18.")}
-          {data.unpriced.length > 0 && <> {say("No price found, so not counted: {coins}", { coins: data.unpriced.slice(0, 8).join(", ") })}</>}
-          {data.refused.length > 0 && <> {say("Your key could not read: {list}.", { list: [...new Set(data.refused)].map(r => MISSING[r]?.() ?? r).join(", ") })}</>}
+          {data.unpriced.length > 0 && <> {say("No price found, so not counted: {coins}", { coins: listed(data.unpriced.slice(0, 8)) })}</>}
+          {data.refused.length > 0 && <> {say("Your key could not read: {list}.", { list: listed([...new Set(data.refused)].map(r => MISSING[r]?.() ?? r)) })}</>}
         </p>
       </div>
 

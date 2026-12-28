@@ -25,7 +25,7 @@ class OldServer:
                                         limits=httpx.Limits(max_connections=200, max_keepalive_connections=50, keepalive_expiry=60))
         self.process: asyncio.subprocess.Process | None = None
         self.watch: asyncio.Task[None] | None = None
-        self.example_turn, self.example_until = asyncio.Lock(), 0.0
+        self.example_turn, self.example_until = asyncio.Lock(), dict[str, float]()
 
     async def start(self) -> None:
         if not settings.OLD_SERVER_CMD:
@@ -63,18 +63,18 @@ class OldServer:
             except TimeoutError:
                 self.process.kill()
 
-    async def fresh_example(self) -> None:
-        """The older server still writes the example account's invented trades, whenever it is asked for them."""
+    async def fresh_example(self, which: str) -> None:
+        """The older server still writes the example accounts' invented trades, whenever it is asked for them."""
         async with self.example_turn:
-            if time.monotonic() < self.example_until:
+            if time.monotonic() < self.example_until.get(which, 0):
                 return
             wait = 300
             try:
-                (await self.client.get("/api/tba/live", headers={"x-example": "1"})).raise_for_status()
+                (await self.client.get("/api/tba/live", headers={"x-example": which})).raise_for_status()
             except httpx.HTTPError as err:
                 log.warning("The example account was not brought up to date: %r", err)
                 wait = 30
-            self.example_until = time.monotonic() + wait
+            self.example_until[which] = time.monotonic() + wait
 
     async def send(self, request: Request) -> Response:
         url = httpx.URL(settings.OLD_SERVER).copy_with(raw_path=request.scope["raw_path"] + (b"?" + request.scope["query_string"] if request.scope["query_string"] else b""))

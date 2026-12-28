@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, lt, notInArray, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, lt, ne, notInArray, or, sql } from "drizzle-orm";
 import { balanceDaysTable, db, exchangeLinksTable, type ExchangeLink } from "@workspace/db";
 import { ExchangeError, fetchFills, type ApiRequest } from "./exchange-fills";
 import { accountOf, fetchBalance, fetchBinanceWallets, type Balance } from "./exchange-balance";
@@ -6,6 +6,7 @@ import { LinkGone, storeTrades, type StoreResult } from "./trade-store";
 import { unlock, canStoreKeys } from "./secret-box";
 import { logger } from "./logger";
 import { readOlder } from "./exchange-older";
+import { restLeft } from "./binance-pace";
 
 /**
  * Keeps connected exchanges current: every couple of minutes, reads the trades made since the
@@ -17,6 +18,15 @@ export const SYNC_EVERY_MS = 2 * 60_000;
 export const RETRY_AFTER_MS = 15 * 60_000;
 /** Re-read this much before the last read, for trades the exchange reported late. */
 export const OVERLAP_MS = 2 * 60 * 60_000;
+/**
+ * New pairs and Convert swaps are looked for this often, back to the last look. With the overlap that stays under a
+ * day, the most Binance answers in one question.
+ */
+export const LOOK_EVERY_MS = 21 * 60 * 60_000;
+/**
+ * shortcut: Binance's 6,000 points a minute are enough for about 30 spot customers with 20 pairs each every two minutes;
+ * with more, everyone's turn comes later. Then ask the account first whether anything changed, or listen to Binance's stream.
+ */
 const PER_TICK = 25;
 /** Balances are read less often than trades. */
 export const BALANCE_EVERY_MS = 15 * 60_000;
@@ -28,7 +38,10 @@ export const symbolsOf = (text: string) =>
 
 /** Pairs we found ourselves are kept with a star in front, so we know to look for new ones; pairs the customer typed are not. */
 export const isAuto = (link: Pick<ExchangeLink, "exchange" | "market" | "symbols">) => link.exchange === "binance" && link.market === "spot" && (link.symbols === "" || link.symbols.startsWith("*"));
-export const autoSymbols = (known: string[], fills: { symbol: string }[]) => "*" + [...new Set([...known, ...fills.map(f => f.symbol)])].slice(0, 80).join(",");
+/** The first 80 of these are read every two minutes; the others when new pairs are looked for. */
+export const autoSymbols = (...pairs: string[]) => "*" + [...new Set(pairs)].slice(0, 80).join(",");
+/** The pairs of these fills, the one traded last first. */
+export const newestPairs = (fills: { symbol: string }[]) => fills.map(f => f.symbol).reverse();
 const utcDay = (d: Date) => d.toISOString().slice(0, 10);
 
 /**
@@ -103,17 +116,20 @@ export async function syncLink(link: ExchangeLink, now = new Date()): Promise<Sy
     return { status: "reconnect", stored: null };
   }
   try {
-    // Pairs found by ourselves: the first time look everywhere, then once a day for newly traded ones.
-    const auto = isAuto(link), first = auto && link.symbols === "";
-    const look = auto && (first || !link.syncedUntil || utcDay(link.syncedUntil) !== utcDay(now));
+    // Pairs found by ourselves: the first time look everywhere, then about once a day for newly traded ones.
+    const auto = isAuto(link), first = auto && link.symbols === "", known = symbolsOf(link.symbols);
+    const look = auto && (first || !link.lookedAt || now.getTime() - link.lookedAt.getTime() >= LOOK_EVERY_MS);
+    // Before the time of a look was kept, there was one at the start of each day.
+    const lookedAt = link.lookedAt ?? (link.syncedUntil && new Date(utcDay(link.syncedUntil)));
+    const since = first && !link.history?.off ? null : nextSince(look ? { syncedUntil: lookedAt } : link);
     const found = await fetchFills({
       exchange: link.exchange as ApiRequest["exchange"], market: link.market as ApiRequest["market"],
-      apiKey, apiSecret, passphrase, since: first && !link.history?.off ? null : nextSince(link), until: now, symbols: look ? [] : symbolsOf(link.symbols), converts: look,
+      apiKey, apiSecret, passphrase, since, until: now, symbols: look ? [] : known, known, converts: look,
     });
-    if (auto) await db.update(exchangeLinksTable).set({ symbols: autoSymbols(symbolsOf(link.symbols), found.fills) }).where(eq(exchangeLinksTable.id, link.id));
+    if (auto) await db.update(exchangeLinksTable).set({ symbols: autoSymbols(...newestPairs(found.fills), ...known) }).where(eq(exchangeLinksTable.id, link.id));
     const stored = await storeTrades(link.userId, { fills: found.fills, trades: [], flows: found.flows }, true, link);
     await db.update(exchangeLinksTable).set({
-      status: "ok", syncedUntil: now, lastOkAt: new Date(), lastAdded: stored.imported + stored.updated,
+      status: "ok", syncedUntil: now, ...(look ? { lookedAt: now } : {}), lastOkAt: new Date(), lastAdded: stored.imported + stored.updated,
     }).where(eq(exchangeLinksTable.id, link.id));
     await saveBalance(link, { apiKey, apiSecret, passphrase });
     return { status: "ok", stored };
@@ -131,6 +147,8 @@ export async function runDueSyncs(now = new Date()): Promise<{ checked: number; 
   const retry = new Date(now.getTime() - RETRY_AFTER_MS + 5_000);
   const due = await db.select().from(exchangeLinksTable).where(and(
     notInArray(exchangeLinksTable.status, STOPPED),
+    // While Binance wants a rest, its customers wait and the others go on.
+    restLeft("https://api.binance.com/api") ? ne(exchangeLinksTable.exchange, "binance") : undefined,
     or(
       isNull(exchangeLinksTable.lastTryAt),
       and(inArray(exchangeLinksTable.status, ["ok", "waiting"]), lt(exchangeLinksTable.lastTryAt, since)),

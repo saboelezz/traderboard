@@ -1,6 +1,6 @@
 import type { MouseEvent } from "react";
 
-const OWN = "a,button,input,select,textarea,label,summary,[role=dialog]";
+export const OWN = "a,button,input,select,textarea,label,summary,[role=dialog]";
 /**
  * A whole row or card opens what it is about: `<tr {...press(() => go("/trade/7"))}>`. Its own links, buttons and
  * fields keep doing their own thing, and marking text with the mouse opens nothing. It always holds a link to the

@@ -2,7 +2,7 @@
 from pytest import approx
 from test_money import UTC, trade
 
-from traderboard.alert_text import plan_message
+from traderboard.alert_text import WORDS, plan_message
 from traderboard.clock import Clock, iso, parse_ms
 from traderboard.notifications import about_plan
 from traderboard.plan import LIMITS, ORDER, SENTENCES, asked_plan, past_rules, reminders, score, sentence
@@ -90,4 +90,8 @@ def test_reminders_are_about_trades_opened_under_the_plan_that_are_surely_open()
 def test_every_rule_has_a_sentence_that_can_be_filled_in():
     for rule in ORDER:
         [r] = reminders({"rules": {rule: 5}}, [watched({rule: 7})])
-        assert "{" not in plan_message([r])["body"]
+        for language in WORDS:
+            for one in (r, {**r, "isOpen": False}):
+                said = plan_message([one, r], language)
+                assert "{" not in said["body"] and "BTCUSDT" in said["body"]
+                assert language == "en" or (said["title"] != plan_message([one])["title"] and "Your plan" not in said["body"] and "past your" not in said["body"])

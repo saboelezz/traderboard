@@ -90,7 +90,7 @@ function NavList({ location, collapsed, closed, onToggle, onPick }: {
               <button
                 onClick={() => onToggle(label)}
                 aria-expanded={open}
-                className="flex items-center justify-between w-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-sidebar-foreground/75 hover:text-sidebar-foreground transition-colors rounded-md"
+                className="flex items-center justify-between w-full px-3 py-1 max-md:py-2.5 text-[10px] font-bold uppercase tracking-wider text-sidebar-foreground/75 hover:text-sidebar-foreground transition-colors rounded-md"
               >
                 <span>{t(label)}</span>
                 <ChevronRight className={cn("h-3 w-3 transition-transform duration-200 shrink-0", open ? "rotate-90" : "rtl:rotate-180")} />
@@ -132,7 +132,7 @@ function SideNavItem({ href, labelKey, icon: Icon, active, collapsed }: {
       <div
         title={collapsed ? t(labelKey) : undefined}
         className={cn(
-          "flex items-center gap-3 px-3 py-1.5 rounded-md transition-colors cursor-pointer mb-px text-sm relative",
+          "flex items-center gap-3 px-3 py-1.5 max-md:py-2.5 rounded-md transition-colors cursor-pointer mb-px text-sm relative",
           collapsed && "justify-center px-2",
           active
             ? "bg-sidebar-accent text-sidebar-accent-foreground font-semibold"
@@ -167,12 +167,12 @@ function PhoneTabs({ location, onMenu }: { location: string; onMenu: () => void 
         const on = isActive(location, href);
         return (
           <Link key={href} href={href} aria-current={on ? "page" : undefined}
-            className={cn(item, on ? "text-primary" : "text-sidebar-foreground/65")}>
+            className={cn(item, on ? "text-sidebar-primary" : "text-sidebar-foreground/75")}>
             <Icon className="h-5 w-5" /><span className="max-w-full truncate px-1">{t(labelKey)}</span>
           </Link>
         );
       })}
-      <button type="button" onClick={onMenu} className={cn(item, "text-sidebar-foreground/65")}>
+      <button type="button" onClick={onMenu} className={cn(item, "text-sidebar-foreground/75")}>
         <Menu className="h-5 w-5" /><span className="max-w-full truncate px-1">{t("nav.tabMenu")}</span>
       </button>
     </nav>
@@ -208,10 +208,10 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps) {
       onClick={() => setMobileOpen(false)}
     >
       <div
-        className="fixed inset-y-0 start-0 w-72 max-w-[85vw] bg-sidebar border-e border-sidebar-border p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] flex flex-col shadow-2xl"
+        className="fixed inset-y-0 start-0 w-72 max-w-[85vw] bg-sidebar border-e border-sidebar-border p-5 pt-[calc(.5rem+env(safe-area-inset-top))] pb-[calc(.5rem+env(safe-area-inset-bottom))] flex flex-col shadow-2xl"
         onClick={e => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center justify-between mb-2">
           <BrandLogo />
           <button
             onClick={() => setMobileOpen(false)}
@@ -220,14 +220,14 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps) {
             <X className="h-4 w-4" />
           </button>
         </div>
-        <nav className="flex-1 overflow-y-auto">
+        <nav className="flex-1 overflow-y-auto overscroll-contain">
           <NavList location={location} collapsed={false} closed={closed} onToggle={toggleGroup} onPick={() => setMobileOpen(false)} />
         </nav>
-        <div className="mt-auto pt-4 border-t border-sidebar-border/50 space-y-0.5">
+        <div className="mt-auto pt-2 border-t border-sidebar-border/50 space-y-0.5">
           <Foot location={location} collapsed={false} onPick={() => setMobileOpen(false)} />
           <button
             onClick={() => signOut()}
-            className="flex items-center gap-3 w-full px-3 py-2 rounded-md text-sm text-[#F2A09A] hover:bg-rose-500/10 transition-colors"
+            className="flex items-center gap-3 w-full px-3 py-2.5 rounded-md text-sm text-[#F2A09A] hover:bg-rose-500/10 transition-colors"
           >
             <LogOut className="h-4 w-4 shrink-0" />
             <span>{signOutLabel}</span>
@@ -241,7 +241,7 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps) {
   return (
     <>
       {/* Mobile header (navy) */}
-      <div className="md:hidden sticky top-0 z-40 px-4 h-14 flex items-center justify-between border-b border-sidebar-border bg-sidebar">
+      <div className="md:hidden sticky top-0 z-40 px-4 h-[calc(3.5rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] flex items-center justify-between border-b border-sidebar-border bg-sidebar">
         <BrandLogo />
         <button
           onClick={() => setMobileOpen(true)}

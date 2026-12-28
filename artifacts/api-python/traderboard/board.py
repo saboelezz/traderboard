@@ -75,7 +75,7 @@ async def board_trades(request: Request, user: str = Depends(viewer)) -> Respons
         "id": t["id"], "at": iso(t["opened_ms"]), "symbol": t["symbol"], "market": t["instrument_type"], "exchange": t["exchange"], "side": t["side"],
         "gross": t["realized_pnl"], "fees": t["fees"], "feeParts": t["fee_parts"], "funding": t["funding"], "net": t["net"], "habit": main_habit(habits[t["id"]]), "habits": sorted(habits[t["id"]]),
         "day": t["day"], "closedAt": iso(t["closed_ms"]) if t["closed_ms"] is not None else None,
-        "entry": t["entry_price"], "exit": t["exit_price"], "size": t["position_size"], "leverage": t["leverage"],
+        "entry": t["entry_price"], "exit": t["exit_price"], "size": t["position_size"], "lots": t["lots"], "leverage": t["leverage"],
         "mood": t["mood"], "planFollowed": t["plan_followed"], "liquidated": t["liquidated"], "note": t["remarks"], "tags": tags[t["id"]],
     } for t in shown]}, currency=currency)
 

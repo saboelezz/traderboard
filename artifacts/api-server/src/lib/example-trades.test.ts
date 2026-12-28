@@ -83,8 +83,11 @@ test("balance: a day of the past stays as it was, however much later it is asked
 });
 
 test("the example can be read, never written, and opens nothing else", () => {
-  assert.equal(exampleAnswer(undefined, "GET", "/positions"), "no");
+  assert.equal(exampleAnswer(undefined, "GET", "/data-health"), "no");
   assert.equal(exampleAnswer("1", "GET", "/tba/live"), "yes");
-  for (const m of ["POST", "PUT", "PATCH", "DELETE", "HEAD"]) assert.equal(exampleAnswer("1", m, "/positions"), "read_only");
-  for (const p of ["/admin/me", "/diagnostics", "/exchange/prices", "/exchange-links", "/account", "/positionsx"]) assert.equal(exampleAnswer("1", "GET", p), "sign_in");
+  assert.equal(exampleAnswer("mt", "GET", "/tba/live"), "yes");
+  assert.equal(exampleAnswer("mt", "POST", "/tba/live"), "read_only");
+  for (const h of ["2", "toString", "example", ["1", "mt"]]) assert.equal(exampleAnswer(h, "GET", "/data-health"), "no");
+  for (const m of ["POST", "PUT", "PATCH", "DELETE", "HEAD"]) assert.equal(exampleAnswer("1", m, "/data-health"), "read_only");
+  for (const p of ["/admin/me", "/diagnostics", "/exchange-links", "/account", "/data-healthx"]) assert.equal(exampleAnswer("1", "GET", p), "sign_in");
 });

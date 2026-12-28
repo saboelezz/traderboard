@@ -1,5 +1,5 @@
 import { createContext, Fragment, useContext, useState, useEffect, ReactNode } from "react";
-import { setSayLang } from "./say";
+import { setSayLang, worded } from "./say";
 import ko from "./i18n-ko";
 import tr from "./i18n-tr";
 import { EXTRA, fillMissing } from "./i18n-extra";
@@ -24,7 +24,7 @@ const T = {
       collapse: "Collapse sidebar", expand: "Expand sidebar",
       results: "Results", improve: "Improve", money: "Money", market: "Market", more: "More", signOut: "Sign out"
     },
-    lang: { en: "English", es: "Español", ar: "العربية", zh: "中文", ru: "Русский", ko: "한국어" },
+    lang: { en: "English", tr: "Türkçe", es: "Español", ar: "العربية", zh: "中文", ru: "Русский", ko: "한국어" },
     dashboard: {
       tabs: {
         overview: "Overview",
@@ -310,7 +310,7 @@ const T = {
   },
   ar: {
     risk: {
-      drawdownDesc: "كم انخفض ربحك عن أعلى نقطة وصل إليها، بالدولار وبعد الرسوم. لا نعرضه كنسبة مئوية لأن رصيد حسابك غير معروف لنا.",
+      drawdownDesc: "كم انخفض ربحك عن أعلى نقطة وصل إليها، بالدولار وبعد الرسوم. لا نعرضه بالنسبة المئوية لأن رصيد حسابك غير معروف لنا.",
       belowPeak: "أقل من أعلى نقطة",
     },
     appName: "ترايدر بورد",
@@ -318,9 +318,9 @@ const T = {
       review: "المراجعة",
       tabHome: "الرئيسية", tabCalendar: "التقويم", tabTrades: "الصفقات", tabBehavior: "السلوك", tabMenu: "القائمة",
       dashboard: "لوحة التحكم", calendar: "التقويم", heatmaps: "خرائط حرارية",
-      strategies: "الاستراتيجيات", assets: "الأصول", myData: "بياناتي",
+      strategies: "الاستراتيجيات", myStrategy: "استراتيجيتي", assets: "الأصول", myData: "بياناتي",
       trades: "الصفقات", behavior: "السلوك", risk: "المخاطر",
-      pnl: "الأرباح والخسائر", payments: "الأموال الداخلة والخارجة", feedback: "رأيك", trends: "الاتجاهات", reports: "التقارير",
+      pnl: "الأرباح والخسائر", statements: "القوائم المالية", cashFlow: "التدفق النقدي", payments: "الأموال الداخلة والخارجة", feedback: "رأيك", trends: "الاتجاهات", reports: "التقارير",
       news: "الأخبار", fundamentals: "أساسيات السوق", research: "الأبحاث", library: "مكتبة الأبحاث", about: "عن TraderBoard", admin: "الإدارة",
       import: "استيراد", sourceHealth: "سلامة البيانات", settings: "الإعدادات",
       positions: "الصفقات المفتوحة", backtest: "اختبار القواعد", plans: "الباقات",
@@ -348,12 +348,12 @@ const T = {
       points: "النقاط",
       notScored: "للاطلاع فقط، ولا تدخل في الدرجة.",
       evenIs50: "50% تعني عدم وجود فرق.",
-      needTrades: "نحتاج صفقات مغلقة أكثر، على 10 أيام على الأقل.",
-      needDays: "نحتاج أيامًا أكثر فيها صفقات مبكرة ومتأخرة.",
+      needTrades: "نحتاج إلى صفقات مغلقة أكثر، على 10 أيام على الأقل.",
+      needDays: "نحتاج إلى أيام أكثر فيها صفقات مبكرة ومتأخرة.",
       afterLoss: "خسائر:", afterWin: "أرباح:",
-      noStudy: "لم نجد دراسة تختبر هذا السلوك مباشرة.",
+      noStudy: "لم نجد دراسة تختبر هذا السلوك مباشرةً.",
       missingClose: "صفقة مغلقة بدون وقت إغلاق، لذلك لا يمكن قياس مدة الاحتفاظ أو السلوك بعد الخسارة فيها. أضف عمود close_time إلى ملف CSV.",
-      status: { detected: "يوجد انحياز", opposite: "النمط المعاكس", minimal: "لا يوجد انحياز قوي", inconclusive: "غير واضح بعد", insufficient_data: "يحتاج بيانات" },
+      status: { detected: "يوجد انحياز", opposite: "النمط المعاكس", minimal: "لا يوجد انحياز قوي", inconclusive: "غير واضح بعد", insufficient_data: "يحتاج إلى بيانات" },
       loss_holding: {
         name: "التمسك بالصفقات الخاسرة مدة أطول",
         meaning: "من المرات كانت الصفقة الخاسرة مفتوحة مدة أطول من الرابحة.",
@@ -367,7 +367,7 @@ const T = {
         opposite: "أكبر بعد الأرباح المبكرة",
       },
       size_after_loss: {
-        name: "صفقة أكبر بعد الخسارة مباشرة",
+        name: "صفقة أكبر بعد الخسارة مباشرةً",
         meaning: "من المرات كانت الصفقة التالية لخسارة أكبر من التالية لربح.",
         study: "في التجارب المعملية قلّل الناس عادةً المخاطرة بعد خسارة محققة، وكذلك فعل المراهنون في سباقات الخيل. لذلك فإن زيادة الحجم بعد الخسارة سلوك غير معتاد.",
         opposite: "أكبر بعد الأرباح",
@@ -375,7 +375,7 @@ const T = {
       reentry_speed: {
         name: "الرجوع للسوق أسرع بعد الخسارة",
         meaning: "من المرات رجعت بعد الخسارة أسرع مما ترجع بعد الربح.",
-        study: "يُسمى غالبًا التداول الانتقامي. نعرضه لتحكم عليه بنفسك.",
+        study: "يُسمّى غالبًا التداول الانتقامي. نعرضه لتحكم عليه بنفسك.",
         detected: "أسرع بعد الخسائر", opposite: "أبطأ بعد الخسائر",
       },
       tips: {
@@ -383,12 +383,12 @@ const T = {
         risk_after_loss: "حدّد حجم الصفقة وسقف الرافعة قبل بدء الجلسة. عندما حُدّدت الرافعة تنظيميًا لمتداولي العملات في أمريكا، انخفضت خسائر أصحاب الرافعة العالية بنسبة 40%.",
       },
       profiles: {
-        holds_losers: { name: "يتمسك بالخاسرة", text: "تُبقي الصفقات الخاسرة مفتوحة مدة أطول من الرابحة، بفارق أكبر مما تفسره الصدفة." },
-        raises_risk_after_losses: { name: "يزيد المخاطرة بعد الخسارة", text: "يكبر حجم صفقاتك بعد الخسائر، بفارق أكبر مما تفسره الصدفة." },
+        holds_losers: { name: "يتمسك بالخاسرة", text: "تُبقي الصفقات الخاسرة مفتوحة مدة أطول من الرابحة، بفارق أكبر مما تفسره المصادفة." },
+        raises_risk_after_losses: { name: "يزيد المخاطرة بعد الخسارة", text: "يكبر حجم صفقاتك بعد الخسائر، بفارق أكبر مما تفسره المصادفة." },
         both: { name: "يتمسك بالخاسرة ويزيد المخاطرة", text: "تُبقي الصفقات الخاسرة مدة أطول، ويكبر حجم صفقاتك بعد الخسائر." },
         more_risk_after_wins: { name: "يزيد المخاطرة بعد الأرباح", text: "صفقاتك بعد الأرباح أكبر منها بعد الخسائر. تسميه الدراسات «أثر اللعب بمال الربح»." },
         no_strong_bias: { name: "لا يوجد انحياز قوي", text: "بياناتك كافية لاستبعاد انحياز كبير في الجوانب المقاسة." },
-        not_enough_evidence: { name: "لا يوجد نمط واضح بعد", text: "قد تكون نتائجك حتى الآن صدفة. المزيد من الصفقات أو فترة أطول سيوضح الصورة." },
+        not_enough_evidence: { name: "لا يوجد نمط واضح بعد", text: "قد تكون نتائجك حتى الآن مصادفة. المزيد من الصفقات أو فترة أطول سيوضح الصورة." },
         not_enough_data: { name: "لا توجد بيانات كافية بعد", text: "اختر فترة أطول، أو استورد المزيد من الصفقات المغلقة مع وقتي الفتح والإغلاق." },
       },
       result: {
@@ -396,15 +396,15 @@ const T = {
         profit_beyond_luck: "ربحك أكبر مما يفسره الحظ عادةً.",
         loss_beyond_luck: "خسائرك أكبر مما يفسره سوء الحظ عادةً.",
         not_distinguishable_from_luck: "لا يمكن حتى الآن تمييز نتيجتك عن الحظ.",
-        insufficient_data: "نحتاج 20 صفقة مغلقة على الأقل على مدى 10 أيام.",
+        insufficient_data: "نحتاج إلى 20 صفقة مغلقة على الأقل على مدى 10 أيام.",
         perTrade: "المتوسط لكل صفقة بعد الرسوم",
         fees: "ربحت قبل الرسوم، لكن الرسوم حوّلت الربح إلى خسارة.",
-        study: "في تايوان، استطاع أقل من 1% من المتداولين اليوميين تحقيق عوائد غير اعتيادية بشكل موثوق بعد الرسوم. وفي أمريكا حققت الأسر الأكثر تداولًا 11.4% سنويًا مقابل 17.9% للسوق.",
+        study: "في تايوان، استطاع أقل من 1% من المتداولين اليوميين تحقيق عوائد غير اعتيادية بانتظام بعد الرسوم. وفي أمريكا حققت الأسر الأكثر تداولًا 11.4% سنويًا مقابل 17.9% للسوق.",
       },
     },
     behavior: {
       subtitle: "عاداتك في التداول مقيسة بتاريخك أنت.",
-      periods: { "7d": "7 أيام", "30d": "30 يومًا", "3m": "3 أشهر", "1y": "سنة", all: "كل الوقت" },
+      periods: { "7d": "7 أيام", "30d": "30 يومًا", "3m": "3 أشهر", "1y": "سنة", all: "منذ البداية" },
       report: "التقرير السلوكي", patterns: "الأنماط المكتشفة",
       tagAttribution: "النتيجة حسب الوسوم", signals: "نتائج التداول",
       hourly: "النشاط خلال اليوم", holdTime: "متوسط مدة الاحتفاظ",
@@ -423,12 +423,12 @@ const T = {
       darkMode: "الوضع الداكن", lightMode: "الوضع الفاتح",
     },
     trades: {
-      subtitle: "عرض وتصفية سجل تداولك الكامل.",
+      subtitle: "سجل تداولك الكامل، مع الفلاتر.",
       asset: "العملة", searchAsset: "ابحث عن عملة",
       exchange: "المنصة", allExchanges: "كل المنصات",
       date: "التاريخ", symbol: "الرمز", direction: "الاتجاه",
       size: "الحجم", entryExit: "الدخول / الخروج", leverage: "الرافعة", pnl: "النتيجة", fees: "الرسوم",
-      noResults: "لا توجد صفقات تطابق التصفية.",
+      noResults: "لا توجد صفقات تطابق الفلاتر.",
       previous: "السابق", next: "التالي",
     },
     timeRange: {
@@ -458,7 +458,7 @@ const T = {
       mistakesDetected: "أخطاء وسمتها بنفسك",
       disclaimer: "للتعلّم فقط، وليس نصيحة مالية.",
       noTrades: "لا توجد صفقات في هذا اليوم.",
-      noTradesAdd: "لا توجد صفقات مسجلة في هذا اليوم.",
+      noTradesAdd: "لا توجد صفقات مسجّلة في هذا اليوم.",
       onlyOpen: "صفقات هذا اليوم ما زالت مفتوحة. تظهر النتائج هنا بعد إغلاقها.",
       moodLabel: "كيف كانت نفسيتك عند الدخول؟", sleepLabel: "جودة النوم",
       planLabel: "الالتزام بخطة التداول", marketLabel: "حالة السوق", notesLabel: "ملاحظات",
@@ -468,7 +468,7 @@ const T = {
       entry: "دخول:", exit: "خروج:",
       done: "تم", addTag: "+ وسم", customTag: "وسم مخصص",
       focused: "مركّز", confident: "واثق", neutral: "محايد",
-      distracted: "مشتت", anxious: "قلق",
+      distracted: "مشتّت", anxious: "قلق",
       good: "جيد", average: "متوسط", poor: "سيئ",
       yes: "نعم", no: "لا",
       tagError: "تعذّرت إضافة الوسم.", journalError: "تعذّر حفظ المذكرة.",
@@ -485,9 +485,9 @@ const T = {
       review: "复盘",
       tabHome: "首页", tabCalendar: "日历", tabTrades: "交易", tabBehavior: "行为", tabMenu: "菜单",
       dashboard: "仪表盘", calendar: "日历", heatmaps: "热力图",
-      strategies: "策略", assets: "资产", myData: "我的数据",
+      strategies: "策略", myStrategy: "我的策略", assets: "资产", myData: "我的数据",
       trades: "交易", behavior: "行为分析", risk: "风险",
-      pnl: "盈亏", trends: "趋势", reports: "报告",
+      pnl: "盈亏", statements: "财务报表", cashFlow: "现金流", trends: "趋势", reports: "报告",
       news: "新闻", fundamentals: "市场基本面", research: "研究依据", library: "研究资料库", about: "关于", admin: "管理",
       import: "导入", sourceHealth: "数据源", settings: "设置",
       positions: "未平仓交易", backtest: "规则测试", plans: "方案",
@@ -590,9 +590,9 @@ const T = {
       review: "Обзор",
       tabHome: "Главная", tabCalendar: "Календарь", tabTrades: "Сделки", tabBehavior: "Поведение", tabMenu: "Меню",
       dashboard: "Дашборд", calendar: "Календарь", heatmaps: "Тепловые карты",
-      strategies: "Стратегии", assets: "Активы", myData: "Мои данные",
+      strategies: "Стратегии", myStrategy: "Моя стратегия", assets: "Активы", myData: "Мои данные",
       trades: "Сделки", behavior: "Поведение", risk: "Риск",
-      pnl: "Прибыль и убытки", trends: "Тренды", reports: "Отчёты",
+      pnl: "Прибыль и убытки", statements: "Отчётность", cashFlow: "Движение денег", trends: "Тренды", reports: "Отчёты",
       news: "Новости", fundamentals: "Фундаментал рынка", research: "Исследования", library: "Библиотека исследований", about: "О сервисе", admin: "Админ",
       import: "Импорт", sourceHealth: "Источник данных", settings: "Настройки",
       positions: "Открытые сделки", backtest: "Тест правил", plans: "Тарифы",
@@ -695,9 +695,9 @@ const T = {
       review: "Revisión",
       tabHome: "Inicio", tabCalendar: "Calendario", tabTrades: "Operaciones", tabBehavior: "Conducta", tabMenu: "Menú",
       dashboard: "Panel", calendar: "Calendario", heatmaps: "Mapas de calor",
-      strategies: "Estrategias", assets: "Activos", myData: "Mis datos",
+      strategies: "Estrategias", myStrategy: "Mi estrategia", assets: "Activos", myData: "Mis datos",
       trades: "Operaciones", behavior: "Comportamiento", risk: "Riesgo",
-      pnl: "Ganancias y pérdidas", trends: "Tendencias", reports: "Informes",
+      pnl: "Ganancias y pérdidas", statements: "Estados financieros", cashFlow: "Flujo de caja", trends: "Tendencias", reports: "Informes",
       news: "Noticias", fundamentals: "Fundamentos", research: "Investigación", library: "Biblioteca de investigación", about: "Acerca de", admin: "Administración",
       import: "Importar", sourceHealth: "Estado de fuente", settings: "Ajustes",
       positions: "Operaciones abiertas", backtest: "Prueba de reglas", plans: "Planes",
@@ -843,7 +843,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, [lang, dir]);
 
   const t = (key: string): string => {
-    const text = getNestedValue((T as Record<string, unknown>)[lang], key) || getNestedValue(T["en"], key) || key;
+    const text = worded(getNestedValue((T as Record<string, unknown>)[lang], key) || getNestedValue(T["en"], key) || key);
     // An Arabic sentence that opens with a Latin word still has to read right to left.
     return dir === "rtl" && /^[^\u0600-\u06ff]*[A-Za-z].*[\u0600-\u06ff]/.test(text) ? "\u200f" + text : text;
   };

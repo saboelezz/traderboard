@@ -34,8 +34,8 @@ export function Works({ items }: { items: Item[] }) {
 }
 /** The study a rule rests on, as a small link; pointing at it tells what the study found. */
 export function RuleSource({ rule, items }: { rule: (typeof RULES)[number]; items: Item[] }) {
-  const i = items.find(x => x.id === rule.source);
-  return i ? <a href={sourceOf(i)} target="_blank" rel="noreferrer" title={i.found} className="text-xs text-muted-foreground hover:text-primary hover:underline">{say("Why")}: <bdi>{i.authors.slice(0, 2).map(a => a.split(" ").pop()).join(" & ")}{i.more || i.authors.length > 2 ? " et al." : ""}, {i.year}</bdi></a> : null;
+  const { lang } = useI18n(), i = items.find(x => x.id === rule.source);
+  return i ? <a href={sourceOf(i)} target="_blank" rel="noreferrer" title={i.found && (FOUND[lang]?.[i.found] ?? i.found)} className="text-xs text-muted-foreground hover:text-primary hover:underline">{say("Why")}: <bdi>{i.authors.slice(0, 2).map(a => a.split(" ").pop()).join(" & ")}{i.more || i.authors.length > 2 ? " et al." : ""}, {i.year}</bdi></a> : null;
 }
 /** Those that speak about a strategy: summed up by us first, a book and a study in turn, so both kinds are seen at once. */
 export function worksOf(items: Item[], strategy: string): Item[] {

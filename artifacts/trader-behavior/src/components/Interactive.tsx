@@ -7,7 +7,7 @@ import { CoinLogo } from "@/components/CoinLogo";
 import { Fees } from "@/components/FeeParts";
 import { hover } from "@/components/FollowTip";
 import { Ltr, Money, pct } from "@/components/MoneyBoard";
-import { ariaSort, SortButton } from "@/components/SortHead";
+import { ariaSort, SortButton, TradeSub } from "@/components/SortHead";
 import { HowTip, Inside, SumsTip, TradeTip } from "@/components/Tips";
 import { LatestTrades } from "@/components/LatestTrades";
 import { around, type DateRange } from "@/lib/dates";
@@ -28,6 +28,8 @@ import {
 import { say, spanText, when } from "@/lib/say";
 import { useHistory } from "@/lib/use-history";
 import { useTrades } from "@/lib/use-trades";
+import { adds } from "@/lib/adds";
+import { cards, fold, isPhone } from "@/lib/cards";
 import { cn } from "@/lib/utils";
 
 /**
@@ -73,7 +75,7 @@ export const tipFor = (name: ReactNode, s: Sums | undefined, hint: string, insid
 
 /** A chart can fill the window; what is in it then draws itself larger. */
 const Big = createContext(false);
-export function Panel({ title, active, onClear, right, children, className }: { title: ReactNode; active: boolean; onClear: () => void; right?: ReactNode; children: ReactNode; className?: string }) {
+export function Panel({ title, active, onClear, right, children, className, folds }: { /** Starts closed on a phone. */ folds?: boolean; title: ReactNode; active: boolean; onClear: () => void; right?: ReactNode; children: ReactNode; className?: string }) {
   const [big, setBig] = useState(false);
   useEffect(() => {
     if (!big) return;
@@ -82,13 +84,13 @@ export function Panel({ title, active, onClear, right, children, className }: { 
     return () => window.removeEventListener("keydown", key);
   }, [big]);
   const box = (large: boolean) => (
-    <section aria-label={typeof title === "string" ? title : undefined} data-panel className={cn("group/panel rounded-xl border bg-card p-3 transition-colors duration-300", active ? "border-primary/70" : "border-border", large ? "fixed inset-6 z-50 overflow-auto p-6 shadow-2xl animate-in fade-in-0 zoom-in-95 duration-150 motion-reduce:animate-none" : className)}>
-      <div className="mb-2 flex min-h-7 items-center gap-2">
+    <section ref={folds && !large ? fold : undefined} aria-label={typeof title === "string" ? title : undefined} data-panel className={cn(folds && !large && "fold", "group/panel rounded-xl border bg-card p-3 transition-colors duration-300", active ? "border-primary/70" : "border-border", large ? "fixed inset-6 max-md:inset-2 max-md:p-3 z-50 overflow-auto p-6 shadow-2xl animate-in fade-in-0 zoom-in-95 duration-150 motion-reduce:animate-none" : className)}>
+      <div className="mb-2 flex min-h-7 items-center gap-2 max-md:flex-wrap">
         <h3 className={cn("font-semibold", large ? "text-lg" : "text-sm")}>{title}</h3>
         {active && <button type="button" onClick={onClear} className="inline-flex items-center gap-0.5 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary hover:bg-primary/20">{say("Clear")}<X className="h-3 w-3" /></button>}
         <div className="ms-auto flex items-center gap-1">{right}
           <button type="button" data-enlarge onClick={() => setBig(!large)} aria-label={large ? say("Close") : say("Expand")} title={large ? say("Close (Esc)") : say("Expand")}
-            className={cn("rounded p-1 text-muted-foreground transition-opacity hover:bg-muted hover:text-foreground focus-visible:opacity-100", !large && "opacity-0 group-hover/panel:opacity-100")}>{large ? <X className="h-4 w-4" /> : <Maximize2 className="h-3.5 w-3.5" />}</button>
+            className={cn("rounded p-1 text-muted-foreground transition-opacity hover:bg-muted hover:text-foreground focus-visible:opacity-100", !large && "opacity-0 group-hover/panel:opacity-100 [@media(hover:none)]:opacity-60")}>{large ? <X className="h-4 w-4" /> : <Maximize2 className="h-3.5 w-3.5" />}</button>
         </div>
       </div>
       <Big.Provider value={large}>{children}</Big.Provider>
@@ -133,7 +135,7 @@ export function EveryTrade({ habit, trades }: { habit: string; trades: ExploreTr
   return <p className="flex justify-between gap-4 border-t border-border pt-1.5"><span className="text-muted-foreground">{say("With the trades counted under another habit")} ({whole(mine.length)})</span><Money v={mine.reduce((a, t) => a + t.net, 0)} className="font-medium" /></p>;
 }
 
-const ROW = 30;
+const ROW = isPhone() ? 40 : 30; // room for a thumb
 export interface Item { key: string; name: string; icon?: ReactNode }
 /** Bars lying down, one per item. Rows slide to their new place and bars grow or shrink when anything is clicked. */
 export function Bars({ items, by, m, picked, onPick, fixed, wide, rows: few = 8, inside }: {
@@ -156,10 +158,10 @@ export function Bars({ items, by, m, picked, onPick, fixed, wide, rows: few = 8,
           return (
             <li key={i.key} className="absolute inset-x-0 transition-[transform,opacity] duration-300 ease-out motion-reduce:transition-none"
               style={{ height: ROW, transform: `translateY(${place.get(i.key)! * ROW}px)`, opacity: dim ? 0.4 : 1 }}>
-              <button type="button" aria-pressed={!!on} onClick={e => onPick(i.key, e.ctrlKey || e.metaKey || e.shiftKey)}
+              <button type="button" aria-pressed={!!on} onClick={e => onPick(i.key, adds(e))}
                 {...tipFor(i.name, by.get(i.key), on ? say("Click again to clear") : say("Click to filter. Hold Ctrl to add."), inside && (() => inside(i.key)), all)}
-                className={cn("grid h-[28px] w-full items-center gap-2 rounded-md px-1.5 text-start text-xs transition-colors hover:bg-muted", wide ? "grid-cols-[minmax(0,60%)_minmax(0,1fr)_var(--amount)]" : "grid-cols-[minmax(0,36%)_minmax(0,1fr)_var(--amount)]", on && "bg-primary/10 ring-1 ring-inset ring-primary/60")}>
-                <span className="flex min-w-0 items-center gap-1.5">{i.icon}<span className="line-clamp-2 leading-[14px]">{i.name}</span></span>
+                className={cn("grid h-[28px] max-md:h-10 w-full items-center gap-2 rounded-md px-1.5 text-start text-xs transition-colors hover:bg-muted", wide ? "grid-cols-[minmax(0,60%)_minmax(0,1fr)_var(--amount)] max-md:grid-cols-[minmax(0,50%)_minmax(0,1fr)_var(--amount)]" : "grid-cols-[minmax(0,36%)_minmax(0,1fr)_var(--amount)]", on && "bg-primary/10 ring-1 ring-inset ring-primary/60")}>
+                <span className="flex min-w-0 items-center gap-1.5">{i.icon}<span className="line-clamp-2 leading-[14px] max-md:line-clamp-3 max-md:leading-[13px]">{i.name}</span></span>
                 <span aria-hidden className="relative h-3.5">
                   {low < 0 && high > 0 && <span className="absolute inset-y-[-4px] w-px bg-border transition-[left] duration-300" style={{ left: `${at(0)}%` }} />}
                   <span className="absolute inset-y-0 rounded-sm transition-[left,width,background-color] duration-300 ease-out motion-reduce:transition-none"
@@ -191,12 +193,17 @@ export function Columns({ ps, value, colour, text, name, short, body, picked, on
       setDrag(null);
       onPick(ps.slice(Math.min(d.a, d.b), Math.max(d.a, d.b) + 1).map(p => p.key), d.more);
     };
+    // A finger that starts on a bar and then scrolls the page chooses nothing.
+    const stop = () => setDrag(null);
     window.addEventListener("pointerup", up);
-    return () => window.removeEventListener("pointerup", up);
+    window.addEventListener("pointercancel", stop);
+    return () => { window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", stop); };
   }, [ps, onPick]);
   const { low, high } = axis([...ps.map(p => value(p.key)), line ?? null]);
   const at = (x: number) => ((x - low) / (high - low)) * 100;
-  const every = Math.max(1, Math.ceil(ps.length / (big ? 14 : labels)));
+  // On a phone only as many names as fit beside each other; Arabic and Russian months are long.
+  const fit = window.innerWidth < 768 ? Math.floor(290 / (Math.max(...ps.map(p => short(p).length)) * 6.2 + 8)) : Infinity;
+  const every = Math.max(1, Math.ceil(ps.length / Math.max(1, Math.min(big ? 14 : labels, fit))));
   const lines = [...new Set([high / 1.04, 0, low / 1.04])].filter(x => x === 0 || Math.abs(at(x) - at(0)) > 9);
   return (
     // Time runs left to right in every chart, in Arabic too, as on trading platforms.
@@ -216,9 +223,9 @@ export function Columns({ ps, value, colour, text, name, short, body, picked, on
             const dim = (drag || picked?.length) && !on;
             return (
               <button key={p.key} type="button" data-slot={p.key} aria-pressed={!!on} aria-label={`${name(p)}: ${v == null ? "–" : text(n)}`}
-                onPointerDown={e => { if (e.button === 0) { e.currentTarget.releasePointerCapture?.(e.pointerId); setDrag({ a: i, b: i, more: e.ctrlKey || e.metaKey || e.shiftKey }); } }}
+                onPointerDown={e => { if (e.button === 0) { e.currentTarget.releasePointerCapture?.(e.pointerId); setDrag({ a: i, b: i, more: adds(e) }); } }}
                 onPointerEnter={() => { if (live.current && !single) setDrag({ ...live.current, b: i }); }}
-                onClick={e => { if (e.detail === 0) onPick([p.key], e.ctrlKey || e.shiftKey); }} onDoubleClick={onOpen && (() => onOpen(p))}
+                onClick={e => { if (e.detail === 0) onPick([p.key], adds(e)); }} onDoubleClick={onOpen && (() => onOpen(p))}
                 {...hover(() => body(p))}
                 className={cn("relative h-full min-w-0 flex-1 cursor-pointer transition-[background-color,opacity] duration-200 hover:bg-muted", on && "bg-primary/10", dim && "opacity-35")}>
                 <span className={cn("absolute inset-x-[12%] mx-auto max-w-16 rounded-sm transition-[bottom,height,background-color] duration-300 ease-out motion-reduce:transition-none", faint?.(p.key) && "opacity-45")}
@@ -254,7 +261,7 @@ function Tile({ label, v, m, all, on, onClick, tip }: { label: string; v: number
       className={cn("rounded-xl border bg-card px-3 py-2.5 text-start transition-colors duration-200 enabled:hover:border-primary/60", on ? "border-primary ring-1 ring-primary/40" : "border-border")}>
       <span className="block text-xs text-muted-foreground">{label}</span>
       <Figure m={kind} v={run} className="block text-xl font-bold leading-7" />
-      <span className="block h-4 text-[11px] text-muted-foreground">{all != null && <>{say("of all:")} <Figure m={kind} v={all} /></>}</span>
+      <span className="block h-4 text-[11px] text-muted-foreground max-md:empty:hidden">{all != null && <>{say("of all:")} <Figure m={kind} v={all} /></>}</span>
     </button>
   );
 }
@@ -270,7 +277,7 @@ export default function Interactive({ range, onDates }: { range: DateRange; onDa
   const { view, change, undo, canUndo } = useHistory<View>("tb_interactive", START, read);
   const { picks, shown } = view;
   const [sort, setSort] = useState<Sort<SortBy>>({ key: "at", down: true });
-  const [more, setMore] = useState(20);
+  const [more, setMore] = useState(() => (isPhone() ? 10 : 20));
 
   const { trades: loaded, from: asked, isError, refetch } = useTrades(range.from, range.to);
 
@@ -320,7 +327,7 @@ export default function Interactive({ range, onDates }: { range: DateRange; onDa
   /** What the customer marked themself, shown once there is something. */
   const marked = (["mood", "plan"] as const).filter(d => choices[d].some(Boolean) || picks[d]?.length);
   const list = (d: Dim, extra?: { order?: readonly string[]; rows?: number; wide?: boolean; className?: string }) => (
-    <Panel title={say(DIM_TITLES[d])} active={!!picks[d]?.length} onClear={clear(d)} className={extra?.className}>
+    <Panel title={say(DIM_TITLES[d])} active={!!picks[d]?.length} onClear={clear(d)} className={extra?.className} folds={d !== "coin" && d !== "habit"}>
       <Bars items={items(d, extra?.order)} by={by[d]} m={shown} picked={picks[d]} onPick={click(d)} fixed={!!extra?.order} wide={extra?.wide} rows={extra?.rows} inside={inside(d)} />
       {d === "habit" && <HabitsOnce trades={seen.habit} />}
     </Panel>
@@ -338,7 +345,7 @@ export default function Interactive({ range, onDates }: { range: DateRange; onDa
     </th>
   );
   const cell = (t: ExploreTrade, d: Dim, body: ReactNode) => (
-    <button type="button" onClick={e => click(d)(keys[d](t), e.ctrlKey || e.metaKey || e.shiftKey)} className="max-w-full rounded px-1 text-start leading-tight hover:bg-primary/10 hover:text-primary">{body}</button>
+    <button type="button" onClick={e => click(d)(keys[d](t), adds(e))} className="max-w-full rounded px-1 text-start leading-tight hover:bg-primary/10 hover:text-primary">{body}</button>
   );
 
   return (
@@ -380,7 +387,7 @@ export default function Interactive({ range, onDates }: { range: DateRange; onDa
       <section className="rounded-xl border border-border bg-card p-3" aria-label={say("Trades")}>
         <h3 className="mb-1 text-sm font-semibold">{say("The {n} trades behind this", { n: whole(chosen.length) })}</h3>
         <div className="overflow-x-auto">
-          <table className="w-full table-fixed text-sm">
+          <table ref={cards} className="cards w-full table-fixed text-sm">
             <colgroup><col className="w-[14%]" /></colgroup>
             <thead className="text-xs text-muted-foreground"><tr>
               {head(say("Opened"), "at", false)}{head(say("Coin"), "coin", false)}<th className="w-[18%] px-2 py-1.5 text-start font-medium" aria-sort={ariaSort(sort, "amount", "side")}><SortButton id="amount" label={say("Amount")} sort={sort} onSort={setSort} /> <span aria-hidden>·</span> <SortButton id="side" label={say("Side")} sort={sort} onSort={setSort} names /></th>
@@ -391,14 +398,15 @@ export default function Interactive({ range, onDates }: { range: DateRange; onDa
               {listed.slice(0, more).map(t => (
                 <tr key={t.id} {...hover(() => <TradeTip t={t} hint={say("Click a coin, side, market or habit to show only those.")} />)} className="border-t border-border/60 hover:bg-muted/50">
                   <td className="truncate px-2 py-1">{when(t.at, { day: "numeric", month: "short", year: "numeric" })}</td>
-                  <td className="px-1 py-1">{cell(t, "coin", <><CoinLogo symbol={t.coin} size={16} className="me-1.5" /><bdi>{t.coin}</bdi></>)}</td>
+                  <td className="card-lead px-1 py-1">{cell(t, "coin", <><CoinLogo symbol={t.coin} size={16} className="me-1.5" /><bdi>{t.coin}</bdi></>)}</td>
                   <td className="whitespace-nowrap px-2 py-1"><bdi dir="ltr" className="font-semibold tabular-nums">{amt(worth(t))}</bdi> <span className="text-xs text-muted-foreground">{cell(t, "side", nameOf("side", t.side))}</span></td>
                   <td className="px-1 py-1">{cell(t, "market", nameOf("market", t.market.toLowerCase()))}</td>
                   <td className="px-1 py-1 text-muted-foreground">{t.habit && t.habit !== "liquidated" ? cell(t, "habit", nameOf("habit", t.habit)) : <span className="px-1">{namedHabit(t) ? nameOf("habit", namedHabit(t)!) : "–"}</span>}</td>
                   <td className="px-2 py-1 text-end">{t.closedAt ? spanText(heldMs(t) / 60_000) : "–"}</td>
                   <td className="whitespace-nowrap px-2 py-1 text-end">{t.liquidated && <Liquidated className="me-1" />}<Fees fees={t.fees} parts={t.feeParts} funding={t.funding}><Money v={-t.fees} /></Fees></td>
-                  <td className="px-2 py-1 text-end font-semibold"><Money v={t.net} /></td>
-                  <td className="py-1 text-center"><Link href={`/trade/${t.id}`} aria-label={say("Open this trade")} className="inline-block rounded p-1 text-primary hover:bg-primary/10"><ArrowUpRight className="h-4 w-4 rtl:-scale-x-100" /></Link></td>
+                  <td className="card-net px-2 py-1 text-end font-semibold"><Money v={t.net} /></td>
+                  <td className="card-link py-1 text-center"><Link href={`/trade/${t.id}`} aria-label={say("Open this trade")} className="inline-block rounded p-1 text-primary hover:bg-primary/10"><ArrowUpRight className="h-4 w-4 rtl:-scale-x-100" /></Link></td>
+                  <TradeSub side={nameOf("side", t.side)} at={t.at} />
                 </tr>
               ))}
             </tbody>

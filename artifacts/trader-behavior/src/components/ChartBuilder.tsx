@@ -304,7 +304,7 @@ export default function ChartBuilder({ range, onDates }: { range: DateRange; onD
               const style = look.shown[m.id], off = split !== "none" && m.unit === "money";
               return (
                 <div key={m.id} {...(off ? {} : hover(() => measureTip(m)))} className={cn("flex items-center gap-2 rounded-md px-1 py-1", off ? "opacity-50" : "hover:bg-muted")}>
-                  <label className={cn("flex min-w-0 flex-1 items-center gap-2", !off && "cursor-pointer")} title={off ? say("Set “Split by” to Nothing to see this one.") : undefined}>
+                  <label className={cn("flex min-w-0 flex-1 max-md:min-h-9 items-center gap-2", !off && "cursor-pointer")} title={off ? say("Set “Split by” to Nothing to see this one.") : undefined}>
                     <input type="checkbox" checked={!!style && !off} disabled={off} onChange={() => toggle(m)} className="h-4 w-4 shrink-0 accent-primary" />
                     <span className="min-w-0 flex-1 leading-4">{say(m.name)}</span>
                   </label>
@@ -327,7 +327,7 @@ function StyleSwitch({ value, name, onChange }: { value: Style; name: string; on
   return (
     <span className="seg shrink-0" role="group" aria-label={say("{name}: bars or a line", { name })}>
       {([["bar", BarChart3, "Bars"], ["line", LineIcon, "Line"]] as const).map(([s, Icon, label]) => (
-        <button key={s} type="button" aria-pressed={value === s} aria-label={say(label)} title={say(label)} onClick={() => onChange(s)} className={cn("p-1", value === s ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-background")}><Icon className="h-3 w-3" /></button>
+        <button key={s} type="button" aria-pressed={value === s} aria-label={say(label)} title={say(label)} onClick={() => onChange(s)} className={cn("p-1 max-md:px-3", value === s ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-background")}><Icon className="h-3 w-3" /></button>
       ))}
     </span>
   );

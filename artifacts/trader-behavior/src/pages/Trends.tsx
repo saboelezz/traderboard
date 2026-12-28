@@ -35,6 +35,8 @@ import { useTrendsTemplate, useTrendsText, type TrendsKey } from "@/lib/trends-t
 import { useHistory } from "@/lib/use-history";
 import { useKept } from "@/lib/use-kept";
 import { useTrades } from "@/lib/use-trades";
+import { adds } from "@/lib/adds";
+import { cards } from "@/lib/cards";
 import { cn } from "@/lib/utils";
 
 /**
@@ -214,7 +216,7 @@ export default function Trends() {
       [tx("winRate"), "pct", a.winRate, b.winRate], [tx("trades"), "count", a.finished, b.finished], [tx("perDay"), "ratio", a.tradesPerDay, b.tradesPerDay]]} />
   ); }) : {});
   const card = (title: string, term: Term, way: Way | null, line: ReactNode, body: ReactNode, right?: ReactNode, fixed?: boolean) => (
-    <Panel title={<Explain wrap term={term}>{title}</Explain>} active={!!picks.time?.length} onClear={clear("time")} right={<><Tag way={fixed && only ? null : way} />{right}</>}>
+    <Panel folds={["behaviouralCost", "disciplineScore", "sizeRatio"].includes(term)} title={<Explain wrap term={term}>{title}</Explain>} active={!!picks.time?.length} onClear={clear("time")} right={<><Tag way={fixed && only ? null : way} />{right}</>}>
       <p className="mb-2 min-h-10 text-sm leading-relaxed">{fixed && only && body ? <span className="text-muted-foreground">{say("This one counts all your trades. It can't be split by what you chose.")}</span> : line}</p>
       <div className={cn(fixed && only && "opacity-60")}>{body}</div>
     </Panel>
@@ -317,7 +319,7 @@ export default function Trends() {
 
       <section className="rounded-xl border border-border bg-card overflow-x-auto">
         <h2 className="font-semibold px-4 pt-4 pb-2 sticky start-0 w-fit">{tx("table")}</h2>
-        <table className="w-full text-sm">
+        <table ref={cards} className="cards w-full text-sm">
           <thead>
             <tr className="text-muted-foreground">
               {(["month", ...COLUMNS.map(c => c.k)] as TrendsKey[]).map((k, i) => (
@@ -333,13 +335,13 @@ export default function Trends() {
               return (
                 <tr key={m.month} className={cn("border-t border-border/60 transition-colors hover:bg-muted/50", on && "bg-primary/10", !!picks.time?.length && !on && "opacity-50", m.finished < MIN_TRADES && "text-muted-foreground")}>
                   <td className="ps-3 px-3 py-1.5 whitespace-nowrap">
-                    <button type="button" aria-pressed={on} onClick={e => pickTime([m.month], e.ctrlKey || e.metaKey || e.shiftKey)} onDoubleClick={() => zoomTo(m.from, m.to)} {...tipFor(capital(m.month), sumsOf.time.get(m.month), hint, () => inside("time")(m.month), all)}
+                    <button type="button" aria-pressed={on} onClick={e => pickTime([m.month], adds(e))} onDoubleClick={() => zoomTo(m.from, m.to)} {...tipFor(capital(m.month), sumsOf.time.get(m.month), hint, () => inside("time")(m.month), all)}
                       className="rounded px-1 py-0.5 text-start hover:bg-primary/10 hover:text-primary">{capital(m.month)}{m.partial && <span className="text-xs text-muted-foreground"> · {tx("soFar")}</span>}</button>
                   </td>
                   {COLUMNS.map(c => {
                     const v = c.of(m), fixed = !c.m && only;
                     return (
-                      <td key={c.k} className={cn("px-3 py-1.5 text-end whitespace-nowrap last:pe-4", fixed && "opacity-60")}>
+                      <td key={c.k} className={cn("px-3 py-1.5 text-end whitespace-nowrap last:pe-4", c.k === "result" && "card-net", fixed && "opacity-60")}>
                         {v == null ? <Dash /> : c.m && m.finished ? <Sourced m={c.m} name={tx(c.k)} about={capital(m.month)} from={m.from} to={m.to} where={idsIn(m.month)}>{c.show(v)}</Sourced>
                           : c.show(v)}
                       </td>
@@ -369,7 +371,7 @@ function Behind({ trades, from, to }: { trades: SourceTrade[]; from: string; to:
   };
   const { habits, mood } = useBehaviorLines(useReviewData({ from, to }).data);
   return (
-    <Block title={say("What made this result")} note={say("Each line opens the page that shows it in full, for the same dates.")}>
+    <Block folds title={say("What made this result")} note={say("Each line opens the page that shows it in full, for the same dates.")}>
       <Lines rows={[
         habits,
         ends("held", Clock, `/trades?${dates}&made=held`, t("nav.trades")),

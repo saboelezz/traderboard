@@ -11,6 +11,7 @@ import { useReviewData, type Pattern } from "@/lib/review-data";
 import { useReviewText, type ReviewKey } from "@/lib/review-text";
 import { say, percent } from "@/lib/say";
 import { sorted } from "@/lib/sort";
+import { cards } from "@/lib/cards";
 import { cn } from "@/lib/utils";
 
 /** What each habit made or lost, side by side with the other trades. On Behavior; other pages show one line of it. */
@@ -51,7 +52,7 @@ export default function HabitResults({ from, to }: { from: string; to: string })
       <p className="mb-2 max-w-3xl text-xs text-muted-foreground">{seen.length > 0 ? say("Your trades in these dates, checked for habits that research links to losing money: what each one made or lost, next to your other trades.") : say("No costly habit in these dates. Well done.")}</p>
       {seen.length > 0 && (
         <div className="-mx-4 overflow-x-auto">
-          <table className="w-full text-sm">
+          <table ref={cards} className="cards w-full text-sm">
             <thead className="text-xs text-muted-foreground"><tr className="border-b border-border">{head("name", say("Habit"), true)}{head("net", rx("colResult"))}{head("trades", rx("colTrades"))}{head("avg", say("Average trade"))}{head("rate", rx("winRate"))}</tr></thead>
             <tbody>
               {sorted(seen, value, sort.down).map(p => (
@@ -62,9 +63,9 @@ export default function HabitResults({ from, to }: { from: string; to: string })
                   <td className={TD}>
                     <span className="font-medium">{rx(p.id)}</span>
                     {p.id === data.costliest && <span className="ms-2 whitespace-nowrap rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">{rx("costliest")}</span>}
-                    <span className="block max-w-xl text-[11px] leading-4 text-muted-foreground">{rule(p)}{!p.comparable && <> {rx("tooFew", { n: 5 })}</>}</span>
+                    <span className="card-more block max-w-xl text-[11px] leading-4 text-muted-foreground">{rule(p)}{!p.comparable && <> {rx("tooFew", { n: 5 })}</>}</span>
                   </td>
-                  <td className={cn(TD, "whitespace-nowrap text-end font-semibold")}><Sourced m="net" name={rx(p.id)} where={{ pattern: p.id }}><Amount v={p.net} /></Sourced></td>
+                  <td className={cn(TD, "card-net whitespace-nowrap text-end font-semibold")}><Sourced m="net" name={rx(p.id)} where={{ pattern: p.id }}><Amount v={p.net} /></Sourced></td>
                   <td className={cn(TD, "text-end")}><Ltr>{p.trades.toLocaleString("en-US")}</Ltr></td>
                   <td className={cn(TD, "whitespace-nowrap text-end")}><Money value={p.avgNet} />{p.comparable && beside(<>{say("Other trades")}: <Money value={p.otherAvgNet} /></>)}</td>
                   <td className={cn(TD, "whitespace-nowrap text-end")}><Ltr>{pct(p.winRate)}</Ltr>{p.comparable && beside(<>{say("Other trades")}: <Ltr>{pct(p.otherWinRate)}</Ltr></>)}</td>

@@ -9,8 +9,10 @@ part of the result before fees.
 Exchanges name a taker fee (an order filled at once) and a maker fee (an order that waited in the book, which costs less
 and is sometimes paid back). The stored orders do not say which one they were, but on futures the rate does.
 """
+import asyncio
 import re
 from bisect import bisect_left, bisect_right
+from operator import attrgetter
 from typing import Any, NamedTuple
 
 from .clock import from_ms, to_ms
@@ -31,6 +33,9 @@ class Order(NamedTuple):
     quantity: float
     price: float
     fee: float
+
+
+_time = attrgetter("at")
 
 
 def kind_of(market: str, symbol: str, quantity: float, price: float, fee: float) -> str:
@@ -86,8 +91,7 @@ def _when(t: Trade, orders: list[Order], kinds: Parts) -> Parts | None:
         return None
     if t["is_open"]:
         return None if t["liquidated"] else {"open": whole, "close": 0, "liquidation": 0}
-    times = [o.at for o in orders]
-    mine = orders[bisect_left(times, t["opened_ms"]):bisect_right(times, t["closed_ms"])] if t["closed_ms"] is not None else []
+    mine = orders[bisect_left(orders, t["opened_ms"], key=_time):bisect_right(orders, t["closed_ms"], key=_time)] if t["closed_ms"] is not None else []
     if not mine:
         return None
     entering = "buy" if t["long"] else "sell"
@@ -129,14 +133,20 @@ def _when(t: Trade, orders: list[Order], kinds: Parts) -> Parts | None:
 async def add_fee_parts(pool: Any, user: str, trades: list[Trade]) -> None:
     """Gives every trade `fee_parts`."""
     built = [t for t in trades if group_of(t["source_key"]) and not t["is_open"] and t["closed_ms"] is not None]
-    orders: dict[str, list[Order]] = {}
+    rows = []
     if built:
         rows = await pool.fetch("""select exchange, market, symbol, position_side, executed_at, side, quantity, price, fee from trade_fills
             where user_id = $1 and symbol = any($2::text[]) and executed_at >= $3 and executed_at <= $4 order by executed_at, id""",
                                 user, list({t["symbol"] for t in built}), from_ms(min(t["opened_ms"] for t in built)), from_ms(max(t["closed_ms"] for t in built)))
-        for r in rows:
-            orders.setdefault(f"fill:{r['exchange']}:{r['market']}:{r['symbol']}:{r['position_side']}", []).append(
-                Order(to_ms(r["executed_at"]), r["side"], r["quantity"], r["price"], r["fee"]))
+    # Beside the other requests: thousands of orders take a moment.
+    await asyncio.to_thread(_add, trades, rows)
+
+
+def _add(trades: list[Trade], rows: list[Any]) -> None:
+    orders: dict[str, list[Order]] = {}
+    for r in rows:
+        orders.setdefault(f"fill:{r['exchange']}:{r['market']}:{r['symbol']}:{r['position_side']}", []).append(
+            Order(to_ms(r["executed_at"]), r["side"], r["quantity"], r["price"], r["fee"]))
     for t in trades:
         t["fee_parts"] = parts_of(t, orders.get(group_of(t["source_key"]) or "", []))
 

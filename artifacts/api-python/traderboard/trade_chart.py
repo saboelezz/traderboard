@@ -11,7 +11,7 @@ from starlette.responses import Response
 
 from . import settings
 from .answers import answer
-from .auth import EXAMPLE_USER, viewer
+from .auth import EXAMPLE_USERS, viewer
 from .clock import from_ms, now_ms, request_clock, to_ms
 from .coin_moves import pair_of
 from .currency import asked_currency
@@ -170,7 +170,7 @@ async def trade_chart(request: Request, number: str, user: str = Depends(viewer)
     now = now_ms()
     opened, closed, futures = t["opened_ms"], t["closed_ms"] if t["closed_ms"] is not None else now, t["instrument_type"] == "futures"
     # The example account's prices are invented, so real candles would not fit them.
-    pair = None if user == EXAMPLE_USER else pair_of(t["symbol"], t["asset"])
+    pair = None if user in EXAMPLE_USERS else pair_of(t["symbol"], t["asset"])
     start, end = chart_span(opened, closed)
     end = min(end, now)
 

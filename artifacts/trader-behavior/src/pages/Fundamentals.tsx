@@ -23,9 +23,10 @@ import { addDays, datesQuery, localDay } from "@/lib/dates";
 import { getJson } from "@/lib/get-json";
 import { useI18n } from "@/lib/i18n";
 import { beside, moodBefore, short, SPANS, story, type Mood, type Span } from "@/lib/market-parts";
-import { say, when, percent } from "@/lib/say";
+import { listed, say, when, percent } from "@/lib/say";
 import { sorted } from "@/lib/sort";
 import { useDates } from "@/lib/use-dates";
+import { cards } from "@/lib/cards";
 import { cn } from "@/lib/utils";
 
 /**
@@ -136,17 +137,17 @@ function Where({ data, span }: { data: MarketData; span: Span }) {
   ];
   const keys: PartId[] = ["btc", "eth", "big", "small", "dollars"];
   return (
-    <Panel icon={PieChart} title={say("Where the money is")} note={say("The rows overlap: each one leaves out a little more of the biggest coins.")}>
-      <div className="flex h-3 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={keys.map(k => `${partName[k]} ${pct(data.parts[k].share)}`).join(", ")}>
+    <Panel folds icon={PieChart} title={say("Where the money is")} note={say("The rows overlap: each one leaves out a little more of the biggest coins.")}>
+      <div className="flex h-3 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={listed(keys.map(k => `${partName[k]} ${pct(data.parts[k].share)}`))}>
         {keys.map(k => <span key={k} style={{ width: `${data.parts[k].share * 100}%`, background: PAINT[k] }} {...hover(() => (
-          <TipBox title={partName[k]} sub={k === "big" ? data.bigNames.join(", ") : undefined} lines={[{ name: say("Worth"), value: large(data.parts[k].size) }, { name: say("Share of the market"), value: <Ltr>{pct(data.parts[k].share)}</Ltr> }, { name: spanName(span), value: <Move v={data.parts[k].change[span]} /> }]} />
+          <TipBox title={partName[k]} sub={k === "big" ? listed(data.bigNames) : undefined} lines={[{ name: say("Worth"), value: large(data.parts[k].size) }, { name: say("Share of the market"), value: <Ltr>{pct(data.parts[k].share)}</Ltr> }, { name: spanName(span), value: <Move v={data.parts[k].change[span]} /> }]} />
         ))} />)}
       </div>
       <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
         {keys.map(k => <li key={k} className="inline-flex items-center gap-1.5"><span aria-hidden className="h-2 w-2 rounded-full" style={{ background: PAINT[k] }} />{partName[k]} <Ltr className="font-semibold">{pct(data.parts[k].share)}</Ltr></li>)}
       </ul>
       <div className="-mx-4 mt-3 overflow-x-auto">
-        <table className="w-full text-sm">
+        <table ref={cards} className="cards w-full text-sm">
           <thead className="text-xs text-muted-foreground"><tr className="border-b border-border">
             <th className={cn(TH, "text-start")}>{say("Part of the market")}</th><th className={cn(TH, "text-end")}>{say("Worth")}</th>
             {SPANS.map(s => <th key={s} className={cn(TH, "whitespace-nowrap text-end", s === span && "font-semibold text-foreground")}>{spanName(s)}</th>)}
@@ -159,7 +160,7 @@ function Where({ data, span }: { data: MarketData; span: Span }) {
                   id !== "all" && { name: say("Change of its share, in points"), value: <Move v={part.shareChange[span]} points /> }, !!tag && { name: say("On TradingView"), value: <Ltr>{tag}</Ltr> }]} />
               ))}>
                 <td className={TD}><span className="font-medium">{name}</span></td>
-                <td className={cn(TD, "text-end font-semibold")}>{large(part.size)}</td>
+                <td className={cn(TD, "card-net text-end font-semibold")}>{large(part.size)}</td>
                 {SPANS.map(s => <td key={s} className={cn(TD, "text-end", s === span && "font-semibold")}><Move v={part.change[s]} /></td>)}
                 <td className={cn(TD, "whitespace-nowrap text-end")}><Ltr>{pct(part.share)}</Ltr>{id !== "all" && <span className="block text-[11px] leading-4"><Move v={part.shareChange[span]} points /></span>}</td>
                 <td className={TD}><Spark line={part.week} /></td>
@@ -198,7 +199,7 @@ function YouInMarket() {
   };
   const side = (k: string) => data?.side.find(s => s.key === k), a = side("with"), b = side("against"), now = data?.week.find(w => w.key === data.now.week);
   return (
-    <Panel icon={Compass} title={say("You and the market")} note={say("Your finished trades, by what Bitcoin did in the week before you opened them.")} aside={<DateChooser value={dates} onChange={setDates} />}>
+    <Panel folds icon={Compass} title={say("You and the market")} note={say("Your finished trades, by what Bitcoin did in the week before you opened them.")} aside={<DateChooser value={dates} onChange={setDates} />}>
       {!data ? <Skeleton className="h-40 rounded-lg" /> : !data.finished ? <p className="text-sm text-muted-foreground">{say("No finished trades")}</p>
         : !data.known ? <p className="text-sm text-muted-foreground">{say("Bitcoin's prices can't be read right now. Please try again later.")}</p> : <>
           <p className="mb-3 text-sm">
@@ -226,7 +227,7 @@ function YourCoins({ data, span }: { data: MarketData; span: Span }) {
     <Panel icon={Coins} title={say("Your coins in the market")} note={say("The coins you traded in the last {n} days or hold now.", { n: data.yourDays })}>
       {!data.yours.length ? <p className="text-sm text-muted-foreground">{say("Your coins show here once you have trades.")} <Link href="/import" className="text-primary hover:underline">{say("Import trades")}</Link></p> : (
         <div className="-mx-4 overflow-x-auto">
-          <table className="w-full text-sm">
+          <table ref={cards} className="cards w-full text-sm">
             <thead className="text-xs text-muted-foreground"><tr className="border-b border-border">
               {head("coin", say("Coin"))}{head("net", say("Your result"))}{held && head("held", say("You hold"))}{head("price", say("Price"))}{SPANS.map(s => head(s, spanName(s)))}{head("btc", say("Compared with Bitcoin"))}{head("share", say("Share of the market"))}
             </tr></thead>
@@ -236,7 +237,7 @@ function YourCoins({ data, span }: { data: MarketData; span: Span }) {
                   <TipBox title={c.name} lines={[{ name: say("Place by size"), value: <Ltr>{c.rank}</Ltr> }, { name: say("Worth"), value: large(c.size) }, { name: say("Compared with Bitcoin, {span}", { span: spanName(span) }), value: <Move v={against(c)} /> }, { name: say("Your trades"), value: <Ltr>{c.trades}</Ltr> }, c.trades > 0 && { name: say("Net P&L"), value: <Amount v={c.net} />, strong: true }]} />
                 ))}>
                   <td className={cn(TD, "whitespace-nowrap")}><span className="inline-flex items-center gap-2"><CoinLogo symbol={c.symbol} size={20} /><span><Link href={coinPage(c.symbol, addDays(localDay(), 1 - data.yourDays), localDay())} className="block font-medium leading-4 hover:text-primary hover:underline">{c.symbol}</Link><span className="block text-[11px] leading-4 text-muted-foreground">{c.name}</span></span></span></td>
-                  <td className={cn(TD, "whitespace-nowrap text-end")}>{c.trades ? <><Amount v={c.net} className="font-semibold" /><span className="block text-[11px] leading-4 text-muted-foreground">{say("[n|# trade|# trades]", { n: c.trades })}</span></> : "–"}</td>
+                  <td className={cn(TD, "card-net whitespace-nowrap text-end")}>{c.trades ? <><Amount v={c.net} className="font-semibold" /><span className="block text-[11px] leading-4 text-muted-foreground">{say("[n|# trade|# trades]", { n: c.trades })}</span></> : "–"}</td>
                   {held && <td className={cn(TD, "whitespace-nowrap text-end")}>{c.held ? <Ltr>{amt(c.held)}</Ltr> : "–"}</td>}
                   <td className={cn(TD, "whitespace-nowrap text-end")}><Ltr>{dollars(c.price.toLocaleString("en-US", { maximumSignificantDigits: c.price >= 1000 ? 6 : 4 }))}</Ltr></td>
                   {SPANS.map(s => <td key={s} className={cn(TD, "text-end", s === span && "font-semibold")}><Move v={c.change[s]} /></td>)}
@@ -260,7 +261,7 @@ function BigNews() {
   const list = [...big.filter(a => a.lang === lang), ...big.filter(a => a.lang !== lang)].slice(0, 5).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
   if (!list.length) return null;
   return (
-    <Panel icon={Newspaper} title={say("News that can move the market")} aside={<Link href="/news?topic=big" className="text-xs font-medium text-primary hover:underline">{say("All of it")}</Link>}>
+    <Panel folds icon={Newspaper} title={say("News that can move the market")} aside={<Link href="/news?topic=big" className="text-xs font-medium text-primary hover:underline">{say("All of it")}</Link>}>
       <ul className="-mx-4 divide-y divide-border/60">
         {list.map(a => <li key={a.id}><Story a={a} day /></li>)}
       </ul>
@@ -278,7 +279,7 @@ function Sources({ data }: { data: MarketData }) {
     [say("Big economic dates"), <><Out href="https://www.bls.gov/schedule/">US Bureau of Labor Statistics</Out>, <Out href="https://www.federalreserve.gov/newsevents/calendar.htm">Federal Reserve</Out>, <Out href="https://www.bea.gov/news/schedule">US Bureau of Economic Analysis</Out></>],
   ];
   return (
-    <Panel icon={RadioTower} title={say("Where the numbers come from")} note={say("Read again every {n} seconds. When a source stops answering, the next one takes over by itself.", { n: data.every })}>
+    <Panel folds icon={RadioTower} title={say("Where the numbers come from")} note={say("Read again every {n} seconds. When a source stops answering, the next one takes over by itself.", { n: data.every })}>
       <div className="grid gap-x-8 gap-y-3 lg:grid-cols-2">
         <div>
           <h3 className="text-xs font-semibold text-muted-foreground">{say("Sizes and prices")}</h3>
@@ -349,7 +350,7 @@ const ABOUT: Record<string, () => string> = {
 function BigDates({ dates }: { dates: MarketData["dates"] }) {
   const today = localDay();
   return dates.length > 0 && (
-    <Panel icon={CalendarDays} title={say("Big economic dates")} note={say("Prices can move fast around these.")}>
+    <Panel folds icon={CalendarDays} title={say("Big economic dates")} note={say("Prices can move fast around these.")}>
       <ul className="space-y-1.5">
         {dates.slice(0, 6).map(e => {
           const left = Math.round((Date.parse(e.date) - Date.parse(today)) / 86_400_000);

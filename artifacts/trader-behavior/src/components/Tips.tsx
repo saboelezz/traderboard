@@ -10,6 +10,7 @@ import { useDimNames } from "@/lib/dim-names";
 import { SHOWN, keysFor, naturalStep, sums, sumsBy, valueOf, type Dim, type Shown, type Sums } from "@/lib/explore";
 import { getJson } from "@/lib/get-json";
 import type { ReportTrade } from "@/lib/report";
+import { sizeText } from "@/lib/forex";
 import { say, spanText, when, percent } from "@/lib/say";
 import { MEASURES, behind, matches, topTrade, type MeasureKey, type SourceSpec, type SourceTrade, type Unit, type Where } from "@/lib/source";
 import { tradeHere, useTrades } from "@/lib/use-trades";
@@ -173,7 +174,7 @@ export function TradesTip({ title, sub, from, to, where, keep, hint, lines, m, s
 }
 
 const price = (n: number) => <Ltr>{n.toLocaleString("en-US", { maximumSignificantDigits: 7 })}</Ltr>;
-type TipTrade = Pick<ReportTrade, "symbol" | "side" | "market" | "at" | "closedAt" | "gross" | "fees" | "net" | "habit" | "mood" | "planFollowed"> & Partial<Pick<ReportTrade, "entry" | "exit" | "size">>;
+type TipTrade = Pick<ReportTrade, "symbol" | "side" | "market" | "at" | "closedAt" | "gross" | "fees" | "net" | "habit" | "mood" | "planFollowed"> & Partial<Pick<ReportTrade, "entry" | "exit" | "size" | "lots">>;
 /** Everything about one trade. */
 export function TradeTip({ t, hint }: { t: TipTrade; hint?: string }) {
   const names = useDimNames(), open = !t.closedAt;
@@ -183,7 +184,7 @@ export function TradeTip({ t, hint }: { t: TipTrade; hint?: string }) {
       lines={[
         { name: say("Opened"), value: when(t.at, { dateStyle: "medium", timeStyle: "short" }) },
         { name: say("Time held"), value: open ? say("Still open") : spanText((Date.parse(t.closedAt!) - Date.parse(t.at)) / 60_000) },
-        t.entry != null && { name: say("Entry"), value: price(t.entry) }, t.exit != null && { name: say("Exit"), value: price(t.exit) }, t.size != null && { name: say("Size"), value: price(t.size) },
+        t.entry != null && { name: say("Entry"), value: price(t.entry) }, t.exit != null && { name: say("Exit"), value: price(t.exit) }, t.size != null && { name: say("Size"), value: t.lots ? sizeText(t.size, t.lots) : price(t.size) },
         !open && { name: say("Before fees"), value: <Amount v={t.gross} /> }, { name: say("Fees"), value: <Amount v={-t.fees} /> },
         !!t.habit && { name: say("Habit"), value: names("habit", t.habit) }, !!t.mood && { name: say("Mood"), value: names("mood", t.mood) }, t.planFollowed != null && { name: say("On plan?"), value: names("plan", t.planFollowed ? "yes" : "no") },
         !open && { name: say("Net P&L"), value: <Amount v={t.net} />, strong: true },
@@ -197,7 +198,7 @@ export function TopTradeTip({ way, from, to, where }: { way: "best" | "worst"; f
   return t ? <TradeTip t={t} hint={say("Click to open the trade")} /> : <TipBox title={say("Trade")}>{!trades && !isError ? <Waiting /> : <p>{say("No trades")}</p>}</TipBox>;
 }
 
-interface Story { trade: { symbol: string; direction: string; instrumentType: string; timestamp: string; closedAt: string | null; positionSize: number; entryPrice: number; exitPrice: number | null; fees: number; net: number | null; mood: string | null; planFollowed: boolean | null; isOpen: boolean }; habits: string[] }
+interface Story { trade: { symbol: string; direction: string; instrumentType: string; timestamp: string; closedAt: string | null; positionSize: number; lots?: number | null; entryPrice: number; exitPrice: number | null; fees: number; net: number | null; mood: string | null; planFollowed: boolean | null; isOpen: boolean }; habits: string[] }
 /** One trade a link leads to: from a list that is here, else asked for. */
 export function TradeByIdTip({ id }: { id: number }) {
   const client = useQueryClient(), here = useMemo(() => tradeHere(client, id), [client, id]);
@@ -206,7 +207,7 @@ export function TradeByIdTip({ id }: { id: number }) {
   if (here) return <TradeTip t={here} hint={hint} />;
   if (!data) return isError ? <TipBox title={hint} /> : <TipBox title={say("Trade")}><Waiting /></TipBox>;
   const t = data.trade, net = t.net ?? 0;
-  return <TradeTip hint={hint} t={{ symbol: t.symbol, side: /long|buy/i.test(t.direction) ? "long" : "short", market: t.instrumentType, at: t.timestamp, closedAt: t.isOpen ? null : t.closedAt, entry: t.entryPrice, exit: t.exitPrice, size: t.positionSize,
+  return <TradeTip hint={hint} t={{ symbol: t.symbol, side: /long|buy/i.test(t.direction) ? "long" : "short", market: t.instrumentType, at: t.timestamp, closedAt: t.isOpen ? null : t.closedAt, entry: t.entryPrice, exit: t.exitPrice, size: t.positionSize, lots: t.lots,
     fees: t.fees, net, gross: net + t.fees, habit: data.habits[0] ?? null, mood: t.mood, planFollowed: t.planFollowed }} />;
 }
 

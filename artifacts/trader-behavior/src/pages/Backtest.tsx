@@ -23,6 +23,7 @@ import { getJson } from "@/lib/get-json";
 import { press } from "@/lib/press";
 import { useRuleTemplate, useRuleText, type RuleKey } from "@/lib/rule-text";
 import { useReviewText } from "@/lib/review-text";
+import { cards, fold } from "@/lib/cards";
 import { cn } from "@/lib/utils";
 
 /**
@@ -261,9 +262,9 @@ export default function Backtest() {
       )}
 
       {data.months.length > 0 && (
-        <div className="rounded-xl border border-border bg-card overflow-x-auto">
-          <h2 className="font-semibold px-4 pt-4 pb-2">{tx("monthsTitle")}</h2>
-          <table className="w-full text-sm">
+        <div ref={fold} className="fold rounded-xl border border-border bg-card overflow-x-auto">
+          <h2 className="font-semibold px-4 pt-4 pb-2 max-md:py-3.5">{tx("monthsTitle")}</h2>
+          <table ref={cards} className="cards w-full text-sm">
             <thead>
               <tr className="text-muted-foreground">
                 <th className="text-start font-medium px-4 py-2">{tx("month")}</th>
@@ -294,7 +295,7 @@ export default function Backtest() {
       {anyOn && data.skipped.length > 0 && (
         <div className="rounded-xl border border-border bg-card overflow-x-auto">
           <h2 className="font-semibold px-4 pt-4 pb-2">{tx("skippedTitle")}</h2>
-          <table className="w-full text-sm">
+          <table ref={cards} className="cards w-full text-sm">
             <thead>
               <tr className="text-muted-foreground">
                 <th className="text-start font-medium px-4 py-2">{tx("date")}</th>
@@ -307,9 +308,10 @@ export default function Backtest() {
               {shown.map(s => (
                 <tr key={s.id} className="border-t border-border/60" {...hover(() => <TradeByIdTip id={s.id} />)} {...press(() => go(`/trade/${s.id}`))}>
                   <td className="px-4 py-2 whitespace-nowrap"><bdi>{fmt.stamp.format(new Date(s.openedAt))}</bdi></td>
-                  <td className="px-3 py-2 whitespace-nowrap"><Link href={`/trade/${s.id}`} className="text-primary hover:underline"><CoinLogo symbol={s.symbol} size={18} className="me-2" /><bdi dir="ltr">{s.symbol}</bdi></Link> <span className="text-xs text-muted-foreground">{marketName(s.market)}</span></td>
+                  <td className="card-lead px-3 py-2 whitespace-nowrap"><Link href={`/trade/${s.id}`} className="text-primary hover:underline"><CoinLogo symbol={s.symbol} size={18} className="me-2" /><bdi dir="ltr">{s.symbol}</bdi></Link> <span className="text-xs text-muted-foreground">{marketName(s.market)}</span></td>
                   <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">{tx(`shortRule_${s.rule}` as RuleKey)}</td>
-                  <td className="px-4 py-2 text-end whitespace-nowrap"><Money v={s.net} /></td>
+                  <td className="card-net px-4 py-2 text-end whitespace-nowrap"><Money v={s.net} /></td>
+                  <td className="card-sub md:hidden">{tx(`shortRule_${s.rule}` as RuleKey)}</td>
                 </tr>
               ))}
             </tbody>

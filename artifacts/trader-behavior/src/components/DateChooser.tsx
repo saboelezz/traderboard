@@ -50,33 +50,33 @@ export default function DateChooser({ value, onChange, name, extra, without = []
     const to = step(value, by), Icon = by < 0 ? ChevronLeft : ChevronRight, label = by < 0 ? say("Previous period") : say("Next period");
     return (
       <button type="button" onClick={() => to && onChange(to)} disabled={!to} aria-label={label} title={to ? `${label}: ${rangeName(to)}` : label}
-        className="btn btn-outline grid h-9 w-9 shrink-0 place-items-center rounded-full disabled:opacity-35"><Icon aria-hidden className="h-4 w-4 rtl:rotate-180" /></button>
+        className="btn btn-outline grid h-9 w-9 max-md:h-10 max-md:w-10 shrink-0 place-items-center rounded-full disabled:opacity-35"><Icon aria-hidden className="h-4 w-4 rtl:rotate-180" /></button>
     );
   };
   const item = (label: string, on: boolean, r: DateRange) => (
     <button key={label} type="button" aria-pressed={on} onClick={() => choose(r)}
-      className={cn("rounded-full px-3 py-1 text-start text-xs font-medium transition-colors", on ? "bg-primary text-primary-foreground" : "hover:bg-primary/12 hover:text-primary")}>{label}</button>
+      className={cn("rounded-full px-3 py-1 max-md:min-h-10 max-md:text-[13px] text-start text-xs font-medium transition-colors", on ? "bg-primary text-primary-foreground" : "hover:bg-primary/12 hover:text-primary")}>{label}</button>
   );
 
   return (
-    <div className={cn("flex items-center gap-1.5", className)}>
+    <div className={cn("flex min-w-0 max-w-full items-center gap-1.5", className)}>
       {arrows && arrow(-1)}
       <Popover open={open} onOpenChange={show}>
         <PopoverTrigger aria-label={`${say("Choose dates")}: ${title}${days && days !== title ? `, ${days}` : ""}`} title={say("Choose dates")}
           className={cn("min-w-0 text-start transition-colors", look === "bar"
-            ? "btn btn-outline inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm"
+            ? "btn btn-outline inline-flex h-9 max-md:h-10 items-center gap-2 rounded-full px-4 max-md:px-3 text-sm"
             : cn("flex w-full items-center gap-1.5 rounded-lg border px-2 py-1 font-semibold", look === "tile" ? "border-white/40 bg-white/15 hover:bg-white/25" : "border-border bg-background hover:border-primary/60"))}>
-          {!long(title) && <CalendarDays aria-hidden className={cn("h-4 w-4 shrink-0", look !== "tile" && "text-primary")} />}
-          <span className={cn("truncate font-semibold", long(title) && "text-sm")}>{title}</span>
+          {!long(title) && <CalendarDays aria-hidden className={cn("h-4 w-4 shrink-0", look === "bar" && "max-md:hidden", look !== "tile" && "text-primary")} />}
+          <span className={cn("truncate font-semibold", look === "bar" && "max-md:shrink-0", long(title) && "text-sm")}>{title}</span>
           {look === "bar" && days && days !== title && <span className="truncate text-xs text-muted-foreground"><bdi>{days}</bdi></span>}
           <ChevronDown aria-hidden className={cn("h-4 w-4 shrink-0 opacity-70 transition-transform", look !== "bar" && "ms-auto", open && "rotate-180")} />
         </PopoverTrigger>
-        <PopoverContent align={look === "bar" ? "end" : "start"} sideOffset={8} className="flex w-auto rounded-2xl p-0">
-          <div className="flex w-44 flex-col gap-3 border-e border-border p-3">
-            {extra && <div className="flex flex-col gap-0.5"><p className="px-3 pb-0.5 text-[11px] font-semibold text-muted-foreground">{extra.title}</p>{extra.items.map(x => item(x.name, x.name === title, x.range))}</div>}
+        <PopoverContent align={look === "bar" ? "end" : "start"} sideOffset={8} className="sheet flex w-auto max-md:flex-col rounded-2xl p-0">
+          <div className="flex w-44 max-md:w-full flex-col gap-3 max-md:gap-1.5 border-e max-md:border-e-0 max-md:border-b border-border p-3 max-md:p-2">
+            {extra && <div className="flex flex-col max-md:flex-row max-md:flex-wrap gap-0.5"><p className="max-md:basis-full px-3 pb-0.5 text-[11px] font-semibold text-muted-foreground">{extra.title}</p>{extra.items.map(x => item(x.name, x.name === title, x.range))}</div>}
             {GROUPS.map(g => ({ ...g, keys: g.keys.filter(k => !without.includes(k)) })).filter(g => g.keys.length).map(g => (
-              <div key={g.title} className="flex flex-col gap-0.5">
-                <p className="px-3 pb-0.5 text-[11px] font-semibold text-muted-foreground">{say(g.title)}</p>
+              <div key={g.title} className="flex flex-col max-md:flex-row max-md:flex-wrap gap-0.5">
+                <p className="max-md:basis-full px-3 pb-0.5 text-[11px] font-semibold text-muted-foreground">{say(g.title)}</p>
                 {g.keys.map(k => item(dateKeyName(k), !name && value.preset === k, datesOf(k)))}
               </div>
             ))}
@@ -86,7 +86,7 @@ export default function DateChooser({ value, onChange, name, extra, without = []
               <p className="text-xs font-semibold text-muted-foreground">{say("Your own dates")}</p>
               <DateInputs from={a} to={b} onChange={(from, to) => { setFirst(null); onChange(named(from, to)); }} />
             </div>
-            <Calendar mode="range" dir={dir} numberOfMonths={2} showOutsideDays={false} fixedWeeks className="bg-transparent" defaultMonth={noon(value.to)} endMonth={noon(today)} startMonth={new Date(2009, 0)} captionLayout="dropdown"
+            <Calendar mode="range" dir={dir} numberOfMonths={window.innerWidth < 768 ? 1 : 2} showOutsideDays={false} fixedWeeks className="bg-transparent max-md:mx-auto max-md:[--cell-size:2.75rem]" defaultMonth={noon(value.to)} endMonth={noon(today)} startMonth={new Date(2009, 0)} captionLayout="dropdown"
               reverseMonths={false} selected={{ from: noon(a < "2009-01-01" ? "2009-01-01" : a), to: noon(b) }} onSelect={() => { /* clicks are handled one by one */ }}
               onDayClick={(d, m) => { if (!m.disabled) click(d); }} onDayMouseEnter={d => { if (first) setOver(localDay(d)); }} disabled={{ after: noon(today) }} />
             <p className="mt-auto border-t border-border px-3 py-2 text-xs text-muted-foreground" aria-live="polite">

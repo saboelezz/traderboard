@@ -174,7 +174,7 @@ export default function MoneyBoard() {
       ) : view === "comfortable" ? (
         <OnePeriod filter={filter} tiles={data.tiles} open={open ?? 0} today={data.today} compare={compare} filtered={filtered} onChoose={choose} onOpen={setOpen} />
       ) : (
-      <div ref={row} className="flex xl:grid xl:grid-cols-5 gap-3 overflow-x-auto snap-x snap-mandatory pb-1 -mx-4 px-4 md:mx-0 md:px-0 no-scrollbar">
+      <div ref={row} className="flex xl:grid xl:grid-cols-5 gap-3 overflow-x-auto snap-x snap-mandatory scroll-px-4 md:scroll-px-0 pb-1 -mx-4 px-4 md:mx-0 md:px-0 no-scrollbar">
         {data.tiles.map((tile, i) => (
           <TileCard key={i} tile={tile} head={HEAD[i % HEAD.length]} active={open === i} today={data.today} compare={compare} filter={filter} filtered={filtered}
             onChoose={id => choose(i, id)} onToggle={() => setOpen(open === i ? null : i)} />

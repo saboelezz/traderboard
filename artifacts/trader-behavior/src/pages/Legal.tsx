@@ -13,7 +13,7 @@ function LegalPage({ docs }: { docs: Record<Lang, Doc> }) {
   return (
     <article lang={lang} dir={dir} className="mx-auto max-w-3xl space-y-6 px-4 py-8 text-foreground">
       <header className="space-y-1">
-        <Link href="/" className="text-sm text-primary hover:underline">{d.back}</Link>
+        <Link href="/" className="tap text-sm text-primary hover:underline">{d.back}</Link>
         <h1 className="text-3xl font-bold tracking-tight">{d.title}</h1>
         <p className="text-sm text-muted-foreground">{d.updated}: {when(`${UPDATED}T12:00:00`, { dateStyle: "long" })}</p>
       </header>

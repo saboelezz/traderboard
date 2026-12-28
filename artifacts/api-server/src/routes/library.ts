@@ -19,12 +19,6 @@ publicLibraryRouter.get("/library", (req, res) => {
   res.set("Content-Encoding", "gzip").type("json").send(packed);
 });
 
-publicLibraryRouter.get("/library/stats", (_req, res) => {
-  res.set("Cache-Control", "public, max-age=3600");
-  const s = libraryStats(library);
-  res.json({ built: s.built, total: s.total, core: s.core, withDoi: s.withDoi, crypto: s.crypto, streams: s.streams.map(x => ({ key: x.key, n: x.n })), kinds: s.kinds });
-});
-
 /**
  * Admins are listed on the server, never in the site: ADMIN_USER_IDS (sign-in ids) and
  * ADMIN_EMAILS (addresses of the sign-in account), both comma-separated.

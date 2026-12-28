@@ -1,7 +1,9 @@
 import { CoinLogo, coinOf } from "@/components/CoinLogo";
 import { coinPage } from "@/lib/coins";
 import { Liquidated } from "@/components/MoneyMoves";
+import { exchangeName } from "@/lib/coverage";
 import { inExample } from "@/lib/example";
+import { sizeText } from "@/lib/forex";
 import { say, sayIt, spanText, when, type Said, percent } from "@/lib/say";
 import { Amount, moneyTone, Tint } from "@/components/Amount";
 import { Fees } from "@/components/FeeParts";
@@ -12,6 +14,7 @@ import { TipBox, TradesTip } from "@/components/Tips";
 import { Info, Label as Explain } from "@/components/Info";
 import type { Term } from "@/lib/glossary";
 import { useEffect, useState, type ReactNode } from "react";
+import { fold } from "@/lib/cards";
 import { Link, useParams } from "wouter";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, BrainCircuit, CalendarDays, ChevronLeft, ChevronRight, Coins, History, NotebookPen, Plus, Sparkles, Tag, X } from "lucide-react";
@@ -35,7 +38,7 @@ import type { ChartData } from "@/lib/trade-chart";
 interface Story {
   trade: {
     id: number; timestamp: string; closedAt: string | null; exchange: string; instrumentType: string; symbol: string;
-    direction: string; positionSize: number; entryPrice: number; exitPrice: number | null; fees: number; feeParts?: FeeParts | null;
+    direction: string; positionSize: number; lots?: number | null; entryPrice: number; exitPrice: number | null; fees: number; feeParts?: FeeParts | null;
     fundingRate: number | null; realizedPnl: number | null; funding: number; liquidated: boolean; leverage: number; marginUsed: number | null;
     remarks: string | null; mood: string | null; planFollowed: boolean | null; net: number | null; isOpen: boolean; usdNet?: number;
   };
@@ -171,7 +174,7 @@ export default function TradeView() {
   );
   const sizeTip = () => (
     <TipBox title={say("Size")} lines={[
-      { name: say("Amount"), value: num(t.positionSize) }, t.leverage > 1 && { name: say("Leverage"), value: <bdi dir="ltr">{t.leverage}×</bdi> }, t.marginUsed != null && { name: say("Margin used"), value: amt(t.marginUsed) },
+      { name: say("Amount"), value: t.lots ? sizeText(t.positionSize, t.lots) : num(t.positionSize) }, t.leverage > 1 && { name: say("Leverage"), value: <bdi dir="ltr">{t.leverage}×</bdi> }, t.marginUsed != null && { name: say("Margin used"), value: amt(t.marginUsed) },
       n.size != null && { name: say("Your usual size"), value: amt(n.size.usual) }, n.size != null && { name: say("This trade"), value: amt(n.size.trade), strong: true }]} />
   );
   const pointTip = () => ex && (
@@ -213,11 +216,11 @@ export default function TradeView() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
             <Link href={`${coinPage(coinOf(t.symbol))}?range=all`} title={say("Open this coin's page")} className="inline-flex items-center gap-2 hover:text-primary"><CoinLogo symbol={t.symbol} size={34} className="" /><bdi dir="ltr">{t.symbol}</bdi></Link>
-            <span className={cn("text-xs font-semibold uppercase rounded-full px-2.5 py-0.5", long ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-400" : "bg-red-500/15 text-red-700 dark:text-red-400")}>
+            <span className={cn("font-sans text-xs font-semibold uppercase rounded-full px-2.5 py-0.5", long ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-400" : "bg-red-500/15 text-red-700 dark:text-red-400")}>
               {long ? say("Long") : say("Short")}
             </span>
           </h1>
-          <p className="text-sm text-muted-foreground mt-1 "><span className="capitalize">{t.exchange}</span> · {say(t.instrumentType)} · {time(t.timestamp)}</p>
+          <p className="text-sm text-muted-foreground mt-1 ">{exchangeName(t.exchange)} · {say(t.instrumentType)} · {time(t.timestamp)}</p>
         </div>
         <div className="text-end">
           <p className="text-[11px] uppercase tracking-wide text-muted-foreground"><Explain term="netPnl">{say("Net P&L")}</Explain></p>
@@ -245,7 +248,7 @@ export default function TradeView() {
         {chart.isLoading ? <Skeleton className="h-64 rounded-lg" />
           : chart.data && chart.data.candles.length > 1 && !chart.data.matches ? <p className="text-sm text-muted-foreground py-8 text-center">{say("This trade's prices don't match the market's prices at that time, so no chart is shown. This happens with demo or hand-typed trades.")}</p>
           : chart.data && chart.data.candles.length > 1 ? <TradeChart d={chart.data} id={id} rate={rate} />
-          : <p className="text-sm text-muted-foreground py-8 text-center">{inExample ? say("On your own trades, the price chart appears here.") : say("No price history is available for this coin.")}</p>}
+          : <p className="text-sm text-muted-foreground py-8 text-center">{inExample ? (t.lots ? say("On your own trades, the price chart appears here when prices for the pair are available.") : say("On your own trades, the price chart appears here.")) : say("No price history is available for this coin.")}</p>}
         {ex && (
           <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4" {...hover(pointTip)}>
             <div className="rounded-lg bg-emerald-500/10 px-3 py-2">
@@ -274,7 +277,7 @@ export default function TradeView() {
           <Field tip={priceTip} label={say("Exit price")}>{t.exitPrice != null ? num(t.exitPrice) : "–"}</Field>
           <Field tip={priceTip} label={say("Price move")}>{move == null ? "–" : <span className={moneyTone(move)}>{percent(Math.abs(move).toFixed(2))}</span>}</Field>
           <Field tip={timeTip} label={say("Holding time")}>{held(t.timestamp, t.closedAt)}</Field>
-          <Field tip={sizeTip} label={say("Size")}>{num(t.positionSize)}</Field>
+          <Field tip={sizeTip} label={say("Size")}>{t.lots ? <bdi dir="ltr">{sizeText(t.positionSize, t.lots)}</bdi> : num(t.positionSize)}</Field>
           <Field tip={sizeTip} label={say("Leverage")} term="leverage">{t.leverage <= 1 && /futures|margin/.test(t.instrumentType) && t.exchange !== "manual" ? <span title={say("The exchange did not give the leverage of this trade.")}>–</span> : `${t.leverage}×`}</Field>
           <Field tip={sizeTip} label={say("Margin used")} term="margin">{t.marginUsed != null ? amt(t.marginUsed) : "–"}</Field>
           <Field tip={timeTip} label={say("Closed")}>{t.closedAt ? time(t.closedAt) : "–"}</Field>
@@ -285,7 +288,7 @@ export default function TradeView() {
         </dl>
       </section>
 
-      <section className="rounded-xl border border-border bg-card p-4 space-y-2">
+      <section ref={fold} className="fold rounded-xl border border-border bg-card p-4 space-y-2">
         <h2 className="text-sm font-semibold">{say("Compared with your normal")} <span className="font-normal text-muted-foreground text-xs">{say("(last 90 days)")}</span> <Info term="yourNormal" /></h2>
         <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-1.5 text-sm">
           {n.size && <Compare tip={sizeTip} bad={n.size.times >= 2} text={say("Size {x}× your usual ({a} vs {b})", { x: n.size.times.toFixed(1), a: amt(n.size.trade), b: amt(n.size.usual) })} />}
@@ -303,7 +306,7 @@ export default function TradeView() {
       </section>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <section className="rounded-xl border border-border bg-card p-4 space-y-2">
+        <section ref={fold} className="fold rounded-xl border border-border bg-card p-4 space-y-2">
           <h2 className="text-sm font-semibold flex items-center gap-1.5"><History className="h-4 w-4 text-primary" />{say("Timeline")}</h2>
           <ol className="relative border-s border-border ms-1.5 space-y-3">
             {steps.map((st, i) => (
@@ -320,7 +323,7 @@ export default function TradeView() {
           {!ex && <p className="text-xs text-muted-foreground">{say("The best and the low point show when the coin's price history is available.")}</p>}
         </section>
 
-        <section className="rounded-xl border border-border bg-card p-4 space-y-2">
+        <section ref={fold} className="fold rounded-xl border border-border bg-card p-4 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-semibold flex items-center gap-1.5"><Coins className="h-4 w-4 text-primary" />{say("Your record on")} <bdi dir="ltr">{t.symbol}</bdi></h2>
             <Link href={`${coinPage(coinOf(t.symbol))}?range=all`} className="text-xs text-primary hover:underline">{say("Open this coin's page")}</Link>
@@ -366,7 +369,7 @@ export default function TradeView() {
           <Link href="/behavior?look=habits" className="text-xs text-primary hover:underline">{say("How each habit is found")}</Link>
         </section>
 
-        <section className="rounded-xl border border-border bg-card p-4 space-y-2">
+        <section ref={fold} className="fold rounded-xl border border-border bg-card p-4 space-y-2">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold flex items-center gap-1.5"><CalendarDays className="h-4 w-4 text-primary" />{say("That day")}</h2>
             <Link href={`/day/${data.day}`} className="text-xs text-primary hover:underline">{say("Open day")}</Link>
@@ -386,7 +389,7 @@ export default function TradeView() {
         </section>
       </div>
 
-      {cost && <TradeCost cost={cost} rate={rate} fees={t.fees} known={known} />}
+      {cost && <TradeCost cost={cost} rate={rate} fees={t.fees} known={known} lots={t.lots} />}
 
       <section className="rounded-xl border border-border bg-card p-4 space-y-2">
         <h2 className="text-sm font-semibold flex items-center gap-1.5"><NotebookPen className="h-4 w-4 text-primary" />{say("Your journal")}</h2>
@@ -395,12 +398,12 @@ export default function TradeView() {
           {tags.map(x => (
             <span key={x} className="inline-flex items-center gap-1 text-xs rounded-full bg-muted ps-2 pe-1 py-0.5">
               {say(x)}
-              <button type="button" aria-label={say("Remove {tag}", { tag: x })} onClick={() => tagMut.mutate({ tag: x, remove: true })} className="rounded-full hover:bg-background p-0.5"><X className="h-3 w-3" /></button>
+              <button type="button" aria-label={say("Remove {tag}", { tag: x })} onClick={() => tagMut.mutate({ tag: x, remove: true })} className="tap rounded-full hover:bg-background p-0.5"><X className="h-3 w-3" /></button>
             </span>
           ))}
           <form onSubmit={e => { e.preventDefault(); addTag(); }} className="inline-flex items-center gap-1">
             <input value={newTag} onChange={e => setNewTag(e.target.value)} maxLength={40} placeholder={say("Add a tag (setup, lesson…)")}
-              className="h-7 w-64 rounded-md border border-border bg-background px-2 text-xs" />
+              className="h-7 max-md:h-10 max-md:w-60 w-64 rounded-md border border-border bg-background px-2 text-xs" />
             <Button type="submit" size="sm" variant="outline" className="h-7 px-2" disabled={!newTag.trim() || tagMut.isPending}><Plus className="h-3.5 w-3.5" /></Button>
           </form>
           {tagMut.isError && <span className="text-xs text-red-600">{say("Could not change tags.")}</span>}

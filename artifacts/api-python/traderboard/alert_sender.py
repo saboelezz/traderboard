@@ -63,14 +63,14 @@ async def _claim(pool: Any, user: str, trades: dict[str, dict[str, Any]]) -> lis
         on conflict do nothing returning kind""", user, list(trades), [t["openedAt"][:10] for t in trades.values()])]
 
 
-async def _send_plan(pool: Any, user: str, clock: Clock, sender: Sender, now: int) -> int:
+async def _send_plan(pool: Any, user: str, language: str | None, clock: Clock, sender: Sender, now: int) -> int:
     """Once for each trade and rule of the customer's own plan, all new ones in one message."""
     if not await pool.fetchval("select exists (select from push_devices where user_id = $1)", user) or not (plan := await read_plan(pool, user)):
         return 0
     found = reminders(plan, (await open_against(pool, user, plan, clock, now))[0])
     trades = {f"plan:{r['rule']}:{r['exchange']}:{r['symbol']}:{r['openedAt']}": r for r in found}
     claimed = await _claim(pool, user, trades) if trades else []
-    message = plan_message([r for kind, r in trades.items() if kind in claimed])
+    message = plan_message([r for kind, r in trades.items() if kind in claimed], language)
     if not message:
         return 0
     reached = (await send_to(pool, user, message, sender))["sent"]
@@ -114,7 +114,7 @@ async def send_due(pool: Any, sender: Sender, now: int | None = None) -> dict[st
         if row["long_open"]:
             jobs.append(_send_long_open(pool, row["user_id"], sender, now))
         if row["plan_drift"]:
-            jobs.append(_send_plan(pool, row["user_id"], clock, sender, now))
+            jobs.append(_send_plan(pool, row["user_id"], row["language"], clock, sender, now))
         for reached in await asyncio.gather(*jobs, return_exceptions=True):
             if isinstance(reached, BaseException):
                 log.error("An alert could not be sent", exc_info=reached)

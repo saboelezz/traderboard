@@ -17,6 +17,7 @@ export default function About() {
         <h1 className="text-2xl font-bold tracking-tight">{lx("aboutTitle")}</h1>
         <p className="text-sm leading-relaxed">{lx("aboutIntro")}</p>
         <p className="text-sm text-muted-foreground">{say("TraderBoard is a platform of {company}", { company: COMPANY })}.</p>
+        <p className="text-sm">{say("This is a beta version: free to use and still growing. Your comments help shape it.")}</p>
         <ul className="space-y-1">
           {lx("aboutPoints").split("|").map(p => (
             <li key={p} className="flex items-start gap-2 text-sm text-muted-foreground"><ShieldCheck className="h-4 w-4 mt-0.5 shrink-0 text-primary" />{p.trim()}</li>

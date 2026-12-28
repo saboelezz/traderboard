@@ -7,7 +7,7 @@
 
 @theme inline {
   /* The logo's own colours: navy and cream. */
-  --color-brand: #15294F;  --color-brand-cream: #F1EDE3;
+  --color-brand: #0F1C37;  --color-brand-cream: #F1EDE3;
 
   /* Market colours, one source for every page: green = buy, long, profit; red = sell, short, loss.
      Every emerald/green and red/rose class in the code reads these, so each theme sets them once below. */
@@ -92,7 +92,7 @@
 /* The riyal and dirham signs, which most computers have no font for yet (made by scripts/make-signs-font.py). */
 @font-face { font-family: "TB Signs"; src: url("./assets/tb-signs.woff") format("woff"); font-display: swap; unicode-range: U+20C1, U+20C3; }
 
-/* ── LIGHT: ivory page, warm white cards, royal navy menu and buttons ───────────── */
+/* ── LIGHT: ivory page, warm white cards, midnight navy menu and buttons ───────────── */
 :root {
   color-scheme: light;
   --button-outline: rgba(0,0,0, .10);
@@ -102,42 +102,42 @@
   --elevate-2: rgba(0,0,0, .08);
 
   --background: 40 32% 90.5%;
-  --foreground: 222 50% 11%;
+  --foreground: 224 48.5% 7.7%;
   --border: 38 21% 78%;
   --card: 42 60% 99%;
   --popover: 42 60% 99%;
-  --primary: 223 66% 31%;
+  --primary: 225 64% 21.7%;
   --secondary: 40 28% 88%;
   --muted: 40 32% 92%;
   --accent: 42 62% 86%;
   --destructive: 2 70% 41%;
-  --sidebar: 223 60% 11%;
+  --sidebar: 225 58.2% 7.7%;
   --input: 38 16% 66%;
-  --ring: 223 66% 40%;
+  --ring: 225 64% 28%;
   --primary-foreground: 42 60% 97%;
-  --secondary-foreground: 222 46% 16%;
+  --secondary-foreground: 224 44.6% 11.2%;
   --muted-foreground: 222 14% 35%;
-  --accent-foreground: 222 60% 18%;
+  --accent-foreground: 224 58.2% 12.6%;
   --destructive-foreground: 0 0% 100%;
   --sidebar-foreground: 42 32% 90%;
-  --sidebar-border: 222 44% 19%;
+  --sidebar-border: 224 42.7% 13.3%;
   --sidebar-primary: 42 62% 68%;
-  --sidebar-primary-foreground: 223 60% 11%;
-  --sidebar-accent: 222 50% 21%;
+  --sidebar-primary-foreground: 225 58.2% 7.7%;
+  --sidebar-accent: 224 48.5% 14.7%;
   --sidebar-accent-foreground: 42 60% 95%;
   --sidebar-ring: 42 62% 68%;
   /* Lines and bars of the Chart tab, in an order colour-blind readers can tell apart. Green and red stay for gain and loss. */
   --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600; --series-5: #ee7fac;
-  --chart-1: 221 70% 46%;
+  --chart-1: 223 67.9% 33.1%;
   --chart-2: 35 88% 42%;
   --chart-3: 158 72% 32%;
   --chart-4: 346 68% 48%;
   --chart-5: 262 54% 54%;
-  --tile-0: 223 60% 15%;
-  --tile-1: 223 54% 27%;
-  --tile-2: 223 60% 15%;
-  --tile-3: 223 54% 27%;
-  --tile-4: 223 60% 15%;
+  --tile-0: 225 58.2% 10.5%;
+  --tile-1: 225 52.4% 18.9%;
+  --tile-2: 225 58.2% 10.5%;
+  --tile-3: 225 52.4% 18.9%;
+  --tile-4: 225 58.2% 10.5%;
   --card-foreground: var(--foreground);
   --card-border: var(--border);
   --popover-foreground: var(--foreground);
@@ -147,12 +147,12 @@
   --up-50: hsl(156 58% 93%); --up-100: hsl(156 58% 87%); --up-200: hsl(156 58% 77%); --up-300: hsl(156 72% 38%); --up-400: hsl(156 74% 27%); --up-500: hsl(156 74% 27%); --up-600: hsl(156 74% 26%); --up-700: hsl(156 72% 23%); --up-800: hsl(156 72% 22%); --up-900: hsl(156 72% 17%); --up-950: hsl(156 72% 11%);
   --down-50: hsl(2 54% 93%); --down-100: hsl(2 54% 87%); --down-200: hsl(2 54% 77%); --down-300: hsl(2 66% 48%); --down-400: hsl(2 68% 46%); --down-500: hsl(2 68% 45%); --down-600: hsl(2 68% 42%); --down-700: hsl(2 68% 27%); --down-800: hsl(2 68% 22%); --down-900: hsl(2 68% 17%); --down-950: hsl(2 68% 11%);
   --amber-50: hsl(35 70% 93%); --amber-100: hsl(35 70% 87%); --amber-200: hsl(35 70% 77%); --amber-300: hsl(35 88% 38%); --amber-400: hsl(33 88% 32%); --amber-500: hsl(33 88% 32%); --amber-600: hsl(33 88% 30%); --amber-700: hsl(35 88% 27%); --amber-800: hsl(35 88% 22%); --amber-900: hsl(35 88% 17%); --amber-950: hsl(35 88% 11%);
-  --blue-50: hsl(217 59% 93%); --blue-100: hsl(217 59% 87%); --blue-200: hsl(217 59% 77%); --blue-300: hsl(217 74% 38%); --blue-400: hsl(217 74% 36%); --blue-500: hsl(217 74% 35%); --blue-600: hsl(217 74% 32%); --blue-700: hsl(217 74% 27%); --blue-800: hsl(217 74% 22%); --blue-900: hsl(217 74% 17%); --blue-950: hsl(217 74% 11%);
+  --blue-50: hsl(217 59% 93%); --blue-100: hsl(217 59% 87%); --blue-200: hsl(217 59% 77%); --blue-300: hsl(219 71.8% 26.6%); --blue-400: hsl(219 71.8% 25.2%); --blue-500: hsl(219 71.8% 24.5%); --blue-600: hsl(219 71.8% 22.4%); --blue-700: hsl(219 71.8% 18.9%); --blue-800: hsl(219 71.8% 15.4%); --blue-900: hsl(219 71.8% 11.9%); --blue-950: hsl(219 71.8% 7.7%);
   --violet-50: hsl(262 43% 93%); --violet-100: hsl(262 43% 87%); --violet-200: hsl(262 43% 77%); --violet-300: hsl(262 54% 38%); --violet-400: hsl(262 54% 36%); --violet-500: hsl(262 54% 35%); --violet-600: hsl(262 54% 32%); --violet-700: hsl(262 54% 27%); --violet-800: hsl(262 54% 22%); --violet-900: hsl(262 54% 17%); --violet-950: hsl(262 54% 11%);
 
-  /* Open Sans for reading and figures, Poppins for headings. */
+  /* Open Sans for reading, figures and small headings, the logo's Philosopher for page titles. */
   --app-font-sans: 'TB Signs', 'Open Sans', 'Inter', sans-serif;
-  --app-font-head: 'TB Signs', 'Poppins', 'Open Sans', sans-serif;
+  --app-font-head: 'TB Signs', 'Philosopher', 'Open Sans', sans-serif;
   /* The letters of the logo's name, for the landing page's headings. */
   --app-font-name: 'Philosopher', var(--app-font-head);
   --app-font-serif: Georgia, serif;
@@ -226,29 +226,29 @@ html[lang="zh"] {
   --elevate-1: rgba(255,255,255, .04);
   --elevate-2: rgba(255,255,255, .09);
 
-  --background: 224 46% 6%;
+  --background: 226 44.6% 4.2%;
   --foreground: 42 34% 92%;
-  --border: 222 24% 20%;
-  --card: 223 38% 10%;
-  --popover: 222 36% 13.5%;
+  --border: 224 23.3% 14%;
+  --card: 225 36.9% 7%;
+  --popover: 224 34.9% 9.4%;
   --primary: 42 60% 70%;
-  --secondary: 222 30% 17%;
-  --muted: 222 32% 14%;
-  --accent: 222 38% 22%;
+  --secondary: 224 29.1% 11.9%;
+  --muted: 224 31% 9.8%;
+  --accent: 224 36.9% 15.4%;
   --destructive: 2 68% 41%;
-  --sidebar: 224 52% 4.5%;
-  --input: 222 22% 30%;
+  --sidebar: 226 50.4% 3.1%;
+  --input: 224 21.3% 21%;
   --ring: 42 60% 70%;
-  --primary-foreground: 223 58% 10%;
+  --primary-foreground: 225 56.3% 7%;
   --secondary-foreground: 42 22% 87%;
   --muted-foreground: 222 16% 71%;
   --accent-foreground: 42 40% 93%;
   --destructive-foreground: 0 0% 100%;
   --sidebar-foreground: 42 24% 86%;
-  --sidebar-border: 222 32% 13%;
+  --sidebar-border: 224 31% 9.1%;
   --sidebar-primary: 42 60% 70%;
-  --sidebar-primary-foreground: 223 58% 10%;
-  --sidebar-accent: 222 42% 15%;
+  --sidebar-primary-foreground: 225 56.3% 7%;
+  --sidebar-accent: 224 40.7% 10.5%;
   --sidebar-accent-foreground: 42 60% 90%;
   --sidebar-ring: 42 60% 70%;
   --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05; --series-5: #e24d8b;
@@ -257,11 +257,11 @@ html[lang="zh"] {
   --chart-3: 156 54% 52%;
   --chart-4: 350 78% 70%;
   --chart-5: 262 72% 77%;
-  --tile-0: 223 54% 15%;
-  --tile-1: 222 46% 24%;
-  --tile-2: 223 54% 15%;
-  --tile-3: 222 46% 24%;
-  --tile-4: 223 54% 15%;
+  --tile-0: 225 52.4% 10.5%;
+  --tile-1: 224 44.6% 16.8%;
+  --tile-2: 225 52.4% 10.5%;
+  --tile-3: 224 44.6% 16.8%;
+  --tile-4: 225 52.4% 10.5%;
   --card-foreground: var(--foreground);
   --card-border: var(--border);
   --popover-foreground: var(--foreground);
@@ -271,7 +271,7 @@ html[lang="zh"] {
   --up-50: hsl(156 45% 93%); --up-100: hsl(156 45% 87%); --up-200: hsl(156 45% 79%); --up-300: hsl(156 56% 73%); --up-400: hsl(156 56% 65%); --up-500: hsl(156 56% 52%); --up-600: hsl(156 56% 46%); --up-700: hsl(156 56% 36%); --up-800: hsl(156 56% 27%); --up-900: hsl(156 56% 20%); --up-950: hsl(156 56% 14%);
   --down-50: hsl(2 64% 93%); --down-100: hsl(2 64% 87%); --down-200: hsl(2 64% 79%); --down-300: hsl(2 80% 77%); --down-400: hsl(2 80% 69%); --down-500: hsl(2 78% 67%); --down-600: hsl(2 80% 46%); --down-700: hsl(2 80% 36%); --down-800: hsl(2 80% 27%); --down-900: hsl(2 80% 20%); --down-950: hsl(2 80% 14%);
   --amber-50: hsl(35 64% 93%); --amber-100: hsl(35 64% 87%); --amber-200: hsl(35 64% 79%); --amber-300: hsl(27 88% 75%); --amber-400: hsl(27 88% 68%); --amber-500: hsl(27 86% 60%); --amber-600: hsl(35 80% 46%); --amber-700: hsl(35 80% 36%); --amber-800: hsl(35 80% 27%); --amber-900: hsl(35 80% 20%); --amber-950: hsl(35 80% 14%);
-  --blue-50: hsl(217 64% 93%); --blue-100: hsl(217 64% 87%); --blue-200: hsl(217 64% 79%); --blue-300: hsl(217 80% 73%); --blue-400: hsl(217 80% 65%); --blue-500: hsl(214 82% 67%); --blue-600: hsl(217 80% 46%); --blue-700: hsl(217 80% 36%); --blue-800: hsl(217 80% 27%); --blue-900: hsl(217 80% 20%); --blue-950: hsl(217 80% 14%);
+  --blue-50: hsl(217 64% 93%); --blue-100: hsl(217 64% 87%); --blue-200: hsl(217 64% 79%); --blue-300: hsl(217 80% 73%); --blue-400: hsl(217 80% 65%); --blue-500: hsl(214 82% 67%); --blue-600: hsl(219 77.6% 33.1%); --blue-700: hsl(219 77.6% 25.2%); --blue-800: hsl(219 77.6% 18.9%); --blue-900: hsl(219 77.6% 14%); --blue-950: hsl(219 77.6% 9.8%);
   --violet-50: hsl(262 56% 93%); --violet-100: hsl(262 56% 87%); --violet-200: hsl(262 56% 79%); --violet-300: hsl(262 70% 73%); --violet-400: hsl(262 72% 74%); --violet-500: hsl(262 70% 75%); --violet-600: hsl(262 70% 46%); --violet-700: hsl(262 70% 36%); --violet-800: hsl(262 70% 27%); --violet-900: hsl(262 70% 20%); --violet-950: hsl(262 70% 14%);
 
   --shadow-2xs: 0 1px 2px rgba(0,0,0,0.30);
@@ -290,7 +290,7 @@ html[lang="zh"] {
     @apply font-sans antialiased bg-background text-foreground;
   }
 
-  h1, h2, h3, .font-head { font-family: var(--app-font-head); }
+  h1 { font-family: var(--app-font-head); }
 
   .card {
     @apply bg-card text-card-foreground rounded-lg border border-card-border shadow-sm;
@@ -303,18 +303,20 @@ html[lang="zh"] {
    chosen one slides from place to place. */
 :root {
   --gold: 41 58% 46%; --edge: hsl(var(--gold) / .3); --lift: 0 1px 2px rgb(44 34 12 / .06), 0 10px 24px -14px rgb(30 26 18 / .3);
-  --face: linear-gradient(180deg, hsl(222 58% 40%), hsl(223 66% 27%)); --rim: hsl(42 66% 66% / .75); --shine: rgb(255 255 255 / .2); --cast: hsl(223 66% 24% / .5);
+  --face: linear-gradient(180deg, hsl(224 56.3% 28%), hsl(225 64% 18.9%)); --rim: hsl(42 66% 66% / .75); --shine: rgb(255 255 255 / .2); --cast: hsl(225 64% 16.8% / .5);
   --satin: linear-gradient(180deg, hsl(42 70% 99.5%), hsl(40 34% 93%)); --track: hsl(40 24% 84%); --track-line: hsl(38 20% 74%);
 }
 .dark {
   --gold: 42 60% 70%; --edge: hsl(var(--gold) / .16); --lift: 0 1px 2px rgb(0 0 0 / .5), 0 14px 30px -16px rgb(0 0 0 / .9);
   --face: linear-gradient(180deg, hsl(43 72% 78%), hsl(40 52% 62%)); --rim: hsl(44 90% 88% / .7); --shine: rgb(255 255 255 / .5); --cast: hsl(42 60% 50% / .3);
-  --satin: linear-gradient(180deg, hsl(222 30% 20%), hsl(222 34% 14%)); --track: hsl(224 42% 7%); --track-line: hsl(222 24% 21%);
+  --satin: linear-gradient(180deg, hsl(224 29.1% 14%), hsl(224 33% 9.8%)); --track: hsl(226 40.7% 4.9%); --track-line: hsl(224 23.3% 14.7%);
 }
 
 body { background-image: radial-gradient(64rem 30rem at 78% -14rem, hsl(var(--gold) / .16), transparent 70%); background-attachment: fixed; }
 main .bg-card.border { box-shadow: inset 0 1px 0 var(--edge), var(--lift); }
 main :is(h1, h2) { text-wrap: balance; }
+/* Philosopher needs room between its letters. */
+main h1 { letter-spacing: 0; }
 
 button, [role="button"], a { -webkit-tap-highlight-color: transparent; }
 :is(button, a).text-primary-foreground {
@@ -331,6 +333,8 @@ button, [role="button"], a { -webkit-tap-highlight-color: transparent; }
 .btn:hover { transform: translateY(-1px); }
 :is(.btn, .seg > button):active { transform: scale(.97); }
 .btn-outline { background: var(--satin); box-shadow: inset 0 1px 0 rgb(255 255 255 / .08), 0 1px 2px rgb(0 0 0 / .1); }
+/* On the landing page's navy: no fill, an ivory edge. */
+.btn-clear { background: none; border-color: rgb(241 237 227 / .5); box-shadow: none; }
 .btn-outline:hover { border-color: hsl(var(--gold)); color: hsl(var(--primary)); box-shadow: 0 0 0 3px hsl(var(--gold) / .16), 0 8px 18px -12px rgb(0 0 0 / .4); }
 
 .seg { position: relative; isolation: isolate; display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: var(--track); box-shadow: inset 0 0 0 1px var(--track-line), inset 0 1px 3px rgb(0 0 0 / .14); }
@@ -404,19 +408,109 @@ body { transition: background-color .2s ease, color .2s ease; }
 /* Phones: text that can be read, buttons a thumb can hit, room for the bottom bar, and wide
    tables whose first column stays in view while the rest slides under it. */
 @media (max-width: 767px) {
-  .text-\[8px\] { font-size: 9px; }
-  .text-\[9px\] { font-size: 10px; }
-  .text-\[10px\] { font-size: 11px; }
+  :is(.text-\[8px\], .text-\[9px\], .text-\[10px\], .text-\[0\.65rem\], .recharts-wrapper text) { font-size: 11px; }
   /* iPhones zoom the whole page when a field with smaller text is tapped. */
   main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), main textarea { font-size: 16px; }
-  main button:not([data-info]):not([data-dense]):not([role="switch"]):not([role="checkbox"]):not([role="radio"]), main select { min-height: 36px; }
-  [data-info] { position: relative; }
-  [data-info]::after { content: ""; position: absolute; inset: -11px; }
-  main { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
-  main .overflow-x-auto table :is(th, td):first-child:not([colspan]) {
+  main button:not([data-info], [data-dense], .src, .tap, [role="switch"], [role="checkbox"], [role="radio"]), main select, main a.btn { min-height: 40px; }
+  /* Small things keep their size on the page, but a thumb may land beside them. */
+  :is([data-info], .src, [role="switch"], main td a, main a.text-primary, footer a) { position: relative; }
+  :is([data-info], .src, [role="switch"], main td a, main a.text-primary, footer a)::after { content: ""; position: absolute; inset: -10px -6px; }
+  .tap { position: relative; }
+  .tap::after { content: ""; position: absolute; }
+  :is([data-info], .tap)::after { inset: -13px; }
+  /* A row of choices takes a second line before its words break. */
+  .seg { flex-wrap: wrap; max-width: 100%; border-radius: 1.45rem; }
+  .seg > :is(button, a) { white-space: nowrap; }
+  .seg.w-full > button { flex-basis: auto; }
+  /* A pop-up is never wider or taller than the room it has. */
+  [data-radix-popper-content-wrapper] > * { max-width: calc(100vw - 1rem); max-height: var(--radix-popper-available-height); overflow-y: auto; }
+  /* A tall one, the dates, rises from the bottom instead, where a thumb reaches all of it. */
+  [data-radix-popper-content-wrapper]:has(> .sheet) { inset: auto 0 0 !important; min-width: 0 !important; transform: none !important; }
+  [data-radix-popper-content-wrapper] > .sheet { width: 100%; max-width: none; max-height: 88dvh; padding-bottom: env(safe-area-inset-bottom); border-radius: 1rem 1rem 0 0; box-shadow: 0 0 0 100vmax rgb(0 0 0 / .4); }
+  main { padding-bottom: 1.5rem; }
+  /* A wide table becomes one small card for each row: the name and the result on the first line, then every other figure
+     under its own heading (lib/cards.ts). The headings stay on top as one row to sort by. */
+  .cards, .cards > :is(thead, tbody, tfoot) { display: block; }
+  .cards > :is(thead, tbody, tfoot) > tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: .375rem .75rem; padding: .625rem .75rem; }
+  .cards > :is(tbody, tfoot) > tr { border-top: 0; border-bottom: 1px solid hsl(var(--border)); }
+  .cards > tfoot > tr { background: hsl(var(--muted) / .6); }
+  .cards > :is(colgroup, thead:not(:has(button))) { display: none; }
+  .cards > thead { position: static; border-bottom: 1px solid hsl(var(--border)); }
+  .cards > thead > tr { flex-wrap: nowrap; align-items: center; gap: 1rem; padding-block: 0; border: 0; overflow-x: auto; scrollbar-width: none; }
+  .cards > thead > tr > th { display: flex; align-items: center; position: static; flex: none; width: auto; padding: 0; border: 0; white-space: nowrap; }
+  .cards > thead > tr > th:not(:has(button)) { display: none; }
+  .cards > :is(tbody, tfoot) > tr > * {
+    display: block; position: static; order: 3; flex: 0 0 calc((100% + .75rem) / var(--per, 3) - .75rem); width: auto; min-width: min-content; max-width: 100%;
+    padding: 0; border: 0; background: none; text-align: start; white-space: normal;
+  }
+  .cards > :is(tbody, tfoot) > tr:has(> .card-net)::after { content: ""; order: 2; flex-basis: 100%; margin-top: -.375rem; }
+  .cards > :is(tbody, tfoot) > tr > *::before { content: attr(data-label); display: block; font-size: 11px; line-height: 1rem; font-weight: 400; color: hsl(var(--muted-foreground)); }
+  .cards > :is(tbody, tfoot) > tr > :is([colspan], .card-wide, .card-bare) { flex-basis: 100%; }
+  .cards > :is(tbody, tfoot) > tr > [colspan]:has(+ .card-net) { order: 1; flex: 1 1 50%; }
+  .cards > :is(tbody, tfoot) > tr > :is(.card-lead, :first-child:not(:has(~ .card-lead), [colspan])) { order: 1; flex: 1 1 40%; min-width: 0; font-size: .875rem; }
+  .cards > :is(tbody, tfoot) > tr > .card-net { order: 2; flex: none; margin-inline-start: auto; text-align: end; font-size: .9375rem; }
+  .cards > :is(tbody, tfoot) > tr > :is([colspan], .card-bare, .card-lead, .card-net, .card-link, :first-child:not(:has(~ .card-lead)))::before { content: none; }
+  .cards > tbody > tr > .card-link { order: 2; flex: none; align-self: center; margin-block: -.5rem; }
+  .cards > tbody > tr > .card-link > a { padding: .625rem; margin-inline-end: -.625rem; }
+  .cards > tbody > tr > :has(> :is(input, select)) { flex-basis: calc((100% - .75rem) / 2); }
+  .cards > tbody > tr > :first-child:has(> input[maxlength])::before { content: attr(data-label); }
+  .cards > tbody > tr:has(> th[colspan]) { padding: 0; }
+  .cards > tbody > tr > td > button.px-1 { margin-inline: -.25rem; }
+  .cards > tbody > tr > td > .whitespace-nowrap:not(.rounded-full) { white-space: normal; }
+  /* Folded, a row is one line: the name and the result. A trade or a day has its side or its date between them, and a tap
+     anywhere opens its page; the other rows open in place (lib/cards.ts). */
+  .cards > :is(tbody, tfoot) > tr:is([aria-expanded], :has(> .card-sub)) { position: relative; cursor: pointer; align-items: center; min-height: 2.75rem; padding-block: .25rem; }
+  .cards > :is(tbody, tfoot) > tr[aria-expanded="true"] { padding-block: .5rem .75rem; }
+  .cards > :is(tbody, tfoot) > tr[aria-expanded="false"] .card-more,
+  .cards > :is(tbody, tfoot) > tr:is([aria-expanded="false"], :has(> .card-sub))::after,
+  .cards > :is(tbody, tfoot) > tr[aria-expanded="false"] > :not(:first-child, .card-lead, .card-net),
+  .cards > :is(tbody, tfoot) > tr[aria-expanded="false"]:has(> .card-lead) > :first-child:not(.card-lead),
+  .cards > tbody > tr:has(> .card-sub) > :not(.card-lead, .card-net, .card-sub, .card-link),
+  .cards > tbody > tr:has(> .card-sub) > .card-lead > :not(:first-child),
+  .cards > tbody > tr:has(> .card-sub) > .card-net > div { display: none; }
+  .cards > :is(tbody, tfoot) > tr[aria-expanded]:not(:has(> :first-child button[aria-expanded]))::before {
+    content: ""; order: 0; flex: none; width: .4rem; height: .4rem; margin-inline: .125rem -.125rem; border: solid hsl(var(--muted-foreground)); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform .15s;
+  }
+  [dir="rtl"] .cards > :is(tbody, tfoot) > tr[aria-expanded]::before { transform: rotate(135deg); }
+  .cards > :is(tbody, tfoot) > tr[aria-expanded="true"]::before { transform: rotate(45deg) !important; }
+  .cards > tbody > tr:has(> .card-sub) { flex-wrap: nowrap; gap: .5rem; }
+  .cards > tbody > tr:has(> .card-sub) > .card-lead { flex: 0 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cards > tbody > tr > .card-sub { order: 1; flex: 1 1 0; min-width: 4.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .75rem; color: hsl(var(--muted-foreground)); }
+  .cards > tbody > tr > .card-sub::before { content: none; }
+  .cards > tbody > tr:has(> .card-sub) > .card-link, .cards > tbody > tr:has(> .card-sub) > .card-link > a { position: absolute; inset: 0; align-self: stretch; margin: 0; padding: 0; }
+  .cards > tbody > tr:has(> .card-sub) > .card-link svg { display: none; }
+  .cards > tbody > tr:has(> .card-sub) > .card-link > a::after { content: none; }
+  .cards > tbody > tr:has(> .card-sub):has(> .card-link) > .card-lead button { pointer-events: none; }
+  .cards > tbody > tr:is([aria-expanded], :has(> .card-sub)):active { background: hsl(var(--muted) / .6); }
+  /* A box that is not the first thing to read starts closed, with only its heading (lib/cards.ts). */
+  .fold > :first-child { cursor: pointer; }
+  .fold:not([data-open]) > :not(:first-child), .fold:not([data-open]) > :first-child :is(select, .seg, a, p, [data-enlarge]) { display: none; }
+  .fold:not([data-open]) > :first-child { margin-bottom: 0; }
+  .fold > :is(h2, h3):first-child::after, .fold > :first-child :is(h2, h3)::after {
+    content: ""; flex: none; display: inline-block; width: .4rem; height: .4rem; margin-inline-start: .5rem; border: solid hsl(var(--muted-foreground)); border-width: 0 1.5px 1.5px 0; transform: translateY(-.15rem) rotate(45deg); transition: transform .15s;
+  }
+  .fold[data-open] > :is(h2, h3):first-child::after, .fold[data-open] > :first-child :is(h2, h3)::after { transform: rotate(225deg); }
+  /* Inside a row the thumb gets its room around the button, not in the height of the row. */
+  main .cards td button, main [data-dense] button { min-height: 28px; }
+  .cards td button { position: relative; }
+  .cards td button::after { content: ""; position: absolute; inset: -7px -6px; }
+  [data-dense] :is(td a, .src)::after { inset: -6px; }
+  main .overflow-x-auto table:not(.cards) :is(th, td):first-child:not([colspan]) {
     position: sticky; inset-inline-start: 0; z-index: 1; background-color: hsl(var(--card)); max-width: 44vw;
   }
-  main .overflow-x-auto { overscroll-behavior-x: contain; }
+  /* What slides under the column that stays fades out, so half an amount is never read as a whole one. */
+  main .overflow-x-auto :is([data-dense] .sticky.start-0, table:not(.cards, [data-dense]) :is(th, td):first-child:not([colspan]))::after {
+    content: ""; position: absolute; inset-block: 0; inset-inline-start: 100%; width: 1.75rem; background: inherit; mask-image: linear-gradient(to right, #000 20%, transparent); pointer-events: none;
+  }
+  [dir="rtl"] main .overflow-x-auto table:not(.cards) :is(th, td):first-child::after { mask-image: linear-gradient(to left, #000 20%, transparent); }
+  main .overflow-x-auto table:not(.cards) tr > :first-child:not([colspan]) + :not([colspan]) { padding-inline-start: 1.75rem; }
+  /* Amounts written in full are smaller and closer, so the newest month and the total both fit beside the names. */
+  main [data-long] tr > :not(:first-child) { padding-inline: .375rem; }
+  main [data-long] tr:not(.text-\[11px\]) > :not(:first-child) { font-size: 12.5px; letter-spacing: -.01em; }
+  main .overflow-x-auto [data-long] .sticky.start-0::after { width: .75rem; }
+  /* Only the names stay: with the total beside them there was no room left for the months. */
+  main [data-dense] .sticky.end-0 { position: static; }
+  main .overflow-x-auto { overscroll-behavior-x: contain; overflow-y: hidden; }
 }
 
 /* Red words on the dark page need a lighter red than red buttons do. */
@@ -530,19 +624,55 @@ body { transition: background-color .2s ease, color .2s ease; }
   }
 }
 
+/* The gold ring on the landing page's product pictures: here is the part to read. */
+.look-here { position: absolute; border: 3px solid #d2a94f; border-radius: 1rem; box-shadow: 0 0 0 6px rgb(210 169 79 / .25), 0 18px 40px -12px rgb(15 28 55 / .45); }
+@media (prefers-reduced-motion: no-preference) { .look-here { animation: look-here .6s cubic-bezier(.2, .8, .2, 1) .25s backwards; } }
+@keyframes look-here { from { opacity: 0; transform: scale(1.25); } }
+
+/* ── THE NAME (components/Logo.tsx) ── It ends in a gold square, deeper on a light page. Under the mouse, and once a minute
+   by itself, the square runs straight under the letters like a rook, with a gold light over them. At rest it unfolds, down
+   and then to the left, into "Beta". 1em is the height of the name; .2174em is the square's side, 7.986em the way it runs. */
+.logo-name { --name-gold: #e0c485; --name-light: #efdfba; --name-ink: #0f1c37; --name-shadow: drop-shadow(0 .07em .045em rgb(1 4 14 / .9)) drop-shadow(0 .1em .26em rgb(224 196 133 / .24)); }
+:root:not(.dark) .logo-paper { --name-gold: #96691a; --name-light: #a37624; --name-ink: #fff; --name-shadow: drop-shadow(0 .06em .06em rgb(15 28 55 / .32)) drop-shadow(0 .14em .28em rgb(150 105 26 / .22)); }
+.logo-word { filter: var(--name-shadow); }
+.logo-tag {
+  --in: calc(100% - .2174em); --gap: .35em;
+  --square: polygon(var(--in) 0, 100% 0, 100% .2174em, var(--in) .2174em, var(--in) .2174em, var(--in) .2174em);
+  --half: polygon(var(--in) 0, 100% 0, 100% 100%, var(--in) 100%, var(--in) var(--gap), var(--in) var(--gap));
+  --open: polygon(var(--in) 0, 100% 0, 100% 100%, 0 100%, 0 var(--gap), var(--in) var(--gap));
+  margin-top: -.2464em; padding: var(--gap) .2em 0; background: linear-gradient(100deg, var(--name-gold), var(--name-light) 45%, var(--name-gold)); color: var(--name-ink); clip-path: var(--open);
+}
+.logo-tag span { display: block; font: 700 .53em/1.15 var(--font-sans); }
+@media (prefers-reduced-motion: no-preference) {
+  .logo-tag { transition: transform .5s cubic-bezier(.2, .8, .2, 1), clip-path .4s cubic-bezier(.45, .05, .25, 1) .35s; }
+  .logo-shine { transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
+  .logo-word[data-go="follow"] .logo-tag { clip-path: var(--square); transform: translate(calc((var(--at) - 1) * 7.986em), .464em); transition-duration: .3s, .2s; transition-delay: 0s; }
+  .logo-word[data-go="follow"] .logo-shine { transform: translateX(calc(var(--at) * 551px + 97px)); transition-duration: .3s; }
+  .logo-word[data-go="run"] .logo-tag { animation: logo-run 3.6s cubic-bezier(.45, .05, .25, 1); }
+  .logo-word[data-go="run"] .logo-shine { animation: logo-shine 3.6s cubic-bezier(.45, .05, .25, 1); }
+}
+@keyframes logo-run {
+  8%, 92% { clip-path: var(--half); transform: none; } 14%, 86% { clip-path: var(--square); transform: none; }
+  20%, 80% { clip-path: var(--square); transform: translate(0, .464em); } 50% { clip-path: var(--square); transform: translate(-7.986em, .464em); }
+}
+@keyframes logo-shine { 0%, 50% { transform: none; } 80%, 100% { transform: translateX(750px); } }
+
 /* ── THE LANDING PAGE'S STANDING BOARD (components/HabitBoard.tsx) ───────────────
-   Each tower has a top and two sides of height 1: --h stretches the sides up and lifts the top, so only transforms move. */
-.habit-board { --hb-light: #35579a; --hb-dark: #22396b; --hb-slab: #0c1a38; --hb-gold: hsl(42 60% 70%); --hb-rise: .7s cubic-bezier(.2, .8, .2, 1); }
+   Gains are glass, so the board shows through; losses are solid. Each tower has a top and two sides of height 1: --h stretches the sides up and lifts the top, so only transforms move. */
+.habit-board { background: radial-gradient(closest-side, #35579a80, transparent); --hb-light: #4c6dae; --hb-dark: #22396b; --hb-slab: #091127; --hb-gold: hsl(42 60% 70%); --hb-rise: .7s cubic-bezier(.2, .8, .2, 1); }
 .hb-light { fill: var(--hb-light); } .hb-dark { fill: var(--hb-dark); } .hb-slab { fill: var(--hb-slab); }
+.hb-won { fill: var(--hb-gold); transition: fill .4s var(--hb-wait, 0s); }
 .hb-rim { fill: none; stroke: var(--hb-gold); stroke-width: 1.5; }
-.hb-tower { --top: #5fe0ab; --l: #2ba677; --r: #1b7d57; }
-.hb-tower[data-tone="down"] { --top: #ff9c93; --l: #e25a50; --r: #ad3a33; }
-.hb-tower { transition: opacity .5s; }
-.hb-tower[data-tone="quiet"] { opacity: 0; pointer-events: none; }
-.hb-side { transform: scaleY(var(--h)); transition: transform var(--hb-rise), fill .4s; }
+.hb-tower { --top: #5fe0ab; --l: #2ba677; --r: #1b7d57; --line: #8ff0c9; fill-opacity: .5; }
+.hb-tower[data-tone="down"] { --top: #ffb0a6; --l: #f07a6e; --r: #bd4c43; --line: #bd4c43; fill-opacity: 1; }
+.hb-tower[data-tone="up"] .hb-side { stroke: var(--line); stroke-width: .9; stroke-opacity: .55; vector-effect: non-scaling-stroke; }
+/* --hb-wait: the time the rook needs to arrive (components/OpponentBoard.tsx). */
+.hb-tower { transition: opacity .5s var(--hb-wait, 0s); }
+.hb-tower[data-quiet] { opacity: 0; pointer-events: none; }
+.hb-side { transform: scaleY(var(--h)); transition: transform var(--hb-rise), fill .4s; transition-delay: var(--hb-wait, 0s); }
 .hb-l { fill: var(--l); } .hb-r { fill: var(--r); }
-.hb-top { fill: var(--top); stroke: var(--r); stroke-width: .7; stroke-opacity: .55; stroke-linejoin: round; transform: translateY(calc(var(--h) * -1px)); transition: transform var(--hb-rise), fill .4s; }
-@media (hover: hover) { .hb-tower.cursor-pointer:hover { --top: #ffc2bc; } }
+.hb-top { fill: var(--top); stroke: var(--line); stroke-width: .8; stroke-opacity: .55; stroke-linejoin: round; transform: translateY(calc(var(--h) * -1px)); transition: transform var(--hb-rise), fill .4s; transition-delay: var(--hb-wait, 0s); }
+@media (hover: hover) { .hb-tower.cursor-pointer:hover { --top: #ffd3cd; } }
 @media (prefers-reduced-motion: no-preference) {
   .hb-side { animation: hb-side .9s cubic-bezier(.2, .8, .2, 1) calc(var(--i) * 35ms) backwards; }
   .hb-top { animation: hb-top .9s cubic-bezier(.2, .8, .2, 1) calc(var(--i) * 35ms) backwards; }

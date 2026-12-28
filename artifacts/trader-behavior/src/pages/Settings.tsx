@@ -96,8 +96,8 @@ function Section({ id, about, children }: { id: string; about?: string; children
   );
 }
 const Row = ({ title, about, children, off, stacked }: { title: string; about?: string; children: ReactNode; off?: boolean; stacked?: boolean }) => (
-  <div className={cn("py-4 last:pb-0", stacked ? "space-y-3" : "flex items-center justify-between gap-x-6", off && "pointer-events-none opacity-45")} aria-disabled={off || undefined}>
-    <div className="min-w-0 max-w-2xl space-y-0.5">
+  <div className={cn("py-4 last:pb-0", stacked ? "space-y-3" : "flex items-center justify-between gap-x-6 max-md:flex-wrap max-md:gap-y-3", off && "pointer-events-none opacity-45")} aria-disabled={off || undefined}>
+    <div className={cn("min-w-0 max-w-2xl space-y-0.5", !stacked && "max-md:flex-[1_1_60%]")}>
       <p className="font-medium">{title}</p>
       {about && <p className="text-sm text-muted-foreground">{about}</p>}
     </div>
@@ -119,8 +119,8 @@ function Choice<T extends string>({ value, set, options, label }: { value: T; se
 
 /** A small drawing of each theme in its own colours, whichever one is on. */
 const THEMES: Record<Theme, { name: string; about: string; page: string; menu: string; card: string; line: string; ink: string; button: string }> = {
-  light: { name: "Light", about: "Ivory page, royal navy", page: "#EEE8DD", menu: "#0B1630", card: "#FEFDFB", line: "#D3CBBB", ink: "#1B2B57", button: "#1B3483" },
-  dark: { name: "Dark", about: "Midnight navy, champagne gold", page: "#080D19", menu: "#050812", card: "#101623", line: "#273148", ink: "#EFE9DA", button: "#E1C585" },
+  light: { name: "Light", about: "Ivory page, deep navy", page: "#EEE8DD", menu: "#080F21", card: "#FEFDFB", line: "#D3CBBB", ink: "#141D3C", button: "#14235B" },
+  dark: { name: "Dark", about: "Midnight navy, champagne gold", page: "#060911", menu: "#04050c", card: "#0b0f18", line: "#1c2232", ink: "#EFE9DA", button: "#E1C585" },
 };
 function ThemeCard({ id }: { id: Theme }) {
   const { theme, setTheme } = useTheme(), c = THEMES[id], on = theme === id;
@@ -130,7 +130,7 @@ function ThemeCard({ id }: { id: Theme }) {
       <svg viewBox="0 0 224 112" aria-hidden className="block w-full">
         <rect width="224" height="112" fill={c.page} /><rect width="46" height="112" fill={c.menu} />
         <rect x="9" y="10" width="28" height="6" rx="3" fill="#F1EDE3" />
-        {[0, 1, 2, 3].map(i => <rect key={i} x="9" y={28 + i * 13} width={i === 1 ? 28 : 22} height="5" rx="2.5" fill={i === 1 ? "#E1C585" : "#4A587C"} />)}
+        {[0, 1, 2, 3].map(i => <rect key={i} x="9" y={28 + i * 13} width={i === 1 ? 28 : 22} height="5" rx="2.5" fill={i === 1 ? "#E1C585" : "#343D56"} />)}
         <rect x="58" y="12" width="48" height="8" rx="4" fill={c.ink} />
         <rect x="170" y="10" width="42" height="13" rx="6.5" fill={c.button} />
         {[0, 1, 2].map(i => <g key={i}><rect x={58 + i * 53} y="32" width="47" height="27" rx="5" fill={c.card} stroke={c.line} /><rect x={65 + i * 53} y="43" width="24" height="6" rx="3" fill={i === 1 ? "#CF4B45" : "#22A06B"} /></g>)}

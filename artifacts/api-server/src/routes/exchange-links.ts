@@ -8,7 +8,7 @@ import { ExchangeError, checkKeyAccess, fetchFills } from "../lib/exchange-fills
 import type { Note, RowIssue } from "../lib/trade-file";
 import { storeTrades, type StoreResult } from "../lib/trade-store";
 import { canStoreKeys, lock } from "../lib/secret-box";
-import { autoSymbols, isAuto, packSecret, saveBalance, symbolsOf, syncLink } from "../lib/exchange-sync";
+import { autoSymbols, isAuto, newestPairs, packSecret, saveBalance, symbolsOf, syncLink } from "../lib/exchange-sync";
 import { olderLeft } from "../lib/exchange-older";
 import { serverAddress } from "../lib/server-address";
 import { respond } from "./import";
@@ -85,7 +85,7 @@ router.post("/exchange-links", async (req, res): Promise<void> => {
         issues.push(...found.issues); notes.push(...found.notes.filter(n => !(n.code === "history_limit" && follows))); checked.push(...found.checked); read.push(market);
         const values = {
           userId, exchange: b.exchange, market, apiKey: lock(apiKey), apiSecret: lock(packSecret(apiSecret, passphrase)),
-          keyEnd: apiKey.slice(-4), symbols: auto ? autoSymbols([], found.fills) : typed.join(","), syncedUntil: started,
+          keyEnd: apiKey.slice(-4), symbols: auto ? autoSymbols(...newestPairs(found.fills)) : typed.join(","), syncedUntil: started, lookedAt: started,
           lastTryAt: started, lastOkAt: new Date(), status: "ok", lastAdded: stored.imported + stored.updated,
           // OKX and KuCoin start again from the day of connecting; reading twice adds nothing twice. Binance's few files a month are kept.
           ...(b.exchange === "okx" || b.exchange === "kucoin" ? { history: range.start ? { from: range.start.toISOString() } : null, createdAt: started } : range.start ? { history: { off: true } } : {}),

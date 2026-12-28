@@ -7,23 +7,23 @@ import { useBalance } from "@/components/Balance";
 import { Figure, Panel } from "@/components/Panel";
 import { Ltr, money } from "@/components/StatementTable";
 import { TipBox } from "@/components/Tips";
-import { cashDays, type DayEntry, type Sum } from "@/lib/calendar-days";
+import { cashDays, sumOf, type DayEntry, type Sum } from "@/lib/calendar-days";
 import type { Entry } from "@/lib/cash-flow";
 import { getJson } from "@/lib/get-json";
 import { KINDS, kindOf, whoOf, type Kind } from "@/lib/money-kinds";
-import { say, when } from "@/lib/say";
+import { say, when, withoutBalance } from "@/lib/say";
 
 /**
  * What the calendar shows of the cash flow: money in and out from GET /api/payments, and what the balance did from
  * GET /api/tba/balance, as the Cash Flow statement does. All years are read at once, so moving through them is instant.
  */
 interface Paid { known: boolean; rows: { at: string; via: string; coin: string; value: number | null; info: { type?: string; who?: string; address?: string; method?: string } }[] }
-export interface Cash { days: DayEntry[]; entries: Entry[] }
+export interface Cash { days: DayEntry[]; entries: Entry[]; /** The days with closed trades, as the calendar of Net P&L counts them. */ traded: DayEntry[] }
 
 export function useCash(on: boolean, thisYear: number) {
   const from = "2009-01-01", to = `${thisYear}-12-31`;
   const paid = useQuery<Paid>({ queryKey: ["payments", from, to], queryFn: () => getJson(`/api/payments?from=${from}&to=${to}`), staleTime: 60_000, enabled: on }), balance = useBalance(from, to, on);
-  const cash = useMemo<Cash | null>(() => {
+  const cash = useMemo<Omit<Cash, "traded"> | null>(() => {
     if (!paid.data || !balance.data) return null;
     const entries = paid.data.rows.map(r => ({ day: r.at.slice(0, 10), kind: kindOf(r), who: whoOf(r), coin: r.coin, value: r.value ?? 0 }));
     return { entries, days: cashDays(entries, balance.data.days) };
@@ -32,21 +32,22 @@ export function useCash(on: boolean, thisYear: number) {
 }
 
 const within = (entries: Entry[], from: string, to: string) => entries.filter(e => e.day >= from && e.day <= to);
+export const tradedIn = (cash: Cash, from: string, to: string) => sumOf(cash.traded.filter(d => d.date >= from && d.date <= to));
 const day = (d: string) => when(d + "T12:00:00", { day: "numeric", month: "short", year: "numeric" });
 const count = (n: number) => say("[n|# entry|# entries]", { n });
 const entriesPage = (from: string, to: string) => `/payments?from=${from}&to=${to}`;
 
 /** The figures of the whole time in view. `since` is the first day with a known balance. */
-export function CashFigures({ sum, from, to, since }: { sum: Sum; from: string; to: string; since?: string }) {
-  const unknown = since ? say("Known from {day}", { day: day(since) }) : say("Connect your exchange to see it"), known = (v: ReactNode) => (sum.known ? v : "–");
+export function CashFigures({ sum, traded, from, to, since }: { sum: Sum; /** Of the closed trades. */ traded: Sum; from: string; to: string; since?: string }) {
+  const unknown = since ? say("Known from {day}", { day: day(since) }) : withoutBalance() ? say("Not in a MetaTrader report") : say("Connect your exchange to see it"), known = (v: ReactNode) => (sum.known ? v : "–");
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
       <Figure label={say("Net money in")} value={<Amount v={sum.net} />} sub={count(sum.trades)} href={entriesPage(from, to)} />
       <Figure label={say("Money in")} value={<Ltr>{money(sum.in)}</Ltr>} sub={"\u00a0"} href={entriesPage(from, to)} />
       <Figure label={say("Money out")} value={<Ltr>{money(sum.out)}</Ltr>} sub={"\u00a0"} href={entriesPage(from, to)} />
+      <Figure label={say("Net P&L")} term="netPnl" value={<Amount v={traded.net} />} sub={say("[n|# trade|# trades]", { n: traded.trades })} href={`/trades?from=${from}&to=${to}`} />
       <Figure label={say("Trading and coin prices")} value={known(<Amount v={sum.made} />)} sub={sum.known ? "\u00a0" : unknown} />
-      <Figure label={say("Change in the balance")} value={known(<Amount v={sum.change} />)} sub={sum.known ? "\u00a0" : unknown} />
-      <Figure label={say("Balance at the end")} value={known(<Ltr>{money(sum.end)}</Ltr>)} sub={sum.known ? "\u00a0" : unknown} href={sum.known ? `/assets?from=${from}&to=${to}` : undefined} />
+      <Figure label={say("Balance at the end")} value={known(<Ltr>{money(sum.end)}</Ltr>)} sub={sum.known ? <>{say("Change")}: <Amount v={sum.change} /></> : unknown} href={sum.known ? `/assets?from=${from}&to=${to}` : undefined} />
     </div>
   );
 }
@@ -82,11 +83,12 @@ export function CashAside({ cash, from, to }: { cash: Cash; from: string; to: st
 
 /** What a day, week, month or year of the calendar says when the pointer is on it. */
 export function CashTip({ title, cash, from, to, sum, hint }: { title: ReactNode; cash: Cash; from: string; to: string; sum: Sum; hint?: string }) {
-  const mine = within(cash.entries, from, to).sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
+  const traded = tradedIn(cash, from, to), mine = within(cash.entries, from, to).sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
   return (
     <TipBox title={title} hint={hint} lines={[
       sum.in > 0 && { name: say("Money in"), value: <Ltr>{money(sum.in)}</Ltr> }, sum.out > 0 && { name: say("Money out"), value: <Ltr>{money(sum.out)}</Ltr> },
       sum.in > 0 && sum.out > 0 && { name: say("Net money in"), value: <Amount v={sum.net} /> },
+      traded.trades > 0 && { name: say("Net P&L"), value: <Amount v={traded.net} /> },
       sum.known > 0 && { name: say("Trading and coin prices"), value: <Amount v={sum.made} /> }, sum.known > 0 && { name: say("Balance at the end"), value: <Ltr>{money(sum.end)}</Ltr>, strong: true }]}>
       {mine.length > 0 && <ul className="border-t border-border pt-1">{mine.slice(0, 4).map((e, i) => (
         <li key={i} className="flex justify-between gap-5"><span className="text-muted-foreground"><bdi>{e.who || KINDS[e.kind as Kind].name()}</bdi></span><Amount v={e.value} className="font-medium" /></li>

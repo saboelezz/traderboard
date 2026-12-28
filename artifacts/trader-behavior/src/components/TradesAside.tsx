@@ -31,7 +31,7 @@ function MadeOf({ items, by, onBy, onGroup }: { items: ListedTrade[]; by: Groupi
   const bar = (g: GroupSum) => <ShareBar name={name(g)} note={g.n.toLocaleString("en-US")} v={g.net} most={most} value={<Amount v={g.net} />} />;
   const tip = (g: GroupSum, click: boolean) => hover(() => <TipBox title={name(g)} hint={click ? say("Click to see only these") : undefined} lines={[{ name: say("Trades"), value: g.n.toLocaleString("en-US") }, { name: say("Win rate"), value: pct(g.wins, g.n) }, { name: say("Average trade"), value: <Amount v={g.net / g.n} />, strong: true }]} />);
   return (
-    <Panel title={say("What made this result")} aside={
+    <Panel folds title={say("What made this result")} aside={
       <select aria-label={say("What made this result")} value={by} onChange={e => { onBy(e.target.value as Grouping); setAll(false); }} className="h-7 rounded-md border border-input bg-background px-1.5 text-xs text-foreground">
         {GROUPINGS.map(k => <option key={k} value={k}>{BY[k]()}</option>)}
       </select>}>
@@ -57,14 +57,14 @@ function Ends({ items }: { items: ListedTrade[] }) {
       <span className="shrink-0 text-end leading-tight"><Amount v={t.netPnl!} className="block text-sm font-semibold" /><span className="block text-[11px] text-muted-foreground">{when(noon(t.day), { dateStyle: "medium" })}</span></span>
     </Link>
   );
-  return <Panel title={say("Best and toughest")}>{line(say("Best trade"), best)}{toughest && line(say("Toughest trade"), toughest)}</Panel>;
+  return <Panel folds title={say("Best and toughest")}>{line(say("Best trade"), best)}{toughest && line(say("Toughest trade"), toughest)}</Panel>;
 }
 
 function Tags({ items, onTag, onUntagged }: { items: ListedTrade[]; onTag: (tag: string) => void; onUntagged: () => void }) {
   const { tagged, weeks, top } = useMemo(() => tagging(items), [items]), left = items.length - tagged;
   if (!items.length) return null;
   return (
-    <Panel icon={Tag} title={say("Tags")} aside={<span className="text-sm font-semibold">{say("{pct} tagged", { pct: pct(tagged, items.length) })}</span>}>
+    <Panel folds icon={Tag} title={say("Tags")} aside={<span className="text-sm font-semibold">{say("{pct} tagged", { pct: pct(tagged, items.length) })}</span>}>
       <div className="space-y-3">
         <span aria-hidden className="block h-1.5 rounded-full bg-muted"><span className="block h-full rounded-full bg-primary" style={{ width: pct(tagged, items.length) }} /></span>
         {top.length ? (

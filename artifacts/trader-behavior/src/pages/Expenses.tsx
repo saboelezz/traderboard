@@ -17,6 +17,7 @@ import { say, when } from "@/lib/say";
 import { cellsOf, readSheet, type Sheet } from "@/lib/sheet";
 import { sorted, type SortValue } from "@/lib/sort";
 import { useExpenses } from "@/lib/use-expenses";
+import { cards } from "@/lib/cards";
 import { cn } from "@/lib/utils";
 
 /**
@@ -29,23 +30,23 @@ const COLUMNS: [keyof Draft, string, string][] = [
   ["name", "Name", "min-w-[11rem]"], ["category", "Category", "min-w-[9.5rem]"], ["amount", "Amount in US dollars", "min-w-[6.5rem]"], ["repeats", "Repeats", "min-w-[8.5rem]"],
   ["from", "First paid on", "min-w-[8.5rem]"], ["until", "Last day, if it ends", "min-w-[8.5rem]"], ["note", "Note", "min-w-[9rem]"],
 ];
-const BOX = "h-8 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm", MOST = 500;
+const BOX = "h-8 max-md:h-10 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm", MOST = 500;
 const nice = (day: string) => when(day + "T12:00:00", { day: "numeric", month: "short", year: "numeric" });
 
 /** The boxes of one expense, a table cell each. `wrong` marks those that can't be saved yet. */
 function Boxes({ d, wrong, onChange, onPaste }: { d: Draft; wrong: (keyof Draft)[]; onChange: (d: Draft) => void; onPaste?: (e: ClipboardEvent) => void }) {
   const look = (k: keyof Draft) => ({ "aria-label": say(COLUMNS.find(c => c[0] === k)![1]), "aria-invalid": wrong.includes(k) || undefined, className: cn(BOX, wrong.includes(k) && "border-red-500 ring-1 ring-red-500") });
   const type = (k: keyof Draft) => ({ value: d[k], onChange: (e: { target: { value: string } }) => onChange({ ...d, [k]: e.target.value }), ...look(k) });
-  const cell = "px-1 py-1 first:ps-3";
+  const cell = (k: keyof Draft) => ({ className: "px-1 py-1 first:ps-3", "data-label": say(COLUMNS.find(c => c[0] === k)![1]) });
   return (
     <>
-      <td className={cell}><input maxLength={80} placeholder={say("For example: charting tool")} onPaste={onPaste} {...type("name")} /></td>
-      <td className={cell}><select {...type("category")}>{(Object.keys(CATEGORIES) as Category[]).map(k => <option key={k} value={k}>{say(CATEGORIES[k])}</option>)}</select></td>
-      <td className={cell}><input inputMode="decimal" dir="ltr" placeholder="0.00" {...type("amount")} /></td>
-      <td className={cell}><select {...type("repeats")}>{!d.repeats && <option value="">{say("Choose")}</option>}{(Object.keys(REPEATS) as Repeats[]).map(k => <option key={k} value={k}>{say(REPEATS[k])}</option>)}</select></td>
-      <td className={cell}><input type="date" min="2009-01-01" {...type("from")} /></td>
-      <td className={cell}>{d.repeats === "once" ? <span className="px-2 text-muted-foreground">-</span> : <input type="date" min={d.from} {...type("until")} />}</td>
-      <td className={cell}><input maxLength={300} {...type("note")} /></td>
+      <td {...cell("name")}><input maxLength={80} placeholder={say("For example: charting tool")} onPaste={onPaste} {...type("name")} /></td>
+      <td {...cell("category")}><select {...type("category")}>{(Object.keys(CATEGORIES) as Category[]).map(k => <option key={k} value={k}>{say(CATEGORIES[k])}</option>)}</select></td>
+      <td {...cell("amount")}><input inputMode="decimal" dir="ltr" placeholder="0.00" {...type("amount")} /></td>
+      <td {...cell("repeats")}><select {...type("repeats")}>{!d.repeats && <option value="">{say("Choose")}</option>}{(Object.keys(REPEATS) as Repeats[]).map(k => <option key={k} value={k}>{say(REPEATS[k])}</option>)}</select></td>
+      <td {...cell("from")}><input type="date" min="2009-01-01" {...type("from")} /></td>
+      <td {...cell("until")}>{d.repeats === "once" ? <span className="px-2 text-muted-foreground">-</span> : <input type="date" min={d.from} {...type("until")} />}</td>
+      <td {...cell("note")}><input maxLength={300} {...type("note")} /></td>
     </>
   );
 }
@@ -111,8 +112,8 @@ function AddSheet({ today, onSaved }: { today: string; onSaved: (added: number, 
       </span>}>
       <input ref={pick} type="file" accept=".xlsx,.xlsm,.csv,.tsv,.txt" className="hidden" aria-label={say("Upload a sheet")} onChange={e => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void open(f); }} />
       <div onDragOver={e => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={e => { e.preventDefault(); setOver(false); const f = e.dataTransfer.files[0]; if (f) void open(f); }}>
-        <div className="-mx-4 max-h-[28rem] overflow-auto">
-          <table className="w-full text-sm">
+        <div className="-mx-4 max-h-[28rem] overflow-auto max-md:max-h-none">
+          <table ref={cards} className="cards w-full text-sm">
             <thead className="sticky top-0 z-10 bg-card text-xs text-muted-foreground"><tr>{COLUMNS.map(([k, name, wide]) => <th key={k} className={cn("px-2 pb-1 text-start font-medium first:ps-4", wide)}>{say(name)}</th>)}<th className="w-9" /></tr></thead>
             <tbody>
               {lines.map(l => (
@@ -159,12 +160,12 @@ function Saved({ items, today, onDone }: { items: Expense[]; today: string; onDo
       aside={items.length ? <Button size="sm" variant="outline" className="gap-1.5" onClick={() => save(`expenses-${today}.csv`, [HEAD, ...items.map(e => [e.name, CATEGORIES[e.category], e.amount, REPEATS[e.repeats], e.from, e.until ?? "", e.note ?? ""])])}><Download className="h-4 w-4" />{say("Download for a spreadsheet")}</Button> : undefined}>
       {!!items.length && (
         <div className="-mx-4 overflow-x-auto">
-          <table className="w-full text-sm">
+          <table ref={cards} className="cards w-full text-sm">
             <thead className="text-xs text-muted-foreground"><tr>{head("name", say("Name"))}{head("category", say("Category"))}{head("each", say("Amount"), true)}{head("repeats", say("Repeats"))}{head("from", say("First paid on"))}{head("next", say("Next payment"))}{head("total", say("Paid so far"), true)}<th className={TH} /></tr></thead>
             <tbody>
               {sorted(items, VALUE[sort.key], sort.down).map(e => edit?.id === e.id ? (
                 <tr key={e.id} className="border-t border-border"><td colSpan={8} className="py-1">
-                  <table className="w-full"><tbody><tr>
+                  <table className="cards w-full"><tbody><tr>
                     <Boxes d={edit.d} wrong={wrongIn(edit.d, today)} onChange={d => setEdit({ id: e.id, d })} />
                     <td className="whitespace-nowrap pe-3 text-end">
                       {icon(say("Save"), Check, () => { if (!wrongIn(edit.d, today).length) void send("PUT", e.id, toSave(edit.d)); }, "text-primary")}{icon(say("Cancel"), X, () => setEdit(null))}
@@ -179,7 +180,7 @@ function Saved({ items, today, onDone }: { items: Expense[]; today: string; onDo
                   <td className={TD}>{say(REPEATS[e.repeats])}</td>
                   <td className={cn(TD, "whitespace-nowrap")}>{nice(e.from)}</td>
                   <td className={cn(TD, "whitespace-nowrap")}>{e.next ? nice(e.next) : <span className="text-muted-foreground">{e.until && e.repeats !== "once" ? say("Ended {day}", { day: nice(e.until) }) : "-"}</span>}</td>
-                  <td className={cn(TD, "text-end")}><Ltr className="font-semibold">{amt(e.total)}</Ltr>{e.times > 1 && <span className="block text-xs text-muted-foreground">{say("{n} payments", { n: e.times })}</span>}</td>
+                  <td className={cn(TD, "card-net text-end")}><Ltr className="font-semibold">{amt(e.total)}</Ltr>{e.times > 1 && <span className="block text-xs text-muted-foreground">{say("{n} payments", { n: e.times })}</span>}</td>
                   <td className={cn(TD, "whitespace-nowrap text-end")}>
                     {icon(say("Edit"), Pencil, () => setEdit({ id: e.id, d: draftOf(e) }))}
                     <AlertDialog>

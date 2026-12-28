@@ -99,6 +99,8 @@ export const exchangeLinksTable = pgTable("exchange_links", {
   symbols: text("symbols").notNull().default(""),
   /** Trades up to this time have been read. Null until the first successful read. */
   syncedUntil: timestamp("synced_until", { withTimezone: true }),
+  /** When new pairs and swaps were last looked for (Binance spot has no list of them). */
+  lookedAt: timestamp("looked_at", { withTimezone: true }),
   lastTryAt: timestamp("last_try_at", { withTimezone: true }),
   lastOkAt: timestamp("last_ok_at", { withTimezone: true }),
   /** "waiting", "ok", or an ExchangeError code such as "bad_key". */

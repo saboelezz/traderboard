@@ -7,6 +7,7 @@ import { amountsHidden } from "@/lib/currency";
 import type { Doc, DocTable } from "@/lib/report-files";
 import { say } from "@/lib/say";
 import { cn } from "@/lib/utils";
+import fonts from "@/fonts.css?url";
 
 type How = "pdf" | "excel" | "word" | "picture" | "page" | "csv" | "print" | "tables" | "text" | "mail" | "link" | "share";
 const FILES: [How, LucideIcon, string, string][] = [
@@ -67,7 +68,7 @@ export default function SaveReport({ make, trades, link, disabled }: { make: (hi
       if (how === "excel") await file(files.toExcel({ ...d, tables: [...d.tables.filter(t => t.title !== trades().title), trades()] }), "xlsx");
       else if (how === "page") await file(files.toPage(d), "html");
       else if (how === "csv") await file(files.toCsv(d, trades()), "csv");
-      else if (how === "print") await print(files.toPage(d));
+      else if (how === "print") await print(files.toPage(d, fonts));
       else if (how === "text") { await navigator.clipboard.writeText(files.toText(d)); copied(); }
       else if (how === "link") { await navigator.clipboard.writeText(new URL(link, location.href).href); copied(); }
       else if (how === "tables") {
