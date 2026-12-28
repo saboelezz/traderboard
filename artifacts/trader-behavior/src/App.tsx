@@ -15,6 +15,7 @@ import { LanguageMenu } from "@/components/Languages";
 import { Logo } from "@/components/Logo";
 import { ExampleSettings, OwnAccountOnly } from "@/components/Example";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { CountVisits, useNoCounting } from "@/components/CountVisits";
 import { inExample, leaveExample } from "@/lib/example";
 import { clerkProxyUrl, clerkPublishableKey } from "@/lib/runtime-config";
 import { lastStatement } from "@/lib/results-options";
@@ -144,6 +145,7 @@ function useOutOfExample() {
 
 function SignInPage() {
   useOutOfExample();
+  useNoCounting();
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-brand px-4 py-8">
       <a href={`${basePath}/`} className="text-brand-cream"><Logo size={34} /></a>
@@ -154,6 +156,7 @@ function SignInPage() {
 
 function SignUpPage() {
   useOutOfExample();
+  useNoCounting();
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-brand px-4 py-8">
       <a href={`${basePath}/`} className="text-brand-cream"><Logo size={34} /></a>
@@ -215,6 +218,7 @@ const inView = (Lite: ComponentType, Full: ComponentType) => function InView() {
 const HOME = inView(LiteDashboard, Dashboard), PNL = inView(LiteProfit, PnlBreakdown), CALENDAR = inView(LiteProfit, Calendar), TRADES = inView(LiteTrades, Trades), BEHAVIOR = inView(LiteBehavior, Behavior), ASSETS = inView(LiteAssets, Assets), NEWS = inView(LiteNews, News);
 
 function SignedInApp() {
+  useNoCounting();
   const [location] = useLocation();
   return (
     <AppLayout>
@@ -277,6 +281,7 @@ function AppRoutes() {
         <SignedInApp />
       </Show>
       <Show when="signed-out">
+        <CountVisits />
         <Suspense fallback={null}>
         <Switch>
           <Route path="/" component={Landing} />

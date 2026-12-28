@@ -5,7 +5,7 @@
 import { COMPANY } from "@/lib/company";
 import type { Lang } from "@/lib/i18n";
 
-export const UPDATED = "2026-12-27";
+export const UPDATED = "2026-12-28";
 export interface Doc { title: string; updated: string; contact: string; back: string; sections: [string, string[]][] }
 
 export const PRIVACY: Record<Lang, Doc> = {
@@ -22,10 +22,11 @@ export const PRIVACY: Record<Lang, Doc> = {
         "Settings: language, time zone and alert times.",
         "If you turn on phone alerts: the address your browser's push service gives us to deliver them.",
         "Technical records of requests and errors, kept to keep the service secure and working.",
+        "On the pages open to everyone, before you sign in: which pages are opened, where people click, how far they scroll, the website they came from, the type of device and browser, the language, and the approximate location (country and city). We count this on our own server, without cookies and without saving your internet address. It stops when you go to sign in.",
       ]],
       ["What we never collect", ["Your exchange password.", "Payment card details."]],
       ["Why we use it", [
-        "Only to show you your own analysis, send the alerts you turn on, and keep the service secure.",
+        "Only to show you your own analysis, send the alerts you turn on, keep the service secure, and see how the pages open to everyone are used.",
         "We do not sell your data, show advertising, or share your data with other customers.",
       ]],
       ["Who else handles it", [
@@ -54,10 +55,11 @@ export const PRIVACY: Record<Lang, Doc> = {
         "الإعدادات: اللغة والمنطقة الزمنية وأوقات التنبيهات.",
         "إذا فعّلت تنبيهات الجوال: العنوان الذي تعطينا إياه خدمة الإشعارات في متصفحك لإيصالها.",
         "سجلات تقنية للطلبات والأخطاء، نحتفظ بها لحماية الخدمة واستمرار عملها.",
+        "في الصفحات المفتوحة للجميع قبل تسجيل الدخول: الصفحات التي تُفتح، ومواضع النقر، ومقدار التمرير، والموقع الذي جاء منه الزائر، ونوع الجهاز والمتصفح، واللغة، والمكان التقريبي (الدولة والمدينة). نحصي ذلك على خادمنا الخاص، بلا ملفات تعريف ارتباط وبلا حفظ عنوانك على الإنترنت، ويتوقف عند انتقالك إلى تسجيل الدخول.",
       ]],
       ["ما لا نجمعه أبدًا", ["كلمة مرورك في المنصة.", "بيانات بطاقات الدفع."]],
       ["لماذا نستخدمها", [
-        "فقط لنعرض عليك تحليلاتك أنت، ونرسل التنبيهات التي تفعّلها، ونحمي الخدمة.",
+        "فقط لنعرض عليك تحليلاتك أنت، ونرسل التنبيهات التي تفعّلها، ونحمي الخدمة، ونعرف كيف تُستخدم الصفحات المفتوحة للجميع.",
         "لا نبيع بياناتك، ولا نعرض إعلانات، ولا نشارك بياناتك مع عملاء آخرين.",
       ]],
       ["من يتعامل معها أيضًا", [
@@ -86,10 +88,11 @@ export const PRIVACY: Record<Lang, Doc> = {
         "Ayarlar: dil, saat dilimi ve uyarı saatleri.",
         "Telefon uyarılarını açarsanız: tarayıcınızın bildirim hizmetinin, uyarıları iletmemiz için bize verdiği adres.",
         "Hizmeti güvenli ve çalışır durumda tutmak için saklanan istek ve hatalara ilişkin teknik kayıtlar.",
+        "Oturum açmadan önce herkese açık sayfalarda: hangi sayfaların açıldığı, nerelere tıklandığı, sayfanın ne kadar kaydırıldığı, ziyaretçinin geldiği site, cihaz ve tarayıcı türü, dil ve yaklaşık konum (ülke ve şehir). Bunu kendi sunucumuzda, çerez kullanmadan ve internet adresinizi kaydetmeden sayarız. Oturum açmaya geçtiğinizde durur.",
       ]],
       ["Asla toplamadıklarımız", ["Borsa şifreniz.", "Ödeme kartı bilgileri."]],
       ["Neden kullanıyoruz", [
-        "Yalnızca size kendi analizinizi göstermek, açtığınız uyarıları göndermek ve hizmeti güvenli tutmak için.",
+        "Yalnızca size kendi analizinizi göstermek, açtığınız uyarıları göndermek, hizmeti güvenli tutmak ve herkese açık sayfaların nasıl kullanıldığını görmek için.",
         "Verilerinizi satmayız, reklam göstermeyiz ve verilerinizi başka müşterilerle paylaşmayız.",
       ]],
       ["Verileri başka kim işliyor", [
@@ -118,10 +121,11 @@ export const PRIVACY: Record<Lang, Doc> = {
         "Ajustes: idioma, zona horaria y horas de las alertas.",
         "Si activas las alertas en el móvil: la dirección que nos da el servicio de notificaciones de tu navegador para entregarlas.",
         "Registros técnicos de solicitudes y errores, para que el servicio sea seguro y funcione.",
+        "En las páginas abiertas a todos, antes de iniciar sesión: qué páginas se abren, dónde se hace clic, hasta dónde se desplaza la página, el sitio de procedencia, el tipo de dispositivo y navegador, el idioma y la ubicación aproximada (país y ciudad). Lo contamos en nuestro propio servidor, sin cookies y sin guardar tu dirección de internet. Se detiene cuando vas a iniciar sesión.",
       ]],
       ["Qué no recogemos nunca", ["Tu contraseña del exchange.", "Datos de tarjetas de pago."]],
       ["Para qué los usamos", [
-        "Solo para mostrarte tu propio análisis, enviarte las alertas que actives y mantener el servicio seguro.",
+        "Solo para mostrarte tu propio análisis, enviarte las alertas que actives, mantener el servicio seguro y ver cómo se usan las páginas abiertas a todos.",
         "No vendemos tus datos, no mostramos publicidad y no compartimos tus datos con otros clientes.",
       ]],
       ["Quién más los trata", [
@@ -150,10 +154,11 @@ export const PRIVACY: Record<Lang, Doc> = {
         "设置：语言、时区和提醒时间。",
         "如果你开启手机提醒：浏览器推送服务提供给我们的投递地址。",
         "请求和错误的技术记录，用于保障服务安全和正常运行。",
+        "在登录前所有人都可访问的页面上：打开了哪些页面、点击位置、滚动深度、来源网站、设备和浏览器类型、语言，以及大致位置（国家和城市）。我们在自己的服务器上统计，不使用 Cookie，也不保存你的网络地址。当你前往登录时即停止。",
       ]],
       ["我们绝不收集什么", ["你的交易所密码。", "支付卡信息。"]],
       ["用途", [
-        "仅用于向你展示你自己的分析、发送你开启的提醒，以及保障服务安全。",
+        "仅用于向你展示你自己的分析、发送你开启的提醒、保障服务安全，以及了解公开页面的使用情况。",
         "我们不出售你的数据，不展示广告，也不与其他客户共享你的数据。",
       ]],
       ["还有谁会处理", [
@@ -182,10 +187,11 @@ export const PRIVACY: Record<Lang, Doc> = {
         "Настройки: язык, часовой пояс и время уведомлений.",
         "Если вы включаете уведомления: адрес доставки, который даёт служба уведомлений вашего браузера.",
         "Технические записи о запросах и ошибках — для безопасности и работы сервиса.",
+        "На страницах, открытых для всех, до входа: какие страницы открывают, куда нажимают, насколько прокручивают, с какого сайта пришли, тип устройства и браузера, язык и примерное местоположение (страна и город). Мы считаем это на собственном сервере, без файлов cookie и без сохранения вашего интернет-адреса. Подсчёт прекращается, когда вы переходите ко входу.",
       ]],
       ["Чего мы никогда не собираем", ["Ваш пароль от биржи.", "Данные платёжных карт."]],
       ["Зачем они нужны", [
-        "Только чтобы показывать вам ваш собственный анализ, отправлять включённые вами уведомления и защищать сервис.",
+        "Только чтобы показывать вам ваш собственный анализ, отправлять включённые вами уведомления, защищать сервис и видеть, как используются страницы, открытые для всех.",
         "Мы не продаём ваши данные, не показываем рекламу и не передаём данные другим клиентам.",
       ]],
       ["Кто ещё их обрабатывает", [
@@ -214,10 +220,11 @@ export const PRIVACY: Record<Lang, Doc> = {
         "설정: 언어, 시간대, 알림 시간.",
         "휴대폰 알림을 켠 경우: 알림 전달을 위해 브라우저의 푸시 서비스가 제공하는 주소.",
         "서비스의 보안과 정상 작동을 위한 요청 및 오류의 기술 기록.",
+        "로그인 전 누구나 볼 수 있는 페이지에서: 열린 페이지, 클릭한 위치, 스크롤한 정도, 방문 전 사이트, 기기와 브라우저 종류, 언어, 대략적인 위치(국가와 도시). 쿠키를 쓰지 않고 인터넷 주소를 저장하지 않으며 자체 서버에서 집계합니다. 로그인으로 이동하면 중단됩니다.",
       ]],
       ["절대 수집하지 않는 정보", ["거래소 비밀번호.", "결제 카드 정보."]],
       ["사용 목적", [
-        "본인의 분석을 보여주고, 켜 둔 알림을 보내고, 서비스를 안전하게 유지하는 데만 사용합니다.",
+        "본인의 분석을 보여주고, 켜 둔 알림을 보내고, 서비스를 안전하게 유지하고, 누구나 볼 수 있는 페이지가 어떻게 이용되는지 파악하는 데만 사용합니다.",
         "데이터를 판매하지 않고, 광고를 표시하지 않으며, 다른 고객과 공유하지 않습니다.",
       ]],
       ["함께 처리하는 곳", [
