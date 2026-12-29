@@ -23,6 +23,8 @@
     <meta name="apple-mobile-web-app-title" content="TraderBoard" />
     <meta name="mobile-web-app-capable" content="yes" />
     <style>
+      /* The order of index.css, said first: the sign-in form's own styles arrive before that file, and would otherwise lose to the plain ones. */
+      @layer properties, theme, base, clerk, components, utilities;
       /* THE WAITING SIGN: the logo's board laid down, and the rook walking its round. It is drawn here, so it stands before the site has arrived;
          components/Loading.tsx takes this same drawing for every later wait. Made only of movement and fading, so it stays light. */
       body { margin: 0; }

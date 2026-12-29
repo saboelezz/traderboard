@@ -157,7 +157,7 @@ function SignInPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-brand px-4 py-8">
       <a href={`${basePath}/`} className="text-brand-cream"><Logo size={34} /></a>
-      <SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} fallback={<Loading />} />
+      <SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} fallback={<div className="text-brand-cream"><Loading /></div>} />
     </div>
   );
 }
@@ -169,7 +169,7 @@ function SignUpPage() {
     <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-brand px-4 py-8">
       <a href={`${basePath}/`} className="text-brand-cream"><Logo size={34} /></a>
       <p className="max-w-md text-balance text-center text-white/85">{inviteCode.get() ? say("You’re invited. Create your account and come straight in.") : say("Join the list, and we’ll email you when your place is ready.")}</p>
-      <SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} fallback={<Loading />} />
+      <SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} fallback={<div className="text-brand-cream"><Loading /></div>} />
     </div>
   );
 }
