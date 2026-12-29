@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Eye } from "lucide-react";
 import { useLocation } from "wouter";
 import { Show } from "@clerk/react";
+import { SignedOut } from "@/components/SignedOut";
 import { ViewSwitch } from "@/components/layout/ViewSwitch";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -22,7 +23,7 @@ export function OwnTrades() {
   return (
     <>
       <Show when="signed-in"><Button size="sm" onClick={() => leaveExample("/import")}>{say("Use my own trades")}</Button></Show>
-      <Show when="signed-out"><Button size="sm" onClick={() => leaveExample("/sign-up")}>{say("Join the list")}</Button></Show>
+      <SignedOut><Button size="sm" onClick={() => leaveExample("/sign-up")}>{say("Join the list")}</Button></SignedOut>
     </>
   );
 }

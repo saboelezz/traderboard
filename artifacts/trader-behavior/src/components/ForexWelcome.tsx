@@ -1,4 +1,4 @@
-import { Show } from "@clerk/react";
+import { SignedOut } from "@/components/SignedOut";
 import { CoinLogo } from "@/components/CoinLogo";
 import { Stage } from "@/components/HeroLight";
 import { MetaTraderSteps } from "@/components/MetaTrader";
@@ -35,7 +35,7 @@ export function ForexWelcome() {
           <MetaTraderSteps className="mt-6 text-lg" last={say("Bring the file here. You see your trades before anything is saved.")} />
           <div className="mt-8 flex flex-wrap gap-3">
             <Button className="min-h-12 px-7 max-sm:px-4 text-base" onClick={() => enterExample("mt")}>{say("See the MetaTrader example")}</Button>
-            <Show when="signed-out"><Button asChild variant="outline" className="btn-clear min-h-12 px-7 text-base"><a href={`${base}/sign-up`}>{say("Join the list")}</a></Button></Show>
+            <SignedOut><Button asChild variant="outline" className="btn-clear min-h-12 px-7 text-base"><a href={`${base}/sign-up`}>{say("Join the list")}</a></Button></SignedOut>
           </div>
         </div>
       </div>

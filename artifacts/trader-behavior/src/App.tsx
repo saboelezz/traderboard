@@ -7,7 +7,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { I18nProvider } from "@/lib/i18n";
 import { ThemeProvider } from "@/lib/theme-context";
-import { ClerkProvider, SignIn, SignUp, Show, useClerk } from "@clerk/react";
+import { ClerkLoaded, ClerkProvider, SignIn, SignUp, Show, useClerk } from "@clerk/react";
 import { shadcn } from "@clerk/themes";
 
 import { AppLayout } from "@/components/layout/AppLayout";
@@ -17,6 +17,7 @@ import { ExampleSettings, OwnAccountOnly } from "@/components/Example";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Door, InviteLink, Waiting } from "@/components/Door";
 import { CountVisits, useNoCounting } from "@/components/CountVisits";
+import { SignedOut } from "@/components/SignedOut";
 import { inExample, leaveExample } from "@/lib/example";
 import { clerkProxyUrl, clerkPublishableKey } from "@/lib/runtime-config";
 import { lastStatement } from "@/lib/results-options";
@@ -183,7 +184,7 @@ function PublicPage({ children }: { children: ReactNode }) {
             <LanguageMenu />
             <a href={`${basePath}/library`} className="hover:text-primary">{say("Library")}</a>
             <a href={`${basePath}/about`} className="hover:text-primary">{say("About")}</a>
-            <Show when="signed-out"><a href={`${basePath}/sign-in`} className="rounded-lg bg-primary px-3 py-1.5 text-primary-foreground">{say("Sign in")}</a></Show>
+            <SignedOut><a href={`${basePath}/sign-in`} className="rounded-lg bg-primary px-3 py-1.5 text-primary-foreground">{say("Sign in")}</a></SignedOut>
           </nav>
         </div>
       </header>
@@ -296,7 +297,8 @@ const OpenPages = ({ home, other }: { home: ComponentType; other: string }) => (
       <Route path="/strategy-guide">{() => <PublicPage><StrategyGuide open /></PublicPage>}</Route>
       <Route path="/library">{() => <PublicPage><Library open /></PublicPage>}</Route>
       <Route path="/about">{() => <PublicPage><About /></PublicPage>}</Route>
-      <Route>{() => <Redirect to={other} />}</Route>
+      {/* Only once it is certain who this is: a member's own link must not end on the sign-in page. */}
+      <Route>{() => <ClerkLoaded><Redirect to={other} /></ClerkLoaded>}</Route>
     </Switch>
   </Suspense>
 );
@@ -309,10 +311,10 @@ function AppRoutes() {
       <Show when="signed-in">
         <Door waiting={<OpenPages home={Waiting} other="/" />}><SignedInApp /></Door>
       </Show>
-      <Show when="signed-out">
-        <CountVisits />
+      <Show when="signed-out"><CountVisits /></Show>
+      <SignedOut>
         <OpenPages home={Landing} other="/sign-in" />
-      </Show>
+      </SignedOut>
     </>
   );
 }

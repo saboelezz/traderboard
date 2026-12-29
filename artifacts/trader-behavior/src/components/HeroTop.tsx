@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Show } from "@clerk/react";
+import { SignedOut } from "@/components/SignedOut";
 import { Menu, X } from "lucide-react";
 import { LanguageMenu } from "@/components/Languages";
 import { Logo } from "@/components/Logo";
@@ -29,10 +29,10 @@ export function HeroTop() {
         </nav>
         <div className="flex items-center gap-1 max-xl:ms-auto sm:gap-3">
           <LanguageMenu />
-          <Show when="signed-out">
+          <SignedOut>
           <a href={`${base}/sign-in`} className={cn("hidden min-h-11 items-center whitespace-nowrap rounded-full px-3 font-semibold hover:underline md:inline-flex", focus)}>{say("Sign in")}</a>
           <Button asChild className="min-h-11 px-5 max-sm:hidden"><a href={`${base}/sign-up`}>{say("Join the list")}</a></Button>
-          </Show>
+          </SignedOut>
           <button type="button" aria-expanded={open} aria-controls="top-menu" aria-label={say("Menu")} onClick={() => setOpen(!open)} className={cn("inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/40 xl:hidden", focus)}>{open ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}</button>
         </div>
       </div>
@@ -40,9 +40,9 @@ export function HeroTop() {
         <nav id="top-menu" aria-label={say("Menu")} className="absolute inset-x-0 top-full bg-brand px-5 pb-6 shadow-2xl sm:px-8 xl:hidden">
           <ul className="divide-y divide-white/15 border-t border-white/15">
             {links.map(([to, name]) => <li key={to}><a href={to} onClick={() => setOpen(false)} className={cn("flex min-h-14 items-center text-lg font-semibold", focus)}>{name}</a></li>)}
-            <Show when="signed-out"><li><a href={`${base}/sign-in`} className={cn("flex min-h-14 items-center text-lg font-semibold", focus)}>{say("Sign in")}</a></li></Show>
+            <SignedOut><li><a href={`${base}/sign-in`} className={cn("flex min-h-14 items-center text-lg font-semibold", focus)}>{say("Sign in")}</a></li></SignedOut>
           </ul>
-          <Show when="signed-out"><Button asChild className="mt-4 min-h-12 w-full text-base"><a href={`${base}/sign-up`}>{say("Join the list")}</a></Button></Show>
+          <SignedOut><Button asChild className="mt-4 min-h-12 w-full text-base"><a href={`${base}/sign-up`}>{say("Join the list")}</a></Button></SignedOut>
         </nav>
       )}
     </header>

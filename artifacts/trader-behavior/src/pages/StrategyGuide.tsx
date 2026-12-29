@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Show } from "@clerk/react";
+import { SignedOut } from "@/components/SignedOut";
 import { Link, useLocation, useSearch } from "wouter";
 import { ArrowRight, Check, Compass, GraduationCap, LibraryBig, Mountain, Sun } from "lucide-react";
 import { PageHead } from "@/components/Panel";
@@ -60,7 +60,7 @@ function Detail({ s, mine, open }: { s: Strategy; mine: boolean; open?: boolean 
           <p className="mt-1.5 text-lg leading-snug">{say(s.line)}</p>
           <p className="mt-1 text-sm text-muted-foreground">{say("A trade usually lasts")}: {say(s.time).toLowerCase()}</p>
         </div>
-        {open ? <Show when="signed-out"><Button asChild><a href={`${import.meta.env.BASE_URL}sign-up`}>{say("Join the list")}</a></Button></Show>
+        {open ? <SignedOut><Button asChild><a href={`${import.meta.env.BASE_URL}sign-up`}>{say("Join the list")}</a></Button></SignedOut>
           : <Button asChild><Link href={mine ? "/my-strategy" : `/my-strategy?choose=${s.id}`}>{mine ? say("This is your strategy") : say("Choose this strategy")}<ArrowRight aria-hidden className="ms-1.5 h-4 w-4 rtl:rotate-180" /></Link></Button>}
       </header>
 

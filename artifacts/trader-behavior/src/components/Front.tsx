@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from "react";
 import { Bitcoin, Euro } from "lucide-react";
-import { Show } from "@clerk/react";
+import { SignedOut } from "@/components/SignedOut";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { COMPANY } from "@/lib/company";
@@ -16,7 +16,7 @@ export const focus = "focus-visible:outline-none focus-visible:ring-2 focus-visi
 const big = "min-h-12 px-7 text-base";
 
 /** Not for someone who joined already and waits for a place. */
-export const Start = ({ className }: { className?: string }) => <Show when="signed-out"><Button asChild className={cn(big, className)}><a href={`${base}/sign-up`}>{say("Join the list")}</a></Button></Show>;
+export const Start = ({ className }: { className?: string }) => <SignedOut><Button asChild className={cn(big, className)}><a href={`${base}/sign-up`}>{say("Join the list")}</a></Button></SignedOut>;
 /** Join the list, or walk through one of the two example accounts. For the dark parts of the page. */
 export const StartOrLook = ({ className }: { className?: string }) => (
   <div className={cn("grid grid-cols-2 gap-3 sm:flex sm:flex-wrap", className)}>
