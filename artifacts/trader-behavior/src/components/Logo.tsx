@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent, type SVGProps } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type SVGProps } from "react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -17,17 +17,24 @@ const MOVE = "M551 85h15v15h-15z";
 /** The box around the name, and its shape: width over height. */
 const NAME_BOX = "0 33 566 69", NAME_SHAPE = 566 / 69;
 
+/** Where the light is, along the name: 0 = the first letter, 1 = the square's own place at the end, below 0 = the rook. */
+const along = (x: number) => (x - 7.5) / 551;
+const ROOK_AT = -0.15;
+/** Each letter by itself, with its middle: [shapes in the drawing, middle]. */
+const LETTERS = (shapes => [[1, 29], [1, 73], [2, 117], [2, 170], [2, 224], [1, 270], [3, 322], [2, 381], [2, 430], [1, 474], [2, 519]].map(([n, x]) => ({ c: along(x), d: "M" + shapes.splice(0, n).join("M") })))((TRADER + BOARD_WORD).split("M").slice(1));
+
 /** The rook alone, for a large drawing. */
 export const Rook = ({ fill = "#F1EDE3", ...props }: SVGProps<SVGSVGElement>) => <svg viewBox="8.3 5.7 15.4 20.75" aria-hidden="true" {...props}><path d={ROOK} fill={fill} /></svg>;
 
-/** The rook on its board. */
-export function LogoMark({ size = 28, className }: { size?: number; className?: string }) {
+/** The rook on its board, with its shadow across the squares. */
+export function LogoMark({ size = 28, className }: { size?: number | string; className?: string }) {
   const id = useId();
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" className={cn("shrink-0", className)} xmlns="http://www.w3.org/2000/svg">
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" className={cn("logo-piece logo-mark shrink-0", className)} style={{ "--c": ROOK_AT } as CSSProperties} xmlns="http://www.w3.org/2000/svg">
       <clipPath id={id}><rect width="32" height="32" rx="7.5" /></clipPath>
-      <g clipPath={`url(#${id})`}><rect width="32" height="32" fill="#15294F" /><path d={SQUARES} fill="#29457C" /></g>
-      <path d={ROOK} fill="#F1EDE3" />
+      <linearGradient id={`${id}f`} gradientUnits="userSpaceOnUse" x1="0" y1="26.4" x2="0" y2="5.7"><stop stopColor="#040a18" stopOpacity=".95" /><stop offset="1" stopColor="#040a18" stopOpacity=".45" /></linearGradient>
+      <g clipPath={`url(#${id})`}><rect width="32" height="32" fill="#15294F" /><path d={SQUARES} fill="#29457C" /><path d={ROOK} fill={`url(#${id}f)`} className="logo-rook-fall" /></g>
+      <path d={ROOK} fill="#F1EDE3" className="logo-rook" />
       {/* A thin edge, so the board stands out on a navy page too. */}
       <rect x=".4" y=".4" width="31.2" height="31.2" rx="7.1" fill="none" stroke="#ffffff" strokeOpacity=".22" strokeWidth=".8" />
     </svg>
@@ -37,36 +44,38 @@ export function LogoMark({ size = 28, className }: { size?: number; className?: 
 /** The same logo as one drawing, for reports saved as files. */
 export const logoSvg = (ink: string): string => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -1 214 34" width="214" height="34" role="img" aria-label="TraderBoard Beta"><clipPath id="tb-r"><rect width="32" height="32" rx="7.5"/></clipPath><g clip-path="url(#tb-r)"><rect width="32" height="32" fill="#15294F"/><path d="${SQUARES}" fill="#29457C"/></g><path d="${ROOK}" fill="#F1EDE3"/><svg x="41.6" y="1" width="${20.8 * NAME_SHAPE}" height="20.8" viewBox="${NAME_BOX}"><path d="${TRADER + BOARD_WORD}" fill="${ink}"/><path d="${MOVE}" fill="#96691A"/></svg><text x="${41.6 + 20.8 * NAME_SHAPE}" y="31.5" text-anchor="end" font-family="system-ui,sans-serif" font-weight="600" font-size="10" fill="#96691A">Beta</text></svg>`;
 
-/** Where the gold square is: running by itself, under the mouse (0 = first letter, 1 = its place at the end), or at rest. */
+/** Where the light is: running by itself, under the mouse or finger (see `along`), or at rest. */
 type Go = "run" | number | null;
 
+const Name = ({ className, children }: { className?: string; children: (d: string) => ReactNode }) => (
+  <svg viewBox={NAME_BOX} aria-hidden="true" className={cn("shrink-0 overflow-visible", className)} style={{ height: "1em", width: `${NAME_SHAPE}em` }}>
+    {LETTERS.map(({ c, d }) => <g key={c} className="logo-piece" style={{ "--c": c } as CSSProperties}>{children(d)}</g>)}
+  </svg>
+);
+
 /** The logo with the name beside it: letters in the text colour around it, then a gold square ("THE NAME" in index.css). On a light page add `logo-paper`.
-    The square follows the mouse under the letters and runs there by itself every minute. At rest it unfolds into "Beta", for as long as the site is a beta version. */
+    The square is the light: it goes with the mouse or the finger, and once a minute by itself. The rook and the letters it passes rise, and every shadow
+    falls away from it. At rest it unfolds into "Beta", for as long as the site is a beta version. */
 export function Logo({ size = 28, className }: { size?: number; className?: string }) {
-  const id = useId(), [go, setGo] = useState<Go>(null), still = useRef(0);
+  const [go, setGo] = useState<Go>(null), still = useRef(0), word = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const run = () => setGo(now => now ?? "run"), first = setTimeout(run, 3000), every = setInterval(run, 60_000);
     return () => { clearTimeout(first); clearInterval(every); clearTimeout(still.current); };
   }, []);
-  const rest = () => { clearTimeout(still.current); setGo(now => now === "run" ? now : null); };
-  const follow = (e: PointerEvent<HTMLElement>) => {
-    if (e.pointerType === "touch") return;
-    const box = e.currentTarget.getBoundingClientRect(), at = Math.min(1, Math.max(0, ((e.clientX - box.left) / box.width * 566 - 7.5) / 551));
-    setGo(now => now === "run" ? now : at);
-    clearTimeout(still.current); still.current = window.setTimeout(rest, 1200);
+  const rest = (ms: number) => { clearTimeout(still.current); still.current = window.setTimeout(() => setGo(now => now === "run" ? now : null), ms); };
+  const follow = (e: PointerEvent) => {
+    const box = word.current!.getBoundingClientRect();
+    setGo(Math.min(1, Math.max(ROOK_AT, along((e.clientX - box.left) / box.width * 566))));
+    rest(e.pointerType === "mouse" ? 1200 : 5000);
   };
   return (
-    <span className={cn("logo-name inline-flex shrink-0 items-center", className)} style={{ gap: size * 0.3 }} dir="ltr" role="img" aria-label="TraderBoard Beta">
-      <LogoMark size={size} />
-      {/* 1em is the height of the name, so everything in index.css grows with it. */}
-      <span className="logo-word flex flex-col items-end" data-go={typeof go === "number" ? "follow" : go ?? undefined} style={{ fontSize: size * 0.65, "--at": typeof go === "number" ? go : 1 } as CSSProperties} onPointerMove={follow} onPointerLeave={rest} onAnimationEnd={() => setGo(null)}>
-        <svg viewBox={NAME_BOX} aria-hidden="true" className="shrink-0 overflow-visible" style={{ height: "1em", width: `${NAME_SHAPE}em` }}>
-          <linearGradient id={`${id}s`}><stop stopColor="var(--name-gold)" stopOpacity="0" /><stop offset=".35" stopColor="var(--name-gold)" /><stop offset=".65" stopColor="var(--name-gold)" /><stop offset="1" stopColor="var(--name-gold)" stopOpacity="0" /></linearGradient>
-          <clipPath id={`${id}c`}><path d={TRADER + BOARD_WORD} /></clipPath>
-          <path d={TRADER + BOARD_WORD} fill="currentColor" />
-          {/* The gold light over the letters goes with the square; it waits left of them. */}
-          <g clipPath={`url(#${id}c)`}><rect x="-180" y="33" width="180" height="69" fill={`url(#${id}s)`} className="logo-shine" /></g>
-        </svg>
+    // 1em is the height of the rook's board here, and the height of the letters inside `logo-word`, so everything in index.css grows with it.
+    <span className={cn("logo-name inline-flex shrink-0 items-center gap-[.3em]", className)} data-go={typeof go === "number" ? "follow" : go ?? undefined} style={{ fontSize: size, "--to": typeof go === "number" ? go : 1 } as CSSProperties} dir="ltr" role="img" aria-label="TraderBoard Beta"
+      onPointerDown={follow} onPointerMove={follow} onPointerLeave={e => rest(e.pointerType === "mouse" ? 0 : 900)} onAnimationEnd={() => setGo(now => now === "run" ? null : now)}>
+      <LogoMark size="1em" />
+      <span ref={word} className="logo-word relative flex flex-col items-end">
+        <Name className="logo-fall absolute left-0 top-0">{d => <path d={d} />}</Name>
+        <Name className="relative">{d => <><path d={d} className="logo-edge" /><path d={d} className="logo-face" /></>}</Name>
         <span className="logo-tag" aria-hidden="true"><span>Beta</span></span>
       </span>
     </span>

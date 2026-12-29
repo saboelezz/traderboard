@@ -629,33 +629,53 @@ body { transition: background-color .2s ease, color .2s ease; }
 @media (prefers-reduced-motion: no-preference) { .look-here { animation: look-here .6s cubic-bezier(.2, .8, .2, 1) .25s backwards; } }
 @keyframes look-here { from { opacity: 0; transform: scale(1.25); } }
 
-/* ── THE NAME (components/Logo.tsx) ── It ends in a gold square, deeper on a light page. Under the mouse, and once a minute
-   by itself, the square runs straight under the letters like a rook, with a gold light over them. At rest it unfolds, down
-   and then to the left, into "Beta". 1em is the height of the name; .2174em is the square's side, 7.986em the way it runs. */
-.logo-name { --name-gold: #e0c485; --name-light: #efdfba; --name-ink: #0f1c37; --name-shadow: drop-shadow(0 .07em .045em rgb(1 4 14 / .9)) drop-shadow(0 .1em .26em rgb(224 196 133 / .24)); }
-:root:not(.dark) .logo-paper { --name-gold: #96691a; --name-light: #a37624; --name-ink: #fff; --name-shadow: drop-shadow(0 .06em .06em rgb(15 28 55 / .32)) drop-shadow(0 .14em .28em rgb(150 105 26 / .22)); }
-.logo-word { filter: var(--name-shadow); }
+/* ── THE NAME (components/Logo.tsx) ── It ends in a gold square, and the square is the light. Under the mouse or the finger, and
+   once a minute by itself, it runs straight under the letters like a rook. The pieces near it (the letters and the rook) rise and
+   turn gold, and every shadow falls away from it. At rest it unfolds, down and then to the left, into "Beta".
+   --at: where the light is, --c: where a piece stands (0 = first letter, 1 = the end); --on: how far the light is on.
+   In .logo-word 1em is the height of the letters; .2174em is the square's side, 7.986em the way it runs. */
+@property --at { syntax: "<number>"; inherits: true; initial-value: 1; }
+@property --on { syntax: "<number>"; inherits: true; initial-value: 0; }
+.logo-name {
+  --name-gold: #e0c485; --name-light: #efdfba; --name-ink: #0f1c37; --name-edge: #8f6c34; --name-fall: rgb(0 2 12 / .95); --name-halo: rgb(104 142 222 / .42);
+  position: relative; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+}
+:root:not(.dark) .logo-paper { --name-gold: #96691a; --name-light: #a37624; --name-ink: #fff; --name-edge: #c7a767; --name-fall: rgb(15 28 55 / .42); --name-halo: transparent; }
+/* A finger needs more room than the letters take. */
+.logo-name::before { content: ""; position: absolute; inset: -.3em; }
+.logo-piece {
+  --far: calc(var(--c) - var(--at));
+  --near: calc(var(--on) * max(0, 1 - 4.5 * max(var(--far), -1 * var(--far))));
+  --lift: calc(var(--near) * var(--near) * (3 - 2 * var(--near)));
+  --away: calc(var(--on) * clamp(-1, 4 * var(--far), 1) + (1 - var(--on)) * .4);
+}
+.logo-mark { border-radius: 23.4%; box-shadow: calc(var(--away) * .1em) .08em .16em var(--name-fall, rgb(2 6 20 / .5)), 0 0 .5em var(--name-halo, transparent); }
+.logo-rook { fill: color-mix(in srgb, #e0c485 calc(var(--lift) * 100%), #f1ede3); transform: translateY(calc(var(--lift) * -2px)); }
+.logo-rook-fall { transform-origin: 16px 26.4px; transform: skewX(calc(var(--away) * -62deg)) scaleY(calc(.78 + var(--lift) * .12)); }
+.logo-word { font-size: .65em; }
+.logo-fall { filter: blur(.04em) drop-shadow(0 0 .3em var(--name-halo)); }
+.logo-fall path { fill: var(--name-fall); transform: translate(calc(var(--away) * 9px), calc(6px + var(--lift) * 5px)); }
+.logo-edge { fill: var(--name-edge); transform: translate(calc(var(--away) * 1.5px), calc(2.4px - var(--lift) * 9px)); }
+.logo-face { fill: color-mix(in srgb, var(--name-gold) calc(var(--lift) * 100%), currentColor); transform: translateY(calc(var(--lift) * -9px)); }
 .logo-tag {
   --in: calc(100% - .2174em); --gap: .35em;
   --square: polygon(var(--in) 0, 100% 0, 100% .2174em, var(--in) .2174em, var(--in) .2174em, var(--in) .2174em);
   --half: polygon(var(--in) 0, 100% 0, 100% 100%, var(--in) 100%, var(--in) var(--gap), var(--in) var(--gap));
   --open: polygon(var(--in) 0, 100% 0, 100% 100%, 0 100%, 0 var(--gap), var(--in) var(--gap));
-  margin-top: -.2464em; padding: var(--gap) .2em 0; background: linear-gradient(100deg, var(--name-gold), var(--name-light) 45%, var(--name-gold)); color: var(--name-ink); clip-path: var(--open);
+  position: relative; margin-top: -.2464em; padding: var(--gap) .2em 0; background: linear-gradient(100deg, var(--name-gold), var(--name-light) 45%, var(--name-gold)); color: var(--name-ink);
+  clip-path: var(--open); transform: translate(calc((max(0, var(--at)) - 1) * 7.986em), calc(var(--on) * .464em));
 }
 .logo-tag span { display: block; font: 700 .53em/1.15 var(--font-sans); }
 @media (prefers-reduced-motion: no-preference) {
-  .logo-tag { transition: transform .5s cubic-bezier(.2, .8, .2, 1), clip-path .4s cubic-bezier(.45, .05, .25, 1) .35s; }
-  .logo-shine { transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
-  .logo-word[data-go="follow"] .logo-tag { clip-path: var(--square); transform: translate(calc((var(--at) - 1) * 7.986em), .464em); transition-duration: .3s, .2s; transition-delay: 0s; }
-  .logo-word[data-go="follow"] .logo-shine { transform: translateX(calc(var(--at) * 551px + 97px)); transition-duration: .3s; }
-  .logo-word[data-go="run"] .logo-tag { animation: logo-run 3.6s cubic-bezier(.45, .05, .25, 1); }
-  .logo-word[data-go="run"] .logo-shine { animation: logo-shine 3.6s cubic-bezier(.45, .05, .25, 1); }
+  .logo-name { --at: var(--to); transition: --at .5s cubic-bezier(.2, .8, .2, 1), --on .5s; }
+  .logo-name[data-go="follow"] { --on: 1; transition-duration: .3s; }
+  .logo-tag { transition: clip-path .4s cubic-bezier(.45, .05, .25, 1) .35s; }
+  .logo-name[data-go="follow"] .logo-tag { clip-path: var(--square); transition: clip-path .2s; }
+  .logo-name[data-go="run"], .logo-name[data-go="run"] .logo-tag { animation: logo-light 3.6s cubic-bezier(.45, .05, .25, 1); }
+  .logo-name[data-go="run"] .logo-tag { animation-name: logo-fold; }
 }
-@keyframes logo-run {
-  8%, 92% { clip-path: var(--half); transform: none; } 14%, 86% { clip-path: var(--square); transform: none; }
-  20%, 80% { clip-path: var(--square); transform: translate(0, .464em); } 50% { clip-path: var(--square); transform: translate(-7.986em, .464em); }
-}
-@keyframes logo-shine { 0%, 50% { transform: none; } 80%, 100% { transform: translateX(750px); } }
+@keyframes logo-light { 14%, 86% { --on: 0; --at: 1; } 20%, 80% { --on: 1; --at: 1; } 50% { --on: 1; --at: -.15; } }
+@keyframes logo-fold { 8%, 92% { clip-path: var(--half); } 14%, 86% { clip-path: var(--square); } }
 
 /* ── THE LANDING PAGE'S STANDING BOARD (components/HabitBoard.tsx) ───────────────
    Gains are glass, so the board shows through; losses are solid. Each tower has a top and two sides of height 1: --h stretches the sides up and lifts the top, so only transforms move. */

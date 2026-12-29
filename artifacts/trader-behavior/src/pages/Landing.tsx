@@ -146,7 +146,7 @@ export default function Landing() {
     <div className="min-h-screen overflow-x-clip bg-white text-brand">
       <div className={NAVY}>
         <header className={cn(wrap, "flex flex-wrap items-center justify-between gap-3 max-sm:gap-x-2 py-4")}>
-          <Logo size={46} className="text-brand-cream max-sm:[zoom:.57]" />
+          <Logo size={46} className="text-brand-cream max-sm:text-[26px]!" />
           <nav className="flex items-center gap-1 sm:gap-3">
             <LanguageMenu />
             <Button asChild variant="outline" className="btn-clear min-h-11 px-5 max-sm:px-3.5"><a href={`${base}/sign-in`}>{say("Sign in")}</a></Button>
