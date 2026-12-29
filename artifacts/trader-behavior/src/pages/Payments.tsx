@@ -1,6 +1,7 @@
 import { COMPANY } from "@/lib/company";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "wouter";
+import { BringBalance } from "@/components/Balance";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, ChevronDown, CircleCheck, Download, FileDown, Info, RotateCcw, Search, Undo2, X } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -155,7 +156,7 @@ export default function Payments() {
   if (isError || !data) return <div className="space-y-3">{header}<div className="space-y-2 rounded-xl border border-border bg-card p-4 text-sm"><p>{say("Your money in and out could not be loaded.")}</p><Button size="sm" variant="outline" onClick={() => void refetch()}>{say("Try again")}</Button></div></div>;
   if (!data.known) return (
     <div className="space-y-3">{header}
-      <div className="rounded-xl border border-border bg-card p-8 text-center text-sm"><h2 className="font-semibold">{say("Nothing here yet")}</h2><p className="mx-auto mt-1 max-w-lg text-muted-foreground">{withoutBalance() ?? say("Connect Binance with a reading key to see Binance Pay, P2P, deposits and withdrawals. OKX and KuCoin give deposits and withdrawals.")}</p><Link href={withoutBalance() ? "/cash-flow" : "/import"} className="mt-2 inline-block text-primary hover:underline">{withoutBalance() ? say("See your cash flow") : say("Connect an exchange")}</Link></div>
+      <div className="rounded-xl border border-border bg-card p-8 text-center text-sm"><h2 className="font-semibold">{say("Nothing here yet")}</h2><p className="mx-auto mt-1 max-w-lg text-muted-foreground">{withoutBalance() ?? say("Connect Binance with a reading key to see Binance Pay, P2P, deposits and withdrawals. OKX and KuCoin give deposits and withdrawals.")}</p><BringBalance className="mt-2 inline-block" /></div>
     </div>
   );
 
@@ -206,7 +207,7 @@ export default function Payments() {
           {!whoName && rows.length > 1 && <StandsOut rows={rows} />}
           <Side title={say("How complete is this?")}>
             {gaps.length ? gaps.map(g => <Check key={g.id} title={gapPart(g)}>{noteText(g.note)}</Check>) : <Check good title={say("Nothing we know of is missing for these dates.")} />}
-            <Check good title={say("Worth on its day")}>{say("Each amount is worth what its coin was worth that day.")}</Check>
+            {!withoutBalance() && <Check good title={say("Worth on its day")}>{say("Each amount is worth what its coin was worth that day.")}</Check>}
             {unpriced.length > 0 && <Check title={say("No price found")}>{say("Not counted: {coins}", { coins: listed(unpriced.slice(0, 8)) })}</Check>}
             {data.most && <Check title={say("Only the newest {n}", { n: data.most.toLocaleString("en-US") })}>{say("Choose shorter dates to see older ones.")}</Check>}
             <Link href="/health" className="block text-xs font-semibold text-primary hover:underline">{say("See everything that was read")}</Link>
@@ -389,6 +390,7 @@ const Check = ({ good, title, children }: { good?: boolean; title: ReactNode; ch
 function Whom({ people, picked, onPick }: { people: Group<string>[]; picked?: string; onPick: (k: string) => void }) {
   const [by, setBy] = useKept<"out" | "in" | "n">("tb_money_whom", "out", oneOf(["out", "in", "n"] as const)), [many, setMany] = useState(false);
   const list = [...people].sort((a, b) => b[by] - a[by] || b.in + b.out - a.in - a.out), at = list.findIndex(p => p.key === picked);
+  if (!people.length && withoutBalance()) return null; // a broker never says
   return (
     <Side title={say("With whom")}>
       {!people.length ? <p className="text-xs text-muted-foreground">{say("The exchange gave no names for these.")}</p> : <>

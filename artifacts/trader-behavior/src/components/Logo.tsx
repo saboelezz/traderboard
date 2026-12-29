@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
  * the board where you study yours. The same drawing is in public/favicon.svg, public/logo.svg and
  * public/icons. The page colours are `brand` and `brand-cream` in index.css.
  */
-const ROOK = "M9.7 5.7h2.55v2.2h2.47V5.7h2.56v2.2h2.47V5.7h2.55v4.35l-1.55 1.4h-9.5L9.7 10.05zM11.87 12.65h8.26l.88 6.75c.1.75.35 1.3.75 1.9l.54.9v.3H9.7v-.3l.54-.9c.4-.6.65-1.15.75-1.9zM9.1 23.7h13.8l.8.7v2.05H8.3V24.4z";
+export const ROOK = "M9.7 5.7h2.55v2.2h2.47V5.7h2.56v2.2h2.47V5.7h2.55v4.35l-1.55 1.4h-9.5L9.7 10.05zM11.87 12.65h8.26l.88 6.75c.1.75.35 1.3.75 1.9l.54.9v.3H9.7v-.3l.54-.9c.4-.6.65-1.15.75-1.9zM9.1 23.7h13.8l.8.7v2.05H8.3V24.4z";
 /** The light squares of a 4 by 4 board. */
 const SQUARES = "M0 0h8v8h-8zM16 0h8v8h-8zM8 8h8v8h-8zM24 8h8v8h-8zM0 16h8v8h-8zM16 16h8v8h-8zM8 24h8v8h-8zM24 24h8v8h-8z";
 /** The name drawn as two shapes, thick "Trader" and light "Board" (Philosopher, SIL Open Font License), so it needs no extra font. */

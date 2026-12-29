@@ -6,3 +6,4 @@ export * from "./exchange";
 export * from "./feedback";
 export * from "./prices";
 export * from "./expenses";
+export * from "./access";

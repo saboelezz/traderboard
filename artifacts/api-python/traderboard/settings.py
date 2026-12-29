@@ -17,6 +17,17 @@ VAPID_PUBLIC_KEY = os.environ.get("VAPID_PUBLIC_KEY", "")
 VAPID_PRIVATE_KEY = os.environ.get("VAPID_PRIVATE_KEY", "")
 VAPID_SUBJECT = os.environ.get("VAPID_SUBJECT", "")
 ALERTS_RUN_SECRET = os.environ.get("ALERTS_RUN_SECRET", "")
+# Who runs the site, as in api-server/src/routes/library.ts: always in, and their invitations never run out.
+ADMIN_USER_IDS = {i.strip() for i in os.environ.get("ADMIN_USER_IDS", "").split(",") if i.strip()}
+ADMIN_EMAILS = {e.strip().lower() for e in os.environ.get("ADMIN_EMAILS", "").split(",") if e.strip()}
+# How many people can be in before invitation codes stop working. The owner can always let in more.
+BETA_PLACES = int(os.environ.get("BETA_PLACES", "100"))
+DOMAIN = os.environ.get("DOMAIN", "traderboard.io")
+# The mailbox that writes "your place is ready". Without it the Admin page offers to write by hand.
+SMTP_HOST = os.environ.get("SMTP_HOST", "smtp.hostinger.com")
+SMTP_PORT = int(os.environ.get("SMTP_PORT", "465"))
+SMTP_USER = os.environ.get("SMTP_USER", "")
+SMTP_PASSWORD = os.environ.get("SMTP_PASSWORD", "")
 # CoinGecko's paid plan, for the Fundamentals page. Without a key its free service is used.
 COINGECKO_KEY = os.environ.get("COINGECKO_KEY", "")
 # "on": CoinGecko's free service stays beside CoinMarketCap. Only for a site that doesn't charge its customers.

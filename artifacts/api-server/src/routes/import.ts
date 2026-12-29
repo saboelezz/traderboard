@@ -1,16 +1,16 @@
 import { Router, type IRouter } from "express";
+import { sql } from "drizzle-orm";
 import { z } from "zod";
+import { balanceDaysTable, db } from "@workspace/db";
 import { currentUser } from "../middlewares/requireUser";
 import { isZone, requestClock, requestRange } from "../lib/user-time";
 import { detectSource, FIELDS, readTradeFile, type Note, type RowIssue } from "../lib/trade-file";
 import { isSettled, netPnl } from "../lib/trade-result";
 import { storeTrades, type StoreResult } from "../lib/trade-store";
 import { ExchangeError, fetchFills, priceFills } from "../lib/exchange-fills";
-import { isMtReport, readMtReport, type MtReport } from "../lib/metatrader-report";
-import { CURRENCIES, dailyRates } from "../lib/fx-rates";
+import { BROKER_ZONE, flowsInDollars, inDollars, isMtReport, perDollar, readMtReport, type MtDay, type MtReport } from "../lib/metatrader-report";
 
 const router: IRouter = Router();
-const BROKER_ZONE = "Europe/Athens";
 
 const FileBody = z.object({
   csvData: z.string().min(1),
@@ -62,7 +62,6 @@ router.post("/trades/import", async (req, res): Promise<void> => {
   const looksLike = isMtReport(b.csvData) ? { exchange: "metatrader" as const, market: b.instrumentType } : detectSource(b.csvData);
   const use = looksLike && (!b.asChosen || looksLike.exchange === "metatrader") ? looksLike : { exchange: b.exchange, market: b.instrumentType };
   if (use.exchange === "metatrader") {
-    // Most MetaTrader brokers keep server time at GMT+2 in winter and GMT+3 in summer.
     await importMt(b.csvData, b.timeZone ?? BROKER_ZONE, b.dryRun, currentUser(res), res);
     return;
   }
@@ -104,23 +103,28 @@ async function importMt(text: string, zone: string, dryRun: boolean, userId: str
   if (!isMtReport(text)) { res.json({ ...empty, ...about("mt_not_report") }); return; }
   const r: MtReport = readMtReport(text, zone);
   if (!r.trades.length) { res.json({ ...empty, skipped: r.skipped, issues: r.issues, ...about("mt_no_trades") }); return; }
-  const cur = r.currency === "USC" ? "USD" : r.currency;
-  if (!CURRENCIES.some(c => c.code === cur)) { res.json({ ...empty, ...about("mt_currency"), currency: r.currency }); return; }
-  const cents = r.currency === "USC" ? 100 : 1;
-  if (cur !== "USD" || cents !== 1) {
-    const days = r.trades.map(t => (t.closedAt ?? t.timestamp).toISOString().slice(0, 10)).sort();
-    let rates: Record<string, number>;
-    try { rates = await dailyRates(cur, days[0], days.at(-1)!); }
-    catch { res.json({ ...empty, ...about("mt_rates") }); return; }
-    for (const t of r.trades) {
-      const perDollar = (rates[(t.closedAt ?? t.timestamp).toISOString().slice(0, 10)] ?? 1) * cents;
-      t.fees /= perDollar;
-      t.positionSize /= perDollar; // so that size × price is in dollars too
-      if (t.realizedPnl != null) t.realizedPnl /= perDollar;
-    }
-  }
-  const stored = await storeTrades(userId, { fills: [], trades: r.trades }, !dryRun);
-  res.json({ ...respond(stored, r.issues, r.notes, r.skipped), ...about(null), metatrader: { version: r.version, account: r.account, currency: r.currency } });
+  let each: ((day: string) => number) | null;
+  try { each = await perDollar(r.currency, [...r.flows.map(m => m.at.toISOString().slice(0, 10)), ...(r.days ?? []).map(d => d.day)]); await inDollars(r.trades, r.currency); }
+  catch { res.json({ ...empty, ...about("mt_rates") }); return; }
+  if (!each) { res.json({ ...empty, ...about("mt_currency"), currency: r.currency }); return; }
+  const days = (r.account && r.days) || [];
+  const stored = await storeTrades(userId, { fills: [], trades: r.trades, flows: flowsInDollars(r.flows, r.currency, each) }, !dryRun);
+  if (!dryRun) await keepDays(userId, r.account!, days, r.open, each);
+  const paid = (kind: string) => r.flows.filter(m => m.kind === kind).length;
+  res.json({ ...respond(stored, r.issues, r.notes, r.skipped), ...about(null), metatrader: { version: r.version, account: r.account, currency: r.currency, deposits: paid("deposit"), withdrawals: paid("withdrawal"), balance: days.length > 0 } });
+}
+
+/** The balance of each day in a report. A day read later than this report was saved keeps what it has. */
+async function keepDays(userId: string, account: string, days: MtDay[], open: MtReport["open"], each: (day: string) => number): Promise<void> {
+  for (let i = 0; i < days.length; i += 500) await db.insert(balanceDaysTable).values(days.slice(i, i + 500).map(d => {
+    const usd = d.balance / each(d.day);
+    // What open trades stand at is the difference to the total (api-python/traderboard/balance.py).
+    return { userId, exchange: "metatrader", account, day: d.day, readAt: d.at, total: d.equity / each(d.day), coins: usd ? [{ coin: "USD", amount: usd, usd }] : [], unpriced: [],
+      open: d === days.at(-1) ? Object.fromEntries(Object.entries(open).map(([key, [price, result]]) => [key, [price, result / each(d.day)] as [number, number]])) : null };
+  })).onConflictDoUpdate({
+    target: [balanceDaysTable.userId, balanceDaysTable.exchange, balanceDaysTable.account, balanceDaysTable.day],
+    set: { total: sql`excluded.total`, coins: sql`excluded.coins`, readAt: sql`excluded.read_at`, open: sql`excluded.open` }, setWhere: sql`${balanceDaysTable.readAt} <= excluded.read_at`,
+  });
 }
 
 // ── POST /tba/import/exchange-api ────────────────────────────────────────────

@@ -5,7 +5,7 @@
 import { COMPANY } from "@/lib/company";
 import type { Lang } from "@/lib/i18n";
 
-export const UPDATED = "2026-12-28";
+export const UPDATED = "2026-12-29";
 export interface Doc { title: string; updated: string; contact: string; back: string; sections: [string, string[]][] }
 
 export const PRIVACY: Record<Lang, Doc> = {
@@ -22,6 +22,7 @@ export const PRIVACY: Record<Lang, Doc> = {
       ]],
       ["Your account and your trades", [
         "When you open an account, we receive your name and email address. Clerk, our sign-in provider, looks after sign-in, so we never see your password.",
+        "TraderBoard opens by invitation. We keep the day you joined the list, the language you read in and, if you came with a code, whose invitation it was. When your place is ready, we write to your email address.",
         "To show you your own analysis, we keep the trading data you import or type in: dates, pairs, prices, amounts, fees and results.",
         "Numbers alone rarely tell the whole story, so you may also choose to add daily notes, your mood and sleep, whether you kept to your plan, tags on your trades, and the costs of your trading. Sharing these is entirely up to you.",
       ]],
@@ -29,6 +30,7 @@ export const PRIVACY: Record<Lang, Doc> = {
         "Connecting an exchange is always your choice. If you do, you give us an API key, and we use it only to read your trades and, if you stay connected, what your trading account holds, your deposits, withdrawals and transfers, and what futures cost you. We never place orders or move money.",
         "If you ask us to keep your trades up to date, we store the key encrypted until you disconnect, and for such a connection we do not accept a key that can withdraw your money. We also save one balance a day and those money moves: the amount, the date and what the exchange shows about the other side, such as the name or nickname, account number, wallet address and payment method, but never an email address or phone number.",
         "If you prefer a one-time import, we save the trades themselves. The key, your balance and your money moves are not saved.",
+        "If you upload a MetaTrader report, we save your account number, your trades, your deposits and withdrawals, and the balance of each day from it, so that your cash flow is complete.",
       ]],
       ["When you write to us", [
         "Your messages on the Feedback page are always welcome. We keep the message, the page you wrote it from and our answer. The people who run TraderBoard read them together with your name and email address, so that they can help you properly.",
@@ -88,6 +90,7 @@ export const PRIVACY: Record<Lang, Doc> = {
       ]],
       ["حسابك وصفقاتك", [
         "عند فتح حسابك يصلنا اسمك وبريدك الإلكتروني. ويتولى Clerk، مزوّد تسجيل الدخول لدينا، عملية الدخول، فلا نرى كلمة مرورك أبدًا.",
+        "يفتح TraderBoard أبوابه بالدعوة. ونحتفظ بيوم انضمامك إلى القائمة، وباللغة التي تقرأ بها، وبصاحب الدعوة إذا دخلت برمز. وعندما يجهز مكانك نراسلك على بريدك الإلكتروني.",
         "ولكي نعرض عليك تحليلاتك أنت، نحفظ بيانات التداول التي تستوردها أو تكتبها: التواريخ والأزواج والأسعار والكميات والرسوم والنتائج.",
         "ولأن الأرقام وحدها نادرًا ما تروي القصة كاملة، يمكنك أيضًا أن تضيف ملاحظاتك اليومية، ومزاجك ونومك، وهل التزمت بخطتك، ووسومًا على صفقاتك، ومصاريف تداولك. ومشاركة ذلك متروكة لك تمامًا.",
       ]],
@@ -95,6 +98,7 @@ export const PRIVACY: Record<Lang, Doc> = {
         "ربط المنصة خيارك دائمًا. فإذا ربطتها أعطيتنا مفتاح API، ونستخدمه فقط لقراءة صفقاتك، وإذا بقيت مرتبطًا نقرأ أيضًا ما في حساب التداول لديك، وإيداعاتك وسحوباتك وتحويلاتك، وتكاليف العقود الآجلة. ولا ننفّذ أوامر ولا ننقل أموالًا أبدًا.",
         "وإذا طلبت تحديث صفقاتك تلقائيًا، نحفظ المفتاح مشفّرًا إلى أن تلغي الربط، ولا نقبل لهذا الربط مفتاحًا يسمح بسحب أموالك. ونحفظ كذلك رصيدًا واحدًا لكل يوم، وتلك الحركات المالية: المبلغ والتاريخ وما تعرضه المنصة عن الطرف الآخر، مثل الاسم أو الاسم المستعار ورقم الحساب وعنوان المحفظة وطريقة الدفع، ولا نحفظ أبدًا بريدًا إلكترونيًا أو رقم هاتف.",
         "أما إذا فضّلت الاستيراد لمرة واحدة، فنحفظ الصفقات نفسها، ولا نحفظ المفتاح ولا رصيدك ولا حركاتك المالية.",
+        "وإذا رفعت تقرير MetaTrader، حفظنا منه رقم حسابك وصفقاتك وإيداعاتك وسحوباتك ورصيد كل يوم، لتكون تدفقاتك النقدية كاملة.",
       ]],
       ["عندما تراسلنا", [
         "نرحّب دائمًا برسائلك في صفحة «رأيك». ونحفظ الرسالة، والصفحة التي كتبتها منها، وإجابتنا. ويقرؤها القائمون على TraderBoard مع اسمك وبريدك الإلكتروني، ليتمكنوا من مساعدتك على أفضل وجه.",
@@ -154,6 +158,7 @@ export const PRIVACY: Record<Lang, Doc> = {
       ]],
       ["Hesabınız ve işlemleriniz", [
         "Hesap açtığınızda adınız ve e-posta adresiniz bize ulaşır. Oturum açma işlemini giriş sağlayıcımız Clerk yürütür; bu nedenle şifrenizi asla görmeyiz.",
+        "TraderBoard davetle açılır. Listeye katıldığınız günü, kullandığınız dili ve bir kodla geldiyseniz sizi kimin davet ettiğini saklarız. Yeriniz hazır olduğunda e-posta adresinize yazarız.",
         "Size kendi analizinizi gösterebilmek için içe aktardığınız veya elle girdiğiniz işlem verilerini saklarız: tarihler, çiftler, fiyatlar, miktarlar, ücretler ve sonuçlar.",
         "Rakamlar tek başına hikâyenin tamamını nadiren anlatır. Bu nedenle dilerseniz günlük notlarınızı, ruh hâlinizi ve uykunuzu, planınıza uyup uymadığınızı, işlemlerinize verdiğiniz etiketleri ve işlem giderlerinizi de ekleyebilirsiniz. Bunları paylaşmak tamamen size kalmıştır.",
       ]],
@@ -161,6 +166,7 @@ export const PRIVACY: Record<Lang, Doc> = {
         "Borsa bağlamak her zaman sizin tercihinizdir. Bağlarsanız bize bir API anahtarı verirsiniz. Bunu yalnızca işlemlerinizi ve bağlı kalırsanız işlem hesabınızda bulunanları, yatırma, çekme ve transferlerinizi ve vadeli işlemlerin size maliyetini okumak için kullanırız. Asla emir vermeyiz veya para aktarmayız.",
         "İşlemlerinizi güncel tutmamızı isterseniz, bağlantıyı kesene kadar anahtarı şifreli olarak saklarız; böyle bir bağlantı için paranızı çekebilen bir anahtarı kabul etmeyiz. Ayrıca günde bir bakiye ile bu para hareketlerini kaydederiz: tutar, tarih ve borsanın karşı taraf hakkında gösterdikleri; örneğin ad veya takma ad, hesap numarası, cüzdan adresi ve ödeme yöntemi, ancak asla e-posta adresi veya telefon numarası değil.",
         "Tek seferlik içe aktarmayı tercih ederseniz yalnızca işlemleri kaydederiz. Anahtar, bakiyeniz ve para hareketleriniz kaydedilmez.",
+        "Bir MetaTrader raporu yüklerseniz, nakit akışınız eksiksiz olsun diye rapordaki hesap numaranızı, işlemlerinizi, yatırma ve çekme işlemlerinizi ve her günün bakiyesini kaydederiz.",
       ]],
       ["Bize yazdığınızda", [
         "Görüşün sayfasından gönderdiğiniz mesajlar bizim için her zaman değerlidir. Mesajı, yazdığınız sayfayı ve yanıtımızı saklarız. TraderBoard'u yönetenler, size gereği gibi yardımcı olabilmek için bunları adınız ve e-posta adresinizle birlikte okur.",
@@ -220,6 +226,7 @@ export const PRIVACY: Record<Lang, Doc> = {
       ]],
       ["Tu cuenta y tus operaciones", [
         "Cuando abres una cuenta, recibimos tu nombre y tu correo electrónico. Clerk, nuestro proveedor de acceso, se ocupa del inicio de sesión, así que nunca vemos tu contraseña.",
+        "TraderBoard abre por invitación. Guardamos el día en que te uniste a la lista, el idioma en que lees y, si llegaste con un código, de quién era la invitación. Cuando tu lugar está listo, te escribimos a tu correo electrónico.",
         "Para mostrarte tu propio análisis, guardamos los datos de trading que importas o escribes: fechas, pares, precios, cantidades, comisiones y resultados.",
         "Los números por sí solos rara vez cuentan toda la historia. Por eso, si quieres, también puedes añadir notas diarias, tu ánimo y tu sueño, si seguiste tu plan, etiquetas en tus operaciones y los gastos de tu trading. Compartirlos depende por completo de ti.",
       ]],
@@ -227,6 +234,7 @@ export const PRIVACY: Record<Lang, Doc> = {
         "Conectar un exchange es siempre decisión tuya. Si lo haces, nos das una clave API, y la usamos solo para leer tus operaciones y, si sigues conectado, lo que hay en tu cuenta de trading, tus depósitos, retiradas y transferencias, y lo que te cuestan los futuros. Nunca damos órdenes ni movemos dinero.",
         "Si nos pides mantener tus operaciones al día, guardamos la clave cifrada hasta que desconectes, y para esa conexión no aceptamos una clave que permita retirar tu dinero. También guardamos un saldo por día y esos movimientos de dinero: el importe, la fecha y lo que el exchange muestra de la otra parte, como el nombre o apodo, el número de cuenta, la dirección de la billetera y el método de pago, pero nunca un correo ni un teléfono.",
         "Si prefieres una importación única, guardamos las operaciones. No se guardan la clave, tu saldo ni tus movimientos de dinero.",
+        "Si subes un informe de MetaTrader, guardamos de él tu número de cuenta, tus operaciones, tus depósitos y retiradas y el saldo de cada día, para que tu flujo de caja esté completo.",
       ]],
       ["Cuando nos escribes", [
         "Tus mensajes en la página Comentarios son siempre bienvenidos. Guardamos el mensaje, la página desde la que lo escribiste y nuestra respuesta. Quienes gestionan TraderBoard los leen junto con tu nombre y tu correo, para poder ayudarte como mereces.",
@@ -286,6 +294,7 @@ export const PRIVACY: Record<Lang, Doc> = {
       ]],
       ["你的账户与交易", [
         "当你开设账户时，我们会收到你的姓名和电子邮箱。登录由我们的登录服务商 Clerk 处理，因此我们从不会看到你的密码。",
+        "TraderBoard 采用邀请制。我们会保存你加入名单的日期、你使用的语言，以及在你使用邀请码时邀请你的人。名额准备好后，我们会给你的电子邮箱写信。",
         "为了向你展示你自己的分析，我们会保存你导入或输入的交易数据：日期、交易对、价格、数量、手续费和结果。",
         "数字本身往往说不完整个故事。因此，你也可以选择添加每日笔记、情绪和睡眠、是否遵守计划、交易标签，以及你的交易支出。是否分享这些内容，完全由你决定。",
       ]],
@@ -293,6 +302,7 @@ export const PRIVACY: Record<Lang, Doc> = {
         "是否连接交易所，始终由你选择。如果你选择连接，你会向我们提供 API 密钥。我们仅用它读取你的交易；如果你保持连接，还会读取你交易账户中的资产、充值、提现和转账，以及合约产生的费用。我们绝不下单或转移资金。",
         "如果你选择自动更新交易，我们会加密保存密钥，直到你断开连接；对于这类连接，我们不接受可以提取你资金的密钥。我们还会保存每天一次的余额以及上述资金变动：金额、日期和交易所显示的对方信息，例如姓名或昵称、账号、钱包地址和付款方式，但绝不包括电子邮箱或电话号码。",
         "如果你更愿意一次性导入，我们只保存交易本身，不保存密钥、余额和资金变动。",
+        "如果你上传 MetaTrader 报告，我们会保存其中的账号、交易、入金和出金以及每天的余额，让你的现金流完整。",
       ]],
       ["当你写信给我们时", [
         "我们始终欢迎你在“反馈”页面留言。我们会保存你的消息、你撰写时所在的页面以及我们的回复。为了更好地帮助你，运营 TraderBoard 的人员会连同你的姓名和电子邮箱一起阅读。",
@@ -352,6 +362,7 @@ export const PRIVACY: Record<Lang, Doc> = {
       ]],
       ["Ваш аккаунт и ваши сделки", [
         "Когда вы открываете аккаунт, мы получаем ваше имя и адрес почты. Вход обеспечивает наш поставщик Clerk, поэтому вашего пароля мы никогда не видим.",
+        "TraderBoard открывается по приглашению. Мы храним день, когда вы встали в список, язык, на котором вы читаете, и, если вы пришли с кодом, кто вас пригласил. Когда ваше место готово, мы пишем на ваш адрес почты.",
         "Чтобы показывать вам ваш собственный анализ, мы храним торговые данные, которые вы импортируете или вводите: даты, пары, цены, объёмы, комиссии и результаты.",
         "Одни только цифры редко рассказывают всю историю. Поэтому по желанию вы можете добавить ежедневные заметки, настроение и сон, следование плану, теги к сделкам и расходы на торговлю. Делиться этим или нет — решаете только вы.",
       ]],
@@ -359,6 +370,7 @@ export const PRIVACY: Record<Lang, Doc> = {
         "Подключать биржу или нет — всегда ваш выбор. Если вы её подключаете, вы даёте нам API-ключ. Мы используем его только для чтения сделок, а пока вы подключены — также того, что есть на вашем торговом счёте, пополнений, выводов и переводов и ваших расходов на фьючерсы. Мы никогда не выставляем заявки и не переводим деньги.",
         "Если вы просите обновлять сделки автоматически, мы храним ключ в зашифрованном виде, пока вы не отключите биржу, и не принимаем для такого подключения ключ, который позволяет выводить ваши деньги. Мы также сохраняем один баланс за день и эти движения денег: сумму, дату и то, что биржа показывает о другой стороне, например имя или никнейм, номер счёта, адрес кошелька и способ оплаты, но никогда — адрес почты или номер телефона.",
         "Если вам удобнее разовый импорт, мы сохраняем сами сделки. Ключ, ваш баланс и движения денег не сохраняются.",
+        "Если вы загружаете отчёт MetaTrader, мы сохраняем из него номер счёта, сделки, пополнения и выводы, а также баланс на каждый день, чтобы ваш денежный поток был полным.",
       ]],
       ["Когда вы пишете нам", [
         "Мы всегда рады вашим сообщениям на странице «Отзывы». Мы храним сообщение, страницу, с которой вы его написали, и наш ответ. Команда TraderBoard читает их вместе с вашим именем и адресом почты, чтобы помочь вам как следует.",
@@ -418,6 +430,7 @@ export const PRIVACY: Record<Lang, Doc> = {
       ]],
       ["계정과 거래", [
         "계정을 만들면 이름과 이메일 주소가 저희에게 전달됩니다. 로그인은 로그인 제공업체인 Clerk가 처리하므로 저희는 비밀번호를 볼 수 없습니다.",
+        "TraderBoard는 초대제로 운영됩니다. 대기 명단에 등록하신 날짜, 사용하시는 언어, 코드로 들어오신 경우 초대한 분을 보관합니다. 자리가 준비되면 이메일 주소로 연락드립니다.",
         "본인의 분석을 보여드리기 위해 가져오거나 입력한 거래 데이터를 보관합니다. 날짜, 종목, 가격, 수량, 수수료, 결과가 여기에 포함됩니다.",
         "숫자만으로는 모든 이야기를 알기 어렵습니다. 그래서 원하시면 일일 메모, 기분과 수면, 계획을 지켰는지 여부, 거래에 붙이는 태그, 거래 비용도 추가하실 수 있습니다. 이러한 내용을 공유할지는 전적으로 이용자의 선택입니다.",
       ]],
@@ -425,6 +438,7 @@ export const PRIVACY: Record<Lang, Doc> = {
         "거래소 연결은 언제나 이용자의 선택입니다. 연결하면 API 키를 제공하게 되며, 이 키는 거래를 읽는 데에만 사용합니다. 연결을 유지하면 거래 계정의 보유 자산, 입금·출금·이체, 선물 비용도 읽습니다. 주문을 내거나 돈을 옮기는 일은 절대 없습니다.",
         "거래 자동 업데이트를 선택하면 연결을 끊을 때까지 키를 암호화해 보관하며, 이러한 연결에는 자금을 출금할 수 있는 키를 받지 않습니다. 또한 하루 한 번의 잔고와 위의 자금 이동을 보관합니다. 자금 이동에는 금액, 날짜, 거래소가 보여 주는 상대방 정보(이름이나 닉네임, 계좌 번호, 지갑 주소, 결제 수단 등)가 포함되지만 이메일 주소와 전화번호는 절대 보관하지 않습니다.",
         "일회성 가져오기를 원하시면 거래만 저장합니다. 키, 잔고, 자금 이동은 저장하지 않습니다.",
+        "MetaTrader 보고서를 올리시면 현금 흐름이 완전하도록 보고서에 있는 계좌 번호, 거래, 입금과 출금, 날마다의 잔고를 저장합니다.",
       ]],
       ["저희에게 글을 남기실 때", [
         "‘의견’ 페이지에 남겨 주시는 메시지는 언제나 환영합니다. 메시지, 작성한 페이지, 저희의 답변을 보관합니다. 제대로 도와드릴 수 있도록 TraderBoard 운영자가 이름, 이메일 주소와 함께 읽습니다.",

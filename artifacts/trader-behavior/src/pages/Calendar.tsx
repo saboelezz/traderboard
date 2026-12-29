@@ -1,5 +1,6 @@
 import { useEffect, useMemo, type MouseEvent, type CSSProperties, type ReactNode } from "react";
 import { Link, useLocation, useSearch } from "wouter";
+import { BringBalance } from "@/components/Balance";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, Coins, Scale } from "lucide-react";
 import { Amount } from "@/components/Amount";
@@ -211,7 +212,7 @@ function Whole({ from, to, days, averages, best, worst, bestName, worstName, emp
     return (
       <>
         {moved.length || traded.trades ? <CashFigures sum={sumOf(moved)} traded={traded} from={from} to={to} since={cash.days.find(d => d.cash!.end != null)?.date} />
-          : <p className="rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">{cash.days.length ? say("Nothing came in or went out in this time.") : withoutBalance() ?? <>{say("Connect your exchange to see how your money moves.")} <Link href="/import" className="text-primary hover:underline">{say("Connect an exchange")}</Link></>}</p>}
+          : <p className="rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">{cash.days.length ? say("Nothing came in or went out in this time.") : <>{withoutBalance() ?? say("Connect your exchange to see how your money moves.")} <BringBalance /></>}</p>}
         <div className={cn("grid items-start gap-4", beside && "xl:grid-cols-[minmax(0,1fr)_19rem]")}>
           <div className="min-w-0 space-y-3">{children}<Legend look={look} />{wide && <div className="grid items-start gap-3 lg:grid-cols-2"><CashAside cash={cash} from={from} to={to} /></div>}</div>
           {beside && <aside className="min-w-0 space-y-3"><CashAside cash={cash} from={from} to={to} /></aside>}

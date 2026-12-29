@@ -22,6 +22,7 @@ EXAMPLE_USER = EXAMPLES["1"]
 EXAMPLE_USERS = set(EXAMPLES.values())
 _keys: dict[str, Any] = {}
 _keys_until = 0.0
+_inside: set[str] = set()  # everyone found to be in, so it is asked once
 
 
 def cookie_suffix(publishable_key: str) -> str:
@@ -77,8 +78,8 @@ class Refused(Exception):
         self.status, self.error = status, error
 
 
-async def signed_in(request: Request) -> str:
-    """The signed-in customer, for addresses the example account has no part in."""
+async def signed_up(request: Request) -> str:
+    """Whoever is signed in, also while they wait for their place (invites.py)."""
     if request.headers.get("x-example") in EXAMPLES:
         raise Refused(403, "Not part of the example account" if request.method == "GET" else "The example account can't be changed")
     token = token_of(request)
@@ -88,6 +89,16 @@ async def signed_in(request: Request) -> str:
         raise Refused(503, "Something went wrong. Please try again.") from err
     if not user:
         raise Refused(401, "Please sign in")
+    return user
+
+
+async def signed_in(request: Request) -> str:
+    """The signed-in customer, for addresses the example account has no part in. Signing up alone opens nothing."""
+    user = await signed_up(request)
+    if user not in _inside:
+        if not await request.app.state.pool.fetchval("select 1 from access where user_id = $1 and let_in_at is not null", user):
+            raise Refused(403, "Your place isn't ready yet")
+        _inside.add(user)
     return user
 
 

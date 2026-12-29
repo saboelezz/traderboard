@@ -4,6 +4,10 @@ import { buildRoundTrips, groupOf, type Fill, type TradeDraft } from "./round-tr
 import { applyFlows, type Flow } from "./trade-flows";
 import { openKey } from "./trade-file";
 
+/** "mt:" and the 24 signs of its position (metatrader-report.ts, mtKey). What follows says which part of the position it is. */
+const POSITION = 27;
+const isPosition = (key: string) => key.startsWith("mt:");
+
 export interface StoredTrade extends TradeDraft { status: "new" | "update" | "duplicate" }
 
 export interface StoreResult {
@@ -47,6 +51,31 @@ export async function storeTrades(userId: string, source: { fills: Fill[]; trade
       if (status === "new") result.imported++;
       if (status === "update") result.updated++;
       if (status !== "duplicate") write.push(t);
+    };
+
+    type Before = Map<string, typeof tradesTable.$inferSelect & { group: string }>;
+    /** `trades` are all there is of these groups: what changed is written, and rows of them that are no longer there go. */
+    const settle = (before: Before, trades: TradeDraft[]) => {
+      const built = new Set(trades.map(t => t.key));
+      for (const t of trades) {
+        const old = before.get(t.key);
+        before.delete(t.key);
+        const open = t.key + ":open";
+        if (!old && !built.has(open) && before.delete(open)) {
+          renames.push({ from: open, to: t.key }); // fully closed since last time: same row, so tags stay
+          add(t, "update");
+        } else if (!old) add(t, "new");
+        else if (!same(old, t)) add(t, "update");
+        else if (isPosition(t.key)) { result.duplicates++; add(t, "duplicate"); }
+      }
+      removeKeys.push(...before.keys());
+      // The rest of a half closed trade was closed, or an older purchase of it was found: another row now covers that time.
+      for (const row of before.values()) {
+        const at = row.timestamp.getTime(), end = (t: TradeDraft) => (t.isOpen ? Infinity : (t.closedAt ?? t.timestamp).getTime());
+        const [to] = trades.filter(t => t.key.startsWith(row.group) && t.timestamp.getTime() <= at && end(t) >= at)
+          .sort((a, b) => +b.timestamp - +a.timestamp || Number(b.isOpen === row.isOpen) - Number(a.isOpen === row.isOpen));
+        if (to) carry.push({ from: row, to: to.key });
+      }
     };
 
     // ── fills: add the new ones, then rebuild the trades of each affected symbol ──
@@ -101,32 +130,14 @@ export async function storeTrades(userId: string, source: { fills: Fill[]; trade
         const freshKeys = new Set(fresh.map(f => f.key));
         result.unmatched = unmatched.filter(u => freshKeys.has(u.fill.key));
 
-        const before = new Map<string, typeof tradesTable.$inferSelect & { group: string }>();
+        const before: Before = new Map();
         for (const g of touched) {
           const rows = await tx.select().from(tradesTable).where(and(
             eq(tradesTable.userId, userId), sql`starts_with(${tradesTable.sourceKey}, ${g})`,
           ));
           for (const r of rows) before.set(r.sourceKey!, { ...r, group: g });
         }
-        const built = new Set(trades.map(t => t.key));
-        for (const t of trades) {
-          const old = before.get(t.key);
-          before.delete(t.key);
-          const open = t.key + ":open";
-          if (!old && !built.has(open) && before.delete(open)) {
-            renames.push({ from: open, to: t.key }); // fully closed since last time: same row, so tags stay
-            add(t, "update");
-          } else if (!old) add(t, "new");
-          else if (!same(old, t)) add(t, "update");
-        }
-        removeKeys.push(...before.keys());
-        // The rest of a half closed trade was closed, or an older purchase of it was found: another row now covers that time.
-        for (const row of before.values()) {
-          const at = row.timestamp.getTime(), end = (t: TradeDraft) => (t.isOpen ? Infinity : (t.closedAt ?? t.timestamp).getTime());
-          const [to] = trades.filter(t => t.key.startsWith(row.group) && t.timestamp.getTime() <= at && end(t) >= at)
-            .sort((a, b) => +b.timestamp - +a.timestamp || Number(b.isOpen === row.isOpen) - Number(a.isOpen === row.isOpen));
-          if (to) carry.push({ from: row, to: to.key });
-        }
+        settle(before, trades);
       }
       if (save) {
         for (const part of chunks(fresh)) {
@@ -135,15 +146,34 @@ export async function storeTrades(userId: string, source: { fills: Fill[]; trade
       }
     }
 
+    // ── MetaTrader positions: each comes whole, from a report or live ──
+    const positions = new Map<string, TradeDraft[]>();
+    for (const t of source.trades) if (isPosition(t.key)) { const g = t.key.slice(0, POSITION), known = positions.get(g); if (known) known.push(t); else positions.set(g, [t]); }
+    for (const part of chunks([...positions.keys()])) {
+      const stored = new Map<string, Before>();
+      for (const r of await tx.select().from(tradesTable).where(and(eq(tradesTable.userId, userId), inArray(sql`left(${tradesTable.sourceKey}, ${sql.raw(String(POSITION))})`, part)))) {
+        const group = r.sourceKey!.slice(0, POSITION), rows = stored.get(group) ?? new Map();
+        stored.set(group, rows.set(r.sourceKey!, { ...r, group }));
+      }
+      for (const g of part) {
+        const trades = positions.get(g)!, before: Before = stored.get(g) ?? new Map();
+        const closed = (list: Iterable<{ isOpen: boolean; lots?: number | null }>) => [...list].reduce((a, t) => a + (t.isOpen ? 0 : t.lots ?? 0), 0);
+        // An older report, from before more of it was closed, must not open it again.
+        if (closed(before.values()) > closed(trades) + 1e-6) for (const t of trades) { result.duplicates++; add(t, "duplicate"); }
+        else settle(before, trades);
+      }
+    }
+
     // ── one row per trade ──
-    if (source.trades.length) {
+    const single = source.trades.filter(t => !isPosition(t.key));
+    if (single.length) {
       const keys = new Set<string>();
-      for (const part of chunks(source.trades.flatMap(t => (t.isOpen ? [t.key] : [t.key, openKey(t)])))) {
+      for (const part of chunks(single.flatMap(t => (t.isOpen ? [t.key] : [t.key, openKey(t)])))) {
         const rows = await tx.select({ key: tradesTable.sourceKey }).from(tradesTable)
           .where(and(eq(tradesTable.userId, userId), inArray(tradesTable.sourceKey, part)));
         for (const r of rows) keys.add(r.key!);
       }
-      for (const t of source.trades) {
+      for (const t of single) {
         if (keys.has(t.key)) { result.duplicates++; add(t, "duplicate"); continue; }
         const open = openKey(t);
         if (!t.isOpen && keys.delete(open)) {

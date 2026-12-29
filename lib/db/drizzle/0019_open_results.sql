@@ -1,0 +1,1 @@
+ALTER TABLE "balance_days" ADD COLUMN "open" jsonb;

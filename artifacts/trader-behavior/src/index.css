@@ -688,6 +688,7 @@ body { transition: background-color .2s ease, color .2s ease; }
 .hb-rim { fill: none; stroke: var(--hb-gold); stroke-width: 1.5; }
 .hb-tower { --top: #5fe0ab; --l: #2ba677; --r: #1b7d57; --line: #8ff0c9; fill-opacity: .5; }
 .hb-tower[data-tone="down"] { --top: #ffb0a6; --l: #f07a6e; --r: #bd4c43; --line: #bd4c43; fill-opacity: 1; }
+.hb-tower[data-tone="gold"] { --top: #efdfba; --l: #d2a94f; --r: #a07a35; --line: #fff3d0; fill-opacity: 1; }
 .hb-tower[data-tone="up"] .hb-side { stroke: var(--line); stroke-width: .9; stroke-opacity: .55; vector-effect: non-scaling-stroke; }
 /* --hb-wait: the time the rook needs to arrive (components/OpponentBoard.tsx). */
 .hb-tower { transition: opacity .5s var(--hb-wait, 0s); }
@@ -703,3 +704,76 @@ body { transition: background-color .2s ease, color .2s ease; }
 @media (prefers-reduced-motion: reduce) { .hb-tower, .hb-side, .hb-top { transition: none; } }
 @keyframes hb-side { from { transform: scaleY(1); } }
 @keyframes hb-top { from { transform: translateY(-1px); } }
+
+/* ── THE BLUE FIRST PART OF THE LANDING PAGE (components/Hero.tsx) ── --mood is the light of the figure that is shown. */
+.hero { --mood: #3f6fc4; }
+.hero .habit-board { background: none; }
+.hero-title { grid-area: 1 / 1; align-self: start; max-width: 14.5ch; text-wrap: balance; font: 700 clamp(2.6rem, 1.3rem + 3.5vw, 4.5rem)/1.05 var(--font-name); }
+@media (min-width: 64rem) { .hero-title { align-self: end; } }
+.hero-second { color: color-mix(in srgb, var(--mood) 38%, #fff); }
+/* One tint for each place the trades come from. Green and red stay for money. */
+.ac-0 { --top: #efdfba; --l: #d2a94f; --r: #a07a35; --line: #fff3d0; } .ac-1 { --top: #bfe0ff; --l: #6fb1ec; --r: #447fb8; --line: #e3f2ff; }
+.ac-2 { --top: #ddd0ff; --l: #a78be6; --r: #7659b4; --line: #f0e9ff; } .ac-3 { --top: #b8ecec; --l: #5cc0c4; --r: #368a90; --line: #e0fbfb; }
+.ac-4 { --top: #ffd2ea; --l: #e38bbb; --r: #ad5a88; --line: #ffeaf5; } .ac-5 { --top: #fffaf0; --l: #d8d1c0; --r: #a39b87; --line: #fff; }
+.ac-trade .hb-tower { --top: inherit; --l: inherit; --r: inherit; --line: inherit; }
+.ac-trade[data-away] { opacity: 0; transform: translateY(-190px); }
+.ac-dot { width: .8rem; height: .8rem; border-radius: .2rem; background: var(--l); box-shadow: 0 0 0 1px rgb(15 28 55 / .35); }
+.ct-fees .hb-tower { --top: #ffc79f; --l: #f39a63; --r: #bd6a39; }
+.ct-funding .hb-tower { --top: #fbb6cb; --l: #e37f9d; --r: #ab4f6c; }
+.ct-own .hb-tower { --top: #ffe0ae; --l: #e9b36c; --r: #b07c3d; }
+.hero-word { display: inline-block; }
+.hero-time { display: block; height: 100%; background: #f1ede3; transform-origin: left; }
+[dir="rtl"] .hero-time { transform-origin: right; }
+html:has(.landing-top) { scroll-padding-top: 3.75rem; }
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.landing-top) { scroll-behavior: smooth; }
+  .hero-in .hero-word { animation: hero-word .7s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .hero-in-text { animation: hero-word .7s cubic-bezier(.2, .8, .2, 1) .25s backwards; }
+  .hero-runs { animation: hero-time linear both; }
+  .ac-trade { transition: transform .8s cubic-bezier(.3, 1.25, .5, 1), opacity .35s; }
+  .ct-across { transition: transform .75s cubic-bezier(.5, 0, .2, 1); }
+  .ct-down { transition: transform .75s cubic-bezier(.3, 1.35, .5, 1); }
+}
+@media (prefers-reduced-motion: reduce) { .hero-pause { display: none; } }
+@keyframes hero-word { from { opacity: 0; transform: translateY(.45em) rotate(1.5deg); filter: blur(10px); } }
+@keyframes hero-time { from { transform: scaleX(0); } }
+
+/* ── WHAT WE DO, AND THE FIRST MOVES (components/Services.tsx, FirstMoves.tsx) ── both stand on the living board, and each square brings its own colour. */
+.hero .stage-light { mask-image: linear-gradient(#000 calc(100% - 7rem), transparent); }
+.stage > .stage-light { mask-image: linear-gradient(transparent, #000 7rem, #000 calc(100% - 7rem), transparent); }
+.sv-square { position: relative; color: #fff; transition: background-color .6s; &[aria-current] { background-color: color-mix(in srgb, var(--tint) 62%, #0f1c37); } }
+@utility sv-dark { background-color: color-mix(in srgb, color-mix(in srgb, var(--tint) 12%, #0f1c37) 80%, transparent); }
+@utility sv-light { background-color: color-mix(in srgb, color-mix(in srgb, var(--tint) 34%, #0f1c37) 88%, transparent); }
+.sv-dim { opacity: .4; }
+.sv-rise { transform-box: fill-box; transform-origin: 50% 100%; }
+.fm-board { background: none; --hb-gold: #e0c485; }
+.fm-next { stroke: #e0c485; stroke-width: 3; fill: rgb(224 196 133 / .3); }
+/* On a phone the board stays at the top while the list goes by behind it, so it has a ground of its own in the colour of the stage. */
+@media (width < 64rem) { .fm-hold { background: linear-gradient(transparent, color-mix(in srgb, var(--mood) 24%, #0f1c37) 1.25rem calc(100% - 1.5rem), transparent); } }
+.fm-help { background-color: color-mix(in srgb, var(--mood) 58%, #0f1c37); }
+@media (prefers-reduced-motion: no-preference) {
+  .fm-help { animation: hero-word .5s cubic-bezier(.2, .8, .2, 1) backwards; transform-origin: 0 100%; }
+  .fm-next { animation: fm-next 1.5s ease-in-out infinite alternate; }
+  [aria-current] :is(.sv-from, .sv-rise, .sv-dim, .sv-draw) { animation: .7s cubic-bezier(.2, .9, .3, 1.15) calc(.25s + var(--i, 0) * .09s) backwards; }
+  [aria-current] .sv-from { animation-name: sv-from; }
+  [aria-current] .sv-rise { animation-name: sv-rise; }
+  [aria-current] .sv-dim { animation-name: sv-dim; }
+  [aria-current] .sv-draw { stroke-dasharray: 1; animation-name: sv-draw; animation-timing-function: ease-in-out; }
+}
+@keyframes sv-from { from { transform: translate(var(--x), var(--y)) rotate(40deg); opacity: .3; } }
+@keyframes sv-rise { from { transform: scaleY(0); opacity: 0; } }
+@keyframes sv-dim { from { opacity: 1; } }
+@keyframes sv-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes fm-next { from { stroke-opacity: .5; fill-opacity: .2; } }
+
+/* ── THE CLOSE (components/PlaceBoard.tsx) ── one square for each of the 100 places. */
+.place-board { background: none; --hb-gold: #e0c485; }
+.pb-square { transition: fill .25s; } .pb-square:hover { fill: color-mix(in srgb, var(--mood) 60%, #fff); }
+.pb-friend { fill: color-mix(in srgb, var(--mood) 70%, #fff); }
+@media (prefers-reduced-motion: no-preference) { .pb-sit { animation: pb-sit .55s cubic-bezier(.3, 1.3, .5, 1) backwards; } }
+@keyframes pb-sit { from { opacity: 0; transform: translateY(-70px); } }
+/* On a phone the three plans stand in one row to slide through, so the page stays short. */
+@media (width < 64rem) {
+  .plans-row > ul { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-inline: -1.25rem; padding-inline: 1.25rem; scroll-padding-inline: 1.25rem; }
+  .plans-row > ul > li { flex: 0 0 min(84%, 22rem); scroll-snap-align: start; }
+}

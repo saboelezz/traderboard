@@ -73,7 +73,7 @@ function Result({ data, dates, onDates }: { data: ReviewData; dates: DateRange; 
         <Fact label={say("Trades won")} value={say("{w} of {n}", { w: n(now.wins), n: n(now.finished) })} note={now.winRate == null ? undefined : say("{n} of every 100", { n: Math.round(now.winRate * 100) })} href="/trades" />
         <Fact label={say("Fees paid")} value={<Amount v={-now.fees} />} note={now.finished ? say("{a} for each trade", { a: `\u2066${amt(now.fees / now.finished)}\u2069` }) : undefined} />
         {accounts.length ? <Fact label={say("Money you have now")} value={<Money v={sumOf(accounts)} />} note={listed(places)} href="/assets" />
-          : isPending ? <Skeleton className="h-24 rounded-xl" /> : <Fact label={say("Money you have now")} value="–" note={withoutBalance() ? say("Not in a MetaTrader report") : say("Connect your exchange to see it")} href={withoutBalance() ? undefined : "/import?way=api"} />}
+          : isPending ? <Skeleton className="h-24 rounded-xl" /> : <Fact label={say("Money you have now")} value="–" note={withoutBalance() ? say("Send your report again to see it") : say("Connect your exchange to see it")} href={withoutBalance() ? "/import?way=mt" : "/import?way=api"} />}
       </div>
     </section>
   );

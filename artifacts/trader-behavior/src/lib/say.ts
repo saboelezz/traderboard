@@ -5,28 +5,24 @@
  * The language is set by I18nProvider, which redraws the whole page when it changes.
  */
 import { fenceAmounts, signedAmt, veiled } from "./currency.ts";
-import ar from "./phrases/ar.ts";
-import es from "./phrases/es.ts";
-import ko from "./phrases/ko.ts";
-import ru from "./phrases/ru.ts";
-import tr from "./phrases/tr.ts";
-import zh from "./phrases/zh.ts";
 
 /** English is the key itself, except where one of a thing reads differently from many. */
 const en: Record<string, string> = {
-  "{n} trades": "[n|# trade|# trades]", "{n} lots": "[n|# lot|# lots]", "{n} days": "[n|# day|# days]", "{n} times": "[n|# time|# times]", "{n} new comments": "[n|# new comment|# new comments]",
+  "{n} trades": "[n|# trade|# trades]", "{n} lots": "[n|# lot|# lots]", "{n} days": "[n|# day|# days]", "{n} times": "[n|# time|# times]", "{n} invites left": "[n|# invite left|# invites left]", "{n} new comments": "[n|# new comment|# new comments]",
   "{n} days ago": "[n|# day ago|# days ago]", "{n} weeks ago": "[n|# week ago|# weeks ago]", "In {n} places": "In [n|# place|# places]",
   "The table follows what you chose: {n} trades.": "The table follows what you chose: [n|# trade|# trades].",
 };
-const PHRASES: Record<string, Record<string, string>> = { en, ar, es, ko, ru, tr, zh };
+const PHRASES: Record<string, Record<string, string>> = { en };
+/** Brings the texts of one language, so each visitor downloads only their own. Call it before setSayLang. */
+export const loadLang = async (lang: string): Promise<void> => { PHRASES[lang] ??= (await import(`./phrases/${lang}.ts`)).default; };
 let current = "en";
 export const setSayLang = (lang: string): void => { current = lang; fenceAmounts(lang === "ar"); };
 
 /** Someone who trades only on MetaTrader reads "pair" where the pages say "coin" (lib/pair-words.ts). */
 let pairs = false;
 export const setPairWords = (on: boolean): void => { pairs = on; };
-/** What a MetaTrader report cannot tell, for the places that ask others to connect an exchange. Null for everyone else. */
-export const withoutBalance = (): string | null => (pairs ? say("Your profit, loss and fees come from your MetaTrader report. Your balance and deposits are not read from it yet.") : null);
+/** Where a MetaTrader customer's balance comes from, for the places that ask others to connect an exchange. Null for everyone else. */
+export const withoutBalance = (): string | null => (pairs ? say("Your balance and deposits come from your MetaTrader report. Send it again with All History chosen, and they appear here.") : null);
 /** "parite" takes the same vowels as "coin", so in Turkish only the joining letter changes: coine, pariteye. */
 const ENDINGS: Record<string, string> = { in: "nin", inin: "sinin", i: "yi", e: "ye", le: "yle" };
 /** A {blank} keeps its name. Arabic stays as it is: its word for a coin, عملة, is also the word for a currency. */

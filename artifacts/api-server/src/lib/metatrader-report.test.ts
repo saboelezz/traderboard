@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isMtReport, readMtReport } from "./metatrader-report.ts";
+import { flowsInDollars, isMtReport, readMtReport } from "./metatrader-report.ts";
 
 const MT4 = `<html><body><table>
 <tr><td colspan=2><b>Account: 1234567</b></td><td colspan=3><b>Name: Test</b></td><td><b>Currency: USD</b></td></tr>
@@ -27,13 +27,13 @@ const MT5 = `<html><body><div>Trade History Report</div><table>
 <tr><th colspan=13><div><b>Deals</b></div></th></tr>
 </table></body></html>`;
 
-test("MT4 report: closed and open trades, deposits and cancelled orders left out", () => {
+test("MT4 report: closed and open trades, cancelled orders left out", () => {
   assert.ok(isMtReport(MT4));
   const r = readMtReport(MT4, "UTC");
   assert.equal(r.version, 4);
   assert.equal(r.account, "1234567");
   assert.equal(r.currency, "USD");
-  assert.equal(r.skipped, 2);
+  assert.equal(r.skipped, 1);
   assert.deepEqual(r.issues, []);
   assert.equal(r.trades.length, 3);
   const [gold, eur, open] = r.trades;
@@ -89,4 +89,57 @@ test("a lot becomes the amount it stands for, measured from the report's own res
 
 test("a plain CSV is not taken for a MetaTrader report", () => {
   assert.equal(isMtReport("time,symbol,side\n2026-01-01,BTCUSDT,buy"), false);
+});
+
+const NOW = Date.parse("2026-12-20T12:00:00Z");
+const ends = (r: ReturnType<typeof readMtReport>) => r.days?.map(d => [d.day, d.balance, d.equity]);
+const sum4 = (balance: string, equity: string) => MT4.replace("<tr><td colspan=13><b>Working Orders:</b></td></tr>",
+  `$&<tr><td colspan=13><b>Summary:</b></td></tr><tr><td colspan=2><b>Deposit/Withdrawal:</b></td><td colspan=2>5 000.00</td><td colspan=4><b>Credit Facility:</b></td><td>0.00</td></tr>
+  <tr><td colspan=2><b>Balance:</b></td><td colspan=2><b>${balance}</b></td><td colspan=4><b>Equity:</b></td><td><b>${equity}</b></td></tr>`);
+
+test("MT4: deposits are read, and the balance of every day when the whole history is there", () => {
+  const r = readMtReport(sum4("5 063.30", "5 083.30"), "UTC", NOW);
+  assert.deepEqual(r.flows.map(f => [f.kind, f.wallet, f.amount, f.at.toISOString()]), [["deposit", "account", 5000, "2026-11-01T08:00:00.000Z"]]);
+  assert.deepEqual(ends(r), [["2026-10-31", 0, 0], ["2026-11-01", 5000, 5000], ["2026-11-02", 5271.5, 5271.5], ["2026-11-03", 5271.5, 5271.5], ["2026-11-04", 5063.3, 5083.3]]);
+  // A part of the history: what is missing can't be told from the file, so no balance is made up.
+  const part = readMtReport(sum4("7 000.00", "7 000.00"), "UTC", NOW);
+  assert.equal(part.days, null);
+  assert.equal(part.flows.length, 1);
+  assert.equal(readMtReport(MT4, "UTC", NOW).days, null);
+});
+
+const deals = (rows: string[][], end = "") => MT5.replace("</table></body></html>", [
+  ["Time", "Deal", "Symbol", "Type", "Direction", "Volume", "Price", "Order", "Commission", "Fee", "Swap", "Profit", "Balance", "Comment"], ...rows,
+].map(cells => `<tr>${cells.map(c => `<td>${c}</td>`).join("")}</tr>`).join("\n") + end + "</table></body></html>");
+const DEALS = [
+  ["2026.11.30 09:00:00", "1", "", "balance", "", "", "", "", "0.00", "0.00", "0.00", "1 000.00", "1 000.00", "Deposit"],
+  ["2026.12.01 10:00:00", "2", "BTCUSD", "buy", "in", "0.1", "95000.00", "778", "-2.00", "0.00", "0.00", "0.00", "998.00", ""],
+  ["2026.12.01 12:00:00", "3", "BTCUSD", "sell", "out", "0.1", "96000.00", "779", "0.00", "0.00", "0.00", "100.00", "1 098.00", ""],
+  ["2026.12.03 01:30:00", "4", "", "balance", "", "", "", "", "0.00", "0.00", "0.00", "-300.00", "798.00", "Withdrawal"],
+];
+const TOTALS = ["", "", "", "", "", "", "", "", "-2.00", "0.00", "0.00", "800.00", "798.00", ""];
+
+test("MT5: the list of deals gives deposits, withdrawals and the balance of every day", () => {
+  const after = `<tr><td colspan=3>Balance:</td><td colspan=2><b>798.00</b></td><td colspan=3>Free Margin:</td><td>750.00</td></tr><tr><td colspan=3>Floating P/L:</td><td colspan=2><b>12.50</b></td></tr><tr><td colspan=3>Equity:</td><td colspan=2><b>810.50</b></td></tr>`;
+  const r = readMtReport(deals([...DEALS, TOTALS], after).replace("(USD, Demo, Hedge)</th></tr>", "$&<tr><th>Date:</th><th>2026.12.05 14:00</th></tr>"), "Europe/Athens", NOW);
+  assert.deepEqual([r.trades.length, r.issues, r.skipped], [1, [], 0]);
+  assert.deepEqual(r.flows.map(f => [f.kind, f.amount, f.at.toISOString()]), [["deposit", 1000, "2026-11-30T07:00:00.000Z"], ["withdrawal", -300, "2026-12-02T23:30:00.000Z"]]);
+  // Days are counted in UTC: half past one in the night at the broker is still the day before.
+  assert.deepEqual(ends(r), [["2026-11-29", 0, 0], ["2026-11-30", 1000, 1000], ["2026-12-01", 1098, 1098], ["2026-12-02", 798, 798], ["2026-12-03", 798, 798], ["2026-12-04", 798, 798], ["2026-12-05", 798, 810.5]]);
+  assert.equal(r.days!.at(-1)!.at.toISOString(), "2026-12-05T12:00:00.000Z");
+  assert.deepEqual(new Set(readMtReport(deals(DEALS), "UTC", NOW).flows.map(f => f.key)), new Set(r.flows.map(f => f.key)));
+});
+
+test("MT5: a later part of the history starts with what was there; entries that don't add up give no balance", () => {
+  assert.deepEqual(ends(readMtReport(deals(DEALS.slice(3)), "UTC", NOW)), [["2026-12-02", 1098, 1098], ["2026-12-03", 798, 798]]);
+  assert.equal(readMtReport(deals([DEALS[0], DEALS[3]]), "UTC", NOW).days, null);
+  assert.equal(readMtReport(MT5, "UTC", NOW).days, null);
+  const bonus = readMtReport(deals([DEALS[0], ["2026.11.30 10:00:00", "9", "", "credit", "", "", "", "", "0.00", "0.00", "0.00", "50.00", "1 000.00", "Bonus"], ...DEALS.slice(1)]), "UTC", NOW);
+  assert.deepEqual(bonus.flows.map(f => [f.kind, f.wallet, f.amount]), [["deposit", "account", 1000], ["other", "metatrader", 50], ["withdrawal", "account", -300]]);
+  assert.equal(bonus.days!.at(-1)!.balance, 848);
+});
+
+test("deposits of a cent account are stored in whole dollars", () => {
+  const [f] = flowsInDollars(readMtReport(deals(DEALS).replace("(USD,", "(USC,"), "UTC", NOW).flows, "USC", () => 100);
+  assert.deepEqual([f.coin, f.amount, f.usd], ["USD", 10, 10]);
 });

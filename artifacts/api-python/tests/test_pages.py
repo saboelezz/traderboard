@@ -5,7 +5,7 @@ from pytest import approx
 
 from test_money import UTC, periods, trade
 from traderboard.clock import Clock, parse_ms
-from traderboard.positions import Reading, kept_parts, positions_view, reading_of, where_to
+from traderboard.positions import Reading, kept_parts, positions_view, reading_of, told_by, where_to
 from traderboard.preferences import asked_preferences, shown
 from traderboard.reports import asked_reports
 from traderboard.rule_test import asked_rules, rule_test
@@ -94,6 +94,16 @@ def test_where_a_coin_went():
     assert where_to(t, [flow("coinm", 90), flow("coinm", -20), flow("account", -10)]) == "futures"
     assert where_to(t, [flow("account", -60), flow("account", 500), flow("coinm", 80, "XRP")]) == "sent"
     assert where_to(t, [flow("account", -40), flow("coinm", 900, hours=11)]) is None  # too little, and before it was bought
+
+
+def test_metatrader_tells_the_price_and_the_result_itself():
+    key, now = "mt:abc:open", parse_ms("2026-12-28T12:00:00")
+    said = lambda at: {"mt:777": {"at": at, "open": {key: [2605, 500]}}, "pairs": {}}
+    assert told_by(said("2026-12-28T11:59:30Z"), now) == {key: (2605, 500)} and told_by(said("2026-12-28T11:50:00Z"), now) == {}  # closed since
+    gold = {**still_open(1, 2600), "source_key": key, "symbol": "XAUUSD", "exchange": "metatrader", "entry_price": 2600, "fees": 7}
+    assert positions_view([gold], NOW, told={key: (2605, 500, now)})["open"][0]["asOf"] == "2026-12-28T12:00:00.000Z"  # from a report
+    v = positions_view([gold], NOW, told={key: (2605, 500)}, rate=2)
+    assert [(o["price"], o["result"], o["told"]) for o in v["open"]] == [(2605, 986, True)]
 
 
 def test_the_result_so_far_is_at_the_price_now_after_fees():

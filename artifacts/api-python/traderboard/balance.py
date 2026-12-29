@@ -161,9 +161,15 @@ async def history(pool: Any, user: str, links: list[Row], readings: list[Row]) -
     for r in readings:
         by_day[(r["exchange"], r["day"])].append(r)
     snapshots: dict[str, list[Snapshot]] = defaultdict(list)
+    seen: dict[str, Row] = {}  # a MetaTrader account whose report ends earlier than another's still holds its last balance
     for (exchange, day), rows in sorted(by_day.items(), key=lambda x: x[0][1]):
+        if exchange == "metatrader":
+            seen |= {r["account"]: r for r in rows}
+            rows = by_day[(exchange, day)] = list(seen.values())
         snapshots[exchange].append(reading(exchange, day, rows))
     invented = user == EXAMPLE_USER  # every day is there already, and no real price fits
+    # MetaTrader tells its balance (the coins) and its worth (the total): what open trades stand at is the difference.
+    floating = {s.ms: {("all", CASH, CASH): (up, up)} for s in snapshots.get("metatrader", ()) if (up := s.total - sum(c["usd"] for r in by_day[("metatrader", s.day)] for c in r["coins"]))}
     since, why = rebuild_since(links, now_ms()) if "binance" in snapshots and not invented else (None, "")
     first = snapshots["binance"][0] if "binance" in snapshots else None
     if first and since and since >= first.day:
@@ -177,7 +183,7 @@ async def history(pool: Any, user: str, links: list[Row], readings: list[Row]) -
             where user_id = $1 and market <> 'futures' and executed_at >= to_timestamp($2)""", user, start / 1000),
         pool.fetch("""select exchange, symbol, asset, side, position_side, quantity, price, fee, pnl, executed_at as at from trade_fills
             where user_id = $1 and market = 'futures' and exchange = 'binance' order by executed_at, id""", user),
-        pool.fetch("""select exchange, asset, realized_pnl, fees, closed_at as at from trades where user_id = $1 and not is_open and closed_at >= to_timestamp($2)
+        pool.fetch("""select exchange, case when exchange = 'metatrader' then symbol else asset end as asset, realized_pnl, fees, closed_at as at from trades where user_id = $1 and not is_open and closed_at >= to_timestamp($2)
             and realized_pnl is not null and exchange <> 'binance' and instrument_type not ilike '%spot%' and instrument_type <> 'margin'""", user, start / 1000)))
     for t in trades:
         t["closed_ms"] = t["ms"]
@@ -241,7 +247,7 @@ async def history(pool: Any, user: str, links: list[Row], readings: list[Row]) -
             why = "gap"
         snapshots["binance"] = built + snapshots["binance"]
     shown = proof(first, sums, opened.get(first.ms, {}), price) if sums and first else None
-    return {"snapshots": snapshots, "events": events, "opened": opened, "why": why, "built": built[0].day if built else None,
+    return {"snapshots": snapshots, "events": events, "opened": {"binance": opened, "metatrader": floating}, "why": why, "built": built[0].day if built else None,
             "proof": {**shown, "since": min(s["since"] for s in sums)} if shown else None}
 
 
@@ -250,7 +256,7 @@ _kept: dict[str, tuple[Any, float, Row]] = {}
 
 async def known(pool: Any, user: str, links: list[Row], readings: list[Row]) -> Row:
     """The history, kept for a few minutes while nothing new was read: changing the dates must not add it all up again."""
-    stamp = (max(r["read_ms"] for r in readings), tuple((l["exchange"], l["market"], l["synced"]) for l in links))
+    stamp = (max(r["read_ms"] for r in readings), len(readings), tuple((l["exchange"], l["market"], l["synced"]) for l in links))
     had = _kept.get(user)
     if had and had[0] == stamp and now_ms() - had[1] < 10 * 60_000:
         return had[2]
@@ -266,7 +272,7 @@ def steps_of(h: Row, rate: Any) -> dict[tuple[str, str], Row]:
     out: dict[tuple[str, str], Row] = {}
     for exchange, list_ in h["snapshots"].items():
         mine, i = sorted((e for e in h["events"] if e.exchange == exchange), key=lambda e: e.ms), 0
-        opened = h["opened"] if exchange == "binance" else {}
+        opened = h["opened"].get(exchange, {})
         while i < len(mine) and list_ and mine[i].ms <= list_[0].ms:
             i += 1
         for n, s in enumerate(list_):
@@ -282,15 +288,15 @@ def steps_of(h: Row, rate: Any) -> dict[tuple[str, str], Row]:
 
 
 async def read_accounts(pool: Any, user: str) -> tuple[list[Row], set[str], list[Row]]:
-    """The customer's connections, the accounts they cover, and every reading of those."""
+    """The customer's connections, the accounts they cover, and every reading of those and of MetaTrader, whose reports tell the balance without one."""
     links = EXAMPLE_LINKS if user == EXAMPLE_USER else [
              {**r, "symbols": r["symbols"] or "", "history": r["history"] or {}, "created_ms": to_ms(r["created_at"]), "synced": r["synced_until"]}
              for r in await pool.fetch("select exchange, market, symbols, history, created_at, synced_until from exchange_links where user_id = $1", user)]
     linked = {f"{r['exchange']}:{account_of(r['exchange'], r['market'])}" for r in links}
-    rows = await pool.fetch("select exchange, account, day, total, coins, unpriced, read_at from balance_days where user_id = $1 order by day, id", user) if linked else []
+    rows = await pool.fetch("select exchange, account, day, total, coins, unpriced, read_at from balance_days where user_id = $1 order by day, id", user)
     # Binance's other wallets (Funding, Earn…) are read through its spot connection.
     readings = [{**r, "read_ms": to_ms(r["read_at"])} for r in rows
-                if f"{r['exchange']}:{r['account']}" in linked or (r["exchange"] == "binance" and "binance:spot" in linked)]
+                if f"{r['exchange']}:{r['account']}" in linked or (r["exchange"] == "binance" and "binance:spot" in linked) or r["exchange"] == "metatrader"]
     return links, linked, readings
 
 
@@ -328,7 +334,7 @@ async def balance(request: Request, user: str = Depends(viewer)) -> Response:
         "accounts": [{"id": k, "exchange": r["exchange"], "account": r["account"], "total": r["total"] * rate(r["day"]), "unpriced": r["unpriced"], "readAt": iso(r["read_ms"]),
                       "coins": [{**c, "usd": c["usd"] * rate(r["day"])} for c in r["coins"]]} for k, r in latest.items()],
         **balance_history(h["snapshots"], steps_of(h, rate), first, last),
-        "movesKnown": any(r["exchange"] in ("binance", "okx", "kucoin") for r in links),
+        "movesKnown": any(r["exchange"] in ("binance", "okx", "kucoin", "metatrader") for r in (*links, *readings)),
         # From when every day is known, what older days wait for, and how the futures wallets compare with the exchange.
         "exact": {"since": oldest, "built": h["built"], "why": h["why"],
                   "proof": {"since": p["since"], "moved": p["moved"] * rate(newest), "off": p["off"] * rate(newest), "percent": max(0, math.floor((1 - p["off"] / p["moved"]) * 1000 + 1e-9) / 10)} if p else None},

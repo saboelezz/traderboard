@@ -7,7 +7,7 @@ import { CoinLogo } from "@/components/CoinLogo";
 import { amtSum } from "@/lib/currency";
 import { getJson } from "@/lib/get-json";
 import { inExample } from "@/lib/example";
-import { listed, say, when } from "@/lib/say";
+import { listed, say, when, withoutBalance } from "@/lib/say";
 import { cn } from "@/lib/utils";
 
 /** What the connected exchange accounts are worth: the data and small pieces. The page is components/Assets.tsx.
@@ -33,6 +33,11 @@ export interface BalanceData {
   connected: boolean; currency: string; /** What one dollar is in that currency. */ dollar?: number; accounts: Account[]; days: BalanceDay[]; change: Change | null; coins: CoinRow[]; exact: Exact | null;
   /** Deposits and withdrawals are read for at least one connected exchange. */
   movesKnown?: boolean;
+}
+/** Brings the balance in: an exchange to connect, or the MetaTrader report once more. */
+export function BringBalance({ className }: { className?: string }) {
+  const mt = !!withoutBalance();
+  return <Link href={mt ? "/import?way=mt" : "/import?way=api"} className={cn("text-primary hover:underline", className)}>{mt ? say("Send your report again") : say("Connect an exchange")}</Link>;
 }
 export const useBalance = (from: string, to: string, enabled = true) => useQuery<BalanceData>({
   queryKey: ["balance", from, to], queryFn: () => getJson(`/api/tba/balance?from=${from}&to=${to}`), staleTime: 60_000, enabled,
@@ -69,7 +74,7 @@ export function LiveWorth() {
   );
 }
 
-const NAMES: Record<string, string> = { binance: "Binance", bybit: "Bybit", okx: "OKX", bitget: "Bitget", kucoin: "KuCoin" };
+const NAMES: Record<string, string> = { binance: "Binance", bybit: "Bybit", okx: "OKX", bitget: "Bitget", kucoin: "KuCoin", metatrader: "MetaTrader" };
 export const accountName = (a: Pick<Account, "exchange" | "account">) =>
   `${NAMES[a.exchange] ?? a.exchange} · ${a.account === "spot" ? say("Spot") : a.account === "futures" ? say("Futures") : a.account === "all" ? say("Spot and futures") : a.account}`;
 /** Empty wallets are read too, but only shown when there is nothing else. */

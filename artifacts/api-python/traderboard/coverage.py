@@ -158,9 +158,9 @@ def coverage(links: list[dict[str, Any]], stats: list[dict[str, Any]], now: int)
         spot, futures = (next((l for l in own if l["market"] == m), None) for m in ("spot", "futures"))
         read = {"binance": _binance, "okx": _okx, "kucoin": _kucoin}.get(exchange, _others)
         read(own, spot, futures, now, stat, put, trades)
-        if not futures:
+        if not futures and exchange != "metatrader":
             put(exchange, "trades", "futures", "Futures trades", ("usdm", "coinm"), "none", None, says("Futures are not connected."), CONNECT)
-        if not spot:
+        if not spot and exchange != "metatrader":
             put(exchange, "trades", "spot", "Spot trades", ("spot", "margin"), "none", None, says("Spot is not connected."), CONNECT)
         since, note = stat(exchange, "balance")["first"], says("Exchanges do not share old balances, so the history starts on the day you connected.")
         built = rebuild_since(own, now)[0] if exchange == "binance" else None
@@ -178,6 +178,10 @@ def coverage(links: list[dict[str, Any]], stats: list[dict[str, Any]], now: int)
             put(exchange, "trades", "files", "Trades you added", what, "part", parse_ms(mine["first"]) if mine["first"] else None,
                 says("Only what was in your files or typed by hand. New trades do not arrive by themselves."),
                 None if exchange in ("manual", "metatrader") else says("Connect this exchange on the Import page to fill the gaps."))
+            # A MetaTrader report also tells the deposits, the withdrawals and the balance.
+            for group, name, label, what in (("money", "bank", "Deposits and withdrawals", "bank"), ("balance", "balance", "Balance, day by day", "balance")):
+                if exchange == "metatrader" and (told := stat(exchange, what))["count"]:
+                    put(exchange, group, name, label, (what,), "full", None, says("Everything in your MetaTrader report, up to the day you saved it."))
 
     starts = [d for i in items for d in (i["first"], i["since"] if i["state"] == "part" else None) if d]
     return {

@@ -115,6 +115,9 @@ If a database table changes, a new setup file must be made and pushed with it: `
 | `CONTACT_EMAIL` | yes | shown on the privacy and terms pages |
 | `ADMIN_EMAILS` | yes | who can read and answer customers' comments: verified sign-in addresses, separated by commas. `ADMIN_USER_IDS` does the same with Clerk user IDs |
 | `SERVER_IPS` | for Binance futures | the server's outgoing addresses, shown to customers who make a Binance key |
+| `BETA_PLACES` | no | how many people can be in before invite codes stop working (100) |
+| `SMTP_USER`, `SMTP_PASSWORD` | for the email to people who wait | the site's mailbox and its password. `SMTP_HOST` and `SMTP_PORT` are Hostinger's unless you set them (`smtp.hostinger.com`, 465) |
+| `DOMAIN` | no | the site's address in that email (`traderboard.io`) |
 | `DATABASE_CONNECTIONS` | no | most database connections at once (10) |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | for alerts | without them, phone alerts are simply off |
 | `EXCHANGE_KEYS_SECRET` | for automatic exchange updates | locks the read-only keys customers connect; Render makes one for you. Never change it: customers would have to connect again. Without it, keys are never stored and customers import by file or one-time key |
@@ -126,6 +129,19 @@ If a database table changes, a new setup file must be made and pushed with it: `
 | `ALERTS_RUN_SECRET` | only on hosts that sleep | lets a scheduler call `POST /api/alerts/run` |
 | `CLERK_PROXY` | no | set to `off` to connect Clerk by DNS records instead of the proxy |
 | `PORT`, `SITE_DIR`, `MIGRATIONS_DIR` | no | already set in the Dockerfile |
+
+## Who gets in (invitations)
+
+TraderBoard opens by invitation. Whoever signs up sees a thank-you page and waits; both servers refuse everything else. There are two ways in:
+
+- **You let them in**: **Admin → Waiting list → Let in**. This also works when every place is taken.
+- **An invite code** from someone who is in: account menu → **Invite friends**. Everyone has 3 invites, yours never run out. Codes stop working when `BETA_PLACES` people are in.
+
+Whoever used the site before invitations stays in, and so do admins. The example accounts, the library, the strategies and About stay open to everyone.
+
+**The email "your place is ready"** needs a mailbox: put its address and password into `SMTP_USER` and `SMTP_PASSWORD`. Without them the Admin page says so and offers a ready-made email to send yourself.
+
+**Clerk's test keys allow 100 people in all, and people on the waiting list count too.** Use the live keys (step 6) before you share the list widely.
 
 ## Customers' comments
 

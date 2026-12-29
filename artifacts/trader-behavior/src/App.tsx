@@ -15,10 +15,12 @@ import { LanguageMenu } from "@/components/Languages";
 import { Logo } from "@/components/Logo";
 import { ExampleSettings, OwnAccountOnly } from "@/components/Example";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { Door, InviteLink, Waiting } from "@/components/Door";
 import { CountVisits, useNoCounting } from "@/components/CountVisits";
 import { inExample, leaveExample } from "@/lib/example";
 import { clerkProxyUrl, clerkPublishableKey } from "@/lib/runtime-config";
 import { lastStatement } from "@/lib/results-options";
+import { inviteCode } from "@/lib/place";
 import { fullOnly, useView } from "@/lib/view";
 
 // Each page loads when it is first opened, so the site starts fast on a phone.
@@ -53,6 +55,7 @@ const Settings = lazy(() => import("@/pages/Settings"));
 const Positions = lazy(() => import("@/pages/Positions"));
 const Backtest = lazy(() => import("@/pages/Backtest"));
 const Plans = lazy(() => import("@/pages/Plans"));
+const InviteFriends = lazy(() => import("@/pages/InviteFriends"));
 const Feedback = lazy(() => import("@/pages/Feedback"));
 const NotFound = lazy(() => import("@/pages/not-found"));
 const LiteDashboard = lazy(() => import("@/lite/LiteDashboard"));
@@ -63,6 +66,7 @@ const LiteAssets = lazy(() => import("@/lite/LiteAssets"));
 const LiteNews = lazy(() => import("@/lite/LiteNews"));
 const Privacy = lazy(() => import("@/pages/Legal").then(m => ({ default: m.Privacy })));
 const Landing = lazy(() => import("@/pages/Landing"));
+const WhatYouGet = lazy(() => import("@/pages/WhatYouGet"));
 const Terms = lazy(() => import("@/pages/Legal").then(m => ({ default: m.Terms })));
 // After a new version is published, a tab left open asks for pages that are gone: load the new version, once a minute at most.
 window.addEventListener("vite:preloadError", ev => {
@@ -162,6 +166,7 @@ function SignUpPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-brand px-4 py-8">
       <a href={`${basePath}/`} className="text-brand-cream"><Logo size={34} /></a>
+      <p className="max-w-md text-balance text-center text-white/85">{inviteCode.get() ? say("You’re invited. Create your account and come straight in.") : say("Join the list, and we’ll email you when your place is ready.")}</p>
       <SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} />
     </div>
   );
@@ -178,7 +183,7 @@ function PublicPage({ children }: { children: ReactNode }) {
             <LanguageMenu />
             <a href={`${basePath}/library`} className="hover:text-primary">{say("Library")}</a>
             <a href={`${basePath}/about`} className="hover:text-primary">{say("About")}</a>
-            <a href={`${basePath}/sign-in`} className="rounded-lg bg-primary px-3 py-1.5 text-primary-foreground">{say("Sign in")}</a>
+            <Show when="signed-out"><a href={`${basePath}/sign-in`} className="rounded-lg bg-primary px-3 py-1.5 text-primary-foreground">{say("Sign in")}</a></Show>
           </nav>
         </div>
       </header>
@@ -268,6 +273,9 @@ function SignedInApp() {
         <Route path="/backtest" component={Backtest} />
         <Route path="/plans" component={Plans} />
         <Route path="/feedback" component={own(Feedback)} />
+        <Route path="/invite" component={own(InviteFriends)} />
+        {/* For visitors; a member has the real thing. */}
+        <Route path="/what-you-get">{() => <Redirect to="/" replace />}</Route>
         <Route component={NotFound} />
       </Switch>
       </Suspense>
@@ -276,28 +284,34 @@ function SignedInApp() {
   );
 }
 
+/** What everyone may open: visitors, and people who signed up and wait for their place. */
+const OpenPages = ({ home, other }: { home: ComponentType; other: string }) => (
+  <Suspense fallback={null}>
+    <Switch>
+      <Route path="/" component={home} />
+      <Route path="/what-you-get" component={WhatYouGet} />
+      <Route path="/privacy" component={Privacy} />
+      <Route path="/terms" component={Terms} />
+      {/* The research library, the strategies and About are public. */}
+      <Route path="/strategy-guide">{() => <PublicPage><StrategyGuide open /></PublicPage>}</Route>
+      <Route path="/library">{() => <PublicPage><Library open /></PublicPage>}</Route>
+      <Route path="/about">{() => <PublicPage><About /></PublicPage>}</Route>
+      <Route>{() => <Redirect to={other} />}</Route>
+    </Switch>
+  </Suspense>
+);
+
 function AppRoutes() {
   // Open to everyone, signed in or not.
   if (inExample) return <SignedInApp />;
   return (
     <>
       <Show when="signed-in">
-        <SignedInApp />
+        <Door waiting={<OpenPages home={Waiting} other="/" />}><SignedInApp /></Door>
       </Show>
       <Show when="signed-out">
         <CountVisits />
-        <Suspense fallback={null}>
-        <Switch>
-          <Route path="/" component={Landing} />
-          <Route path="/privacy" component={Privacy} />
-          <Route path="/terms" component={Terms} />
-          {/* The research library, the strategies and About are public. */}
-          <Route path="/strategy-guide">{() => <PublicPage><StrategyGuide open /></PublicPage>}</Route>
-          <Route path="/library">{() => <PublicPage><Library open /></PublicPage>}</Route>
-          <Route path="/about">{() => <PublicPage><About /></PublicPage>}</Route>
-          <Route component={() => <Redirect to="/sign-in" />} />
-        </Switch>
-        </Suspense>
+        <OpenPages home={Landing} other="/sign-in" />
       </Show>
     </>
   );
@@ -328,7 +342,7 @@ function ClerkProviderWrapper() {
           start: { title: say("Welcome back"), subtitle: say("Sign in to your trading account"), actionText: say("No account yet?"), actionLink: say("Sign up") },
         },
         signUp: {
-          start: { title: say("Create your account"), subtitle: say("Start tracking your trading performance"), actionText: say("Already have an account?"), actionLink: say("Sign in") },
+          start: { title: say("Create your account"), subtitle: say("TraderBoard opens by invitation."), actionText: say("Already have an account?"), actionLink: say("Sign in") },
         },
       }}
       routerPush={(to) => setLocation(stripBase(to))}
@@ -340,6 +354,7 @@ function ClerkProviderWrapper() {
           <Switch>
             <Route path="/sign-in/*?" component={SignInPage} />
             <Route path="/sign-up/*?" component={SignUpPage} />
+            <Route path="/invite/:code" component={InviteLink} />
             <Route component={AppRoutes} />
           </Switch>
           <Toaster />

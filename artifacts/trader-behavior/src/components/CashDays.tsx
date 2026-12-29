@@ -39,7 +39,7 @@ const entriesPage = (from: string, to: string) => `/payments?from=${from}&to=${t
 
 /** The figures of the whole time in view. `since` is the first day with a known balance. */
 export function CashFigures({ sum, traded, from, to, since }: { sum: Sum; /** Of the closed trades. */ traded: Sum; from: string; to: string; since?: string }) {
-  const unknown = since ? say("Known from {day}", { day: day(since) }) : withoutBalance() ? say("Not in a MetaTrader report") : say("Connect your exchange to see it"), known = (v: ReactNode) => (sum.known ? v : "–");
+  const unknown = since ? say("Known from {day}", { day: day(since) }) : withoutBalance() ? say("Send your report again to see it") : say("Connect your exchange to see it"), known = (v: ReactNode) => (sum.known ? v : "–");
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
       <Figure label={say("Net money in")} value={<Amount v={sum.net} />} sub={count(sum.trades)} href={entriesPage(from, to)} />

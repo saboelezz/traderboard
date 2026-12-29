@@ -1,5 +1,5 @@
 import { createContext, Fragment, useContext, useState, useEffect, ReactNode } from "react";
-import { setSayLang, worded } from "./say";
+import { loadLang, setSayLang, worded } from "./say";
 import ko from "./i18n-ko";
 import tr from "./i18n-tr";
 import { EXTRA, fillMissing } from "./i18n-extra";
@@ -822,17 +822,21 @@ const I18nContext = createContext<I18nCtx>({
   lang: "en", setLang: () => {}, t: (k) => k, dir: "ltr",
 });
 
+/** The saved choice; on a first visit, the browser's own language when the site speaks it. */
+export function firstLang(): Lang {
+  const wanted = [localStorage.getItem("tb_lang"), ...navigator.languages].map(l => l?.slice(0, 2));
+  return LANGS.find(l => l === wanted.find(w => LANGS.includes(w as Lang))) ?? "en";
+}
+
+/** The first language is loaded in main.tsx, before the page is drawn. */
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>(() => {
-    // The saved choice; on a first visit, the browser's own language when the site speaks it.
-    const wanted = [localStorage.getItem("tb_lang"), ...navigator.languages].map(l => l?.slice(0, 2));
-    return LANGS.find(l => l === wanted.find(w => LANGS.includes(w as Lang))) ?? "en";
-  });
+  const [lang, setLangState] = useState<Lang>(firstLang);
   setSayLang(lang);
 
   const setLang = (l: Lang) => {
-    setLangState(l);
     localStorage.setItem("tb_lang", l);
+    // The page changes once the texts are here. Two quick choices: the last one counts. No connection: the page stays as it is.
+    loadLang(l).then(() => { if (firstLang() === l) setLangState(l); }, () => {});
   };
 
   const dir: "ltr" | "rtl" = lang === "ar" ? "rtl" : "ltr";

@@ -52,6 +52,8 @@ interface ImportReply {
   looksLike?: { exchange: Choices["exchange"]; market: Choices["instrumentType"] } | null;
   /** The exchange stays connected and new trades arrive by themselves. */
   linked?: boolean; leftOut?: string | null; older?: boolean;
+  /** What a MetaTrader report tells besides its trades. */
+  metatrader?: { deposits: number; withdrawals: number; balance: boolean };
 }
 
 interface Choices {
@@ -159,15 +161,15 @@ const LEFT_OUT: Record<string, () => string> = {
 
 function Finished({ reply, onAgain }: { reply: ImportReply; onAgain: () => void }) {
   const tx = useImportText();
-  const changed = reply.imported + reply.updated > 0;
+  const changed = reply.imported + reply.updated > 0, money = reply.metatrader?.balance;
   // The first review comes first: it says what to do next from the very first finished trade.
   const gx = useGuideText(), { data: guide } = useGuide(), reviewable = changed && !!reply.totals?.closed, first = reviewable && !!guide && !guide.reviewSeen;
   const range = reply.totals?.from && reply.totals.to ? `?from=${day(reply.totals.from)}&to=${day(reply.totals.to)}` : "";
   return (
     <div className="space-y-4">
       {reply.linked && <Message tone="good"><p className="font-medium">{tx("linked")}</p></Message>}
-      <Message tone={changed ? "good" : "info"}>
-        <p className="font-medium">{changed ? tx("done") : tx("noneFound")}</p>
+      <Message tone={changed || money ? "good" : "info"}>
+        <p className="font-medium">{changed || money ? tx("done") : tx("noneFound")}</p>
         {reply.imported > 0 && <p>{tx("doneCount", { n: reply.imported })}</p>}
         {reply.updated > 0 && <p>{tx("doneUpdated", { n: reply.updated })}</p>}
         {reply.duplicates > 0 && <p className="text-muted-foreground">{tx("duplicates", { n: reply.duplicates })}</p>}
@@ -179,6 +181,7 @@ function Finished({ reply, onAgain }: { reply: ImportReply; onAgain: () => void 
       <div className="flex flex-wrap gap-3">
         {reviewable && <Button asChild><Link href={`/review${range || "?range=all"}`}>{first ? gx("s2Button") : say("Review these trades")}</Link></Button>}
         {changed && <Button asChild variant={reviewable ? "outline" : "default"}><Link href={`/trades${range}`}>{tx("view")}</Link></Button>}
+        {money && <Button asChild variant="outline"><Link href="/cash-flow">{say("See your cash flow")}</Link></Button>}
         <Button variant="outline" onClick={onAgain}>{tx("another")}</Button>
       </div>
       {changed && <Guide onImport={onAgain} />}
@@ -332,7 +335,7 @@ function FileImport({ mt }: { mt?: boolean }) {
   const like = reply?.looksLike;
   const likeName = like ? `${EXCHANGE_NAMES[like.exchange]}${like.exchange === "metatrader" ? "" : ` · ${tx(like.market)}`}` : "";
   const differs = !!like && !!choices.asChosen && (like.exchange !== choices.exchange || (like.exchange !== "metatrader" && like.market !== choices.instrumentType));
-  const count = (reply?.imported ?? 0) + (reply?.updated ?? 0);
+  const count = (reply?.imported ?? 0) + (reply?.updated ?? 0), mtMoney = reply?.metatrader;
   const ready = reply && !reply.problem && !reply.missing?.length && !reply.question;
 
   if (save.data) return <Finished reply={save.data} onAgain={reset} />;
@@ -487,17 +490,19 @@ function FileImport({ mt }: { mt?: boolean }) {
                   {reply.skipped > 0 && <li>{tx("skipped", { n: reply.skipped })}</li>}
                 </ul>
               )}
+              {mtMoney && <Message tone={mtMoney.balance ? "good" : "info"}><p>{mtMoney.balance ? say("Also read from this report: the balance of each day, deposits ({d}) and withdrawals ({w}).", { d: mtMoney.deposits, w: mtMoney.withdrawals })
+                : say("This report doesn't tell your balance. Choose All History before you save it, and the balance of each day comes along.")}</p></Message>}
               <Remarks reply={reply} />
               {source?.sample ? (
                 <Message tone="good">
                   <p>{say("This is a sample with invented trades, so it isn't saved. Your own report is read the same way.")}</p>
                   <Button type="button" size="sm" onClick={reset}>{say("Use my own report")}</Button>
                 </Message>
-              ) : count > 0 && (
+              ) : (count > 0 || mtMoney?.balance) && (
                 <Button type="button" className="w-full gap-2" disabled={save.isPending} data-testid="import-confirm"
                   onClick={() => save.mutate({ text: source!.text, choices })}>
                   {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-                  {save.isPending ? tx("importing") : tx("import", { n: count })}
+                  {save.isPending ? tx("importing") : count ? tx("import", { n: count }) : say("Save the balance and deposits")}
                 </Button>
               )}
             </>
@@ -661,7 +666,9 @@ function AddForm({ by }: { by: Way }) {
         {by !== "api" ? <FileImport mt={by === "mt"} /> : <Connect exchange={exchange} onExchange={setExchange} />}
       </Panel>
       {by === "mt" ? (
-        <Panel title={say("How to get the report")}><MetaTraderSteps className="text-sm" last={say("Upload that file here.")} /></Panel>
+        <Panel title={say("How to get the report")}>
+          <MetaTraderSteps className="text-sm" last={say("Upload that file here.")} />
+        </Panel>
       ) : by === "file" ? (
         <Panel title={tx("helpTitle")}>
           <div className="space-y-5 text-sm text-muted-foreground">

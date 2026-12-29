@@ -1,7 +1,7 @@
 import { useMemo, type ReactNode } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
-import { accountName } from "@/components/Balance";
+import { accountName, BringBalance } from "@/components/Balance";
 import { CoinLogo } from "@/components/CoinLogo";
 import { expenseRows } from "@/components/ExpenseRows";
 import { hover } from "@/components/FollowTip";
@@ -51,6 +51,8 @@ const LINE_NAMES: Record<CashKey, string> = {
   bought: "Coins bought", sold: "Coins sold", toFutures: "Moved to futures", toSpot: "Moved back from futures",
 };
 const REASONS: Record<string, string> = { result: "Price moves", fee: "Trading fees", funding: "Funding fees", forced: "Liquidation clearance fees" };
+/** A MetaTrader account holds no coins. */
+const lineName = (k: CashKey) => say(k === "market" && withoutBalance() ? "Open trades" : LINE_NAMES[k]);
 const SPLIT_NAMES: Record<Split, string> = { account: "By account", reason: "By reason", kind: "By kind", who: "By person or address", coin: "By coin" };
 const accountText = (id: string) => { const [exchange, account] = id.split(":"); return accountName({ exchange, account }); };
 const partName = (split: Split, p: Pick<Part, "key" | "name">): string =>
@@ -112,10 +114,10 @@ export default function CashFlow() {
   };
   const row = (k: CashKey, href?: string, more: Partial<Row> = {}): Row => {
     const f = v(k), gain = isGain(k);
-    return { key: k, label: say(LINE_NAMES[k]), whole: true, tip: ABOUT[k] && say(ABOUT[k]), [gain ? "amount" : "value"]: f, cell: cell(f, gain, href), ...more };
+    return { key: k, label: lineName(k), whole: true, tip: ABOUT[k] && say(ABOUT[k]), [gain ? "amount" : "value"]: f, cell: cell(f, gain, href), ...more };
   };
   const note = (under: CashKey, key: string, unit: NonNullable<Row["unit"]>, label: string, f: (c: CashColumn) => number | null, tip?: string): Row => ({
-    key: `${under}-${key}`, of: under, under, unit, label, tip, whole: true, name: `${say(LINE_NAMES[under])} · ${label}`, value: f,
+    key: `${under}-${key}`, of: under, under, unit, label, tip, whole: true, name: `${lineName(under)} · ${label}`, value: f,
     cell: c => { const x = f(c); return x == null ? <Dash /> : <Ltr className={x < 0 ? tone(x) : undefined}>{plainText(unit, x, true)}</Ltr>; },
   });
 
@@ -132,7 +134,7 @@ export default function CashFlow() {
     // One name alone would repeat the row above.
     if (!order.length || (split === "who" && order.length < 2)) return [];
     const gain = isGain(k), all = `${of}-${split}-all`, long = order.length > FIRST + 1, shown = every || !long || open.has(all) ? order : order.slice(0, FIRST), hidden = order.length - shown.length;
-    const line = say(LINE_NAMES[k]), whole = more.kind ? (c: CashColumn) => { const l = own(c); return l && [...by.get(c.month)!.values()].reduce((a, p) => a + p.v, 0); } : v(k);
+    const line = lineName(k), whole = more.kind ? (c: CashColumn) => { const l = own(c); return l && [...by.get(c.month)!.values()].reduce((a, p) => a + p.v, 0); } : v(k);
     const make = (key: string, label: string, f: (c: CashColumn) => number | null, extra: Partial<Row> & { tipOf?: (c: CashColumn) => ReactNode }): Row => {
       const { tipOf, ...rest } = extra;
       return { key, of, label, whole: true, name: `${line} · ${label}`, [gain ? "amount" : "value"]: f, cell: cell(f, gain, undefined, tipOf), ...rest };
@@ -158,7 +160,7 @@ export default function CashFlow() {
     ];
   };
   /** The same behind a row of its own, for a line that opens into other things too. */
-  const grouped = (k: CashKey, split: Split, every: boolean): Row[] => { const key = `${k}-by-${split}`, rows = parts(k, split, every, key); return rows.length ? [opens(key, k, say(SPLIT_NAMES[split])), ...rows] : []; };
+  const grouped = (k: CashKey, split: Split, every: boolean): Row[] => { if (split === "coin" && withoutBalance() && ["start", "in", "out", "net", "end"].includes(k)) return []; const key = `${k}-by-${split}`, rows = parts(k, split, every, key); return rows.length ? [opens(key, k, say(SPLIT_NAMES[split])), ...rows] : []; };
 
   const flowing = (k: "in" | "out", every: boolean): Row[] => {
     const list = (c: CashColumn) => mine.get(c.month)?.filter(e => (k === "in" ? e.value > 0 : e.value < 0)) ?? [], count = (c: CashColumn) => (mine.get(c.month) ? list(c).length : null);
@@ -207,7 +209,7 @@ export default function CashFlow() {
     ...(traded && entries && columns.some(c => !c.known) ? [row("both", undefined, { strong: true }), soFar("both")] : []),
     ...(!data.since ? [] : [
       row("change", undefined, { strong: true, part: true }),
-      row("end", "/assets", { strong: true }), ...(["average", "high", "low"] as const).map(k => row(k, undefined, { of: "end", under: "end", name: say(LINE_NAMES[k]) })), ...parts("end", "account", every), ...grouped("end", "coin", every),
+      row("end", "/assets", { strong: true }), ...(["average", "high", "low"] as const).map(k => row(k, undefined, { of: "end", under: "end", name: lineName(k) })), ...parts("end", "account", every), ...grouped("end", "coin", every),
       ...(["bought", "sold", "toFutures", "toSpot"] as const).some(k => some(v(k))) ? [
         { key: "inside", label: say("Moved inside your accounts"), tip: say("One coin changed for another, or money moved between spot and futures. The total stays the same."), group: true, part: true, cell: () => null } as Row,
         ...(["bought", "sold"] as const).flatMap(k => (some(v(k)) ? [row(k, "/trades?market=spot", { of: "inside" }), ...parts(k, "coin", every)] : [])),
@@ -229,7 +231,7 @@ export default function CashFlow() {
         {data.since && <p>{say("The balance at the start, money in, less money out, and what trading and coin prices made, add up to the balance at the end.")} {say("It counts every change in your accounts, also open trades and the coins you hold, so it can differ from net P&L.")}</p>}
         {!!costs?.paid.length && <p>{say("Operating expenses come from your own list and don't change the balance here. One that you paid from an exchange account is in money out as well.")}</p>}
         {data.since && data.since >= data.from && <p>{say("Your balance is known from {day}. Periods that began before it show money in and out and your closed trades.", { day: day(data.since) })}{!months.some(c => c.known) && data.by !== "week" && <> {say("Weeks fill in first.")} <button type="button" onClick={() => time.setStep("week")} className="text-primary hover:underline">{say("Show weeks")}</button></>}</p>}
-        {!data.since && <p>{withoutBalance() ?? <>{say("Connect your exchange to see your balance here too, and what the market changed on open trades and the coins you hold.")} <Link href="/import" className="text-primary hover:underline">{say("Connect an exchange")}</Link></>}</p>}
+        {!data.since && <p>{withoutBalance() ?? say("Connect your exchange to see your balance here too, and what the market changed on open trades and the coins you hold.")} <BringBalance /></p>}
         {pnl.isError && <p>{say("Your closed trades could not be loaded right now.")}</p>}
         {paid.isError && <p>{say("Your deposits and withdrawals could not be loaded right now.")}</p>}
         {!!paid.data?.most && <p>{say("Only the newest {n} entries are counted here. Choose a shorter time to see all of them.", { n: paid.data.most.toLocaleString("en-US") })}</p>}

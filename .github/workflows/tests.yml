@@ -28,6 +28,12 @@ jobs:
   python:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      db:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: tests }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
     defaults: { run: { working-directory: artifacts/api-python } }
     steps:
       - uses: actions/checkout@v7
@@ -35,3 +41,4 @@ jobs:
         with: { python-version: "3.12" }
       - run: pip install -r requirements.txt pytest==9.2.0
       - run: python -m pytest -q tests
+        env: { TEST_DATABASE_URL: "postgres://postgres:tests@127.0.0.1:5432/postgres" }

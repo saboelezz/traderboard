@@ -4,6 +4,7 @@ import { ExternalLink, ShieldAlert } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BringIn } from "@/components/BringIn";
 import { FeedbackInbox } from "@/components/FeedbackInbox";
+import { WaitingList } from "@/components/WaitingList";
 import { getJson } from "@/lib/get-json";
 import { useLibraryText } from "@/lib/library-text";
 
@@ -40,6 +41,7 @@ export default function Admin() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">{lx("adminTitle")}</h1>
       </div>
+      <WaitingList />
       <FeedbackInbox />
       <BringIn />
       <div>

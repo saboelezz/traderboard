@@ -3,7 +3,7 @@ import { Link, useLocation } from "wouter";
 import { AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, CircleCheck, Info, Wallet } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Amount, moneyTone, MoneyTick } from "@/components/Amount";
-import { accountName, GoneNote, LiveMark, Money, sumOf, useBalance, useNow, withMoney, type BalanceData, type BalanceDay, type Change, type CoinRow, type Exact } from "@/components/Balance";
+import { accountName, BringBalance, GoneNote, LiveMark, Money, sumOf, useBalance, useNow, withMoney, type BalanceData, type BalanceDay, type Change, type CoinRow, type Exact } from "@/components/Balance";
 import { CoinLogo } from "@/components/CoinLogo";
 import { gainOf, spansOf } from "@/lib/cash-flow";
 import { coinName, coinPage } from "@/lib/coins";
@@ -49,15 +49,18 @@ const WHY: Record<string, () => string> = {
   reading: () => say("Older records are still being read. Older days follow by themselves when that is done."),
   prices: () => say("Coin prices can't be read right now, so older days are missing for the moment."),
 };
-const whyText = (e: Exact) => ((e.built || !["p2p", "chosen", "gap", ""].includes(e.why)) && WHY[e.why]?.()) || say("Exchanges do not share old balances, so the history starts on the day you connected.");
+const onlyMt = (d: BalanceData) => d.accounts.length > 0 && d.accounts.every(a => a.exchange === "metatrader");
+const whyText = (d: BalanceData, e: Exact) => onlyMt(d) ? say("The history starts with the first entry in your MetaTrader.") : ((e.built || !["p2p", "chosen", "gap", ""].includes(e.why)) && WHY[e.why]?.()) || say("Exchanges do not share old balances, so the history starts on the day you connected.");
 
 const futuresOf = (c: Change) => c.result + c.fee + c.funding + c.forced;
 /** What trading, prices and costs did, with money put in or taken out left aside. */
 
+/** What can change a balance besides money in and out. A MetaTrader account holds no coins: only its trades do. */
+const fromTrading = () => [{ key: "futures", name: withoutBalance() ? say("Trades") : say("Futures trades") }, ...(withoutBalance() ? [] : [{ key: "price", name: say("Coin prices") }, { key: "costs", name: say("Spot fees and swaps") }])];
 /** The reasons in one hover box. */
 const reasons = (c: Change): TipLine[] => [
   { name: say("At the start"), value: <Money v={c.start} /> }, { name: say("Money in"), value: <Money v={c.in} /> }, { name: say("Money out"), value: <Money v={c.out} /> },
-  { name: say("Futures trades"), value: <Amount v={futuresOf(c)} /> }, { name: say("Coin prices"), value: <Amount v={c.price} /> }, { name: say("Spot fees and swaps"), value: <Amount v={c.cost} /> },
+  ...fromTrading().map(({ key, name }) => ({ name, value: <Amount v={key === "futures" ? futuresOf(c) : key === "price" ? c.price : c.cost} /> })),
   ...(small(c.other) ? [] : [{ name: say("Not explained"), value: <Amount v={c.other} /> }]), { name: say("At the end"), value: <Money v={c.end} />, strong: true },
 ];
 
@@ -70,8 +73,7 @@ export const NoBalance = ({ connected, onStrategies }: { connected: boolean; onS
       ? say("We read it together with your trades. If it stays empty, make a new read-only key that may also read your account, then connect again.")
       : withoutBalance() ?? say("Connect your exchange with a read-only key. A file of trades does not include your balance.")}</p>
     <div className="flex gap-4 text-sm">
-      {withoutBalance() ? <Link href="/cash-flow" className="text-primary hover:underline">{say("See your cash flow")}</Link>
-        : <Link href={connected ? "/import" : "/import?way=api"} className="text-primary hover:underline">{connected ? say("Check your connection") : say("Connect an exchange")}</Link>}
+      {connected ? <Link href="/import" className="text-primary hover:underline">{say("Check your connection")}</Link> : <BringBalance />}
       {onStrategies && <button type="button" onClick={onStrategies} className="text-primary hover:underline">{say("See what your trades did")}</button>}
     </div>
   </div>
@@ -96,7 +98,7 @@ export function AssetsView({ from, to, onDates, onStrategies }: { from: string; 
         {data.days.length ? <>
           <DayChart data={data} from={from} />
           {data.change && <Why c={data.change} days={data.days} from={from} to={to} onDates={onDates} />}
-          <Coins rows={data.coins} total={data.days[data.days.length - 1].total} from={from} to={to} />
+          {!onlyMt(data) && <Coins rows={data.coins} total={data.days[data.days.length - 1].total} from={from} to={to} />}
         </> : data.exact && (
           <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-4 text-sm">
             <p>{say("No balance is known for these dates. It starts on {day}.", { day: fullDay(data.exact.since) })}</p>
@@ -119,7 +121,7 @@ function Hero({ data }: { data: BalanceData }) {
   // Against everything that was there to work with, so a loss is never more than all of it.
   const gain = c ? c.change - c.in + c.out : 0, worked = c ? c.start + c.in : 0, rate = worked >= dollar ? gain / worked : null;
   const most = c ? ([["futures", futuresOf(c)], ["price", c.price], ["cost", c.cost]] as const).filter(([, v]) => v * gain > 0).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0]?.[0] : undefined;
-  const because = !c || small(gain) || !most ? null
+  const because = !c || small(gain) || !most || withoutBalance() ? null
     : most === "futures" ? (gain < 0 ? say("Mostly because of losses on futures.") : say("Mostly because of gains on futures."))
     : most === "price" ? (gain < 0 ? say("Mostly because coins you held fell in price.") : say("Mostly because coins you held rose in price."))
     : say("Mostly because of fees.");
@@ -203,11 +205,11 @@ function DayChart({ data, from }: { data: BalanceData; from: string }) {
     <section className="space-y-2 rounded-xl border border-border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold">{say("Your balance, day by day")}</h3>
-        <div className="seg text-xs" role="group" aria-label={say("Show")}>
-          {([["total", say("Total")], ["coins", say("By coin")], ...(several ? [["accounts", say("By account")]] : [])] as [Show, string][]).map(([k, l]) => (
+        {(several || !withoutBalance()) && <div className="seg text-xs" role="group" aria-label={say("Show")}>
+          {([["total", say("Total")], ...(withoutBalance() ? [] : [["coins", say("By coin")]]), ...(several ? [["accounts", say("By account")]] : [])] as [Show, string][]).map(([k, l]) => (
             <button key={k} type="button" aria-pressed={show === k} onClick={() => setShow(k)} className={cn("px-3 py-1 font-medium", show !== k && "text-muted-foreground")}>{l}</button>
           ))}
-        </div>
+        </div>}
       </div>
       <div dir="ltr" className="h-64">
         <ResponsiveContainer width="100%" height="100%">
@@ -247,7 +249,7 @@ function DayChart({ data, from }: { data: BalanceData; from: string }) {
         {gainOf(best) > 0 && fact(say("Best day"), best, <Amount v={gainOf(best)} />)}
         {gainOf(worst) < 0 && fact(say("Toughest day"), worst, <Amount v={gainOf(worst)} />)}
       </div>
-      <p className="text-[10px] text-muted-foreground">{show === "total" && !fromZero && floor > 0 && <>{say("The scale does not start at zero, so small changes can be seen.")} </>}{data.exact && from < data.exact.since && days[0].day === data.exact.since && <>{say("Starts on {day}.", { day: fullDay(data.exact.since) })} {whyText(data.exact)}</>}</p>
+      <p className="text-[10px] text-muted-foreground">{show === "total" && !fromZero && floor > 0 && <>{say("The scale does not start at zero, so small changes can be seen.")} </>}{data.exact && from < data.exact.since && days[0].day === data.exact.since && <>{say("Starts on {day}.", { day: fullDay(data.exact.since) })} {whyText(data, data.exact)}</>}</p>
     </section>
   );
 }
@@ -260,11 +262,11 @@ function Why({ c, days, from, to, onDates }: { c: Change; days: BalanceDay[]; fr
     { key: "start", name: say("At the start"), v: c.start, kind: "level", tip: [{ name: say("Since {day}", { day: fullDay(c.since) }), value: <Money v={c.start} /> }] },
     { key: "in", name: say("Money in"), v: c.in, kind: "move", href: "/payments", tip: [{ name: say("Deposits, purchases and payments"), value: <Money v={c.in} /> }] },
     { key: "out", name: say("Money out"), v: -c.out, kind: "move", href: "/payments", tip: [{ name: say("Withdrawals, sales and payments"), value: <Money v={c.out} /> }] },
-    { key: "futures", name: say("Futures trades"), v: futures, kind: "gain", href: `/trades?market=futures&${dates}`, tip: [
+    { key: "futures", name: fromTrading()[0].name, v: futures, kind: "gain", href: `/trades?market=futures&${dates}`, tip: [
       { name: say("Price moves"), value: <Amount v={c.result} /> }, { name: say("Trading fees"), value: <Amount v={c.fee} /> }, ...(small(c.funding) ? [] : [{ name: say("Funding fees"), value: <Amount v={c.funding} /> }]),
       ...(small(c.forced) ? [] : [{ name: say("Liquidation clearance fees"), value: <Amount v={c.forced} /> }]), { name: say("Together"), value: <Amount v={futures} />, strong: true }], note: say("Open positions count at the price of the day.") },
-    { key: "price", name: say("Coin prices"), v: c.price, kind: "gain", tip: [{ name: say("Coins you held rose or fell"), value: <Amount v={c.price} /> }], note: say("What each coin did is in the table below.") },
-    { key: "costs", name: say("Spot fees and swaps"), v: c.cost, kind: "gain", tip: [{ name: say("Fees, and what swaps and conversions cost"), value: <Amount v={c.cost} /> }] },
+    ...(withoutBalance() ? [] : [{ key: "price", name: say("Coin prices"), v: c.price, kind: "gain" as const, tip: [{ name: say("Coins you held rose or fell"), value: <Amount v={c.price} /> }], note: say("What each coin did is in the table below.") },
+    { key: "costs", name: say("Spot fees and swaps"), v: c.cost, kind: "gain" as const, tip: [{ name: say("Fees, and what swaps and conversions cost"), value: <Amount v={c.cost} /> }] }]),
     ...(small(c.other) ? [] : [{ key: "other", name: say("Not explained"), v: c.other, kind: "gain" as const, tip: [{ name: say("No record explains this part"), value: <Amount v={c.other} /> }] }]),
     { key: "end", name: say("At the end"), v: c.end, kind: "level", tip: reasons(c) },
   ];
@@ -298,7 +300,7 @@ function Why({ c, days, from, to, onDates }: { c: Change; days: BalanceDay[]; fr
           <table className="w-full text-xs">
             <thead className="border-b border-border text-muted-foreground"><tr>
               <th className="px-2 py-1.5 text-start font-medium">{say("Month")}</th>
-              {[say("At the start"), say("Money in"), say("Money out"), say("Futures trades"), say("Coin prices"), say("Spot fees and swaps"), say("At the end")].map(h => <th key={h} className="px-2 py-1.5 text-end font-medium">{h}</th>)}
+              {[say("At the start"), say("Money in"), say("Money out"), ...fromTrading().map(r => r.name), say("At the end")].map(h => <th key={h} className="px-2 py-1.5 text-end font-medium">{h}</th>)}
             </tr></thead>
             <tbody>{[...months].reverse().map(m => {
               const first = m.key + "-01", last = addDays(startOf("month", first, 1), -1), gain = gainOf(m);
@@ -308,7 +310,7 @@ function Why({ c, days, from, to, onDates }: { c: Change; days: BalanceDay[]; fr
                   {...hover(() => <TipBox title={when(first + "T12:00:00", { month: "long", year: "numeric" })} hint={say("Click to look at this month only")} lines={[{ name: gain < 0 ? say("Lost by trading and prices") : say("Earned by trading and prices"), value: <Amount v={gain} /> }, ...(small(m.other) ? [] : [{ name: say("Not explained"), value: <Amount v={m.other} /> }]), { name: say("Change"), value: <Amount v={m.end - m.start} />, strong: true }]} />)}>
                   <td className="whitespace-nowrap px-2 py-1.5 font-semibold">{when(first + "T12:00:00", { month: "short", year: "numeric" })}</td>
                   <td className={cell}><Money v={m.start} /></td><td className={cell}>{m.in ? <Money v={m.in} /> : "–"}</td><td className={cell}>{m.out ? <Money v={m.out} /> : "–"}</td>
-                  {[m.futures, m.price, m.costs].map((v, i) => <td key={i} className={cell}>{small(v) ? "–" : <Amount v={v} />}</td>)}
+                  {[m.futures, m.price, m.costs].slice(0, fromTrading().length).map((v, i) => <td key={i} className={cell}>{small(v) ? "–" : <Amount v={v} />}</td>)}
                   <td className={cn(cell, "font-semibold")}><Money v={m.end} /></td>
                 </tr>
               );
@@ -404,12 +406,12 @@ function HowExact({ data, exact: e }: { data: BalanceData; exact: Exact }) {
     <div className="space-y-2.5 rounded-xl border border-border bg-card p-3">
       <p className={heading}>{say("How exact is this?")}</p>
       {e.built ? check(true, say("Every day since {day}", { day: fullDay(e.built) }), say("Worked out from your own trades, fees, funding, deposits and withdrawals, and from today's balance on Binance."))
-        : check(true, say("Read since {day}", { day: fullDay(e.since) }), say("Each day is the balance your exchange gave us."))}
+        : check(true, say("Read since {day}", { day: fullDay(e.since) }), onlyMt(data) ? say("Each day is the balance your MetaTrader shows.") : say("Each day is the balance your exchange gave us."))}
       {c && (part < 0.005 ? check(true, say("Everything is explained"), say("The reasons add up to the change, with nothing left over in these dates."))
         : check(false, say("Not explained: {amount}", { amount: amtSum(Math.abs(c.other)) }), data.accounts.some(a => a.exchange === "bybit" || a.exchange === "bitget") ? say("Deposits and withdrawals on Bybit and Bitget are not read, so they show up here.") : say("No record explains this part. It is shown on its own, never hidden in the other reasons.")))}
       {e.proof && check(e.proof.percent >= 99, say("Futures match Binance: {n}%", { n: e.proof.percent }), say("The total of all your futures records since {day}, against the balance Binance shows.", { day: fullDay(e.proof.since) }),
         [{ name: say("Moved in all"), value: <Money v={e.proof.moved} /> }, { name: say("Difference"), value: <Money v={e.proof.off} />, strong: true }])}
-      {check(null, e.built ? say("Older days are left out") : say("Before that day"), whyText(e))}
+      {check(null, e.built ? say("Older days are left out") : say("Before that day"), whyText(data, e))}
       <Link href="/health" className="block text-xs font-semibold text-primary hover:underline">{say("See everything that was read")}</Link>
     </div>
   );

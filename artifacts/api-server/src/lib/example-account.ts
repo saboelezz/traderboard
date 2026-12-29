@@ -1,6 +1,7 @@
 import { and, eq, inArray, lt, notInArray, sql } from "drizzle-orm";
 import { accountFlowsTable, balanceDaysTable, db, dayNotesTable, expensesTable, settingsTable, tradesTable, tradeTagsTable } from "@workspace/db";
-import { forexExpenses, forexYear } from "./example-forex";
+import { forexExpenses, forexYear, type MtReading } from "./example-forex";
+import type { Flow } from "./trade-flows";
 import { EXAMPLES, exampleBalance, exampleExpenses, exampleMoney, exampleYear, type ExampleExpense, type ExampleMove, type ExampleNote, type ExampleReading } from "./example-trades";
 
 /**
@@ -22,7 +23,8 @@ export function freshExample(user: string): Promise<void> {
 
 interface Example {
   trades: (Omit<typeof tradesTable.$inferInsert, "userId" | "sourceKey"> & { key: string; tag: string | null })[];
-  notes: ExampleNote[]; moves: ExampleMove[]; readings: ExampleReading[]; costs: ExampleExpense[];
+  notes: ExampleNote[]; moves: (ExampleMove | Flow)[]; costs: ExampleExpense[];
+  readings: MtReading[];
 }
 /** Coins on two exchanges, with payments and a balance. */
 function coins(now: Date): Example {
@@ -35,8 +37,8 @@ function coins(now: Date): Example {
     notes, moves: exampleMoney(now), readings: exampleBalance(now), costs: exampleExpenses(now),
   };
 }
-/** Currencies and gold from a MetaTrader report, which holds trades only. */
-const forex = (now: Date): Example => ({ ...forexYear(now), moves: [], readings: [], costs: forexExpenses(now) });
+/** Currencies, gold and an index from a MetaTrader report, with its deposits and its balance. */
+const forex = (now: Date): Example => ({ ...forexYear(now), costs: forexExpenses(now) });
 
 async function fill(user: string, now: Date): Promise<void> {
   const { trades, notes, ...all } = (user === EXAMPLES.mt ? forex : coins)(now);
@@ -61,25 +63,25 @@ async function fill(user: string, now: Date): Promise<void> {
       const tags = rows.flatMap(r => { const tag = tagOf.get(r.key!); return tag ? [{ tradeId: r.id, tag }] : []; });
       if (tags.length) await tx.insert(tradeTagsTable).values(tags);
     }
-    // Trades that were open and have been replaced, and days that are now more than a year old.
-    const open = trades.filter(t => !t.closedAt).map(t => t.key);
-    const old = await tx.select({ id: tradesTable.id }).from(tradesTable).where(and(mine, eq(tradesTable.isOpen, true), notInArray(tradesTable.sourceKey, open)));
+    // Trades that were open and have closed, those now more than a year old, and all of an earlier version of the example.
+    const old = await tx.select({ id: tradesTable.id }).from(tradesTable).where(and(mine, notInArray(tradesTable.sourceKey, trades.map(t => t.key))));
     const past = new Date(now.getTime() - 370 * 86_400_000);
-    old.push(...await tx.select({ id: tradesTable.id }).from(tradesTable).where(and(mine, eq(tradesTable.isOpen, false), lt(tradesTable.timestamp, past))));
     if (old.length) await tx.delete(tradesTable).where(and(mine, inArray(tradesTable.id, old.map(o => o.id))));
 
-    if (moves.length) await tx.insert(accountFlowsTable).values(moves.map(m => ({ ...m, userId: user, exchange: "binance", wallet: "account", kind: m.amount > 0 ? "deposit" : "withdrawal" }))).onConflictDoNothing();
+    if (moves.length) await tx.insert(accountFlowsTable).values(moves.map(m => ({ exchange: "binance", wallet: "account", kind: m.amount > 0 ? "deposit" : "withdrawal", ...m, userId: user }))).onConflictDoNothing();
     await tx.delete(accountFlowsTable).where(and(flows, lt(accountFlowsTable.at, past)));
 
     for (let i = 0; i < readings.length; i += 200) await tx.insert(balanceDaysTable).values(readings.slice(i, i + 200).map(r => ({ ...r, userId: user }))).onConflictDoUpdate({
       target: [balanceDaysTable.userId, balanceDaysTable.exchange, balanceDaysTable.account, balanceDaysTable.day],
-      set: { total: sql`excluded.total`, coins: sql`excluded.coins`, readAt: sql`excluded.read_at` },
+      set: { total: sql`excluded.total`, coins: sql`excluded.coins`, readAt: sql`excluded.read_at`, open: sql`excluded.open` },
     });
     await tx.delete(balanceDaysTable).where(and(worth, lt(balanceDaysTable.day, past.toISOString().slice(0, 10))));
 
-    if (notes.length) await tx.insert(dayNotesTable).values(notes.map(n => ({
+    await tx.delete(dayNotesTable).where(and(eq(dayNotesTable.userId, user), notInArray(dayNotesTable.date, notes.map(n => n.date))));
+    await tx.insert(dayNotesTable).values(notes.map(n => ({
       userId: user, date: n.date, emotionalState: n.mood, sleepQuality: n.sleep, planFollowed: n.planFollowed,
-    }))).onConflictDoNothing();
+    }))).onConflictDoUpdate({ target: [dayNotesTable.userId, dayNotesTable.date], set: { emotionalState: sql`excluded.emotional_state`, sleepQuality: sql`excluded.sleep_quality`, planFollowed: sql`excluded.plan_followed` },
+      setWhere: sql`(${dayNotesTable.emotionalState}, ${dayNotesTable.sleepQuality}, ${dayNotesTable.planFollowed}) is distinct from (excluded.emotional_state, excluded.sleep_quality, excluded.plan_followed)` });
     if (newCosts) {
       // Two servers may fill at the same time: one waits here and then writes the same list again.
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"expenses:" + user}))`);

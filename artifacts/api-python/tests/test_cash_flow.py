@@ -25,7 +25,7 @@ def test_columns_add_up_and_follow_each_other():
     first = reading("binance", "2026-12-04", [account("spot", 289, [("BTC", 2, 180), ("USDT", 109, 109)]), account("futures", 166, [("USDT", 166, 166)])])
     ends = [(parse_ms(f"2026-12-0{n}") + DAY_MS - 1, f"2026-12-0{n}") for n in range(1, 4)]
     opened = {**open_profits(fills, ends, price), first.ms: {}}
-    h = {"snapshots": {"binance": [*rebuild(first, events, "2026-12-01", price, opened), first]}, "events": events, "opened": opened}
+    h = {"snapshots": {"binance": [*rebuild(first, events, "2026-12-01", price, opened), first]}, "events": events, "opened": {"binance": opened}}
     a, b, whole = columns(h, ("2026-12-02", "2026-12-03"), ("2026-12-04", "2026-12-04"), ("2026-12-02", "2026-12-04"))
     assert all(c["known"] and c["joined"] == approx(0) and adds_up(c) for c in (a, b, whole))
     assert (a["start"], b["start"], whole["end"]) == (approx(500), approx(a["end"]), approx(455))
@@ -50,6 +50,17 @@ def test_what_is_not_known_is_left_out():
     assert (begins["known"], begins["start"], begins["in"], begins["end"]) == (False, None, None, 130) and begins["coins"] == [{"coin": CASH, "end": 130, "endAmount": 130}]
     assert (next_["known"], next_["start"], next_["end"]) == (False, 130, None)  # nothing was read yet
     assert columns({"snapshots": {}, "events": [], "opened": {}}, ("2026-12-01", "2026-12-02"))[0]["end"] is None
+
+
+def test_a_metatrader_account_starts_with_nothing_before_its_first_deposit():
+    def h(first, exchange="metatrader"):
+        days = [reading(exchange, day, [{**account("77", n, [("USD", n, n)], day), "exchange": exchange}]) for day, n in (("2026-12-02", first), ("2026-12-03", first + 480))]
+        events = flow_events([{**move("2026-12-02T09:00", "deposit", "USD", 500), "exchange": exchange}])
+        return {"snapshots": {exchange: days}, "events": events, "opened": {}}
+    never, c = columns(h(0), ("2026-11-01", "2026-11-30"), ("2026-12-01", "2026-12-31"))
+    assert (c["known"], c["start"], c["in"], c["end"]) == (True, 0, 500, 480) and adds_up(c) and never["end"] is None
+    # A balance from before the report, or an exchange that was read for the first time, stays unknown.
+    assert [columns(x, ("2026-12-01", "2026-12-31"))[0]["start"] for x in (h(70), h(0, "bybit"))] == [None, None]
 
 
 def test_an_account_connected_later_has_a_line_of_its_own():

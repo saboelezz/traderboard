@@ -14,7 +14,7 @@ import { coinPage } from "@/lib/coins";
 import type { DateRange } from "@/lib/dates";
 import { most } from "@/lib/heat";
 import { useI18n } from "@/lib/i18n";
-import { percent, say, when } from "@/lib/say";
+import { percent, say, when, withoutBalance } from "@/lib/say";
 import { useDates } from "@/lib/use-dates";
 import { Big, CARD, CoinLabel, Fact, inDates, LITE_START, LiteHead, LoadFailed, MoreInAdvanced } from "./parts";
 
@@ -70,7 +70,7 @@ function Where({ data, dates }: { data: BalanceData; dates: DateRange }) {
   const share = (v: number) => (total > 0 ? percent(Math.round((v / total) * 100)) : undefined);
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2">
-      <section className={CARD}>
+      {!withoutBalance() && <section className={CARD}>
         <h2 className="mb-3 text-lg font-bold">{say("Your coins")}</h2>
         <ul className="space-y-1">
           {(all ? coins : coins.slice(0, FEW)).map(([coin, v]) => (
@@ -83,7 +83,7 @@ function Where({ data, dates }: { data: BalanceData; dates: DateRange }) {
           ))}
         </ul>
         {coins.length > FEW && <button type="button" onClick={() => setAll(!all)} className="mt-3 text-sm font-semibold text-primary hover:underline">{all ? say("Show fewer") : say("Show all {n}", { n: coins.length })}</button>}
-      </section>
+      </section>}
       <section className={CARD}>
         <h2 className="mb-3 text-lg font-bold">{say("Where it is")}</h2>
         <ul className="space-y-3">{places.map(a => <li key={a.id}><ShareBar v={a.total} most={most(places.map(p => p.total))} paint="var(--series-1)" name={<span className="text-[15px] font-semibold">{accountName(a)}</span>} note={share(a.total)} value={<Money v={a.total} className="text-base" />} /></li>)}</ul>

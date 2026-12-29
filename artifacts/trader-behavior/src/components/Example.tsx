@@ -22,7 +22,7 @@ export function OwnTrades() {
   return (
     <>
       <Show when="signed-in"><Button size="sm" onClick={() => leaveExample("/import")}>{say("Use my own trades")}</Button></Show>
-      <Show when="signed-out"><Button size="sm" onClick={() => leaveExample("/sign-up")}>{say("Start free")}</Button></Show>
+      <Show when="signed-out"><Button size="sm" onClick={() => leaveExample("/sign-up")}>{say("Join the list")}</Button></Show>
     </>
   );
 }

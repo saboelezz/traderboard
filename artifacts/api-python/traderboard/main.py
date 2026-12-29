@@ -1,8 +1,6 @@
 """The program: `python -m traderboard`."""
 import asyncio
 import logging
-import math
-import time
 from contextlib import asynccontextmanager
 from typing import AsyncIterator
 
@@ -10,12 +8,14 @@ import uvicorn
 from fastapi import Depends, FastAPI, Request
 from starlette.responses import Response
 
-from . import (accuracy, alerts, balance, behavior, board, calendar_year, cash_flow, check_in, coverage, days, expenses, guide, market, notifications, payments, plan, positions, preferences, push, reports, review,
+from . import (accuracy, alerts, balance, behavior, board, calendar_year, cash_flow, check_in, coverage, days, expenses, guide, invites, market, notifications, payments, plan, positions, preferences, push, reports, review,
                risk, rule_test, settings, statement, strategy, trade_chart, trade_list, trade_story, trends, typed_trades)
 from .alert_sender import every_minute
 from .answers import answer
 from .auth import EXAMPLE_USERS, Refused, viewer, visitor_address
 from .db import open_pool
+from .limits import Limit, TooMany
+from .mail import ON as MAIL
 from .old_server import OldServer
 from .web import close_web
 
@@ -33,6 +33,8 @@ async def running(app: FastAPI) -> AsyncIterator[None]:
             timer = asyncio.create_task(every_minute(app.state.pool, push.SENDER))
         else:
             log.info("Phone alerts are off: set VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT to turn them on (LAUNCH.md)")
+        if not MAIL:
+            log.info("E-mails are off: set SMTP_USER and SMTP_PASSWORD to turn them on (LAUNCH.md)")
         yield
         if push.SENDER:
             timer.cancel()
@@ -42,28 +44,7 @@ async def running(app: FastAPI) -> AsyncIterator[None]:
         await app.state.old.stop()
 
 
-class Limit:
-    """Far above what a person clicking through the site needs."""
-
-    def __init__(self, most: int, seconds: int) -> None:
-        self.most, self.seconds = most, seconds
-        self.seen: dict[str, tuple[int, float]] = {}
-
-    def wait(self, who: str) -> int:
-        now = time.monotonic()
-        if len(self.seen) > 10_000:
-            self.seen = {k: v for k, v in self.seen.items() if v[1] > now}
-        count, until = self.seen.get(who, (0, 0.0))
-        if until <= now:
-            count, until = 0, now + self.seconds
-        self.seen[who] = (count + 1, until)
-        return math.ceil(until - now) if count + 1 > self.most else 0
-
-
-class TooMany(Exception):
-    pass
-
-
+# Far above what a person clicking through the site needs.
 limit = Limit(600, 60)
 
 
@@ -79,6 +60,7 @@ for page in (board, statement, calendar_year, days, balance, cash_flow, expenses
              behavior, review, risk, market, trends, reports, positions, payments, preferences, rule_test, plan, check_in, alerts, notifications):
     app.include_router(page.router, dependencies=[Depends(not_too_many)])
 app.include_router(alerts.scheduler)
+app.include_router(invites.router)  # also for people who are still waiting
 
 
 @app.exception_handler(Refused)

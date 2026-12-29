@@ -271,6 +271,16 @@ Every number of the market has at least three sources; when one stops answering,
   UPDATE day_notes SET user_id = 'user_...' WHERE user_id IS NULL;
   ```
 
+## By invitation
+- Table `access`, one row per person who signed up. `auth.py` (`signed_in`) and `requireUser.ts` answer only people with `let_in_at`; `signed_up` is for the addresses of `invites.py`, which people who wait may use. `DELETE /api/account` works for them too.
+- `invites.py`: codes, the owner's list, letting in. Using a code takes one lock for all, so the last invite or place is never given twice. Names and emails are read from Clerk when the list is shown, never stored.
+- Site: `Door.tsx` stands before the signed-in pages; `/invite/CODE` keeps the code in the browser until its reader has signed up; `InviteFriends.tsx`, `WaitingList.tsx`.
+
+## MetaTrader reports
+- `metatrader-report.ts` reads trades, deposits, withdrawals and the balance of each day from a saved report, and what each open trade stood at. It keeps no balance when the entries don't add up to MetaTrader's own total. `keepDays()` in `routes/import.ts` writes `balance_days` (`open` = price and result of the open trades, on the last day only).
+- Worth minus balance is what open trades stand at (`balance.py`, `positions.py`). A report that begins with the first deposit starts at 0 in the cash flow (`cash_flow.py`).
+- The forex example is made from a report too (`example-forex.ts`), so it shows what a customer's own report gives.
+
 ## Languages
 - Main languages: English, Arabic, Turkish. New text gets Arabic and Turkish in the same change. Spanish, Chinese, Russian and Korean were filled up on 2026-12-28: before each release fill what they lack, without revising their older lines. Until then the text shows in English.
 - New text: `say("English sentence", { vars })` from `src/lib/say.ts`, with its line in `src/lib/phrases/{ar,tr}.ts`. Longer page texts are in `src/lib/*-text.ts`, the shared ones in `i18n.tsx` with `i18n-tr.ts`, the ⓘ explanations in `src/lib/glossary-text/`.

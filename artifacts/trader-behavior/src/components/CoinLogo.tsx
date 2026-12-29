@@ -26,14 +26,14 @@ function Money({ code, size, className }: { code: string; size: number; classNam
 
 /** A coin's logo, or a round badge with its first letter in a steady colour. `symbol` may be a coin or a pair. */
 export function CoinLogo({ symbol, size = 20, className }: { symbol: string; size?: number; className?: string }) {
-  const coin = coinOf(symbol), pair = pairOf(coin);
+  const coin = coinOf(symbol), pair = pairOf(coin), flag = flagOf(coin);
   if (pair) return (
     <span aria-hidden className={cn("relative inline-block shrink-0 align-middle", className)} style={{ width: size, height: size }}>
       <Money code={pair[0]} size={size * 0.68} className="start-0 top-0" /><Money code={pair[1]} size={size * 0.56} className="bottom-0 end-0" />
     </span>
   );
   const shape = cn("inline-block max-w-none shrink-0 rounded-full align-middle ring-1 ring-foreground/10", className);
-  if (LOGOS.has(coin)) return <img src={`${import.meta.env.BASE_URL}coins/${coin}.svg`} alt="" width={size} height={size} loading="lazy" decoding="async" className={shape} style={{ width: size, height: size }} />;
+  if (flag || LOGOS.has(coin)) return <img src={import.meta.env.BASE_URL + (flag ? `flags/${flag}.svg` : `coins/${coin}.svg`)} alt="" width={size} height={size} loading="lazy" decoding="async" className={cn(shape, "object-cover")} style={{ width: size, height: size }} />;
   let h = 0;
   for (const c of coin) h = (h * 31 + c.charCodeAt(0)) % 360;
   return <span aria-hidden className={cn(shape, "inline-flex items-center justify-center font-bold text-white")} style={{ width: size, height: size, fontSize: size * 0.5, backgroundColor: `hsl(${h} 45% 36%)` }}>{coin.slice(0, 1)}</span>;

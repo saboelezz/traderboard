@@ -8,7 +8,7 @@ import { fill } from "./say";
 const en = {
   question: "Is your data complete and correct? Every other page is only as good as the trades behind it.",
   allGood: "Your trades are in order: {n} checked, nothing to fix.",
-  someIssues: "{n} things to look at in your {t} trades.",
+  someIssues: "[n|# thing|# things] to look at in your [t|# trade|# trades].",
   totals: "{f} finished, {o} open. {i} from your exchange or files, {h} added by hand.",
   sourcesTitle: "Where your trades come from",
   source: "Source", trades: "Trades", first: "First trade", last: "Latest trade", ago: "{n} days ago", today: "Today", yesterday: "Yesterday",

@@ -34,7 +34,7 @@ import { cn } from "@/lib/utils";
 interface Row {
   id: number; openedAt: string; symbol: string; exchange: string; market: string; side: "long" | "short"; leverage: number | null; entryPrice: number; quantity: number; lots: number | null;
   /** How much of it is still in the account, when a part has left. */
-  part: number | null; size: number; price: number | null; moved: number | null; fees: number; result: number | null; hoursOpen: number;
+  part: number | null; size: number; price: number | null; /** The price and result come from the customer's own MetaTrader. */ told?: boolean; /** Or from a report, saved at this moment. */ asOf?: string | null; moved: number | null; fees: number; result: number | null; hoursOpen: number;
   /** Its column in "How long you keep a trade". */
   step: number; timesSize: number | null; usualSize: number | null; timesLoss: number | null; status: "normal" | "longer" | "held" | "unknown";
   note: string | null; mood: string | null; planFollowed: boolean | null; tags: string[];
@@ -69,7 +69,7 @@ const looks = (r: Row): string[] => [
 
 export default function Positions() {
   const { t } = useI18n();
-  const { data, isLoading, isError, refetch } = useQuery<View>({ queryKey: ["positions-view"], queryFn: () => getJson("/api/positions-view"), staleTime: 15_000, refetchInterval: 30_000 });
+  const { data, isLoading, isError, refetch } = useQuery<View>({ queryKey: ["positions-view"], queryFn: () => getJson("/api/positions-view"), staleTime: 5_000, refetchInterval: q => (q.state.data?.open.some(r => r.told && !r.asOf) ? 10_000 : 30_000) });
   const header = <PageHead icon={Layers} title={t("nav.positions")} question={say("How your open trades are doing, and what holding on has brought you before.")} />;
   if (isLoading) return <div className="space-y-3">{header}<Skeleton className="h-28 rounded-xl" /><Skeleton className="h-96 rounded-xl" /></div>;
   if (isError || !data) return (
@@ -305,10 +305,13 @@ function GoneCard({ rows }: { rows: Gone[] }) {
 }
 
 function About({ data }: { data: View }) {
+  const saved = data.open.flatMap(r => r.asOf ?? []).sort()[0];
   const unpriced = [...new Set(data.open.filter(r => r.result == null).map(r => coinOf(r.symbol)))];
   const line = (Icon: typeof Info, good: boolean, children: ReactNode) => <p className="flex gap-2 text-xs text-muted-foreground"><Icon aria-hidden className={cn("mt-0.5 h-3.5 w-3.5 shrink-0", good && "text-emerald-600 dark:text-emerald-400")} /><span>{children}</span></p>;
   return (
     <Side title={say("About these numbers")}>
+      {saved && line(Info, true, say("Prices and results of MetaTrader trades are those of your report, saved {day}.", { day: when(saved, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) }))}
+      {data.open.some(r => r.told && !r.asOf) && line(CircleCheck, true, say("Prices and results of MetaTrader trades come live from your own MetaTrader."))}
       {data.by && line(CircleCheck, true, <>{say("Prices now")}: <Out href={data.page!}>{credit(data.by)}</Out></>)}
       {line(CircleCheck, true, say("The result so far is after the fees paid until now. It joins your net P&L when the trade closes."))}
       {unpriced.length > 0 && line(Info, false, say("No price could be read for: {coins}.", { coins: listed(unpriced) }))}

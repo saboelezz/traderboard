@@ -21,7 +21,7 @@ export type Mark = "!" | "!!" | "?" | "??";
 /** Column of the board, and the mark its move gets. */
 const MOVES: [number, Mark][] = [[0, "!"], [2, "??"], [4, "??"], [5, "?"], [7, "!!"]];
 const GREEN = "#34C78A", CORAL = "#FF7A70", CREAM = "#F1EDE3", NAVY = "#0F1C37", MUTED = "#C3CEE4";
-const MARK: Record<Mark, [string, string]> = { "!": [GREEN, NAVY], "!!": [GREEN, NAVY], "??": [CORAL, NAVY], "?": ["#F2B23E", NAVY] };
+export const MARK: Record<Mark, [string, string]> = { "!": [GREEN, NAVY], "!!": [GREEN, NAVY], "??": [CORAL, NAVY], "?": ["#F2B23E", NAVY] };
 const Q = 62, X0 = 62, Y0 = 18;
 const sum = (v: number[]) => v.reduce((a, b) => a + b, 0);
 const BUSIEST = Math.max(...COLUMNS.flatMap(c => c.sold.map((s, i) => s + c.bought[i])));

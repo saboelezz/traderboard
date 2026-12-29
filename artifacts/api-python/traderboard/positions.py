@@ -19,7 +19,7 @@ from starlette.responses import Response
 
 from .answers import answer
 from .auth import viewer
-from .clock import iso, now_ms, request_clock, to_ms, utc_day
+from .clock import iso, now_ms, parse_ms, request_clock, to_ms, utc_day
 from .currency import NoRates, asked_currency, daily_rates
 from .holdings import asset_of
 from .long_open import HOUR, hold_limit
@@ -32,6 +32,7 @@ MIN_BASE = 5  # and that, like how long losers are held, from at least this many
 CRUMB = 0.01  # less than this part of what was bought is what a sale leaves behind
 MOST_COINS = 100  # a saved reading holds no more
 READ_DAYS = 7  # an older reading says nothing about now
+TOLD_MS = 150_000  # MetaTrader tells every few seconds how open trades are doing; after this long it was closed
 STEPS = (0.25, 1, 4, 24, 72, 168, float("inf"))  # hours held: the columns of "How long you keep a trade"
 MIN_SIDE = 10  # as many trades on each side of the point where holding on stopped paying
 
@@ -160,22 +161,36 @@ def moved_by(t: Trade, price: float | None) -> float | None:
     return None if price is None or not t["entry_price"] else (price / t["entry_price"] - 1) * (1 if t["long"] else -1)
 
 
-def positions_view(trades: list[Trade], now: int, parts: dict[int, float] | None = None, prices: dict[str, float] | None = None, rate: float = 1) -> dict[str, Any]:
-    """`trades` are in dollars; amounts come out times `rate`, prices stay in dollars. A trade's `then` is the rate of the day it closed."""
-    parts, prices = parts or {}, prices or {}
+def told_by(history: dict[str, Any], now: int) -> dict[str, tuple[float, float]]:
+    """What a customer's MetaTrader says of its open trades, by their key: the price now, and the result so far in dollars before fees."""
+    return {key: (price, result) for name, a in history.items() if name.startswith("mt:") and now - parse_ms(a["at"]) < TOLD_MS for key, (price, result) in a["open"].items()}
+
+
+async def told_in_report(pool: Any, user: str) -> dict[str, tuple[float, ...]]:
+    """What the newest MetaTrader report of each account says of its open trades: as told_by, and when that was."""
+    rows = await pool.fetch("""select distinct on (account) open, read_at from balance_days where user_id = $1 and exchange = 'metatrader' order by account, day desc""", user)
+    return {key: (price, result, to_ms(r["read_at"])) for r in rows for key, (price, result) in (r["open"] or {}).items()}
+
+
+def positions_view(trades: list[Trade], now: int, parts: dict[int, float] | None = None, prices: dict[str, float] | None = None, rate: float = 1,
+                   told: dict[str, tuple[float, ...]] | None = None) -> dict[str, Any]:
+    """`trades` are in dollars; amounts come out times `rate`, prices stay in dollars. A trade's `then` is the rate of the day it closed.
+    `told` goes before the market's prices (told_by)."""
+    parts, prices, told = parts or {}, prices or {}, told or {}
     still = sorted((t for t in trades if t["is_open"]), key=lambda t: t["opened_ms"])
     here, gone = ([t for t in still if (parts.get(t["id"], 1) > 0) is there] for there in (True, False))
     usual = {market: usual_of(market, trades) for market in sorted({t["instrument_type"] for t in trades})}
     rows = []
     for t in here:
         u, hours, part = usual[t["instrument_type"]], max(0, now - t["opened_ms"]) / HOUR, parts.get(t["id"], 1)
-        size, fees, price = t["notional"] * part, (t["fees"] or 0) * part, price_of(t, prices)
+        said = told.get(t.get("source_key") or "")
+        size, fees, price = t["notional"] * part, (t["fees"] or 0) * part, said[0] if said else price_of(t, prices)
         moved = moved_by(t, price)
-        result = None if moved is None else size * moved - fees
+        result = said[1] - fees if said else None if moved is None else size * moved - fees
         rows.append({
             "id": t["id"], "openedAt": iso(t["opened_ms"]), "symbol": t["symbol"], "exchange": t["exchange"], "market": t["instrument_type"], "side": "long" if t["long"] else "short",
             "leverage": t["leverage"], "entryPrice": t["entry_price"], "quantity": t["position_size"] * part, "lots": t["lots"], "part": part if part < 1 else None, "size": size * rate,
-            "price": price, "moved": moved, "fees": fees * rate, "result": None if result is None else result * rate, "hoursOpen": hours, "step": step_of(hours),
+            "price": price, "told": said is not None, "asOf": iso(said[2]) if said and len(said) > 2 else None, "moved": moved, "fees": fees * rate, "result": None if result is None else result * rate, "hoursOpen": hours, "step": step_of(hours),
             "timesWinHold": hours / u["winHours"] if u["winHours"] else None, "timesSize": t["notional"] / u["size"] if u["size"] else None,
             "usualSize": u["size"] * rate if u["size"] else None, "timesLoss": -result / u["loss"] if u["loss"] and result is not None and result < 0 else None,
             "note": t.get("remarks"), "mood": t.get("mood"), "planFollowed": t.get("plan_followed"),
@@ -208,8 +223,10 @@ async def positions_page(request: Request, user: str = Depends(viewer)) -> Respo
             currency = "USD"
     still = [t for t in trades if t["is_open"]]
     parts = await read_parts(pool, user, still) if still else {}
-    market = await read_market() if any(parts.get(t["id"], 1) > 0 for t in still) else None
-    view = positions_view(trades, now, parts, prices_in(market), rate)
+    history = await pool.fetchval("select history from exchange_links where user_id = $1 and exchange = 'metatrader'", user) if (forex := any(t["exchange"] == "metatrader" for t in still)) else None
+    told = {**(await told_in_report(pool, user) if forex else {}), **told_by(history or {}, now)}
+    market = await read_market() if any(parts.get(t["id"], 1) > 0 and t["source_key"] not in told for t in still) else None
+    view = positions_view(trades, now, parts, prices_in(market), rate, told)
     tags = await tags_of(pool, [t for t in still if parts.get(t["id"], 1) > 0])
     for r in view["open"]:
         r["tags"] = tags[r["id"]]
@@ -219,4 +236,4 @@ async def positions_page(request: Request, user: str = Depends(viewer)) -> Respo
             and ((wallet = 'account' and kind = 'withdrawal') or (wallet <> 'account' and kind = 'transfer' and via not like 'COIN_SWAP%'))""",
             user, min(t["opened_ms"] for t in left.values()) / 1000, [asset_of(t["symbol"].upper()) for t in left.values()])]
         view["gone"] = [{**g, "went": where_to(left[g["id"]], flows)} for g in view["gone"]]
-    return answer(request, {**view, "now": now, **({"by": market["by"], "page": PAGES[market["by"]], "readAt": market["readAt"], "every": market["every"]} if market and view["priced"] else {})}, currency=currency)
+    return answer(request, {**view, "now": now, **({"by": market["by"], "page": PAGES[market["by"]], "readAt": market["readAt"], "every": market["every"]} if market and any(r["price"] is not None and not r["told"] for r in view["open"]) else {})}, currency=currency)

@@ -1,7 +1,22 @@
 import { pgTable, serial, text, integer, timestamp, uniqueIndex, index, doublePrecision, jsonb } from "drizzle-orm/pg-core";
 
+/** What a customer's MetaTrader account last told us, in dollars. */
+export interface MtAccount {
+  at: string;
+  /** The broker's server time, in seconds, up to which everything has been sent. 0 while the first history is on its way. */
+  until: number;
+  mt: 4 | 5;
+  /** Without what open trades stand at. */
+  balance: number;
+  equity: number;
+  /** Open trades by their source key: the price now, and the result so far with swap, before fees. */
+  open: Record<string, [number, number]>;
+}
+
 /** How far reading older trades has come (artifacts/api-server/src/lib/exchange-older.ts). */
 export interface LinkHistory {
+  /** MetaTrader: one for each account that sends, by its number. */
+  [account: `mt:${string}`]: MtAccount | undefined;
   /** The customer chose a start date, so nothing older is wanted. */
   off?: boolean;
   pairs?: { after: string; read: number; total: number; again?: boolean; doneAt?: string };
@@ -132,6 +147,8 @@ export const balanceDaysTable = pgTable("balance_days", {
   /** Coins with no dollar price, not counted in the total. */
   unpriced: jsonb("unpriced").$type<string[]>().notNull().default([]),
   readAt: timestamp("read_at", { withTimezone: true }).notNull(),
+  /** From a MetaTrader report, on the day it was saved: the price and the result so far of each open trade, by its key, in dollars before fees. */
+  open: jsonb("open").$type<Record<string, [number, number]>>(),
 }, (t) => [
   uniqueIndex("balance_days_user_account_day_idx").on(t.userId, t.exchange, t.account, t.day),
 ]);

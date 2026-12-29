@@ -8,7 +8,7 @@ import { hover } from "@/components/FollowTip";
 import { TipBox } from "@/components/Tips";
 import { amtSum } from "@/lib/currency";
 import { getJson } from "@/lib/get-json";
-import { listed, say, when } from "@/lib/say";
+import { listed, say, when, withoutBalance } from "@/lib/say";
 import { cn } from "@/lib/utils";
 
 /** Money that moved without a trade, and liquidations. Data: GET /api/tba/money-moves (api-server lib/binance-money.ts). */
@@ -55,9 +55,10 @@ export function MoneyMoves({ from, to }: { from: string; to: string }) {
       {open === key ? say("Hide the list") : say("Show all {n}", { n })}
     </button>
   );
+  const mt = !!withoutBalance(); // no Binance words for someone who trades only on MetaTrader
   const between = (["usdm", "coinm"] as const).filter(w => futures[w].in || futures[w].out);
   return (
-    <section className="grid gap-3 lg:grid-cols-2">
+    <section className={cn("grid gap-3", !mt && "lg:grid-cols-2")}>
       <div className="space-y-2 rounded-xl border border-border bg-card p-4">
         <div className="flex items-baseline justify-between gap-3"><h3 className="font-semibold">{say("Money in and out")}</h3><span className="flex gap-3"><Link href="/payments" className="text-xs font-semibold text-primary hover:underline">{say("Open the page")}</Link>{more("moves", data.count)}</span></div>
         <div className="divide-y divide-border" {...hover(() => (
@@ -65,11 +66,11 @@ export function MoneyMoves({ from, to }: { from: string; to: string }) {
         ))}>
           {line(say("You put in"), <Plain v={data.in} />)}
           {line(say("You took out"), <Plain v={data.out} />)}
-          {line(net >= 0 ? say("Left on Binance from these dates") : say("Taken out beyond what you put in"), <Plain v={net} />)}
+          {line(net >= 0 ? mt ? say("Still in") : say("Left on Binance from these dates") : say("Taken out beyond what you put in"), <Plain v={net} />)}
         </div>
         {data.since && <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs">
           {say("Since {date} you put in {in} and took out {out}.", { date: dateOf(data.since), in: amtSum(data.all.in), out: amtSum(data.all.out) })}{" "}
-          {data.readUntil ? say("Still reading: done up to {date}. This will change.", { date: dateOf(data.readUntil) }) : allNet >= 0 ? say("So {money} of your own money went in and has not come out.", { money: amtSum(allNet) }) : say("That is {money} more out than in. Money that Binance no longer lists, such as older P2P buys, is missing here, so you may have put in more.", { money: amtSum(-allNet) })}
+          {data.readUntil ? say("Still reading: done up to {date}. This will change.", { date: dateOf(data.readUntil) }) : allNet >= 0 ? say("So {money} of your own money went in and has not come out.", { money: amtSum(allNet) }) : mt ? say("That is {money} more out than in.", { money: amtSum(-allNet) }) : say("That is {money} more out than in. Money that Binance no longer lists, such as older P2P buys, is missing here, so you may have put in more.", { money: amtSum(-allNet) })}
         </p>}
         {open === "moves" && (
           <ul className="max-h-80 divide-y divide-border overflow-y-auto text-xs">
@@ -87,13 +88,13 @@ export function MoneyMoves({ from, to }: { from: string; to: string }) {
           </ul>
         )}
         <p className="text-[10px] text-muted-foreground">
-          {say("Each amount is at the price of its day. Binance shares P2P only for the last 6 months and Pay for the last 18.")}
+          {!mt && say("Each amount is at the price of its day. Binance shares P2P only for the last 6 months and Pay for the last 18.")}
           {data.unpriced.length > 0 && <> {say("No price found, so not counted: {coins}", { coins: listed(data.unpriced.slice(0, 8)) })}</>}
           {data.refused.length > 0 && <> {say("Your key could not read: {list}.", { list: listed([...new Set(data.refused)].map(r => MISSING[r]?.() ?? r)) })}</>}
         </p>
       </div>
 
-      <div className="space-y-2 rounded-xl border border-border bg-card p-4">
+      {!mt && <div className="space-y-2 rounded-xl border border-border bg-card p-4">
         <div className="flex items-baseline justify-between gap-3"><h3 className="font-semibold">{say("Liquidations and futures costs")}</h3>{more("liquidations", liq.count)}</div>
         <div className="divide-y divide-border">
           {line(say("Liquidated trades"), liq.count, liq.count ? undefined : say("None in these dates."))}
@@ -117,7 +118,7 @@ export function MoneyMoves({ from, to }: { from: string; to: string }) {
           </ul>
         )}
         <p className="text-[10px] text-muted-foreground">{say("Moves between your own Binance wallets do not change what you own.")}</p>
-      </div>
+      </div>}
     </section>
   );
 }

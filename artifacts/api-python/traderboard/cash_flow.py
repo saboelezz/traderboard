@@ -46,6 +46,9 @@ def flow(snapshots: dict[str, list[Snapshot]], steps: Steps, events: list[Event]
     """One column. Without a balance from before it, only what the accounts hold at its end is known."""
     before, now = held(snapshots, steps, "", add_days(first, -1)), held(snapshots, steps, first, last)
     after = held(snapshots, steps, "", last) if now else None
+    # A MetaTrader account's report opens with 0 when its first entry is the first deposit: nothing was there before.
+    if not before and now and all(e == "metatrader" and abs(l[0].total) < 0.005 for e, l in snapshots.items() if l and l[0].day <= last):
+        before = {"total": 0.0, "accounts": {}, "coins": {}}
     found = balance_history(snapshots, steps, first, last)
     c, days = found["change"], found["days"]
     whole = before is not None and c is not None and bool(days)
@@ -96,7 +99,7 @@ async def cash_flow(request: Request, user: str = Depends(viewer)) -> Response:
     steps, start = steps_of(h, rate) if since else {}, span.columns[0]["from"]
     column = lambda a, z: flow(h["snapshots"], steps, h["events"], rate, a, z)
     return answer(request, {
-        "today": today, "by": span.by, "steps": span.steps, "from": start, "to": span.last, "connected": bool(links), "moves": paid is not None,
+        "today": today, "by": span.by, "steps": span.steps, "from": start, "to": span.last, "connected": bool(links or readings), "moves": paid is not None,
         # From when every balance is known, and what older days wait for (coverage.py).
         "since": since, "why": h["why"],
         "months": [{**p, **column(p["from"], p["to"])} for p in span.columns],

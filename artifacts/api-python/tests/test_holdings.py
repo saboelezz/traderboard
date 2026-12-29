@@ -1,11 +1,13 @@
 """The balance, worked out day by day from trades, fees, deposits and withdrawals, and why it changed."""
+from datetime import datetime
+
 import pytest
 
-from traderboard.balance import balance_history, steps_of, top_coins
+from traderboard.balance import balance_history, history, read_accounts, steps_of, top_coins
 from traderboard.clock import DAY_MS, from_ms, parse_ms
 from traderboard.coverage import rebuild_since
 from traderboard.holdings import (CASH, asset_of, explain, flow_events, future_events, ledger_events, open_profits, proof, reading, rebuild,
-                                  sides_of, spot_events)
+                                  sides_of, spot_events, trade_events)
 
 HOUR = 3_600_000
 PRICES = {"BTC": {"2026-12-01": 100, "2026-12-02": 110, "2026-12-03": 120, "2026-12-04": 90}, "ETH": {f"2026-12-0{n}": 10 for n in range(1, 5)}}
@@ -83,7 +85,7 @@ def test_futures_wallets_and_open_positions():
     days = rebuild(first, events, "2026-12-01", price, opened)
     # The profit of an open position belongs to the days it was open.
     assert [round(d.total, 6) for d in days] == [250, 250, 246]
-    steps = steps_of({"snapshots": {"binance": [*days, first]}, "events": events, "opened": opened}, one)
+    steps = steps_of({"snapshots": {"binance": [*days, first]}, "events": events, "opened": {"binance": opened}}, one)
     assert all(adds_up(s) and abs(s["other"]) < 1e-9 for (_, day), s in steps.items() if day != "2026-12-01")
     assert steps[("binance", "2026-12-02")]["result"] == pytest.approx(-10) and steps[("binance", "2026-12-02")]["price"] == pytest.approx(10)
 
@@ -134,6 +136,17 @@ def test_an_exchange_connected_later_is_not_growth_and_quiet_days_keep_the_last_
     assert balance_history({}, {}, "2026-12-01", "2026-12-31") == {"days": [], "change": None, "coins": []}
 
 
+def test_what_open_trades_stand_at_is_a_result_and_every_step_adds_up():
+    r = lambda day, balance, worth: reading("metatrader", day, [{"exchange": "metatrader", "account": "777", "read_ms": parse_ms(day), "total": worth, "coins": [{"coin": "USD", "amount": balance, "usd": balance}]}])
+    list_ = [r("2026-12-01", 1000, 1000), r("2026-12-02", 1500, 1700), r("2026-12-03", 1700, 1700)]
+    up = {s.ms: {("all", CASH, CASH): (200, 200)} for s in list_[1:2]}
+    events = flow_events([{**flow("2026-12-01T09:00", "deposit", "USD", 500, via="bank"), "exchange": "metatrader"}]) + \
+        trade_events([{"exchange": "metatrader", "asset": "XAU", "closed_ms": parse_ms("2026-12-02T10:00"), "realized_pnl": 210, "fees": 10}])
+    steps = steps_of({"snapshots": {"metatrader": list_}, "events": events, "opened": {"metatrader": up}}, one)
+    second, third = steps[("metatrader", "2026-12-02")], steps[("metatrader", "2026-12-03")]
+    assert (second["in"], second["result"], second["other"], third["result"], third["fee"], third["other"]) == (500, 200, 0, 10, -10, 0) and adds_up(second) and adds_up(third)
+
+
 def test_only_the_largest_coins_have_a_name():
     days = top_coins([{"coins": {f"C{n}": n + 1.0 for n in range(8)}}], 1.0)
     assert list(days[0]["coins"]) == ["C7", "C6", "C5", "C4", "C3", ""] and days[0]["coins"][""] == 6
@@ -151,3 +164,21 @@ def test_how_far_back_binance_can_be_worked_out():
     assert rebuild_since([link("spot", moneyUntil=None), both[1]], now) == (None, "reading")
     assert rebuild_since([{**both[0], "symbols": "BTCUSDT"}, both[1]], now) == (None, "pairs")
     assert rebuild_since([link("spot", **{"from": "2026-10-01"}), both[1]], now) == ("2026-10-01", "chosen")
+
+
+@pytest.fixture
+def anyio_backend():
+    return "asyncio"
+
+
+@pytest.mark.anyio
+async def test_metatrader_reports_give_a_balance_without_a_connection():
+    row = lambda name, day, total: {"exchange": "metatrader", "account": name, "day": day, "read_at": datetime.fromisoformat(day + "T20:00+00:00"), "total": total, "coins": [{"coin": "USD", "amount": total, "usd": total}], "unpriced": []}
+
+    class Pool:
+        async def fetch(self, sql, *_):
+            return [row("1", "2026-12-01", 100), row("2", "2026-12-02", 50), row("1", "2026-12-03", 120)] if "from balance_days" in sql else []
+    links, _, readings = await read_accounts(Pool(), "someone")
+    found = (await history(Pool(), "someone", links, readings))["snapshots"]["metatrader"]
+    # The report of the second account ends on the 2nd. Its money is still there on the 3rd.
+    assert links == [] and [(s.day, s.total) for s in found] == [("2026-12-01", 100), ("2026-12-02", 150), ("2026-12-03", 170)]

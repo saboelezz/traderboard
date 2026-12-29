@@ -1,4 +1,6 @@
+import { Show } from "@clerk/react";
 import { CoinLogo } from "@/components/CoinLogo";
+import { Stage } from "@/components/HeroLight";
 import { MetaTraderSteps } from "@/components/MetaTrader";
 import { Button } from "@/components/ui/button";
 import { enterExample } from "@/lib/example";
@@ -8,11 +10,11 @@ import { say } from "@/lib/say";
 /** Invented results, like everything in the example account. */
 const PAIRS = [["EURUSD", "0.20", 214], ["XAUUSD", "0.06", 342], ["GBPUSD", "0.17", -96], ["USDJPY", "0.22", 128]] as const;
 
-/** On the landing page: people who trade currencies and gold on MetaTrader are at home here too, and how they bring their trades. */
+/** On "What you get": people who trade currencies and gold on MetaTrader are at home here too, and how they bring their trades. */
 export function ForexWelcome() {
   const base = import.meta.env.BASE_URL.replace(/\/$/, "");
   return (
-    <section id="forex" className="dark scroll-mt-4 bg-brand py-20 text-white sm:py-28">
+    <Stage id="forex" mood="#1f9d78" className="py-20 sm:py-28">
       <div className="mx-auto grid w-full max-w-[84rem] items-center gap-14 px-5 sm:px-8 lg:grid-cols-[minmax(0,6fr)_minmax(0,6fr)] lg:gap-20">
         <div>
           <h2 className="max-w-[18ch] text-balance font-name text-4xl font-bold leading-[1.08] sm:text-5xl lg:text-6xl">{say("Forex trader? You’re at home here.")}</h2>
@@ -33,10 +35,10 @@ export function ForexWelcome() {
           <MetaTraderSteps className="mt-6 text-lg" last={say("Bring the file here. You see your trades before anything is saved.")} />
           <div className="mt-8 flex flex-wrap gap-3">
             <Button className="min-h-12 px-7 max-sm:px-4 text-base" onClick={() => enterExample("mt")}>{say("See the MetaTrader example")}</Button>
-            <Button asChild variant="outline" className="min-h-12 px-7 text-base"><a href={`${base}/sign-up`}>{say("Start free")}</a></Button>
+            <Show when="signed-out"><Button asChild variant="outline" className="btn-clear min-h-12 px-7 text-base"><a href={`${base}/sign-up`}>{say("Join the list")}</a></Button></Show>
           </div>
         </div>
       </div>
-    </section>
+    </Stage>
   );
 }

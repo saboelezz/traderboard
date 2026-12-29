@@ -117,7 +117,8 @@ export function dataHealth(trades: HealthTrade[], now: Date, dayOf: (d: Date) =>
     check("no_result", closed.filter(t => t.realizedPnl == null)),
     check("duplicates", dupes),
     check("no_close_time", closed.filter(t => t.realizedPnl != null && !t.closedAt)),
-    check("no_fees", closed.filter(t => t.realizedPnl != null && t.sourceKey && t.fees === 0)),
+    // Many brokers on MetaTrader charge no commission: their fee is in the price.
+    check("no_fees", closed.filter(t => t.realizedPnl != null && t.sourceKey && t.fees === 0 && t.exchange !== "metatrader")),
     check("stale_open", sorted.filter(t => t.isOpen && +now - +t.openedAt > STALE_DAYS * DAY_MS)),
     check("quiet_source", quiet),
   ];

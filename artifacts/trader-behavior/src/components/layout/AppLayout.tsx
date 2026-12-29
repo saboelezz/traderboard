@@ -23,7 +23,7 @@ import { useScrollMemory } from "@/lib/use-scroll";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import {
-  BookMarked, MessageSquare, Moon, Sun, ChevronDown, X, Settings, Pencil, LogOut, Zap,
+  BookMarked, MessageSquare, Moon, Sun, ChevronDown, X, Settings, Pencil, LogOut, UserPlus, Zap,
 } from "lucide-react";
 import { useClerk, useUser } from "@clerk/react";
 
@@ -115,7 +115,7 @@ function AccountPanel({ onClose }: { onClose: () => void }) {
         </div>
 
         <div className="border-t border-border p-3 max-md:pb-[calc(.75rem+env(safe-area-inset-bottom))] max-md:[&>*]:min-h-11 shrink-0 space-y-0.5">
-          {([["/settings", say("Account Settings"), Settings], ["/plans", t("nav.plans"), Zap], ["/feedback", t("nav.feedback"), MessageSquare], ["/about", t("nav.about"), BookMarked]] as const).map(([to, label, Icon]) => (
+          {([["/settings", say("Account Settings"), Settings], ["/invite", say("Invite friends"), UserPlus], ["/plans", t("nav.plans"), Zap], ["/feedback", t("nav.feedback"), MessageSquare], ["/about", t("nav.about"), BookMarked]] as const).map(([to, label, Icon]) => (
             <Link key={to} href={to} onClick={onClose} className="flex items-center gap-2 px-3 py-2 rounded-md text-sm text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
               <Icon className="h-4 w-4" />
               <span>{label}</span>
@@ -187,7 +187,7 @@ function Source() {
 // ── AppLayout ─────────────────────────────────────────────────────────────────
 
 /** Pages to read or fill in, which stay narrow on a wide screen. */
-const NARROW = ["/settings", "/plans", "/feedback", "/about", "/privacy", "/terms", "/import", "/health", "/research", "/library", "/strategy-guide", "/my-strategy"];
+const NARROW = ["/settings", "/plans", "/feedback", "/invite", "/about", "/privacy", "/terms", "/import", "/health", "/research", "/library", "/strategy-guide", "/my-strategy"];
 
 export function AppLayout({ children }: { children: ReactNode }) {
   const { dir } = useI18n(), [path] = useLocation(), view = useSavedView();
