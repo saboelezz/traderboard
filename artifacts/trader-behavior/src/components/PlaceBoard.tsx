@@ -53,12 +53,10 @@ export function PlaceBoard() {
             })}
             <path d={`M${MID - N * A} ${TOP + N * B}L${MID} ${FOOT}L${MID + N * A} ${TOP + N * B}L${MID} ${TOP}z`} className="hb-rim pointer-events-none" />
             {[seat, ...friends].map((s, i) => ({ s, i, at: spot(s) })).sort((a, b) => a.at[1] - b.at[1]).map(({ i, at: [x, y] }) => {
-              const w = i ? 38 : 60, h = w * 1.35;
+              const w = i ? 38 : 60;
               return (
                 <g key={`${turn}-${i}`} className="pb-sit pointer-events-none" style={{ animationDelay: `${i && 0.25 + i * 0.13}s` }}>
-                  <ellipse cx={x} cy={y} rx={w * 0.46} ry={w * 0.23} fill="#050b1a" opacity=".45" />
-                  {[4, 2].map(d => <Rook key={d} fill={i ? "#9a7a3c" : "#a9a290"} x={x - w / 2 + d} y={y + 7 - h - d * 0.5} width={w} height={h} />)}
-                  <Rook fill={i ? "#e0c485" : "#f1ede3"} x={x - w / 2} y={y + 7 - h} width={w} height={h} />
+                  <Rook gold={i > 0} x={x} y={y} width={w} />
                 </g>
               );
             })}

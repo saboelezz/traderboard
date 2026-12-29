@@ -44,9 +44,7 @@ export function OpponentBoard({ className }: { className?: string }) {
           );
         })}
         <g ref={rook} style={{ transform: last ? place(last.c, 0) : place(HOME, FRONT) }}>
-          <ellipse rx="34" ry="17" fill="#060c1a" opacity=".45" />
-          {[6, 4, 2].map(d => <Rook key={d} fill="#8E95A0" x={-37 + d} y={-92 - d * 0.5} width={74} height={100} />)}
-          <Rook x={-37} y={-92} width={74} height={100} />
+          <Rook width={84} />
         </g>
       </svg>
       <figcaption className="mt-3 text-center">

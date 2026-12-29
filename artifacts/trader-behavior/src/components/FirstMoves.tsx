@@ -43,9 +43,7 @@ export function FirstMoves() {
                 </g>
               ))}
               <g ref={rook} style={{ transform: place(PATH[move]) }}>
-                <ellipse rx="34" ry="17" fill="#050b1a" opacity=".45" />
-                {[6, 4, 2].map(d => <Rook key={d} fill="#a9a290" x={-37 + d} y={-92 - d * 0.5} width={74} height={100} />)}
-                <Rook fill="#f1ede3" x={-37} y={-92} width={74} height={100} />
+                <Rook width={84} />
               </g>
             </svg>
           </div>

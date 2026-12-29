@@ -32,6 +32,8 @@ export default defineConfig({
     react(),
     tailwindcss({ optimize: false }),
     runtimeErrorOverlay(),
+    // The waiting sign in index.html is drawn at once, so the stylesheet stands after it. The site's own script still waits for the stylesheet.
+    { name: "sign-first", transformIndexHtml: { order: "post", handler: (html: string) => { const sheets = html.match(/ *<link rel="stylesheet"[^>]*>\n?/g) ?? []; return sheets.reduce((page, sheet) => page.replace(sheet, ""), html).replace("  </body>", `${sheets.join("")}  </body>`); } } },
     ...(process.env.NODE_ENV !== "production" &&
     process.env.REPL_ID !== undefined
       ? [

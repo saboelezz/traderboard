@@ -7,11 +7,12 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { I18nProvider } from "@/lib/i18n";
 import { ThemeProvider } from "@/lib/theme-context";
-import { ClerkLoaded, ClerkProvider, SignIn, SignUp, Show, useClerk } from "@clerk/react";
+import { ClerkProvider, SignIn, SignUp, Show, useAuth, useClerk } from "@clerk/react";
 import { shadcn } from "@clerk/themes";
 
 import { AppLayout } from "@/components/layout/AppLayout";
 import { LanguageMenu } from "@/components/Languages";
+import { Loading } from "@/components/Loading";
 import { Logo } from "@/components/Logo";
 import { ExampleSettings, OwnAccountOnly } from "@/components/Example";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -76,7 +77,7 @@ window.addEventListener("vite:preloadError", ev => {
   sessionStorage.setItem("tb_reloaded", String(Date.now()));
   window.location.reload();
 });
-const PageLoading = () => <div className="space-y-4" aria-busy="true"><Skeleton className="h-9 w-48" /><Skeleton className="h-40 rounded-xl" /><Skeleton className="h-64 rounded-xl" /></div>;
+const PageLoading = () => <div className="space-y-4" aria-busy="true"><Skeleton className="h-9 w-48" /><Skeleton className="h-96 rounded-xl" /></div>;
 
 // Pages refresh their numbers when the tab comes back into view or the connection returns;
 // components/LiveData.tsx reloads them whenever the data changes while a page is open.
@@ -156,7 +157,7 @@ function SignInPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-brand px-4 py-8">
       <a href={`${basePath}/`} className="text-brand-cream"><Logo size={34} /></a>
-      <SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} />
+      <SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} fallback={<Loading />} />
     </div>
   );
 }
@@ -168,7 +169,7 @@ function SignUpPage() {
     <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-brand px-4 py-8">
       <a href={`${basePath}/`} className="text-brand-cream"><Logo size={34} /></a>
       <p className="max-w-md text-balance text-center text-white/85">{inviteCode.get() ? say("You’re invited. Create your account and come straight in.") : say("Join the list, and we’ll email you when your place is ready.")}</p>
-      <SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} />
+      <SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} fallback={<Loading />} />
     </div>
   );
 }
@@ -285,9 +286,12 @@ function SignedInApp() {
   );
 }
 
+/** Goes on only once it is certain who this is: a member's own link must not end on the sign-in page. */
+const GoOn = ({ to }: { to: string }) => (useAuth().isLoaded ? <Redirect to={to} /> : <Loading full />);
+
 /** What everyone may open: visitors, and people who signed up and wait for their place. */
 const OpenPages = ({ home, other }: { home: ComponentType; other: string }) => (
-  <Suspense fallback={null}>
+  <Suspense fallback={<Loading full />}>
     <Switch>
       <Route path="/" component={home} />
       <Route path="/what-you-get" component={WhatYouGet} />
@@ -297,8 +301,7 @@ const OpenPages = ({ home, other }: { home: ComponentType; other: string }) => (
       <Route path="/strategy-guide">{() => <PublicPage><StrategyGuide open /></PublicPage>}</Route>
       <Route path="/library">{() => <PublicPage><Library open /></PublicPage>}</Route>
       <Route path="/about">{() => <PublicPage><About /></PublicPage>}</Route>
-      {/* Only once it is certain who this is: a member's own link must not end on the sign-in page. */}
-      <Route>{() => <ClerkLoaded><Redirect to={other} /></ClerkLoaded>}</Route>
+      <Route>{() => <GoOn to={other} />}</Route>
     </Switch>
   </Suspense>
 );
@@ -312,7 +315,7 @@ function AppRoutes() {
         <Door waiting={<OpenPages home={Waiting} other="/" />}><SignedInApp /></Door>
       </Show>
       <Show when="signed-out"><CountVisits /></Show>
-      <SignedOut>
+      <SignedOut wait={<Loading full />}>
         <OpenPages home={Landing} other="/sign-in" />
       </SignedOut>
     </>

@@ -80,7 +80,7 @@ export function Services() {
           <p className="mt-5 max-w-[42ch] text-lg leading-relaxed text-white/90">{say("Your trades already hold the answers. We put them on one board, in plain words.")}</p>
           <p className="mt-3 text-sm text-white/90">{say("The amounts here are examples.")}</p>
         </div>
-        <span ref={rook} aria-hidden className="pointer-events-none absolute left-0 top-0 block p-4 sm:p-6"><Rook fill="hsl(42 60% 62%)" stroke="#0f1c37" strokeWidth={0.9} strokeLinejoin="round" overflow="visible" width={44} height={59} className="drop-shadow-[0_6px_6px_rgb(5_10_24/.45)]" /></span>
+        <span ref={rook} aria-hidden className="pointer-events-none absolute left-0 top-0 block p-4 sm:p-6"><svg width={48} height={76} className="overflow-visible"><Rook gold x={24} y={63.8} width={48} /></svg></span>
       </div>
     </Stage>
   );

@@ -2943,5 +2943,6 @@ const tr: Record<string, string> = {
   "Know your habits": "Alışkanlıklarını tanı",
   "See the plans": "Paketleri gör",
   "Everything here is open during the beta. Later, it depends on the plan you choose.": "Buradaki her şey beta süresince açık. Sonrası seçtiğin pakete bağlı.",
+  "One moment": "Bir saniye",
 };
 export default tr;

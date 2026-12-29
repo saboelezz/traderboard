@@ -4,6 +4,7 @@ import { Link, useLocation, useParams } from "wouter";
 import { useClerk } from "@clerk/react";
 import { AccountSection } from "@/components/AccountSection";
 import { LanguageMenu } from "@/components/Languages";
+import { Loading } from "@/components/Loading";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,13 +13,13 @@ import { useI18n } from "@/lib/i18n";
 import { inviteCode, PLACE, usePlace } from "@/lib/place";
 import { say } from "@/lib/say";
 
-const Moment = ({ children }: { children?: ReactNode }) => <main aria-busy={!children} className="flex min-h-[100dvh] flex-col items-center justify-center gap-4 bg-background px-4 text-center text-foreground">{children}</main>;
+const Moment = ({ children }: { children: ReactNode }) => <main className="flex min-h-[100dvh] flex-col items-center justify-center gap-4 bg-background px-4 text-center text-foreground">{children}</main>;
 
 /** Lets in whoever has a place. Everyone else who signed up sees `waiting`. */
 export function Door({ waiting, children }: { waiting: ReactNode; children: ReactNode }) {
   const { data, isError, refetch } = usePlace();
   if (data) return <>{data.in ? children : waiting}</>;
-  return isError ? <Moment><p>{say("That did not work. Please try again.")}</p><Button onClick={() => refetch()}>{say("Try again")}</Button></Moment> : <Moment />;
+  return isError ? <Moment><p>{say("That did not work. Please try again.")}</p><Button onClick={() => refetch()}>{say("Try again")}</Button></Moment> : <Loading full />;
 }
 
 const WHY: Record<string, string> = {
@@ -43,7 +44,7 @@ export function Waiting() {
   };
   // Whoever came with an invite link has nothing to type.
   useEffect(() => { if (linked) void use(linked); }, [linked]);
-  if (linked && busy) return <Moment />;
+  if (linked && busy) return <Loading full />;
   const submit = (e: FormEvent) => { e.preventDefault(); void use(code); };
   return (
     <main dir={dir} className="chess-bg flex min-h-[100dvh] flex-col bg-brand px-4 py-4 text-white sm:px-8">

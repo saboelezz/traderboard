@@ -37,7 +37,7 @@ function PlanBoard({ time, move, maxHold, maxLoss, onMove }: { time: number; mov
       <g fill="none" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round"><path d={way} stroke="#E25A50" /><path d={way} stroke="#0F1C37" clipPath={`url(#${id}p)`} /></g>
       <circle cx={EDGE} cy={H / 2} r="6" fill="#0F1C37" />
       <g transform={`translate(${x} ${y})`} className="cursor-grab touch-none active:cursor-grabbing">
-        <circle r="25" fill="#0F1C37" stroke={past ? "#E25A50" : "#E0C485"} strokeWidth="4" className="transition-[stroke]" /><Rook x={-10} y={-14} width={20} height={27} />
+        <circle r="25" fill="#0F1C37" stroke={past ? "#E25A50" : "#E0C485"} strokeWidth="4" className="transition-[stroke]" /><Rook bare y={12} width={24} />
       </g>
     </svg>
   );

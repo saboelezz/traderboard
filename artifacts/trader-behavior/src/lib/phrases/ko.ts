@@ -2928,5 +2928,6 @@ const phrases: Record<string, string> = {
   "Know your habits": "내 습관 알기",
   "See the plans": "요금제 보기",
   "Everything here is open during the beta. Later, it depends on the plan you choose.": "베타 기간에는 여기 있는 모든 기능이 열려 있어요. 이후에는 선택한 요금제에 따라 달라져요.",
+  "One moment": "잠시만요",
 };
 export default phrases;

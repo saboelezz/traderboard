@@ -652,8 +652,8 @@ body { transition: background-color .2s ease, color .2s ease; }
 }
 .logo-mark { border-radius: 23.4%; box-shadow: calc(var(--away) * .1em) .08em .16em var(--name-fall, rgb(2 6 20 / .5)), 0 0 .5em var(--name-halo, transparent); }
 .logo-rook { transform: translateY(calc(var(--lift) * -2px)); }
-.logo-rook path { fill: color-mix(in srgb, #e0c485 calc(var(--lift) * 100%), #f1ede3); }
-.logo-rook-shade { transform: translateX(calc(clamp(-.45, var(--away), .45) * -13px)); }
+.logo-rook-turned { opacity: clamp(0, .5 - var(--away) * 1.4, 1); }
+.logo-rook-gold { opacity: var(--lift); }
 .logo-rook-fall { transform-origin: 16px 26.4px; transform: skewX(calc(var(--away) * -62deg)) scaleY(calc(.78 + var(--lift) * .12)); }
 .logo-word { font-size: .65em; }
 .logo-fall { filter: blur(.04em) drop-shadow(0 0 .3em var(--name-halo)); }
@@ -777,3 +777,11 @@ html:has(.landing-top) { scroll-padding-top: 3.75rem; }
   .plans-row > ul { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-inline: -1.25rem; padding-inline: 1.25rem; scroll-padding-inline: 1.25rem; }
   .plans-row > ul > li { flex: 0 0 min(84%, 22rem); scroll-snap-align: start; }
 }
+/* ── WHILE THINGS LOAD (components/Loading.tsx, ui/skeleton.tsx) ── The sign itself is in index.html. A place that waits is a quiet piece of board with a light passing over it. */
+.wait-line { animation: wait-in .6s 1.4s both; }
+.bone { position: relative; overflow: hidden; background: repeating-conic-gradient(hsl(var(--foreground) / .035) 0 25%, transparent 0 50%) 0 0 / 48px 48px hsl(var(--foreground) / .05); }
+.bone::before { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, hsl(var(--gold) / .22) 50%, transparent 70%); transform: translateX(-100%); }
+[dir="rtl"] .bone::before { scale: -1 1; }
+.bone-tall { display: grid; } .bone-tall ~ .bone-tall > .wait { display: none; }
+@media (prefers-reduced-motion: no-preference) { .bone::before { animation: bone-light 2.1s ease-in-out infinite; } }
+@keyframes bone-light { 60%, 100% { transform: translateX(100%); } }

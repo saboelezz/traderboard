@@ -2,7 +2,7 @@ import { memo, useEffect, useMemo, useRef, useState, type MouseEvent, type Point
 import { Check, Hourglass, RotateCcw, Star, UserRound, Zap } from "lucide-react";
 import { at, BareBoard, Block, BOARD_BOX, Money, type FigureProps } from "@/components/HabitBoard";
 import { css, hex, LiveCanvas, mix, noMotion, rgb, type Draw } from "@/components/HeroLight";
-import { Rook, ROOK } from "@/components/Logo";
+import { boardRook, Rook, ROOK, rookBox } from "@/components/Logo";
 import { Slider } from "@/components/ui/slider";
 import { MARK, MoveMark, type Mark } from "@/components/VolumeBoard";
 import { say } from "@/lib/say";
@@ -38,8 +38,8 @@ function useGlide(to: number, speed: number, round?: number) {
   return now;
 }
 
-/** The rook as one shape, for the drawings that move all the time. */
-const useRook = () => useMemo(() => new Path2D(ROOK), []);
+/** The rook's picture, for the drawings that move all the time. */
+const rookPicture = Object.assign(new Image(), { src: boardRook }), ROOK_BOX = rookBox(0, 0, 84);
 const LIGHT_SQUARE = rgb("#4c6dae"), DARK_SQUARE = rgb("#28427c"), DEEP = rgb("#091127");
 /** One square of the board as a block: the back corner of its top at x, y, and its sides `down` long. */
 function paintBlock(ctx: CanvasRenderingContext2D, x: number, y: number, down: number, face: ReturnType<typeof rgb>) {
@@ -49,10 +49,9 @@ function paintBlock(ctx: CanvasRenderingContext2D, x: number, y: number, down: n
   ctx.strokeStyle = "rgb(255 255 255 / .1)"; ctx.lineWidth = 0.8; ctx.stroke();
 }
 /** The rook standing with its foot at x, y. */
-function paintRook(ctx: CanvasRenderingContext2D, rook: Path2D, x: number, y: number, tilt = 0) {
+function paintRook(ctx: CanvasRenderingContext2D, x: number, y: number, tilt = 0) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(tilt);
-  ctx.fillStyle = "rgb(6 12 26 / .4)"; ctx.beginPath(); ctx.ellipse(0, 0, 34, 16, 0, 0, 7); ctx.fill();
-  for (const d of [5, 2.5, 0]) { ctx.save(); ctx.translate(d - 77, -123 - d * 0.5); ctx.scale(4.8, 4.8); ctx.fillStyle = d ? "#8E95A0" : "#F1EDE3"; ctx.fill(rook); ctx.restore(); }
+  if (rookPicture.naturalWidth) ctx.drawImage(rookPicture, ROOK_BOX.x, ROOK_BOX.y, ROOK_BOX.width, ROOK_BOX.height);
   ctx.restore();
 }
 
@@ -114,7 +113,7 @@ export function MarketWalk({ on, play, onMood }: FigureProps) {
     const next = setInterval(() => setMove(m => (m + 1) % WEEK.length), 2500);
     return () => clearInterval(next);
   }, [on, play]);
-  const rook = useRook(), spot = useRef({ c: 0, rise: 0 });
+  const spot = useRef({ c: 0, rise: 0 });
   useEffect(() => { if (!on) spot.current.rise = 0; }, [on]);
   const draw: Draw = (ctx, _, __, t, step) => {
     const q = spot.current;
@@ -126,9 +125,9 @@ export function MarketWalk({ on, play, onMood }: FigureProps) {
       paintBlock(ctx, x, y - 10 - h, 32 + h, stop >= 0 ? mix(face, rgb(MARK[WEEK[stop][0]][0]), 0.35 + near * 0.65) : face);
     }
     const foot = (c: number) => { const [x, y] = at(c, WALK); return [x, y + 21 - 10 - priceAt(c) * q.rise] as const; }, [x, y] = foot(q.c);
-    paintRook(ctx, rook, x, y);
+    paintRook(ctx, x, y);
     WEEK.forEach(([m], i) => {
-      const mine = i === move, [bx, by] = foot(MADE[i]), big = mine ? 25 : 16, up = mine ? 138 : 30, [fill, ink] = MARK[m];
+      const mine = i === move, [bx, by] = foot(MADE[i]), big = mine ? 25 : 16, up = mine ? 147 : 30, [fill, ink] = MARK[m];
       if (!mine && Math.abs(MADE[i] - q.c) < 0.8) return;
       ctx.fillStyle = fill; ctx.strokeStyle = "#fff"; ctx.lineWidth = big / 7; ctx.beginPath(); ctx.arc(bx, by - up, big, 0, 7); ctx.fill(); ctx.stroke();
       ctx.fillStyle = ink; ctx.font = `700 ${big * 1.12}px "Open Sans", sans-serif`; ctx.textAlign = "center"; ctx.fillText(m, bx, by - up + big * 0.38);
@@ -200,8 +199,8 @@ export function HoursDial({ on, play, onMood }: FigureProps) {
         <DialTowers hour={hour} up={on} front={false} />
         <path d={ROOK} fill="#050a18" opacity={0.3 + day * 0.32} transform={`matrix(${-gy * k} ${gx * k / 2} ${-gx * k * long} ${-gy * k * long / 2} ${CX + gy * k * 16 + gx * k * long * 26.45} ${CY - gx * k * 8 + gy * k * long * 13.225})`} />
         {ly < CY && <Light {...light} day={day} />}
-        {[6, 4, 2].map(d => <Rook key={d} fill="#8E95A0" x={CX - 41 + d} y={CY - 100 - d * 0.5} width={82} height={110} />)}
-        <Rook x={CX - 41} y={CY - 100} width={82} height={110} />
+        {/* The light walks round it: over the rook lit from the left lies the same rook lit from the right. */}
+        <Rook bare x={CX} y={CY} width={82} /><g transform={`matrix(-1 0 0 1 ${2 * CX} 0)`} opacity={clamp(0.5 + (lx - CX) / 360, 0, 1)}><Rook bare x={CX} y={CY} width={82} /></g>
         <DialTowers hour={hour} up={on} front />
         {ly >= CY && <Light {...light} day={day} />}
       </svg>
@@ -240,7 +239,7 @@ export function CalmSea({ on, play, onMood }: FigureProps) {
   }, [on, play]);
   const now = useGlide(calm, auto ? 0.75 : 9);
   useEffect(() => { if (on) onMood(hex(mix(rgb("#cc3f4a"), rgb("#2f9fb0"), now))); }, [on, now, onMood]);
-  const rook = useRef({ c: 4, r: 4, tilt: 0 }), finger = useRef<[number, number] | null>(null), path = useRook();
+  const rook = useRef({ c: 4, r: 4, tilt: 0 }), finger = useRef<[number, number] | null>(null);
   const square = (e: MouseEvent<HTMLCanvasElement>): [number, number] => {
     const b = e.currentTarget.getBoundingClientRect(), x = ((e.clientX - b.left) / b.width * WIDE - at(0, 0)[0]) / 42, y = ((e.clientY - b.top) / b.height * HIGH - LIFT - at(0, 0)[1]) / 21;
     return [(x + y) / 2 - 0.5, (y - x) / 2 - 0.5];
@@ -261,7 +260,7 @@ export function CalmSea({ on, play, onMood }: FigureProps) {
       if (c === Math.round(q.c) && r === Math.round(q.r)) {
         const [rx, ry] = at(q.c, q.r), lean = (high(q.c - 1, q.r + 1) - high(q.c + 1, q.r - 1)) / 90;
         q.tilt += (lean - q.tilt) * k;
-        paintRook(ctx, path, rx, ry + 21 + LIFT - high(q.c, q.r), q.tilt);
+        paintRook(ctx, rx, ry + 21 + LIFT - high(q.c, q.r), q.tilt);
       }
     }
   };

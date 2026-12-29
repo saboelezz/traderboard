@@ -1,12 +1,18 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type SVGProps } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import goldRook from "@/assets/rook-board-gold.webp";
+import boardRook from "@/assets/rook-board.webp";
+import standingGold from "@/assets/rook-logo-gold.webp?inline";
+import standing from "@/assets/rook-logo.webp?inline";
+import ivoryRook from "@/assets/rook.webp";
 import { cn } from "@/lib/utils";
 
 /**
  * The TraderBoard logo: a rook standing on a chessboard. Trading is a game of moves, and this is
- * the board where you study yours. The same drawing is in public/favicon.svg, public/logo.svg and
- * public/icons. The page colours are `brand` and `brand-cream` in index.css.
+ * the board where you study yours. The rook is a picture of a 3D model: scripts/rook.mjs draws it, for here, for index.html
+ * and for public/favicon.svg, public/logo.svg and public/icons. The page colours are `brand` and `brand-cream` in index.css.
  */
-export const ROOK = "M9.7 5.7h2.55v2.2h2.47V5.7h2.56v2.2h2.47V5.7h2.55v4.35l-1.55 1.4h-9.5L9.7 10.05zM11.87 12.65h8.26l.88 6.75c.1.75.35 1.3.75 1.9l.54.9v.3H9.7v-.3l.54-.9c.4-.6.65-1.15.75-1.9zM9.1 23.7h13.8l.8.7v2.05H8.3V24.4z";
+/** The outline of the rook as it stands before the visitor, for its shadow. */
+export const ROOK = "M23.66 26.45L23.66 24.88Q23.66 24.33 23.1 24.22L22.56 24.16L22.56 23.91Q23.1 23.78 23.1 23.31Q23.1 22.81 22.44 22.74L22.04 22.68Q20.71 21.27 20.21 18.29Q19.93 16.09 19.96 13.89L20.27 13.8Q20.99 13.7 20.99 13.32Q20.99 12.95 20.36 12.85L20.36 12.63Q20.71 11.93 22.15 11.3L22.28 11.14L22.44 5.65L20.16 5.65L20.16 8.16L18.28 8.16L18.28 5.65L13.72 5.65L13.72 8.16L11.84 8.16L11.84 5.65L9.56 5.65L9.72 11.14L9.85 11.3Q11.29 11.93 11.64 12.63L11.64 12.85Q11.01 12.95 11.01 13.32Q11.01 13.7 11.73 13.8L12.04 13.89Q12.07 16.09 11.79 18.29Q11.29 21.27 9.96 22.68L9.56 22.74Q8.9 22.81 8.9 23.31Q8.9 23.78 9.44 23.91L9.44 24.16L8.9 24.22Q8.34 24.33 8.34 24.88L8.34 26.45z";
 /** The light squares of a 4 by 4 board. */
 const SQUARES = "M0 0h8v8h-8zM16 0h8v8h-8zM8 8h8v8h-8zM24 8h8v8h-8zM0 16h8v8h-8zM16 16h8v8h-8zM8 24h8v8h-8zM24 24h8v8h-8z";
 /** The name drawn as two shapes, thick "Trader" and light "Board" (Philosopher, SIL Open Font License), so it needs no extra font. */
@@ -23,8 +29,15 @@ const ROOK_AT = -0.15;
 /** Each letter by itself, with its middle: [shapes in the drawing, middle]. */
 const LETTERS = (shapes => [[1, 29], [1, 73], [2, 117], [2, 170], [2, 224], [1, 270], [3, 322], [2, 381], [2, 430], [1, 474], [2, 519]].map(([n, x]) => ({ c: along(x), d: "M" + shapes.splice(0, n).join("M") })))((TRADER + BOARD_WORD).split("M").slice(1));
 
-/** The rook alone, for a large drawing. */
-export const Rook = ({ fill = "#F1EDE3", ...props }: SVGProps<SVGSVGElement>) => <svg viewBox="8.3 5.7 15.4 20.75" aria-hidden="true" {...props}><path d={ROOK} fill={fill} /></svg>;
+/** The rook on a slanted board, inside an SVG drawing: `width` across, the middle of its foot at x, y. It brings its own shadow, which falls to the right; `bare` leaves it out. */
+export const Rook = ({ x = 0, y = 0, width, gold, bare }: { x?: number; y?: number; width: number; gold?: boolean; bare?: boolean }) => bare
+  ? <image href={ivoryRook} x={x - width / 2} y={y - width * 1.3285} width={width} height={width * 1.5918} />
+  : <image href={gold ? goldRook : boardRook} {...rookBox(x, y, width)} />;
+export const rookBox = (x: number, y: number, width: number) => ({ x: x - width * 0.5769, y: y - width * 1.3293, width: width * 2.2115, height: width * 1.8812 });
+export { boardRook };
+
+/** Where the rook stands before the logo's board. */
+const STANDS = { x: 8, y: 4, width: 16, height: 24 };
 
 /** The rook on its board, with its shadow across the squares. */
 export function LogoMark({ size = 28, className }: { size?: number | string; className?: string }) {
@@ -34,10 +47,8 @@ export function LogoMark({ size = 28, className }: { size?: number | string; cla
       <clipPath id={id}><rect width="32" height="32" rx="7.5" /></clipPath>
       <linearGradient id={`${id}f`} gradientUnits="userSpaceOnUse" x1="0" y1="26.4" x2="0" y2="5.7"><stop stopColor="#040a18" stopOpacity=".95" /><stop offset="1" stopColor="#040a18" stopOpacity=".45" /></linearGradient>
       <g clipPath={`url(#${id})`}><rect width="32" height="32" fill="#15294F" /><path d={SQUARES} fill="#29457C" /><path d={ROOK} fill={`url(#${id}f)`} className="logo-rook-fall" /></g>
-      <clipPath id={`${id}r`}><path d={ROOK} /></clipPath>
-      <linearGradient id={`${id}s`}><stop stopColor="#1b2a50" stopOpacity=".62" /><stop offset=".42" stopColor="#1b2a50" stopOpacity="0" /><stop offset=".58" stopColor="#1b2a50" stopOpacity="0" /><stop offset="1" stopColor="#1b2a50" stopOpacity=".62" /></linearGradient>
-      {/* The rook, softly shaded on the side away from the light. */}
-      <g clipPath={`url(#${id}r)`} className="logo-rook"><path d={ROOK} fill="#F1EDE3" /><rect x="-4" width="40" height="32" fill={`url(#${id}s)`} className="logo-rook-shade" /></g>
+      {/* The rook with the light on its left, over it the same rook with the light on its right, and over both the gold one. */}
+      <g className="logo-rook"><image href={standing} {...STANDS} /><image href={standing} {...STANDS} transform="matrix(-1 0 0 1 32 0)" className="logo-rook-turned" /><image href={standingGold} {...STANDS} className="logo-rook-gold" /></g>
       {/* A thin edge, so the board stands out on a navy page too. */}
       <rect x=".4" y=".4" width="31.2" height="31.2" rx="7.1" fill="none" stroke="#ffffff" strokeOpacity=".22" strokeWidth=".8" />
     </svg>
@@ -45,7 +56,7 @@ export function LogoMark({ size = 28, className }: { size?: number | string; cla
 }
 
 /** The same logo as one drawing, for reports saved as files. */
-export const logoSvg = (ink: string): string => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -1 214 38" width="214" height="38" role="img" aria-label="TraderBoard Beta"><clipPath id="tb-r"><rect width="32" height="32" rx="7.5"/></clipPath><g clip-path="url(#tb-r)"><rect width="32" height="32" fill="#15294F"/><path d="${SQUARES}" fill="#29457C"/></g><path d="${ROOK}" fill="#F1EDE3"/><svg x="41.6" y="5.6" width="${20.8 * NAME_SHAPE}" height="20.8" viewBox="${NAME_BOX}"><path d="${TRADER + BOARD_WORD}" fill="${ink}"/><path d="${MOVE}" fill="#96691A"/></svg><text x="${41.6 + 20.8 * NAME_SHAPE}" y="36.1" text-anchor="end" font-family="system-ui,sans-serif" font-weight="600" font-size="10" fill="#96691A">Beta</text></svg>`;
+export const logoSvg = (ink: string): string => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -1 214 38" width="214" height="38" role="img" aria-label="TraderBoard Beta"><clipPath id="tb-r"><rect width="32" height="32" rx="7.5"/></clipPath><g clip-path="url(#tb-r)"><rect width="32" height="32" fill="#15294F"/><path d="${SQUARES}" fill="#29457C"/></g><image href="${standing}" x="8" y="4" width="16" height="24"/><svg x="41.6" y="5.6" width="${20.8 * NAME_SHAPE}" height="20.8" viewBox="${NAME_BOX}"><path d="${TRADER + BOARD_WORD}" fill="${ink}"/><path d="${MOVE}" fill="#96691A"/></svg><text x="${41.6 + 20.8 * NAME_SHAPE}" y="36.1" text-anchor="end" font-family="system-ui,sans-serif" font-weight="600" font-size="10" fill="#96691A">Beta</text></svg>`;
 
 /** Where the light is: running by itself, under the mouse or finger (see `along`), or at rest. */
 type Go = "run" | number | null;

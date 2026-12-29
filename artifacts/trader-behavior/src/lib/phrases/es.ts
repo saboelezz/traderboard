@@ -2928,5 +2928,6 @@ const phrases: Record<string, string> = {
   "Know your habits": "Conoce tus hábitos",
   "See the plans": "Ver los planes",
   "Everything here is open during the beta. Later, it depends on the plan you choose.": "Todo lo que ves aquí está abierto durante la beta. Después dependerá del plan que elijas.",
+  "One moment": "Un momento",
 };
 export default phrases;

@@ -216,7 +216,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
           <div className={cn("page mx-auto w-full h-full", width)}>
             {inExample ? <ExampleBar /> : <NoTradesNotice />}
             <FullPageNote />
-            {view ? children : <div className="space-y-4" aria-busy="true"><Skeleton className="h-9 w-48" /><Skeleton className="h-64 rounded-xl" /></div>}
+            {view ? children : <div className="space-y-4" aria-busy="true"><Skeleton className="h-9 w-48" /><Skeleton className="h-96 rounded-xl" /></div>}
           </div>
         </main>
         {/* On a phone it ends above the bar at the bottom. */}

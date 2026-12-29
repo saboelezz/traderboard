@@ -2928,5 +2928,6 @@ const phrases: Record<string, string> = {
   "Know your habits": "了解你的习惯",
   "See the plans": "查看方案",
   "Everything here is open during the beta. Later, it depends on the plan you choose.": "测试版期间，这里的一切都开放。之后取决于你选择的方案。",
+  "One moment": "请稍候",
 };
 export default phrases;

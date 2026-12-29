@@ -5,7 +5,7 @@
 Writes trader-behavior/public/share/<id>.jpg, 2400 by 1260 pixels, and on request one sheet with all of them (--sheet: only that one).
 Every number in the drawings is invented.
 """
-import math, os, random, re, subprocess, sys, tempfile
+import base64, math, os, random, re, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from html import escape
 from pathlib import Path
@@ -17,6 +17,7 @@ ROOK, SQUARES, TRADER, BOARD, MOVE = (re.search(rf'{n} = "([^"]+)"', LOGO).group
 N, C, SOFT, G, D, Y, GOLD = "#0F1C37", "#F1EDE3", "#AEBBD6", "#34C78A", "#FF7A70", "#F2B23E", "#E0C485"
 LIGHT, DARK, SLAB = "#35579A", "#22396B", "#091127"
 W, H = 1200, 630
+PIECES = {n: base64.b64encode(f.read_bytes()).decode() for n, f in (("ivory", Path(__file__).with_name("rook-ivory.webp")), ("navy", Path(__file__).with_name("rook-navy.webp")), ("board", SITE / "src/assets/rook-board.webp"))}
 
 
 def text(x, y, s, size=18, fill="#fff", weight=600, anchor="middle", halo=None):
@@ -34,8 +35,13 @@ def glow(x, y, r):
 
 
 def rook(x, y, k, fill=C):
-    """Standing on (x, y), k times its drawn size."""
-    return f'<path transform="translate({x:.1f} {y:.1f}) scale({k}) translate(-16 -26.45)" d="{ROOK}" fill="{fill}"/>'
+    """The 3D rook (scripts/rook.mjs) standing on (x, y), k times the size of the outline in Logo.tsx."""
+    return piece("navy" if fill == N else "ivory", x, y, 16.4 * k, 1.5020, 1.445)
+
+
+def piece(name, x, y, w, shape, foot):
+    """A picture of the rook, w across. shape: its height, foot: how far down it stands, both in widths."""
+    return f'<image href="data:image/webp;base64,{PIECES[name]}" x="{x - w / 2:.1f}" y="{y - w * foot:.1f}" width="{w:.1f}" height="{w * shape:.1f}"/>'
 
 
 def pill(x, y, mark, r=16):
@@ -74,7 +80,7 @@ class Iso:
 
     def rook(s, c, r, k=3.6, z=0):
         x, y = s.p(c + .5, r + .5, z)
-        return f'<ellipse cx="{x:.1f}" cy="{y:.1f}" rx="{k * 6.8:.1f}" ry="{k * 3.6:.1f}" fill="#060c1a" opacity=".45"/>' + "".join(rook(x + 5 - i, y + 3 - i * .5, k, "#8E95A0") for i in range(6)) + rook(x - .5, y + 5, k)
+        return piece("board", x + 8.145 * k, y, 34.06 * k, .8506, .6011)
 
 
 def candles(vals, x0, dx, y, w, up, down, sw=2, first=None):
@@ -299,7 +305,7 @@ def calm():
     rnd = random.Random(3); pts = [(i * 14, 470 + (rnd.uniform(-1, 1) * 105 * max(0, 1 - i / 44) ** 1.3)) for i in range(56)] + [(1000, 470)]
     d = "M" + "L".join(f"{x:.1f} {y:.1f}" for x, y in pts)
     s = f'<rect width="{W}" height="{H}" fill="{C}"/><linearGradient id="q" gradientUnits="userSpaceOnUse" x1="250" x2="640"><stop stop-color="#D8483C"/><stop offset="1" stop-color="#0E8F5C"/></linearGradient>'
-    return s + f'<path d="{d}H1010" fill="none" stroke="url(#q)" stroke-width="6" stroke-linejoin="round"/><rect x="996" y="467" width="150" height="14" rx="4" fill="{N}"/>' + rook(1071, 468, 8.4, N)
+    return s + f'<path d="{d}H1010" fill="none" stroke="url(#q)" stroke-width="6" stroke-linejoin="round"/><rect x="996" y="467" width="150" height="14" rx="4" fill="{N}"/>' + rook(1071, 468, 7.4, N)
 
 
 def revenge():
@@ -372,7 +378,7 @@ IVORY = {"emotions", "calm", "slow", "straight", "plan"}
 
 def banner(i, line, more):
     at = "top" if i in TOP else "big" if i in BIG else "list" if i == "marks" else "side"
-    name = f'<svg class="logo" viewBox="0 -1 214 34"><svg width="32" height="32"><rect width="32" height="32" rx="7.5" fill="#15294F"/><path d="{SQUARES}" fill="#29457C" clip-path="inset(0 round 7.5px)"/><path d="{ROOK}" fill="#F1EDE3"/><rect x=".4" y=".4" width="31.2" height="31.2" rx="7.1" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width=".8"/></svg><svg x="42" y="5.5" width="171.6" height="21" viewBox="0 33 566 69"><path d="{TRADER + BOARD}" fill="{N if i in IVORY else C}"/><path d="{MOVE}" fill="{"#96691A" if i in IVORY else GOLD}"/></svg></svg>'
+    name = f'<svg class="logo" viewBox="0 -1 214 34"><svg width="32" height="32"><rect width="32" height="32" rx="7.5" fill="#15294F"/><path d="{SQUARES}" fill="#29457C" clip-path="inset(0 round 7.5px)"/>{piece("ivory", 16, 16, 16, 1.5020, .751)}<rect x=".4" y=".4" width="31.2" height="31.2" rx="7.1" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width=".8"/></svg><svg x="42" y="5.5" width="171.6" height="21" viewBox="0 33 566 69"><path d="{TRADER + BOARD}" fill="{N if i in IVORY else C}"/><path d="{MOVE}" fill="{"#96691A" if i in IVORY else GOLD}"/></svg></svg>'
     size = f' style="font-size:{BIG[i]}px"' if i in BIG else ""
     return f'<section class="{at}{" ivory" if i in IVORY else ""}"><svg viewBox="0 0 {W} {H}">{globals()[i]()}</svg>{name}<div><h1{size}>{escape(line)}</h1>{f"<p>{escape(more)}</p>" if more else ""}</div></section>'
 
