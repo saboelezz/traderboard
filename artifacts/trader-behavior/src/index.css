@@ -631,17 +631,18 @@ body { transition: background-color .2s ease, color .2s ease; }
 
 /* ── THE NAME (components/Logo.tsx) ── It ends in a gold square, and the square is the light. Under the mouse or the finger, and
    once a minute by itself, it runs straight under the letters like a rook. The pieces near it (the letters and the rook) rise and
-   turn gold, and every shadow falls away from it. At rest it unfolds, down and then to the left, into "Beta".
+   turn gold, and every shadow falls away from it. At rest it unfolds, down and then to the left, into "Beta", which hangs below, so the letters stand level with the middle of the board.
    --at: where the light is, --c: where a piece stands (0 = first letter, 1 = the end); --on: how far the light is on.
    In .logo-word 1em is the height of the letters; .2174em is the square's side, 7.986em the way it runs. */
 @property --at { syntax: "<number>"; inherits: true; initial-value: 1; }
 @property --on { syntax: "<number>"; inherits: true; initial-value: 0; }
 .logo-name {
   --name-gold: #e0c485; --name-light: #efdfba; --name-ink: #0f1c37; --name-edge: #8f6c34; --name-fall: rgb(0 2 12 / .95); --name-halo: rgb(104 142 222 / .42);
-  position: relative; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+  position: relative; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
 }
 :root:not(.dark) .logo-paper { --name-gold: #96691a; --name-light: #a37624; --name-ink: #fff; --name-edge: #c7a767; --name-fall: rgb(15 28 55 / .42); --name-halo: transparent; }
-/* A finger needs more room than the letters take. */
+/* A finger needs more room than the letters take, and covers them, so they rise further. */
+@media (pointer: coarse) { .logo-name { --rise: 15px; } }
 .logo-name::before { content: ""; position: absolute; inset: -.3em; }
 .logo-piece {
   --far: calc(var(--c) - var(--at));
@@ -650,19 +651,21 @@ body { transition: background-color .2s ease, color .2s ease; }
   --away: calc(var(--on) * clamp(-1, 4 * var(--far), 1) + (1 - var(--on)) * .4);
 }
 .logo-mark { border-radius: 23.4%; box-shadow: calc(var(--away) * .1em) .08em .16em var(--name-fall, rgb(2 6 20 / .5)), 0 0 .5em var(--name-halo, transparent); }
-.logo-rook { fill: color-mix(in srgb, #e0c485 calc(var(--lift) * 100%), #f1ede3); transform: translateY(calc(var(--lift) * -2px)); }
+.logo-rook { transform: translateY(calc(var(--lift) * -2px)); }
+.logo-rook path { fill: color-mix(in srgb, #e0c485 calc(var(--lift) * 100%), #f1ede3); }
+.logo-rook-shade { transform: translateX(calc(clamp(-.45, var(--away), .45) * -13px)); }
 .logo-rook-fall { transform-origin: 16px 26.4px; transform: skewX(calc(var(--away) * -62deg)) scaleY(calc(.78 + var(--lift) * .12)); }
 .logo-word { font-size: .65em; }
 .logo-fall { filter: blur(.04em) drop-shadow(0 0 .3em var(--name-halo)); }
 .logo-fall path { fill: var(--name-fall); transform: translate(calc(var(--away) * 9px), calc(6px + var(--lift) * 5px)); }
-.logo-edge { fill: var(--name-edge); transform: translate(calc(var(--away) * 1.5px), calc(2.4px - var(--lift) * 9px)); }
-.logo-face { fill: color-mix(in srgb, var(--name-gold) calc(var(--lift) * 100%), currentColor); transform: translateY(calc(var(--lift) * -9px)); }
+.logo-edge { fill: var(--name-edge); transform: translate(calc(var(--away) * 1.5px), calc(2.4px - var(--lift) * var(--rise, 9px))); }
+.logo-face { fill: color-mix(in srgb, var(--name-gold) calc(var(--lift) * 100%), currentColor); transform: translateY(calc(var(--lift) * -1 * var(--rise, 9px))); }
 .logo-tag {
   --in: calc(100% - .2174em); --gap: .35em;
   --square: polygon(var(--in) 0, 100% 0, 100% .2174em, var(--in) .2174em, var(--in) .2174em, var(--in) .2174em);
   --half: polygon(var(--in) 0, 100% 0, 100% 100%, var(--in) 100%, var(--in) var(--gap), var(--in) var(--gap));
   --open: polygon(var(--in) 0, 100% 0, 100% 100%, 0 100%, 0 var(--gap), var(--in) var(--gap));
-  position: relative; margin-top: -.2464em; padding: var(--gap) .2em 0; background: linear-gradient(100deg, var(--name-gold), var(--name-light) 45%, var(--name-gold)); color: var(--name-ink);
+  position: absolute; top: .7536em; right: 0; padding: var(--gap) .2em 0; background: linear-gradient(100deg, var(--name-gold), var(--name-light) 45%, var(--name-gold)); color: var(--name-ink);
   clip-path: var(--open); transform: translate(calc((max(0, var(--at)) - 1) * 7.986em), calc(var(--on) * .464em));
 }
 .logo-tag span { display: block; font: 700 .53em/1.15 var(--font-sans); }

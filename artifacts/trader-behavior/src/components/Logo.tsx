@@ -34,7 +34,10 @@ export function LogoMark({ size = 28, className }: { size?: number | string; cla
       <clipPath id={id}><rect width="32" height="32" rx="7.5" /></clipPath>
       <linearGradient id={`${id}f`} gradientUnits="userSpaceOnUse" x1="0" y1="26.4" x2="0" y2="5.7"><stop stopColor="#040a18" stopOpacity=".95" /><stop offset="1" stopColor="#040a18" stopOpacity=".45" /></linearGradient>
       <g clipPath={`url(#${id})`}><rect width="32" height="32" fill="#15294F" /><path d={SQUARES} fill="#29457C" /><path d={ROOK} fill={`url(#${id}f)`} className="logo-rook-fall" /></g>
-      <path d={ROOK} fill="#F1EDE3" className="logo-rook" />
+      <clipPath id={`${id}r`}><path d={ROOK} /></clipPath>
+      <linearGradient id={`${id}s`}><stop stopColor="#1b2a50" stopOpacity=".62" /><stop offset=".42" stopColor="#1b2a50" stopOpacity="0" /><stop offset=".58" stopColor="#1b2a50" stopOpacity="0" /><stop offset="1" stopColor="#1b2a50" stopOpacity=".62" /></linearGradient>
+      {/* The rook, softly shaded on the side away from the light. */}
+      <g clipPath={`url(#${id}r)`} className="logo-rook"><path d={ROOK} fill="#F1EDE3" /><rect x="-4" width="40" height="32" fill={`url(#${id}s)`} className="logo-rook-shade" /></g>
       {/* A thin edge, so the board stands out on a navy page too. */}
       <rect x=".4" y=".4" width="31.2" height="31.2" rx="7.1" fill="none" stroke="#ffffff" strokeOpacity=".22" strokeWidth=".8" />
     </svg>
@@ -42,7 +45,7 @@ export function LogoMark({ size = 28, className }: { size?: number | string; cla
 }
 
 /** The same logo as one drawing, for reports saved as files. */
-export const logoSvg = (ink: string): string => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -1 214 34" width="214" height="34" role="img" aria-label="TraderBoard Beta"><clipPath id="tb-r"><rect width="32" height="32" rx="7.5"/></clipPath><g clip-path="url(#tb-r)"><rect width="32" height="32" fill="#15294F"/><path d="${SQUARES}" fill="#29457C"/></g><path d="${ROOK}" fill="#F1EDE3"/><svg x="41.6" y="1" width="${20.8 * NAME_SHAPE}" height="20.8" viewBox="${NAME_BOX}"><path d="${TRADER + BOARD_WORD}" fill="${ink}"/><path d="${MOVE}" fill="#96691A"/></svg><text x="${41.6 + 20.8 * NAME_SHAPE}" y="31.5" text-anchor="end" font-family="system-ui,sans-serif" font-weight="600" font-size="10" fill="#96691A">Beta</text></svg>`;
+export const logoSvg = (ink: string): string => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -1 214 38" width="214" height="38" role="img" aria-label="TraderBoard Beta"><clipPath id="tb-r"><rect width="32" height="32" rx="7.5"/></clipPath><g clip-path="url(#tb-r)"><rect width="32" height="32" fill="#15294F"/><path d="${SQUARES}" fill="#29457C"/></g><path d="${ROOK}" fill="#F1EDE3"/><svg x="41.6" y="5.6" width="${20.8 * NAME_SHAPE}" height="20.8" viewBox="${NAME_BOX}"><path d="${TRADER + BOARD_WORD}" fill="${ink}"/><path d="${MOVE}" fill="#96691A"/></svg><text x="${41.6 + 20.8 * NAME_SHAPE}" y="36.1" text-anchor="end" font-family="system-ui,sans-serif" font-weight="600" font-size="10" fill="#96691A">Beta</text></svg>`;
 
 /** Where the light is: running by itself, under the mouse or finger (see `along`), or at rest. */
 type Go = "run" | number | null;
@@ -58,22 +61,28 @@ const Name = ({ className, children }: { className?: string; children: (d: strin
     falls away from it. At rest it unfolds into "Beta", for as long as the site is a beta version. */
 export function Logo({ size = 28, className }: { size?: number; className?: string }) {
   const [go, setGo] = useState<Go>(null), still = useRef(0), word = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    const run = () => setGo(now => now ?? "run"), first = setTimeout(run, 3000), every = setInterval(run, 60_000);
-    return () => { clearTimeout(first); clearInterval(every); clearTimeout(still.current); };
-  }, []);
   const rest = (ms: number) => { clearTimeout(still.current); still.current = window.setTimeout(() => setGo(now => now === "run" ? now : null), ms); };
-  const follow = (e: PointerEvent) => {
+  const follow = (e: { clientX: number }) => {
     const box = word.current!.getBoundingClientRect();
     setGo(Math.min(1, Math.max(ROOK_AT, along((e.clientX - box.left) / box.width * 566))));
-    rest(e.pointerType === "mouse" ? 1200 : 5000);
+    rest(1500);
   };
+  useEffect(() => {
+    const run = () => setGo(now => now ?? "run"), first = setTimeout(run, 3000), every = setInterval(run, 60_000);
+    // A finger hides what it touches, so sliding close by counts too, wherever the slide began.
+    const slide = (e: TouchEvent) => {
+      const finger = e.touches[0], box = word.current!.parentElement!.getBoundingClientRect();
+      if (finger.clientX > box.left - 32 && finger.clientX < box.right + 32 && finger.clientY > box.top - 32 && finger.clientY < box.bottom + 32) follow(finger);
+    };
+    addEventListener("touchmove", slide, { passive: true });
+    return () => { clearTimeout(first); clearInterval(every); clearTimeout(still.current); removeEventListener("touchmove", slide); };
+  }, []);
   return (
     // 1em is the height of the rook's board here, and the height of the letters inside `logo-word`, so everything in index.css grows with it.
     <span className={cn("logo-name inline-flex shrink-0 items-center gap-[.3em]", className)} data-go={typeof go === "number" ? "follow" : go ?? undefined} style={{ fontSize: size, "--to": typeof go === "number" ? go : 1 } as CSSProperties} dir="ltr" role="img" aria-label="TraderBoard Beta"
       onPointerDown={follow} onPointerMove={follow} onPointerLeave={e => rest(e.pointerType === "mouse" ? 0 : 900)} onAnimationEnd={() => setGo(now => now === "run" ? null : now)}>
       <LogoMark size="1em" />
-      <span ref={word} className="logo-word relative flex flex-col items-end">
+      <span ref={word} className="logo-word relative flex">
         <Name className="logo-fall absolute left-0 top-0">{d => <path d={d} />}</Name>
         <Name className="relative">{d => <><path d={d} className="logo-edge" /><path d={d} className="logo-face" /></>}</Name>
         <span className="logo-tag" aria-hidden="true"><span>Beta</span></span>
