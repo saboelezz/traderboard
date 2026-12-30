@@ -43,7 +43,7 @@ export function PlanCards({ className }: { className?: string }) {
           </li>
         ))}
       </ul>
-      <p className="mt-5 text-sm opacity-80">{say("In every plan: your own currency, seven languages, read-only connections, and your data deleted whenever you ask.")} {say("Prices are in US dollars.")}</p>
+      <p className="mt-5 text-sm opacity-80">{say("In every plan: your own currency, three languages, read-only connections, and your data deleted whenever you ask.")} {say("Prices are in US dollars.")}</p>
     </div>
   );
 }

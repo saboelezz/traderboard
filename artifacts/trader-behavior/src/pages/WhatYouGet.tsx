@@ -108,7 +108,7 @@ export default function WhatYouGet() {
     [FileUp, say("Upload a file from Binance, Bybit, OKX, KuCoin, Bitget or MetaTrader.")],
     [KeyRound, say("Or connect your exchange with a read-only key.")],
     [PenLine, say("Or add trades by hand.")],
-    [Languages, `${say("In your language")}: ${say("Arabic, English, Turkish, Spanish, Chinese, Russian and Korean.")}`],
+    [Languages, `${say("In your language")}: ${say("Arabic, English and Turkish.")}`],
   ] as const;
   const results = [
     [Wallet, say("Your result after fees, and a calendar of every day")],

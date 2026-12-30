@@ -3,11 +3,11 @@ import { useUser } from "@clerk/react";
 import { Check, ChevronDown } from "lucide-react";
 import { inExample } from "@/lib/example";
 import { sendJson } from "@/lib/get-json";
-import { useI18n, type Lang } from "@/lib/i18n";
+import { LANGS, useI18n, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /** The languages, each by its short code and its own name, wherever one can be chosen: the site's own three first. */
-const LANGUAGES: { code: Lang; name: string }[] = [
+const LANGUAGES = ([
   { code: "en", name: "English" },
   { code: "ar", name: "العربية" },
   { code: "tr", name: "Türkçe" },
@@ -15,7 +15,7 @@ const LANGUAGES: { code: Lang; name: string }[] = [
   { code: "zh", name: "中文" },
   { code: "ru", name: "Русский" },
   { code: "ko", name: "한국어" },
-];
+] as { code: Lang; name: string }[]).filter(l => LANGS.includes(l.code));
 
 function Name({ code, name, chosen, inBar }: { code: Lang; name: string; chosen: boolean; /** On a phone the bar has room for the code only. */ inBar?: boolean }) {
   return (

@@ -6,7 +6,11 @@ import { EXTRA, fillMissing } from "./i18n-extra";
 
 /** English, Arabic and Turkish are the site's own languages: every text is written in all three. The others fall back to English for new texts. */
 export type Lang = "en" | "ar" | "tr" | "es" | "zh" | "ru" | "ko";
-const LANGS: Lang[] = ["en", "ar", "tr", "es", "zh", "ru", "ko"];
+/**
+ * The languages people can choose. Spanish, Chinese, Russian and Korean are hidden since 2026-12-30: their texts stay in the code.
+ * To show one again, add it here and name it in WhatYouGet.tsx and PlanCards.tsx.
+ */
+export const LANGS: Lang[] = ["en", "ar", "tr"];
 
 const T = {
   en: {
