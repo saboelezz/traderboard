@@ -5,9 +5,9 @@ import { ArrowRight, Check, Compass, GraduationCap, LibraryBig, Mountain, Sun } 
 import { PageHead } from "@/components/Panel";
 import { Button } from "@/components/ui/button";
 import { RuleSource, Works, worksOf } from "@/components/Works";
-import { useLibrary } from "@/pages/Library";
-import { ResearchTabs } from "@/pages/Research";
+import { ResearchTabs } from "@/components/ResearchTabs";
 import { useI18n } from "@/lib/i18n";
+import { useLibrary } from "@/lib/library";
 import { usePlan } from "@/lib/plan";
 import { say } from "@/lib/say";
 import { RULES, ruleText, STRATEGIES, strategyOf, type Strategy, type StrategyId } from "@/lib/strategies";

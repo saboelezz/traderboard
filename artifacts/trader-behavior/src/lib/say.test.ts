@@ -7,11 +7,11 @@ test("a touch screen reads no mouse and no Ctrl key, in every language", async (
   assert.equal(say(mouse), mouse);
   globalThis.matchMedia = (() => ({ matches: true })) as unknown as typeof matchMedia;
   try {
-    for (const lang of ["en", "ar", "tr", "es", "zh", "ru", "ko"]) {
+    for (const lang of ["en", "ar", "tr", "es", "zh", "ru", "ko", "fr", "pt"]) {
       await loadLang(lang);
       setSayLang(lang);
       for (const [text, touch] of Object.entries(TOUCH)) {
-        assert.doesNotMatch(say(text), /Ctrl|mouse|click/i);
+        assert.doesNotMatch(say(text), /Ctrl|mouse|click|clique|souris/i);
         assert.equal(say(text) === touch, lang === "en", `${lang}: ${touch}`);
       }
     }

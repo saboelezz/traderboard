@@ -1,5 +1,5 @@
 import { useI18n } from "@/lib/i18n";
-import { fill } from "./say";
+import { fill, inWords } from "./say";
 
 /** Text of the getting-started guide. Counts are written as "Trades: 3", see import-text.ts. */
 const en = {
@@ -163,5 +163,5 @@ const TEXT = { en, ar, tr, zh, ru, es, ko };
 
 export function useGuideText() {
   const { lang } = useI18n();
-  return (key: keyof typeof en, n?: number) => fill((TEXT[lang] ?? en)[key], { n: n ?? "" });
+  return (key: keyof typeof en, n?: number) => fill((TEXT[lang as keyof typeof TEXT] ?? inWords(en))[key], { n: n ?? "" });
 }

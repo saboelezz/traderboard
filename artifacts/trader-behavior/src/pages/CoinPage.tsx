@@ -192,7 +192,7 @@ const compared = (a: Sums, b: Sums) => sumRows(a, b).map(([name, u, x, y], i): V
 const capital = (text: string) => text.replace(/^./, c => c.toUpperCase());
 function Answer({ coin, mine, all }: { coin: string; mine: SourceTrade[]; all: SourceTrade[] }) {
   const s = sums(mine), place = placeOf(all, coin), works = whatWorks(mine), n = mine.length, name = <bdi dir="ltr" className="font-semibold">{coin}</bdi>;
-  const parts = { coin: name, v: <Amount v={s.net} className="font-semibold" />, n: <Ltr>{n}</Ltr> };
+  const parts = { coin: name, v: <Amount v={s.net} said className="font-semibold" />, n: <Ltr>{n}</Ltr> };
   const strong = (x: ReactNode) => <span className="font-semibold">{x}</span>;
   return (
     <div className="space-y-1 rounded-xl bg-muted px-4 py-3 leading-relaxed">
@@ -206,7 +206,7 @@ function Answer({ coin, mine, all }: { coin: string; mine: SourceTrade[]; all: S
         {n < ENOUGH ? <span className="text-muted-foreground">{say("With {n} or more finished trades, this also tells what works for you here.", { n: ENOUGH })}</span>
           : !works ? <span className="text-muted-foreground">{say("No side or holding time clearly works better for you here so far.")}</span> : (
             <span {...hover(() => <VersusTip title={say("Your own trades compared")} names={[capital(SIDES[works.other]()), capital(SIDES[works.better]())]} change={say("Difference")} rows={compared(works.b, works.a)} />)}>
-              <Fill parts={{ what: strong(SIDES[works.better]()), a: works.by === "avg" ? <Amount v={works.a.avg!} className="font-semibold" /> : strong(<Ltr>{pct(works.a.winRate)}</Ltr>), b: works.by === "avg" ? <Amount v={works.b.avg!} className="font-semibold" /> : strong(<Ltr>{pct(works.b.winRate)}</Ltr>), other: SIDES[works.other]() }}
+              <Fill parts={{ what: strong(SIDES[works.better]()), a: works.by === "avg" ? <Amount v={works.a.avg!} className="font-semibold" /> : strong(<Ltr>{pct(works.a.winRate)}</Ltr>), b: works.by === "avg" ? <Amount v={works.b.avg!} said={works.a.avg! >= 0} className="font-semibold" /> : strong(<Ltr>{pct(works.b.winRate)}</Ltr>), other: SIDES[works.other]() }}
                 text={works.by === "avg" ? (works.a.avg! >= 0 && works.b.avg! < 0 ? say("What works better for you here: {what}. They made {a} on average; {other} lost {b}.") : say("What works better for you here: {what}. On average {a} a trade, against {b} for {other}."))
                   : say("What works better for you here: {what}. You won {a} of them, against {b} of {other}.")} />
             </span>

@@ -8,7 +8,7 @@ import uvicorn
 from fastapi import Depends, FastAPI, Request
 from starlette.responses import Response
 
-from . import (accuracy, alerts, balance, behavior, board, calendar_year, cash_flow, check_in, coverage, days, expenses, guide, invites, market, notifications, payments, plan, positions, preferences, push, reports, review,
+from . import (accuracy, alerts, balance, behavior, board, calendar_year, cash_flow, check_in, contact, coverage, days, expenses, guide, invites, market, newsletter, notifications, payments, plan, positions, preferences, push, reports, review,
                risk, rule_test, settings, statement, strategy, trade_chart, trade_list, trade_story, trends, typed_trades)
 from .alert_sender import every_minute
 from .answers import answer
@@ -61,6 +61,8 @@ for page in (board, statement, calendar_year, days, balance, cash_flow, expenses
     app.include_router(page.router, dependencies=[Depends(not_too_many)])
 app.include_router(alerts.scheduler)
 app.include_router(invites.router)  # also for people who are still waiting
+app.include_router(contact.router)  # for everyone
+app.include_router(newsletter.router)  # for everyone
 
 
 @app.exception_handler(Refused)

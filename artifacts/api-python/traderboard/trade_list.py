@@ -9,7 +9,7 @@ from starlette.responses import Response
 from .answers import answer
 from .auth import viewer
 from .clock import Clock, iso, request_clock, to_ms
-from .currency import asked_currency
+from .currency import asked_currency, places
 from .fee_parts import add_fee_parts, total_parts
 from .money import add
 from .periods import valid_day
@@ -175,7 +175,7 @@ async def analytics(request: Request, user: str = Depends(viewer)) -> Response:
     return answer(request, {"items": items, "total": len(items)}, currency=found[1])
 
 
-def summary(trades: list[Trade]) -> dict[str, Any]:
+def summary(trades: list[Trade], decimals: int = 2) -> dict[str, Any]:
     """`trades` newest first."""
     if not trades:
         return {"stats": None}
@@ -187,7 +187,7 @@ def summary(trades: list[Trade]) -> dict[str, Any]:
     still_open = sum(t["is_open"] for t in trades)
     return {"stats": {
         "totalTrades": len(trades), "closedTrades": len(closed), "openTrades": still_open, "winners": len(wins), "losers": len(losses),
-        "totalPnl": float(fixed(gross, 2)), "totalFees": float(fixed(fees, 2)), "feeParts": total_parts(closed), "netPnl": float(fixed(gross - fees, 2)), "winRate": float(fixed(win_rate, 1)),
+        "totalPnl": float(fixed(gross, decimals)), "totalFees": float(fixed(fees, decimals)), "feeParts": total_parts(closed), "netPnl": float(fixed(gross - fees, decimals)), "winRate": float(fixed(win_rate, 1)),
         "avgWin": add(wins, "net") / len(wins) if wins else None, "avgLoss": add(losses, "net") / len(losses) if losses else None,
         "liquidated": sum(t["liquidated"] for t in trades), "avgLeverage": float(fixed(leverage, 1)),
     }}
@@ -199,4 +199,4 @@ async def narrative(request: Request, user: str = Depends(viewer)) -> Response:
     if not found:
         return not_a_filter(request)
     await add_fee_parts(request.app.state.pool, user, found[0])
-    return answer(request, summary(found[0]), currency=found[1])
+    return answer(request, summary(found[0], places(found[1])), currency=found[1])

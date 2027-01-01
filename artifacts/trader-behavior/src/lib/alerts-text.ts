@@ -1,5 +1,5 @@
 import { useI18n } from "@/lib/i18n";
-import { fill } from "./say";
+import { fill, inWords } from "./say";
 
 /** Text of the phone-alert settings (components/AlertSettings.tsx) and the check-in on the dashboard (components/CheckIn.tsx). */
 const en = {
@@ -223,7 +223,7 @@ export type AlertKey = keyof Text;
 
 export function useAlertTemplate() {
   const { lang } = useI18n();
-  const text = TEXT[lang] ?? en;
+  const text = TEXT[lang as keyof typeof TEXT] ?? inWords(en);
   return (key: AlertKey) => text[key] ?? en[key];
 }
 

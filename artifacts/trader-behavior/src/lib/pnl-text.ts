@@ -1,5 +1,5 @@
 import { useI18n } from "@/lib/i18n";
-import { fill } from "./say";
+import { fill, inWords } from "./say";
 
 /**
  * Text of the P&L Breakdown page (pages/PnlBreakdown.tsx). Habit names come from
@@ -210,7 +210,7 @@ export type PnlKey = keyof Text;
 
 export function usePnlText() {
   const { lang } = useI18n();
-  const text = TEXT[lang] ?? en;
+  const text = TEXT[lang as keyof typeof TEXT] ?? inWords(en);
   return (key: PnlKey, vars: Record<string, string | number> = {}) =>
     fill(text[key] ?? en[key], vars);
 }

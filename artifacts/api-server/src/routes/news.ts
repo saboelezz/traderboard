@@ -7,7 +7,7 @@ import { readNews } from "../lib/news";
 
 const router: IRouter = Router();
 
-const newsLang = z.enum(["en", "ar", "tr", "es", "zh", "ru", "ko"]).catch("en");
+const newsLang = z.enum(["en", "ar", "tr", "es", "zh", "ru", "ko", "fr", "pt"]).catch("en");
 
 router.get("/tba/news", async (req, res): Promise<void> => {
   const lang = newsLang.parse(req.query["lang"]);

@@ -24,11 +24,11 @@ export function ForexWelcome() {
               <li key={symbol} className="flex min-h-[4.25rem] items-center gap-4">
                 <CoinLogo symbol={symbol} size={34} />
                 <span className="min-w-0 flex-1"><bdi className="block text-lg font-semibold leading-tight">{pairTitle(symbol)}</bdi><bdi dir="ltr" className="text-sm text-white/70">{say("{n} lots", { n: lots })}</bdi></span>
-                <bdi dir="ltr" className={`text-lg font-semibold tabular-nums ${net < 0 ? "text-red-400" : "text-emerald-400"}`}>$ {Math.abs(net)}</bdi>
+                <bdi dir="ltr" className={`whitespace-nowrap text-lg font-semibold tabular-nums ${net < 0 ? "text-red-400" : "text-emerald-400"}`}>{net < 0 && "−"}$ {Math.abs(net)}</bdi>
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-sm text-white/70">{say("Example numbers. Green is a gain, red is a loss.")}</p>
+          <p className="mt-3 text-sm text-white/70">{say("Example numbers. A loss carries a minus.")}</p>
         </div>
         <div className="min-w-0 rounded-3xl border border-white/20 p-5 min-[390px]:p-7 sm:p-10">
           <h3 className="font-name text-3xl font-bold leading-tight">{say("Three steps from MetaTrader to your board")}</h3>

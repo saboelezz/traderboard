@@ -321,7 +321,7 @@ const ko = {
     marketLabel: "시장 상황",
     notesLabel: "메모",
     notesPlaceholder: "오늘 무슨 일이 있었나요? 무엇을 다르게 할 건가요? 잘된 점은?",
-    marketPlaceholder: "예: FOMC 발표일, 불안정한 시작, 강한 추세...",
+    marketPlaceholder: "예: 금리 발표일, 불안정한 시작, 강한 추세…",
     saveJournal: "일지 저장",
     saving: "저장 중…",
     journalSaved: "일지가 저장되었습니다",

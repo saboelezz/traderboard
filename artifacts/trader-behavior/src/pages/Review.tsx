@@ -14,9 +14,9 @@ import { BarRows, TipBox, TradesTip, VersusTip } from "@/components/Tips";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { slotName, tick } from "@/lib/chart-names";
-import { amt } from "@/lib/currency";
+import { signedAmt } from "@/lib/currency";
 import { LatestTrades } from "@/components/LatestTrades";
-import { useReviewSeen } from "@/components/Guide";
+import { useReviewSeen } from "@/lib/guide";
 import { around, datesOf, datesQuery, named, type DateRange } from "@/lib/dates";
 import { useI18n } from "@/lib/i18n";
 import { daysWith, useDayNames, useReviewData, type Highlight, type PatternId, type ReviewData } from "@/lib/review-data";
@@ -103,7 +103,7 @@ function Summary({ data }: { data: ReviewData }) {
         <Tile tip={tip(rx("finished"))} label={rx("finished")} value={<Sourced m="trades" name={rx("finished")}><Ltr>{count(now.finished)}</Ltr></Sourced>}
           note={<>{before(<Ltr>{count(was.finished)}</Ltr>)}{now.open > 0 && <>{hadBefore && " · "}{rx("stillOpen", { n: now.open })}</>}</>} />
         <Tile tip={tip(rx("days"))} label={rx("days")} value={<Sourced m="days" name={rx("days")}><Ltr>{now.tradingDays}</Ltr></Sourced>} note={before(<Ltr>{was.tradingDays}</Ltr>)} />
-        <Tile tip={tip(rx("fees"))} label={rx("fees")} value={<Sourced m="fees" name={rx("fees")}><Money value={-now.fees} /></Sourced>} note={before(<Ltr>{amt(was.fees)}</Ltr>)} />
+        <Tile tip={tip(rx("fees"))} label={rx("fees")} value={<Sourced m="fees" name={rx("fees")}><Money value={-now.fees} /></Sourced>} note={before(<Ltr>{signedAmt(-was.fees)}</Ltr>)} />
         {day(rx("bestDay"), data.bestDay)}
         {day(rx("worstDay"), data.worstDay)}
       </div>

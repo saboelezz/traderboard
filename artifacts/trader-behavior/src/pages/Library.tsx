@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useSearch } from "wouter";
 import { BarChart3, BrainCircuit, Compass, ExternalLink, GraduationCap, HeartPulse, Library as LibraryIcon, Search as SearchIcon, ShieldAlert, SlidersHorizontal, Sparkles, Star, Users, X, type LucideIcon } from "lucide-react";
 import { PageHead } from "@/components/Panel";
-import { ResearchTabs } from "@/pages/Research";
+import { ResearchTabs } from "@/components/ResearchTabs";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { sourceOf } from "@/components/Works";
-import { getJson } from "@/lib/get-json";
+import { habitAt } from "@/lib/habits";
 import { useI18n } from "@/lib/i18n";
-import { FOUND } from "@/lib/library-found";
+import { STREAMS, useLibrary, type Item, type Stream } from "@/lib/library";
+import { useFound } from "@/lib/library-found";
 import { useLibraryText } from "@/lib/library-text";
 import { say } from "@/lib/say";
 import { isPhone } from "@/lib/cards";
@@ -18,17 +18,8 @@ import { cn } from "@/lib/utils";
 
 /**
  * The public research library: every study and book behind TraderBoard. It starts with a question, then shows the answers in our own
- * words; the works we have not summed up are one click away. Open to everyone, signed in or not. Data: GET /api/library.
+ * words; the works we have not summed up are one click away. Open to everyone, signed in or not. Data: lib/library.ts.
  */
-
-type Stream = "strategies" | "biases" | "emotions" | "social" | "risk" | "markets" | "fixes";
-export const STREAMS: Stream[] = ["strategies", "biases", "emotions", "social", "risk", "markets", "fixes"];
-export interface Item {
-  id: string; doi: string | null; url?: string; title: string; authors: string[]; more: boolean; year: number | null; venue: string | null;
-  kind: "study" | "review" | "book"; cited: number; stream: Stream; topic: string;
-  market: "crypto" | "stocks" | "futures" | "lab" | "general"; core: boolean; found?: string; habit?: string; strategies?: string[];
-}
-interface Data { built: string; source: string; items: Item[] }
 
 const ICONS: Record<Stream, LucideIcon> = { strategies: Compass, biases: BrainCircuit, emotions: HeartPulse, social: Users, risk: ShieldAlert, markets: BarChart3, fixes: Sparkles };
 const PAGE = isPhone() ? 8 : 20;
@@ -44,9 +35,6 @@ const readSearch = (x: unknown): Search | null => {
 const inStream = (i: Item, s: string) => s === "all" || i.stream === s || (s === "strategies" && !!i.strategies);
 const inTopic = (i: Item, t: string) => t === "all" || i.topic === t || !!i.strategies?.some(s => t === `st_${s}`);
 
-export function useLibrary() {
-  return useQuery<Data>({ queryKey: ["library"], queryFn: () => getJson("/api/library"), staleTime: 3_600_000 });
-}
 
 /** `open` for visitors who are not signed in: the library stands alone. */
 export default function Library({ open }: { open?: boolean }) {
@@ -186,12 +174,12 @@ export default function Library({ open }: { open?: boolean }) {
 
 /** What it found, in our words, then the work itself. Its subject and its habit lead on. */
 function Row({ i, open, onTopic }: { i: Item; open?: boolean; onTopic: (topic: string) => void }) {
-  const { lang } = useI18n();
+  const found = useFound();
   const lx = useLibraryText();
   const chip = "rounded-full border border-border px-2 py-px";
   return (
     <article className="px-4 py-3.5">
-      {i.found && <p className="mb-1 flex items-start gap-2 leading-relaxed"><Star role="img" aria-label={lx("core")} className="mt-1.5 h-3.5 w-3.5 shrink-0 fill-amber-500 text-amber-500" /><span>{FOUND[lang]?.[i.found] ?? i.found}</span></p>}
+      {i.found && <p className="mb-1 flex items-start gap-2 leading-relaxed"><Star role="img" aria-label={lx("core")} className="mt-1.5 h-3.5 w-3.5 shrink-0 fill-amber-500 text-amber-500" /><span>{found(i.found)}</span></p>}
       <div className={cn(i.found && "ps-[22px]")}>
         <a href={sourceOf(i)} target="_blank" rel="noreferrer" dir="ltr" className={cn("group block text-start leading-snug", i.found ? "text-sm" : "font-medium")}>
           <span className="text-primary group-hover:underline">{i.title}</span><ExternalLink aria-label={lx(i.doi || i.url ? "open" : "scholar")} className="ms-1 inline h-3 w-3 align-[-1px] text-primary" />
@@ -201,8 +189,7 @@ function Row({ i, open, onTopic }: { i: Item; open?: boolean; onTopic: (topic: s
           <button type="button" onClick={() => onTopic(i.topic)} className={cn(chip, "tap font-medium text-foreground hover:border-primary/60")}>{lx(`t_${i.topic}`)}</button>
           {i.market !== "general" && <span className={chip}>{lx(`m_${i.market}`)}</span>}
           {i.kind !== "study" && <span className={chip}>{i.kind === "book" ? say("Book") : say("Review")}</span>}
-          {i.habit && open && <span className={chip}>{lx("habitLink", { h: lx(`h_${i.habit}`) })}</span>}
-          {i.habit && !open && <Link href={`/research?habit=${i.habit}`} className="rounded-full border border-primary/40 bg-primary/5 px-2 py-px text-primary hover:underline">{lx("habitLink", { h: lx(`h_${i.habit}`) })}</Link>}
+          {i.habit && <Link href={open ? `/habits/${habitAt(i.habit)?.at ?? ""}` : `/research?habit=${i.habit}`} className="rounded-full border border-primary/40 bg-primary/5 px-2 py-px text-primary hover:underline">{lx("habitLink", { h: lx(`h_${i.habit}`) })}</Link>}
           {i.cited > 0 && <span>{lx("cited", { n: i.cited.toLocaleString("en-US") })}</span>}
         </div>
       </div>

@@ -15,7 +15,7 @@ import { netBy, StepBars, stepsFor, type Steps } from "@/components/Steps";
 import { SplitTip, TipBox, TradesTip } from "@/components/Tips";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { amt, amtShort, bare, displayCurrency, numberStyle, tinted } from "@/lib/currency";
+import { amt, amtShort, displayCurrency, longAmounts, tinted, withMinus } from "@/lib/currency";
 import { getJson } from "@/lib/get-json";
 import { useI18n } from "@/lib/i18n";
 import { say, shortYear, spanText, when, percent } from "@/lib/say";
@@ -45,7 +45,7 @@ const tone = (n: number) => (n > 0 ? "text-emerald-600 dark:text-emerald-400" : 
 const Num = ({ children, className }: { children: ReactNode; className?: string }) => <bdi dir="ltr" className={cn("tabular-nums", className)}>{children}</bdi>;
 
 const rateTone = (r: number | null) => (r == null || r === 0 ? "" : r > 0 ? GAIN : OUT);
-const rateText = (r: number | null) => (r == null ? "-" : percent(Math.abs(r * 100).toFixed(2)));
+const rateText = (r: number | null) => (r == null ? "-" : withMinus(r, percent(Math.abs(r * 100).toFixed(2))));
 
 /** All the figures of one group of trades. */
 interface Stats {
@@ -179,7 +179,7 @@ export function StrategiesView({ from, to, q, set, onDates }: { from: string; to
 
       <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="min-w-0 space-y-3">
-          <div className={cn("grid gap-1.5", numberStyle() === "short" ? "grid-cols-4 lg:grid-cols-7" : "grid-cols-4 *:first:col-span-2")}>
+          <div className={cn("grid gap-1.5", longAmounts() ? "grid-cols-12 [&>:nth-child(-n+3)]:col-span-4 [&>:nth-child(n+4)]:col-span-3" : "grid-cols-4 lg:grid-cols-7")}>
             {([
               ["net", tx("net"), <Num className={cn("font-bold", tone(total.net))}>{full$(total.net)}</Num>],
               ["gross", tx("gross"), <Num className={tone(total.gross)}>{full$(total.gross)}</Num>],
@@ -188,7 +188,7 @@ export function StrategiesView({ from, to, q, set, onDates }: { from: string; to
               ["winRate", tx("winRate"), <Num>{percent(Math.round(total.winRate * 100))}</Num>],
               ["factor", tx("pf"), <Num>{pfText(total)}</Num>],
             ] as [MeasureKey, string, ReactNode][]).map(([m, l, v]) => (
-              <div key={l} className="min-w-0 rounded-lg border border-border bg-card px-2.5 py-1.5"><div className="text-[10px] text-muted-foreground">{l}</div><div className="truncate text-sm"><Of s={total} m={m} name={l}>{v}</Of></div></div>
+              <div key={l} className="min-w-0 rounded-lg border border-border bg-card px-2.5 py-1.5"><div className="text-[10px] text-muted-foreground">{l}</div><div className="text-sm max-md:text-[13px] max-md:[overflow-wrap:anywhere] md:truncate"><Of s={total} m={m} name={l}>{v}</Of></div></div>
             ))}
             <div className="min-w-0 rounded-lg border border-border bg-card px-2.5 py-1.5" {...rateTip(total)}><div className="text-[10px] text-muted-foreground">{say("On money used")}</div><div className="truncate text-sm"><Num className={rateTone(total.rate)}>{rateText(total.rate)}</Num></div></div>
           </div>
@@ -196,7 +196,7 @@ export function StrategiesView({ from, to, q, set, onDates }: { from: string; to
             ? <p className="rounded-lg bg-muted px-3 py-2 text-xs">{say("None of these trades has a strategy tag yet. Open a trade and add one, and this page will show which strategy makes your assets grow.")}</p>
             : <p className="text-[11px] text-muted-foreground">{tx("multiTag")}</p>)}
           {groups.length === 0 ? <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">{tx("noMatch")}</p> : <>
-            {groups.length > 1 && (won || lost) && <div className="flex flex-wrap gap-2">{won && chip(won, say("Earned most"))}{lost && chip(lost, say("Cost most"))}</div>}
+            {groups.length > 1 && (won || lost) && <div className="flex flex-wrap gap-2">{won && chip(won, say("Earned most"))}{lost && chip(lost, say("Toughest"))}</div>}
             <Growth groups={groups} all={trades} steps={steps} />
             <GroupTable groups={groups} steps={steps} sel={sel} sort={sort} onSort={s => set({ sort: s })} onPick={pick} />
           </>}
@@ -313,7 +313,7 @@ function GroupTable({ groups, steps, sel, sort, onSort, onPick }: { groups: Stat
             <td className={cn(td, "hidden @lg:table-cell")}><Of s={g} m="fees" name={tx("fees")}><Num className={OUT}>{acct(-g.fees)}</Num></Of></td>
             <td className={cn(td, "hidden @md:table-cell")}><Of s={g} m="factor" name={tx("pf")}><Num>{pfText(g)}</Num></Of></td>
             <td className={cn(td, "hidden @2xl:table-cell")}><Of s={g} m="avg" name={tx("exp")}><Num className={tone(g.exp)}>{full$(g.exp)}</Num></Of></td>
-            <td className={cn(td, "hidden @3xl:table-cell")} {...rateTip(g)}><Num>{bare(amtShort(g.volume))}</Num></td>
+            <td className={cn(td, "hidden @3xl:table-cell")} {...rateTip(g)}><Num>{amtShort(g.volume)}</Num></td>
             <td className={cn(td, "hidden @3xl:table-cell")} {...rateTip(g)}><Num className={rateTone(g.rate)}>{rateText(g.rate)}</Num></td>
           </tr>
         ))}</tbody>

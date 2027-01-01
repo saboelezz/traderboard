@@ -1,5 +1,5 @@
 import { useI18n } from "@/lib/i18n";
-import { fill } from "./say";
+import { fill, inWords } from "./say";
 
 /**
  * Text of the research library (pages/Library.tsx), the About page (pages/About.tsx) and the
@@ -45,8 +45,8 @@ const en = {
   h_held_losers: "Holding losers", h_bigger_after_loss: "Bigger after a loss", h_quick_after_loss: "Trading again soon after a loss", h_busy_days: "Busy days",
   h_late_night: "Late-night trades", h_chasing: "Buying after a jump", h_lottery: "Lottery-like coins",
   aboutTitle: "About TraderBoard",
-  aboutIntro: "TraderBoard helps crypto traders stop losing to their emotions. It reads your own trades and shows, in money, which habits cost you, so you can change them.",
-  aboutPoints: "No buy or sell signals, and no market charts. | Every habit is measured against your own history, not a fixed rule. | Every habit rests on published research, listed below.",
+  aboutIntro: "TraderBoard helps traders stop losing to their emotions. It reads your own trades and shows, in money, which habits cost you, so you can change them.",
+  aboutPoints: "No trading signals, and no advice to buy or sell. | Every habit is measured against your own history, not a fixed rule. | Every habit rests on published research, listed below.",
   resTitle: "Resources", resText: "The research TraderBoard is built on, open to everyone.",
   resTotal: "Works in the library", resCore: "Summed up by us", resCrypto: "About crypto", resBooks: "Books",
   openLibrary: "Open the research library", openHabits: "How each habit is measured",
@@ -97,8 +97,8 @@ const ar: Translated = {
   h_held_losers: "التمسك بالخاسرة", h_bigger_after_loss: "أكبر بعد خسارة", h_quick_after_loss: "الرجوع للتداول بسرعة بعد الخسارة", h_busy_days: "الأيام المزدحمة",
   h_late_night: "صفقات آخر الليل", h_chasing: "الشراء بعد قفزة", h_lottery: "عملات تشبه اليانصيب",
   aboutTitle: "عن TraderBoard",
-  aboutIntro: "يساعد TraderBoard متداولي العملات الرقمية على ألا تخسّرهم مشاعرهم. يقرأ صفقاتك ويبيّن لك بالمال أي العادات تكلّفك، لتتمكن من تغييرها.",
-  aboutPoints: "لا توصيات شراء أو بيع، ولا رسوم بيانية للسوق. | كل عادة تُقاس مقارنةً بتاريخك أنت، لا بقاعدة ثابتة. | كل عادة تستند إلى أبحاث منشورة، مذكورة في الأسفل.",
+  aboutIntro: "يساعد TraderBoard المتداولين على ألا تخسّرهم مشاعرهم. يقرأ صفقاتك ويبيّن لك بالمال أي العادات تكلّفك، لتتمكن من تغييرها.",
+  aboutPoints: "لا إشارات تداول، ولا نصائح بالشراء أو البيع. | كل عادة تُقاس مقارنةً بتاريخك أنت، لا بقاعدة ثابتة. | كل عادة تستند إلى أبحاث منشورة، مذكورة في الأسفل.",
   resTitle: "المصادر", resText: "الأبحاث التي بُني عليها TraderBoard، متاحة للجميع.",
   resTotal: "الأعمال في المكتبة", resCore: "لخّصناها لك", resCrypto: "عن العملات الرقمية", resBooks: "كتب",
   openLibrary: "افتح مكتبة الأبحاث", openHabits: "كيف تُقاس كل عادة",
@@ -194,8 +194,8 @@ const tr: Translated = {
   h_held_losers: "Zararı taşımak", h_bigger_after_loss: "Zarardan sonra daha büyük", h_quick_after_loss: "Zarardan kısa süre sonra yeniden işlem yapmak", h_busy_days: "Yoğun günler",
   h_late_night: "Gece geç saat işlemleri", h_chasing: "Sıçramadan sonra almak", h_lottery: "Piyangoya benzeyen coinler",
   aboutTitle: "TraderBoard hakkında",
-  aboutIntro: "TraderBoard, kripto yatırımcılarının duygularına yenik düşüp kaybetmeye son vermesine yardım eder. Kendi işlemlerini okur ve hangi alışkanlıkların sana neye mal olduğunu para olarak gösterir; böylece onları değiştirebilirsin.",
-  aboutPoints: "Al veya sat sinyali yok, piyasa grafiği yok. | Her alışkanlık sabit bir kurala göre değil, kendi geçmişine göre ölçülür. | Her alışkanlık, aşağıda listelenen yayımlanmış araştırmalara dayanır.",
+  aboutIntro: "TraderBoard, yatırımcıların duygularına yenik düşüp kaybetmeye son vermesine yardım eder. Kendi işlemlerini okur ve hangi alışkanlıkların sana neye mal olduğunu para olarak gösterir; böylece onları değiştirebilirsin.",
+  aboutPoints: "İşlem sinyali yok, al ya da sat tavsiyesi yok. | Her alışkanlık sabit bir kurala göre değil, kendi geçmişine göre ölçülür. | Her alışkanlık, aşağıda listelenen yayımlanmış araştırmalara dayanır.",
   resTitle: "Kaynaklar", resText: "TraderBoard'un dayandığı araştırmalar, herkese açık.",
   resTotal: "Kütüphanedeki eserler", resCore: "Bizim özetlediklerimiz", resCrypto: "Kripto hakkında", resBooks: "Kitaplar",
   openLibrary: "Araştırma kütüphanesini aç", openHabits: "Her alışkanlık nasıl ölçülür",
@@ -242,8 +242,8 @@ const zh: Translated = {
   h_held_losers: "死扛亏损", h_bigger_after_loss: "亏损后加大仓位", h_quick_after_loss: "亏损后马上再交易", h_busy_days: "交易频繁的日子",
   h_late_night: "深夜交易", h_chasing: "暴涨后买入", h_lottery: "彩票型币",
   aboutTitle: "关于 TraderBoard",
-  aboutIntro: "TraderBoard 帮助加密交易者不再被情绪拖累而亏钱。它读取你自己的交易，用金额显示哪些习惯让你亏损，让你能够改变它们。",
-  aboutPoints: "没有买卖信号，也没有行情图表。| 每个习惯都与你自己的历史相比，而不是固定规则。| 每个习惯都有已发表的研究支持，见下方。",
+  aboutIntro: "TraderBoard 帮助交易者不再被情绪拖累而亏钱。它读取你自己的交易，用金额显示哪些习惯让你亏损，让你能够改变它们。",
+  aboutPoints: "没有交易信号，也没有买卖建议。| 每个习惯都与你自己的历史相比，而不是固定规则。| 每个习惯都有已发表的研究支持，见下方。",
   resTitle: "资源", resText: "TraderBoard 所依据的研究，向所有人开放。",
   resTotal: "资料库中的作品", resCore: "我们精读过", resCrypto: "关于加密货币", resBooks: "书籍",
   openLibrary: "打开研究资料库", openHabits: "每个习惯如何衡量",
@@ -336,8 +336,8 @@ const ru: Translated = {
   h_held_losers: "Удержание убыточных", h_bigger_after_loss: "Крупнее после убытка", h_quick_after_loss: "Снова в сделку сразу после убытка", h_busy_days: "Загруженные дни",
   h_late_night: "Ночные сделки", h_chasing: "Покупка после скачка", h_lottery: "«Лотерейные» монеты",
   aboutTitle: "О TraderBoard",
-  aboutIntro: "TraderBoard помогает криптотрейдерам перестать терять деньги из-за эмоций. Он читает ваши сделки и показывает в деньгах, какие привычки вам дорого обходятся, чтобы вы могли их изменить.",
-  aboutPoints: "Никаких сигналов на покупку или продажу и никаких графиков рынка. | Каждая привычка сравнивается с вашей собственной историей, а не с жёстким правилом. | Каждая привычка опирается на опубликованные исследования — они ниже.",
+  aboutIntro: "TraderBoard помогает трейдерам перестать терять деньги из-за эмоций. Он читает ваши сделки и показывает в деньгах, какие привычки вам дорого обходятся, чтобы вы могли их изменить.",
+  aboutPoints: "Никаких торговых сигналов и советов купить или продать. | Каждая привычка сравнивается с вашей собственной историей, а не с жёстким правилом. | Каждая привычка опирается на опубликованные исследования — они ниже.",
   resTitle: "Ресурсы", resText: "Исследования, на которых построен TraderBoard, открыты для всех.",
   resTotal: "Работ в библиотеке", resCore: "Прочитано нами внимательно", resCrypto: "О крипто", resBooks: "Книги",
   openLibrary: "Открыть библиотеку исследований", openHabits: "Как измеряется каждая привычка",
@@ -430,8 +430,8 @@ const es: Translated = {
   h_held_losers: "Mantener perdedoras", h_bigger_after_loss: "Más grande tras una pérdida", h_quick_after_loss: "Volver a operar justo tras perder", h_busy_days: "Días con mucha actividad",
   h_late_night: "Operaciones de madrugada", h_chasing: "Comprar tras un salto", h_lottery: "Monedas lotería",
   aboutTitle: "Acerca de TraderBoard",
-  aboutIntro: "TraderBoard ayuda a los traders de cripto a dejar de perder por sus emociones. Lee tus propias operaciones y muestra, en dinero, qué hábitos te cuestan, para que puedas cambiarlos.",
-  aboutPoints: "Sin señales de compra o venta y sin gráficos de mercado. | Cada hábito se mide frente a tu propio historial, no frente a una regla fija. | Cada hábito se apoya en investigación publicada, listada abajo.",
+  aboutIntro: "TraderBoard ayuda a los traders a dejar de perder por sus emociones. Lee tus propias operaciones y muestra, en dinero, qué hábitos te cuestan, para que puedas cambiarlos.",
+  aboutPoints: "Sin señales de trading y sin consejos de compra o venta. | Cada hábito se mide frente a tu propio historial, no frente a una regla fija. | Cada hábito se apoya en investigación publicada, listada abajo.",
   resTitle: "Recursos", resText: "La investigación en la que se basa TraderBoard, abierta a todos.",
   resTotal: "Obras en la biblioteca", resCore: "Leídos a fondo por nosotros", resCrypto: "Sobre cripto", resBooks: "Libros",
   openLibrary: "Abrir la biblioteca de investigación", openHabits: "Cómo se mide cada hábito",
@@ -633,8 +633,8 @@ const ko: Translated = {
   h_chasing: "급등 후 매수",
   h_lottery: "복권 같은 코인",
   aboutTitle: "TraderBoard 소개",
-  aboutIntro: "TraderBoard는 암호화폐 트레이더가 감정 때문에 잃지 않도록 돕습니다. 내 거래를 읽고 어떤 습관이 얼마의 손해를 주는지 금액으로 보여주어 바꿀 수 있게 합니다.",
-  aboutPoints: "매수·매도 신호도, 시장 차트도 없습니다. | 모든 습관은 정해진 기준이 아니라 나의 기록과 비교합니다. | 모든 습관은 아래의 발표된 연구에 근거합니다.",
+  aboutIntro: "TraderBoard는 트레이더가 감정 때문에 잃지 않도록 돕습니다. 내 거래를 읽고 어떤 습관이 얼마의 손해를 주는지 금액으로 보여주어 바꿀 수 있게 합니다.",
+  aboutPoints: "매매 신호도, 사거나 팔라는 조언도 없습니다. | 모든 습관은 정해진 기준이 아니라 나의 기록과 비교합니다. | 모든 습관은 아래의 발표된 연구에 근거합니다.",
   resTitle: "자료",
   resText: "TraderBoard의 바탕이 된 연구를 누구나 볼 수 있습니다.",
   resTotal: "자료실의 자료",
@@ -664,7 +664,7 @@ export type LibraryKey = keyof Text;
 
 export function useLibraryText() {
   const { lang } = useI18n();
-  const text = TEXT[lang as keyof typeof TEXT] ?? en;
+  const text = TEXT[lang as keyof typeof TEXT] ?? inWords(en);
   /** Unknown keys (a topic added later) fall back to English, then to the key itself. */
   return (k: string, vars: Record<string, string | number> = {}) =>
     fill((text as Record<string, string>)[k] ?? (en as Record<string, string>)[k] ?? k, vars);

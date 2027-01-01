@@ -23,7 +23,12 @@ ADMIN_EMAILS = {e.strip().lower() for e in os.environ.get("ADMIN_EMAILS", "").sp
 # How many people can be in before invitation codes stop working. The owner can always let in more.
 BETA_PLACES = int(os.environ.get("BETA_PLACES", "100"))
 DOMAIN = os.environ.get("DOMAIN", "traderboard.io")
-# The mailbox that writes "your place is ready". Without it the Admin page offers to write by hand.
+# A copy of the site on someone's own computer. There the letters to our mailbox are written into the log.
+AT_HOME = DOMAIN.split(":")[0] == "localhost"
+# Where messages from the Contact page and the Feedback button arrive (contact.py), and a note about every new subscriber (newsletter.py).
+# The site never gives it away; the address on the About page stands in trader-behavior/src/lib/company.ts.
+CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "").strip()
+# The mailbox that sends those messages and writes "your place is ready". Without it the Contact page and the newsletter are closed, and the Admin page offers to write by hand.
 SMTP_HOST = os.environ.get("SMTP_HOST", "smtp.hostinger.com")
 SMTP_PORT = int(os.environ.get("SMTP_PORT", "465"))
 SMTP_USER = os.environ.get("SMTP_USER", "")

@@ -7,7 +7,7 @@ import BoardResults from "@/components/BoardResults";
 import BoardControls, { NO_FILTER, isFiltered, useBoardFilter, useCompare, type BoardFilter, type Choices, type Compare } from "@/components/BoardControls";
 import { Label as Explain } from "@/components/Info";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useGuide } from "@/components/Guide";
+import { useGuide } from "@/lib/guide";
 import { useEarly } from "@/components/HabitCheck";
 import { LatestTrades } from "@/components/LatestTrades";
 import { cardsUpTo } from "@/lib/dates";
@@ -98,7 +98,8 @@ const money = (n: number, _sign = true) =>
 export const pct = (r: number | null) => (r == null ? "-" : percent(Math.round(r * 100)));
 const tone = (n: number | null | undefined) => (n == null || Math.abs(n) < LEAST ? "" : n > 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400");
 export const Ltr = ({ children, className }: { children: ReactNode; className?: string }) => <bdi dir="ltr" className={cn("tabular-nums", className)}>{children}</bdi>;
-export const Money = ({ v, className }: { v: number | null; className?: string }) => <Ltr className={cn(tone(v), className)}>{v == null ? "-" : money(v)}</Ltr>;
+/** `said`: the words beside it already say it is a loss, so it needs no minus. */
+export const Money = ({ v, said, className }: { v: number | null; said?: boolean; className?: string }) => <Ltr className={cn(tone(v), className)}>{v == null ? "-" : money(said ? Math.abs(v) : v)}</Ltr>;
 
 const Sentence = ({ k, parts }: { k: BoardKey; parts: Record<string, ReactNode> }) => <Fill text={useBoardTemplate()(k)} parts={parts} />;
 
@@ -113,6 +114,19 @@ export function useTileDates() {
   }, [lang]);
 }
 
+/** The numbers of the cards. */
+function useNumbers(ids: string[], compare: Compare, filter: BoardFilter) {
+  const query = new URLSearchParams({ tiles: ids.join(","), compare, ...filter }).toString();
+  return useQuery<{ today: string; tiles: Tile[]; choices?: Choices }>({
+    queryKey: ["board", query],
+    queryFn: () => getJson(`/api/board?${query}`),
+    staleTime: 30_000,
+    placeholderData: prev => prev,
+  });
+}
+/** Asks for them before the board is there to show them (pages/Dashboard.tsx). */
+export function useBoardAhead(): void { useNumbers(useTileChoice()[0], useCompare()[0], useBoardFilter()[0]); }
+
 export default function MoneyBoard() {
   const tx = useBoardText();
   const [ids, setIds, visit] = useTileChoice();
@@ -120,13 +134,7 @@ export default function MoneyBoard() {
   const [filter, setFilter] = useBoardFilter();
   const [compare, setCompare] = useCompare();
   const view = useDensity();
-  const query = new URLSearchParams({ tiles: ids.join(","), compare, ...filter }).toString();
-  const { data, isLoading, isError, refetch } = useQuery<{ today: string; tiles: Tile[]; choices?: Choices }>({
-    queryKey: ["board", query],
-    queryFn: () => getJson(`/api/board?${query}`),
-    staleTime: 30_000,
-    placeholderData: prev => prev,
-  });
+  const { data, isLoading, isError, refetch } = useNumbers(ids, compare, filter);
   const choose = (i: number, id: string) => { const next = [...ids]; next[i] = id; setIds(next); setOpen(i); };
   // On a phone the tiles scroll sideways: start at the open one, not at an empty "today".
   const row = useRef<HTMLDivElement>(null);
@@ -218,7 +226,7 @@ export function Before({ tile, compare, className }: { tile: Tile; compare: Comp
     ))}>
       <div>{compare === "year" ? <>{say("Same dates last year")}: {before}</>
         : <Sentence k={!tile.partial ? "before" : tile.key === "month" ? "sameDays" : "sameBefore"} parts={{ v: before }} />}</div>
-      {change != null && Math.abs(change) >= LEAST && <div>{say(change > 0 ? "Better by" : "Worse by")} <Money v={change} /></div>}
+      {change != null && Math.abs(change) >= LEAST && <div>{say(change > 0 ? "Better by" : "Worse by")} <Money v={change} said /></div>}
     </div>
   );
 }
@@ -235,16 +243,17 @@ function TileCard({ tile, head, active, today, compare, filter, filtered, onChoo
     <SourceScope from={t.finished ? tile.from : ""} to={tile.to} where={whereOf(filter)}>
     <div data-open={active} {...hover(() => <PeriodTip tile={tile} title={tileName(tx, tile)} sub={dates(tile.from, tile.to)} filter={filter} />)} className={cn("snap-start shrink-0 w-[78%] sm:w-[46%] lg:w-[31%] xl:w-auto rounded-xl border bg-card overflow-hidden flex flex-col transition-shadow",
       active ? "border-primary ring-2 ring-primary/30 shadow-md" : "border-border")}>
-      <div className={cn("px-4 py-3 text-white", head)}>
+      {/* Five cards on a small laptop leave each one little room: less space at the sides keeps the long names of some languages whole. */}
+      <div className={cn("px-4 py-3 text-white xl:max-[1399px]:px-3 xl:max-[1399px]:[&_button_*]:text-sm", head)}>
         <PeriodSelect tile={tile} today={today} onChoose={onChoose} />
       </div>
-      <div className="p-4 space-y-3 flex-1">
+      <div className="p-4 space-y-3 flex-1 xl:max-[1399px]:px-3">
         <div>
           <div className="text-xs text-muted-foreground"><Explain term="netPnl">{tx("result")}</Explain></div>
           <Sourced m="net" name={tx("result")} className="block w-fit text-2xl font-bold"><Money v={t.finished ? t.net : null} /></Sourced>
           <Before tile={tile} compare={compare} className="text-[11px] leading-4 mt-0.5 min-h-8" />
         </div>
-        <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm border-t border-border pt-3">
+        <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm border-t border-border pt-3 xl:max-[1399px]:gap-x-1.5 xl:max-[1399px]:[&_[data-info]]:p-0">
           <div><dt className="text-[11px] text-muted-foreground">{tx("trades")}</dt><dd><Sourced m="trades" name={tx("trades")}><Ltr>{t.finished}</Ltr></Sourced></dd></div>
           <div><dt className="text-[11px] text-muted-foreground"><Explain term="winRate">{tx("winRate")}</Explain></dt><dd><Sourced m="winRate" name={tx("winRate")}><Ltr>{pct(t.winRate)}</Ltr></Sourced></dd></div>
           <div><dt className="text-[11px] text-muted-foreground"><Explain term="fees">{tx("fees")}</Explain></dt><dd><Sourced m="fees" name={tx("fees")}><Money v={t.finished ? -t.fees : null} /></Sourced></dd></div>

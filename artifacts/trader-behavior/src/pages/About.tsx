@@ -1,13 +1,17 @@
-import { COMPANY } from "@/lib/company";
+import { useAuth } from "@clerk/react";
+import { linkTo } from "@/lib/address";
+import { COMPANY, SUPPORT_EMAIL } from "@/lib/company";
+import { inExample } from "@/lib/example";
+import { canWrite } from "@/lib/runtime-config";
 import { say } from "@/lib/say";
 import { Link } from "wouter";
-import { BookOpen, GraduationCap, Library as LibraryIcon, ShieldCheck } from "lucide-react";
+import { ArrowRight, BookOpen, GraduationCap, Library as LibraryIcon, Mail, Mails, ShieldCheck } from "lucide-react";
 import { useLibraryText } from "@/lib/library-text";
-import { STREAMS, useLibrary } from "@/pages/Library";
+import { STREAMS, useLibrary } from "@/lib/library";
 
 /** About TraderBoard, with the research it rests on (Resources). Open to everyone. */
 export default function About() {
-  const lx = useLibraryText();
+  const lx = useLibraryText(), { isSignedIn } = useAuth();
   const { data } = useLibrary();
   const items = data?.items ?? [];
   const count = (f: (i: (typeof items)[number]) => boolean) => items.filter(f).length;
@@ -24,6 +28,21 @@ export default function About() {
           ))}
         </ul>
       </section>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <section className="rounded-xl border border-border bg-card p-4">
+          <h2 className="flex items-center gap-2 font-semibold"><Mail className="h-4 w-4 text-primary" aria-hidden />{say("Contact us")}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{say("Questions, ideas, or something that doesn’t work? Write to us, and we’ll answer you by email.")}</p>
+          <a href={`mailto:${SUPPORT_EMAIL}`} dir="ltr" className="mt-1 inline-flex min-h-10 items-center text-sm font-semibold text-primary hover:underline">{SUPPORT_EMAIL}</a>
+        </section>
+        {canWrite && (
+          <section className="rounded-xl border border-border bg-card p-4">
+            <h2 className="flex items-center gap-2 font-semibold"><Mails className="h-4 w-4 text-primary" aria-hidden />{say("Newsletter")}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{say("What’s new in TraderBoard, and what studies say about trading habits. Now and then by email, and never trading signals.")}</p>
+            <a href={linkTo("/newsletter")} className="mt-1 inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-primary hover:underline">{say("Subscribe")}<ArrowRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden /></a>
+          </section>
+        )}
+      </div>
 
       <section id="resources" className="rounded-xl border border-border bg-card p-4 space-y-4">
         <div>
@@ -51,7 +70,8 @@ export default function About() {
         </div>
         <div className="flex flex-wrap gap-4 text-sm">
           <Link href="/library" className="inline-flex items-center gap-1.5 text-primary hover:underline"><LibraryIcon className="h-4 w-4" />{lx("openLibrary")}</Link>
-          <Link href="/research" className="inline-flex items-center gap-1.5 text-primary hover:underline"><GraduationCap className="h-4 w-4" />{lx("openHabits")}</Link>
+          {/* A page of members: a visitor would be asked to sign in. */}
+          {(inExample || isSignedIn) && <Link href="/research" className="inline-flex items-center gap-1.5 text-primary hover:underline"><GraduationCap className="h-4 w-4" />{lx("openHabits")}</Link>}
         </div>
       </section>
     </div>

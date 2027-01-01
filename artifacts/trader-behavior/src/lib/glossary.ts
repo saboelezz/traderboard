@@ -1,9 +1,4 @@
-import ar from "./glossary-text/ar";
-import es from "./glossary-text/es";
-import zh from "./glossary-text/zh";
-import ru from "./glossary-text/ru";
-import ko from "./glossary-text/ko";
-import tr from "./glossary-text/tr";
+import { inWords, othersIn } from "./say";
 
 /**
  * Plain-language explanations behind the ⓘ buttons (components/Info.tsx).
@@ -31,12 +26,12 @@ export const GLOSSARY = {
   derivatives: { title: "Derivatives", text: "Contracts that follow a coin's price, such as futures, without owning the coin. Spot means you bought the coin itself.", link: investopedia("d/derivative") },
   leverage: { title: "Leverage", text: "Trading with more than your own money. 5× means each $\u00a01 of yours controls $\u00a05.", example: "At 5×, a 2% price move changes your money by about 10%, up or down.", read: "It makes wins and losses bigger by the same amount.", link: investopedia("l/leverage") },
   margin: { title: "Margin used", text: "Your own money set aside to hold the trade.", example: "A $\u00a01,000 position at 10× leverage uses about $\u00a0100 of margin.", link: investopedia("m/margin") },
-  funding: { title: "Funding fee", text: "Not a fee of the exchange, but a small payment between long and short traders on perpetual futures, usually every few hours. Sometimes you pay it, sometimes you receive it.", read: "Red is what you paid, green what you received. It is already part of the trade's net result, and it adds up when you hold a trade for days.", link: wiki("Perpetual_futures") },
+  funding: { title: "Funding fee", text: "Not a fee of the exchange, but a small payment between long and short traders on perpetual futures, usually every few hours. Sometimes you pay it, sometimes you receive it.", read: "With a minus you paid it, without one you received it. It is already part of the trade's net result, and it adds up when you hold a trade for days.", link: wiki("Perpetual_futures") },
   feesShare: { title: "Fees share", text: "The trade's fees compared with its result before fees.", example: "$\u00a05 of fees on a $\u00a020 gain is 25%." },
   bestPoint: { title: "Best point while open", text: "The most this trade was ahead at any moment before you closed it.", read: "If it is far above your final result, the trade gave back profit before the close." },
   worstPoint: { title: "Low point while open", text: "The most this trade was behind at any moment before you closed it.", read: "It shows how far the trade dipped on the way to its final result." },
   keptOfBest: { title: "Kept of the best", text: "How much of the trade's best point was still there when you closed.", example: "It was $\u00a0100 ahead at its best and you closed with $\u00a060: you kept 60%.", read: "Nobody closes at the best point every time. Look at the pattern over many trades." },
-  yourNormal: { title: "Compared with your normal", text: "This trade next to your own trades from the last 90 days: size, time held, hour of the day and number of trades that day.", read: "A red dot marks something far from your usual. Unusual trades are worth a second look." },
+  yourNormal: { title: "Compared with your normal", text: "This trade next to your own trades from the last 90 days: size, time held, hour of the day and number of trades that day.", read: "An exclamation mark shows something far from your usual. Unusual trades are worth a second look." },
   drawdown: { title: "Deepest fall", text: "The biggest drop from your best total so far to a later low. It is also called drawdown.", example: "You were up $\u00a0500, then fell to $\u00a0200: the fall is $\u00a0300.", read: "It shows how hard a bad stretch can hit, which one losing trade does not.", link: investopedia("d/drawdown") },
   losingStreak: { title: "Losing streak", text: "How many trades in a row lost money.", read: "Streaks happen to everyone, even with a good method. The danger is trading bigger to win it back." },
   biggestTrades: { title: "Your biggest trades", text: "Your largest tenth of trades, compared with your usual size.", read: "If the biggest trades do worse than the rest, size is hurting you more than your choice of trades." },
@@ -46,7 +41,7 @@ export const GLOSSARY = {
   cvar95: { title: "Expected shortfall (95%)", text: "The average of your toughest 5% of results.", read: "It answers: at the hardest times, how much is usually lost?", link: investopedia("c/conditional_value_at_risk") },
   stdDev: { title: "Standard deviation", text: "How far your results usually land from your average.", read: "A big number means your results swing a lot.", link: investopedia("s/standarddeviation") },
   disciplineScore: { title: "Discipline score", text: "100 means no sign of the costly habits in these dates. It goes down as signs of them show up, such as trading bigger after a loss.", read: "It is an estimate, so a likely range is shown with it. With few trades there is no score." },
-  riskHealth: { title: "Risk health", text: "Four simple checks worth 25 points each: how far you are below your best point, your losing streak, oversized trades, and your win rate against what you need to break even.", read: "Green gives full points and amber gives half." },
+  riskHealth: { title: "Risk health", text: "Four simple checks worth 25 points each: how far you are below your best point, your losing streak, oversized trades, and your win rate against what you need to break even.", read: "A check in good shape gives full points, one that is close gives half." },
   likelyRange: { title: "Likely range", text: "The true figure is probably somewhere between these two numbers. We only see some of your trades, so one exact number would claim too much.", example: "A score of 70 with a range of 55 to 85 means anything from 55 to 85 would fit your trades.", read: "More trades make the range narrower." },
   holdLosers: { title: "Holding losing trades longer", text: "We compare how long you kept losing trades open with how long you kept winning ones.", example: "65% means that in 65 of 100 comparisons, the losing trade was held longer. 50% means no difference.", read: "Waiting for a loss to come back is a common reason. A plan with wide stops can cause it too.", link: investopedia("b/behavioralfinance") },
   sizeLater: { title: "Bigger trades after an early loss", text: "We look at days that started with a loss and check whether your later trades that day got bigger, compared with days that started with a win.", read: "Trying to win the money back before the day ends often looks like this." },
@@ -56,7 +51,7 @@ export const GLOSSARY = {
   chasing: { title: "Buying right after a jump", text: "Buying a coin that had already risen 10% or more in the 24 hours before. It is often called chasing, or fear of missing out.", read: "We compare these buys with your other buys to see whether they did worse for you." },
   lottery: { title: "Lottery-like coins", text: "Coins that jumped 20% or more in a single day during the last 30 days before you bought. People like them for the small chance of a huge win, like a lottery ticket.", read: "We compare these buys with your other buys to see whether they did worse for you." },
   skillOrLuck: { title: "Skill or luck", text: "A few lucky trades can look like skill, and a few unlucky ones can hide it. This checks whether your result is bigger than chance would usually give.", read: "\"Can't be told apart from luck\" does not mean you are bad at it. It means there is not enough proof yet." },
-  whenYouTrade: { title: "When you trade", text: "Your average result per trade for each weekday and hour, in your own time zone. Green is profit and red is loss.", example: "A red square on Monday at 14h means your Monday trades at that hour lost money on average.", read: "Point at a square to see how many trades are behind it. One or two trades say very little." },
+  whenYouTrade: { title: "When you trade", text: "Your average result per trade for each weekday and hour, in your own time zone. The small squares below it show which color is profit and which is loss.", example: "A square in the loss color on Monday at 14h means your Monday trades at that hour lost money on average.", read: "Point at a square to see how many trades are behind it. One or two trades say very little." },
   holdTime: { title: "Average hold time", text: "How long you normally keep a trade open. It is the middle value, so one very long trade does not change it much.", read: "If losing trades stay open much longer than winning ones, you may be waiting for losses to come back." },
   winStreak: { title: "Winning streak", text: "How many trades in a row made money.", read: "After a run of wins it is easy to feel too sure and trade too big." },
   streakPosition: { title: "Streak position", text: "Your average result on the 1st, 2nd, 3rd trade and so on of a streak. Winning and losing streaks are counted together.", example: "#3 is the average of every trade that came third in a streak.", read: "Later bars usually have few trades behind them, so read them with care." },
@@ -71,10 +66,9 @@ export const GLOSSARY = {
 } satisfies Record<string, Entry>;
 export type Term = keyof typeof GLOSSARY;
 
-/** The same explanations in the other languages, without the links. */
+/** The same explanations in the other languages, without the links: in glossary-text/, which come with the rest of what a language says (lib/words). */
 export type Words = Record<Term, Omit<Entry, "link">>;
-const WORDS: Record<string, Words> = { ar, tr, es, zh, ru, ko };
 export const entry = (term: Term, lang: string): Entry => {
-  const en: Entry = GLOSSARY[term];
-  return { ...en, ...WORDS[lang]?.[term] };
+  const en: Entry = GLOSSARY[term], own = othersIn(lang).glossary as Words | undefined;
+  return own ? { ...en, ...own[term] } : inWords(en);
 };

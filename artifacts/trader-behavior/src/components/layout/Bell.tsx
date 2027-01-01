@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Bell as BellIcon, CalendarCheck, CircleHelp, Clock, Compass, Download, MessageSquare, Settings2, Unplug, X, Zap, type LucideIcon } from "lucide-react";
@@ -19,7 +19,20 @@ interface Note { id: string; kind: NoteKind; tone: "bad" | "warn" | "good" | "in
 export interface Notes { notes: Note[]; unread: number; kinds: NoteKind[]; off: NoteKind[] }
 const KEY = ["notifications"];
 
-export const useNotes = () => useQuery<Notes>({ queryKey: KEY, queryFn: () => getJson("/api/notifications"), staleTime: 30_000, refetchInterval: 60_000, retry: false });
+export const useNotes = (ask = true) => useQuery<Notes>({ queryKey: KEY, queryFn: () => getJson("/api/notifications"), enabled: ask, staleTime: 30_000, refetchInterval: 60_000, retry: false });
+/** The notes are a lot of work for the server, and the numbers of the page come first: true once those are there, or after three seconds. */
+function useCalm() {
+  const client = useQueryClient(), [calm, setCalm] = useState(false);
+  useEffect(() => {
+    const from = performance.now();
+    const look = setInterval(() => {
+      if (client.isFetching() > 0 && performance.now() - from < 3000) return;
+      clearInterval(look); setCalm(true);
+    }, 400);
+    return () => clearInterval(look);
+  }, [client]);
+  return calm;
+}
 /** Marks notes as seen, puts them away, or switches kinds off. In the example account nothing is saved. */
 export function useNoteChange() {
   const client = useQueryClient();
@@ -73,7 +86,7 @@ export function Bell() {
   const [open, setOpen] = useState(false);
   // What was new when the list was opened keeps its dot until it closes.
   const [fresh, setFresh] = useState<string[]>([]);
-  const { data } = useNotes(), change = useNoteChange();
+  const { data } = useNotes(useCalm()), change = useNoteChange();
   if (!data) return null;
   const { notes, unread } = data;
   const show = (now: boolean) => {

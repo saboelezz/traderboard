@@ -1,12 +1,12 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { Tag } from "lucide-react";
-import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Amount } from "@/components/Amount";
 import { CoinLogo } from "@/components/CoinLogo";
-import { CURSOR, hover, tipOf } from "@/components/FollowTip";
+import { hover } from "@/components/FollowTip";
 import { Panel, ShareBar } from "@/components/Panel";
 import { TipBox, TradeByIdTip } from "@/components/Tips";
+import { later, Meanwhile } from "@/lib/later";
 import { say, when, percent } from "@/lib/say";
 import { ends, GROUPINGS, groupTrades, tagging, type Grouping, type GroupSum, type ListedTrade } from "@/lib/trade-groups";
 
@@ -60,8 +60,9 @@ function Ends({ items }: { items: ListedTrade[] }) {
   return <Panel folds title={say("Best and toughest")}>{line(say("Best trade"), best)}{toughest && line(say("Toughest trade"), toughest)}</Panel>;
 }
 
+const TaggedWeeks = later(() => import("@/components/TaggedWeeks"));
 function Tags({ items, onTag, onUntagged }: { items: ListedTrade[]; onTag: (tag: string) => void; onUntagged: () => void }) {
-  const { tagged, weeks, top } = useMemo(() => tagging(items), [items]), left = items.length - tagged;
+  const { tagged, weeks, top } = useMemo(() => tagging(items), [items]), left = items.length - tagged, [weekly, setWeekly] = useState(false);
   if (!items.length) return null;
   return (
     <Panel folds icon={Tag} title={say("Tags")} aside={<span className="text-sm font-semibold">{say("{pct} tagged", { pct: pct(tagged, items.length) })}</span>}>
@@ -76,18 +77,9 @@ function Tags({ items, onTag, onUntagged }: { items: ListedTrade[]; onTag: (tag:
         {left > 0 && tagged > 0 && <button type="button" onClick={onUntagged} className="block text-xs font-semibold text-primary hover:underline">{say("Without a tag: {n}", { n: left.toLocaleString("en-US") })}</button>}
         {top.length > 0 && <Link href="/strategies?by=tag" className="block text-xs font-semibold text-primary hover:underline">{say("Compare your tags in Strategies")}</Link>}
         {weeks.length > 1 && tagged > 0 && (
-          <details className="text-xs">
+          <details className="text-xs" onToggle={e => setWeekly(e.currentTarget.open)}>
             <summary className="cursor-pointer list-none text-primary hover:underline">{say("Week by week")}</summary>
-            <div dir="ltr" className="pt-2"><ResponsiveContainer width="100%" height={90}>
-              <BarChart data={weeks.map(w => ({ ...w, share: w.tagged / w.n }))} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
-                <XAxis dataKey="week" tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} tickLine={false} axisLine={false} minTickGap={24} tickFormatter={v => when(noon(v), { month: "short", day: "numeric" })} />
-                <YAxis hide domain={[0, 1]} />
-                <Tooltip isAnimationActive={false} cursor={CURSOR} content={tipOf<(typeof weeks)[number]>(w => (
-                  <TipBox title={say("Week of {date}", { date: when(noon(w.week), { dateStyle: "medium" }) })} lines={[{ name: say("Trades"), value: w.n }, { name: say("With a tag"), value: w.tagged }]} />
-                ))} />
-                <Bar dataKey="share" radius={[3, 3, 0, 0]} maxBarSize={16} fill="hsl(var(--primary))" isAnimationActive={false} />
-              </BarChart>
-            </ResponsiveContainer></div>
+            <div dir="ltr" className="min-h-[98px] pt-2">{weekly && <Meanwhile><TaggedWeeks weeks={weeks} /></Meanwhile>}</div>
           </details>
         )}
       </div>

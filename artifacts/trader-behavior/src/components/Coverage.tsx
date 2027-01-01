@@ -93,7 +93,7 @@ export function CoverageReport() {
           </button>
         )}
       </div>
-      <p className="px-4 pb-4 text-[11px] text-muted-foreground">{say("Green is what we have; the dashed part is before the exchange's limit.")}</p>
+      <p className="px-4 pb-4 text-[11px] text-muted-foreground">{say("The filled part is what we have; the dashed part is before the exchange's limit.")}</p>
     </section>
   );
 }

@@ -1,6 +1,7 @@
 import { COMPANY } from "@/lib/company";
+import { canWrite } from "@/lib/runtime-config";
 import { say } from "@/lib/say";
-import { lazy, ReactNode, Suspense, useState, useEffect, useRef } from "react";
+import { ReactNode, useState, useEffect, useRef } from "react";
 import { Link, useLocation } from "wouter";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme-context";
@@ -11,14 +12,16 @@ import { Bell } from "./Bell";
 import { CurrencyPicker } from "./CurrencyPicker";
 import { LanguageMenu, useSavedLanguage } from "@/components/Languages";
 import { Look } from "./Look";
-import { NoTradesNotice } from "@/components/Guide";
 import LiveData from "@/components/LiveData";
 import { ExampleBar } from "@/components/Example";
 import { FeedbackButton } from "@/components/Feedback";
 import { FollowTip } from "@/components/FollowTip";
-import Hints from "@/components/Hints";
+import { useGuide } from "@/lib/guide";
+import { later, Meanwhile } from "@/lib/later";
 import { useOpenSource } from "@/lib/source-view";
 import { inExample } from "@/lib/example";
+import { usePageTitle } from "@/lib/page-title";
+import { useDialog } from "@/lib/use-dialog";
 import { useScrollMemory } from "@/lib/use-scroll";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -57,11 +60,12 @@ function AccountPanel({ onClose }: { onClose: () => void }) {
   return (
     <>
       <div className="fixed inset-0 z-40 bg-black/20 backdrop-blur-[1px]" onClick={onClose} />
-      <div className="fixed inset-y-0 end-0 z-50 w-72 bg-card border-s border-border shadow-2xl flex flex-col">
+      <div {...useDialog(onClose)} aria-label={say("Account")} className="fixed inset-y-0 end-0 z-50 w-72 bg-card border-s border-border shadow-2xl flex flex-col outline-none">
         <div className="flex items-center justify-between px-4 py-3.5 max-md:py-2 max-md:pt-[calc(.5rem+env(safe-area-inset-top))] border-b border-border shrink-0">
-          <h3 className="text-sm font-semibold text-foreground">{say("Account")}</h3>
+          <h2 className="text-sm font-semibold text-foreground">{say("Account")}</h2>
           <button
             onClick={onClose}
+            aria-label={say("Close")}
             className="h-7 w-7 max-md:h-10 max-md:w-10 flex items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
           >
             <X className="h-4 w-4" />
@@ -83,8 +87,9 @@ function AccountPanel({ onClose }: { onClose: () => void }) {
                 <input
                   value={draft}
                   onChange={e => setDraft(e.target.value)}
-                  onKeyDown={e => { if (e.key === "Enter") save(); if (e.key === "Escape") setEditing(false); }}
+                  onKeyDown={e => { if (e.key === "Enter") save(); if (e.key === "Escape") { e.preventDefault(); setEditing(false); } }}
                   autoFocus
+                  aria-label={say("Edit name")}
                   className="flex-1 text-sm text-center bg-background border border-border rounded px-2 py-1 outline-none focus:ring-1 focus:ring-primary"
                 />
                 <button onClick={save} className="text-xs text-primary hover:underline font-medium shrink-0">{say("Save")}</button>
@@ -163,6 +168,7 @@ function TopBar() {
         <Bell />
         {!inExample && <button
           onClick={() => setAccountOpen(true)}
+          aria-haspopup="dialog" aria-expanded={accountOpen} aria-label={displayName === "Account" ? say(displayName) : `${say("Account")}: ${displayName}`}
           className="flex items-center gap-2 h-8 max-md:h-10 ps-1.5 pe-2.5 rounded-md hover:bg-muted transition-colors ms-0.5"
         >
           <div className="h-6 w-6 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-[10px] font-bold shrink-0 select-none">
@@ -177,17 +183,23 @@ function TopBar() {
   );
 }
 
-const SourcePanel = lazy(() => import("@/components/SourcePanel"));
+const SourcePanel = later(() => import("@/components/SourcePanel"));
 /** Where a clicked number comes from, beside the page. */
 function Source() {
   const spec = useOpenSource();
-  return spec ? <Suspense fallback={null}><SourcePanel spec={spec} /></Suspense> : null;
+  return spec ? <Meanwhile><SourcePanel spec={spec} /></Meanwhile> : null;
 }
+
+const NoTradesNotice = later(() => import("@/components/Guide").then(m => ({ default: m.NoTradesNotice })));
+/** What to do first, for those who have no trades yet. */
+const Empty = () => (useGuide().data?.trades === 0 ? <Meanwhile><NoTradesNotice /></Meanwhile> : null);
+/** The boxes that open under the mouse. They come once the page stands. */
+const Hints = later(() => import("@/components/Hints"));
 
 // ── AppLayout ─────────────────────────────────────────────────────────────────
 
 /** Pages to read or fill in, which stay narrow on a wide screen. */
-const NARROW = ["/settings", "/plans", "/feedback", "/invite", "/about", "/privacy", "/terms", "/import", "/health", "/research", "/library", "/strategy-guide", "/my-strategy"];
+const NARROW = ["/settings", "/plans", "/feedback", "/invite", "/about", "/newsletter", "/privacy", "/terms", "/import", "/health", "/research", "/library", "/strategy-guide", "/my-strategy"];
 
 export function AppLayout({ children }: { children: ReactNode }) {
   const { dir } = useI18n(), [path] = useLocation(), view = useSavedView();
@@ -195,6 +207,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const width = view === "advanced" && !NARROW.includes(path) ? "max-w-[120rem]" : "max-w-6xl";
   useSavedLanguage();
   useScrollMemory();
+  usePageTitle();
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem("tb_nav_collapsed") === "true");
 
   const toggleCollapsed = () => {
@@ -214,7 +227,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         <TopBar />
         <main className="flex-1 p-4 md:p-8">
           <div className={cn("page mx-auto w-full h-full", width)}>
-            {inExample ? <ExampleBar /> : <NoTradesNotice />}
+            {inExample ? <ExampleBar /> : <Empty />}
             <FullPageNote />
             {view ? children : <div className="space-y-4" aria-busy="true"><Skeleton className="h-9 w-48" /><Skeleton className="h-96 rounded-xl" /></div>}
           </div>
@@ -223,15 +236,15 @@ export function AppLayout({ children }: { children: ReactNode }) {
         <footer className="border-t border-border/60 px-4 py-4 max-md:pb-[calc(4.75rem+env(safe-area-inset-bottom))] text-xs text-muted-foreground md:px-8">
           <div className={cn("mx-auto flex flex-wrap items-center justify-between gap-x-6 gap-y-2", width)}>
             <p>{say("TraderBoard is a platform of {company}", { company: COMPANY })}. {say("Beta version")}.</p>
-            <nav aria-label={say("About TraderBoard")} className="flex gap-4">
-              {([["/about", say("About")], ["/privacy", say("Privacy")], ["/terms", say("Terms")]] as const).map(([to, label]) => <Link key={to} href={to} className="hover:text-primary hover:underline">{label}</Link>)}
+            <nav aria-label={say("About TraderBoard")} className="flex flex-wrap gap-x-4 gap-y-1">
+              {([["/about", say("About")], ...(canWrite ? [["/newsletter", say("Newsletter")]] as const : []), ["/privacy", say("Privacy")], ["/terms", say("Terms")]] as const).map(([to, label]) => <Link key={to} href={to} className="hover:text-primary hover:underline">{label}</Link>)}
             </nav>
           </div>
         </footer>
       </div>
       <Source />
       <FollowTip />
-      <Hints />
+      <Meanwhile><Hints /></Meanwhile>
     </div>
   );
 }

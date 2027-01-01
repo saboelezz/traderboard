@@ -2,6 +2,7 @@
  * A report as a file: Excel, Word, a web page, CSV, or text to paste. All of them, and the pictures drawn in
  * report-paint.ts, are written from one description (Doc), so they always say the same. Nothing leaves the browser.
  */
+import { withMinus } from "./currency.ts";
 import { say, spanText, when } from "./say.ts";
 
 export type DocUnit = "money" | "pct" | "count" | "ratio" | "time" | "text" | "day" | "moment" | "price" | "size";
@@ -22,17 +23,20 @@ export interface Doc {
 }
 
 const DOTS = "•••", NONE = "–";
-export const INK = { text: "#1b2333", soft: "#5d6679", line: "#d9dee8", navy: "#0f1c37", pale: "#f3f5f9", up: "#0b7a53", down: "#b42318", other: "#3366b8" };
+const PAIRS = { green: { up: "#0b7a53", down: "#b42318", other: "#3366b8", excelUp: "[Color10]", excelDown: "[Red]" }, blue: { up: "#0956ae", down: "#ab4107", other: "#5d6679", excelUp: "[Color23]", excelDown: "[Color53]" } };
+export const INK = { text: "#1b2333", soft: "#5d6679", line: "#d9dee8", navy: "#0f1c37", pale: "#f3f5f9", ...PAIRS.green };
+/** Gains and losses in the pair of colours chosen on the site (lib/theme-context.tsx). Excel knows its colours by number. */
+export const paintGains = (pair: keyof typeof PAIRS) => { Object.assign(INK, PAIRS[pair]); };
 const grouped = (n: number, dec: number) => n.toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
 const signed = (u: DocUnit) => u === "money";
 /** The size of a trade goes with the amounts: with both prices it would give them away. */
 const veiled = (d: Pick<Doc, "hide">, u: DocUnit) => d.hide && (u === "money" || u === "size");
-/** A cell as people read it. Colour carries the sign of an amount, as everywhere on the site. */
+/** A cell as people read it. A loss has a minus and its colour, as everywhere on the site. */
 export function shown(d: Pick<Doc, "hide" | "dec">, unit: DocUnit, v: Cell | undefined): { text: string; tone: -1 | 0 | 1 } {
   if (v == null || v === "") return { text: NONE, tone: 0 };
   if (typeof v === "string") return { text: unit === "day" || unit === "moment" ? when(unit === "day" && v.length === 10 ? `${v}T12:00:00` : v, { day: "numeric", month: "short", year: "numeric", ...(unit === "moment" && { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) }) : v, tone: 0 };
   if (veiled(d, unit)) return { text: DOTS, tone: 0 };
-  if (signed(unit)) { const text = grouped(Math.abs(v), d.dec); return { text, tone: text === grouped(0, d.dec) ? 0 : v > 0 ? 1 : -1 }; }
+  if (signed(unit)) { const text = grouped(Math.abs(v), d.dec); return { text: withMinus(v, text), tone: text === grouped(0, d.dec) ? 0 : v > 0 ? 1 : -1 }; }
   if (unit === "pct") return { text: `${Math.round(v * 100)}%`, tone: 0 };
   if (unit === "ratio") return { text: v.toFixed(2), tone: 0 };
   if (unit === "time") return { text: spanText(v), tone: 0 };
@@ -40,7 +44,7 @@ export function shown(d: Pick<Doc, "hide" | "dec">, unit: DocUnit, v: Cell | und
   return { text: grouped(Math.round(v), 0), tone: 0 };
 }
 export const isNumber = (u: DocUnit) => u !== "text" && u !== "day" && u !== "moment";
-export const legend = (d: Doc) => (d.hide ? say("Amounts are hidden.") : say("Amounts in {currency}. Green is money made, red is money lost.", { currency: d.currency }));
+export const legend = (d: Doc) => (d.hide ? say("Amounts are hidden.") : say("Amounts in {currency}. A minus is money lost.", { currency: d.currency }));
 const esc = (s: string) => s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const bytes = (s: string) => new TextEncoder().encode(s);
 
@@ -94,7 +98,7 @@ type Look = "plain" | "title" | "soft" | "head" | "headEnd" | "bold" | "sub" | "
 export async function toExcel(d: Doc): Promise<Uint8Array> {
   const styles: string[] = [], keys = new Map<string, number>();
   const digits = d.dec ? "." + "0".repeat(d.dec) : "", least = 0.5 / 10 ** d.dec;
-  const money = `[Color10][>=${least}]#,##0${digits};[Red][<=-${least}]-#,##0${digits};0${digits}`;
+  const money = `${INK.excelUp}[>=${least}]#,##0${digits};${INK.excelDown}[<=-${least}]-#,##0${digits};0${digits}`;
   const formats: Record<DocUnit, string> = { money, pct: "0%", count: "#,##0", ratio: "0.00", time: "[h]:mm", text: "General", day: "yyyy-mm-dd", moment: "yyyy-mm-dd hh:mm", price: "#,##0.########", size: "#,##0.########" };
   const ids = Object.keys(formats) as DocUnit[];
   const style = (look: Look, unit: DocUnit = "text"): number => {

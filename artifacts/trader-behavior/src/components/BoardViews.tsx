@@ -1,7 +1,5 @@
 import type { ReactNode } from "react";
-import { Bar, BarChart, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { MoneyTick } from "@/components/Amount";
-import { CURSOR, hover, tipOf } from "@/components/FollowTip";
+import { hover } from "@/components/FollowTip";
 import type { BoardFilter, Compare } from "@/components/BoardControls";
 import { HealthChips } from "@/components/DashboardHealth";
 import { useEarly } from "@/components/HabitCheck";
@@ -11,13 +9,14 @@ import { TradesTip } from "@/components/Tips";
 import { Before, Ltr, Money, PeriodSelect, PeriodTip, pct, tileName, useTileDates, type Tile } from "@/components/MoneyBoard";
 import { useBoardText } from "@/lib/board-text";
 import { slotName } from "@/lib/chart-names";
-import { say, when } from "@/lib/say";
+import { later, Meanwhile } from "@/lib/later";
+import { say } from "@/lib/say";
 import { whereOf } from "@/lib/source";
-import { openSource } from "@/lib/source-view";
 import { cn } from "@/lib/utils";
 
 /** The dashboard's periods in the compact and the comfortable view. The standard view's cards are in MoneyBoard. */
 
+const DaysChart = later(() => import("@/components/DaysChart"));
 const dayName = (d: string) => slotName("day", { from: d, to: d });
 /** The result of each trading day as thin bars, up or down from the middle. */
 function DayBars({ tile }: { tile: Tile }) {
@@ -92,7 +91,7 @@ export function OnePeriod({ filter, tiles, open, today, compare, filtered, onCho
   const tile = tiles[open];
   if (!tile) return null;
   const t = tile.totals;
-  const days = (tile.groups?.day ?? []).map(d => ({ key: d.key, net: d.net, label: when(d.key + "T12:00:00", { day: "numeric", month: "short" }) }));
+  const days = tile.groups?.day ?? [];
   return (
     <SourceScope from={t.finished ? tile.from : ""} to={tile.to} where={whereOf(filter)}>
     <div className="space-y-4">
@@ -131,19 +130,7 @@ export function OnePeriod({ filter, tiles, open, today, compare, filtered, onCho
         <div className="lg:col-span-3 min-w-0 flex flex-col">
           <h2 className="font-semibold mb-2">{say("Net P&L of each trading day")}</h2>
           {days.length === 0 ? <p className="text-sm text-muted-foreground">{tx("noTrades")}</p> : (
-            <div dir="ltr" className="flex-1 min-h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={days} className="cursor-pointer" onClick={(e: { activeTooltipIndex?: number } | null) => { const d = days[e?.activeTooltipIndex ?? -1]; if (d) openSource({ name: say("Net P&L"), measure: "net", from: d.key, to: d.key, where: whereOf(filter) }); }}>
-                  <XAxis dataKey="label" tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} interval="preserveStartEnd" minTickGap={24} />
-                  <YAxis tick={<MoneyTick />} width={60} />
-                  <ReferenceLine y={0} stroke="hsl(var(--muted-foreground))" />
-                  <Tooltip isAnimationActive={false} cursor={CURSOR} content={tipOf<(typeof days)[number]>(d => <TradesTip title={dayName(d.key)} from={d.key} to={d.key} where={whereOf(filter)} hint={say("Click to look closer")} />)} />
-                  <Bar dataKey="net" radius={[3, 3, 0, 0]} maxBarSize={48} isAnimationActive={false}>
-                    {days.map((d, i) => <Cell key={i} fill={d.net >= 0 ? "var(--up-600)" : "var(--down-600)"} />)}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+            <div dir="ltr" className="flex-1 min-h-64"><Meanwhile><DaysChart days={days} filter={filter} /></Meanwhile></div>
           )}
         </div>
       </section>

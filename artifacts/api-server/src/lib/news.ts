@@ -13,7 +13,7 @@ import { aboutOf, subjectOf, type About, type Subject } from "./news-subjects.ts
 import { outletOf, worldNews } from "./world-news.ts";
 
 export type NewsTopic = "crypto" | "economy" | "official";
-export type NewsLang = "en" | "ar" | "tr" | "es" | "zh" | "ru" | "ko";
+export type NewsLang = "en" | "ar" | "tr" | "es" | "zh" | "ru" | "ko" | "fr" | "pt";
 export interface NewsSource { id: string; name: string; url: string; topic: NewsTopic; lang: NewsLang; /** Its terms allow reuse with credit. */ open?: true; /** Only its headline, about what can move the market, with the link. */ link?: true; /** Minutes between two readings; two when not said. */ every?: number; /** Titles or addresses to keep, for bodies that publish far more than market news. */ only?: RegExp }
 
 const open = (id: string, name: string, topic: NewsTopic, url: string, extra: Partial<NewsSource> = {}): NewsSource => ({ id, name, url, topic, lang: "en", open: true, ...extra });
@@ -58,6 +58,8 @@ export const NEWS_SOURCES: NewsSource[] = [
   open("eurostat", "Eurostat", "economy", "https://ec.europa.eu/eurostat/en/search?p_p_id=estatsearchportlet_WAR_estatsearchportlet&p_p_lifecycle=2&p_p_state=maximized&p_p_mode=view&p_p_resource_id=atom&_estatsearchportlet_WAR_estatsearchportlet_collection=CAT_EURNEW", { every: 10, only: /inflation|\bgdp\b|unemployment|euro area|industrial production|retail trade|house prices|government (debt|deficit)|trade (surplus|deficit|balance)|energy prices|fuel prices/i }), // ec.europa.eu/eurostat/help/copyright-notice
   open("ec", "European Commission", "official", "https://ec.europa.eu/commission/presscorner/api/rss?language=en"), // commission.europa.eu/legal-notice_en
   open("ec-es", "European Commission", "official", "https://ec.europa.eu/commission/presscorner/api/rss?language=es", { lang: "es" }),
+  open("ec-fr", "European Commission", "official", "https://ec.europa.eu/commission/presscorner/api/rss?language=fr", { lang: "fr" }),
+  open("ec-pt", "European Commission", "official", "https://ec.europa.eu/commission/presscorner/api/rss?language=pt", { lang: "pt" }),
 
   // Only the headline, unchanged, with the link.
   link("boj", "Bank of Japan", "https://www.boj.or.jp/en/rss/whatsnew.xml"),
@@ -97,6 +99,8 @@ export const NEWS_SOURCES: NewsSource[] = [
   s("forklog", "ForkLog", "crypto", "https://forklog.com/feed", "ru"),
   s("cointelegraph-ko", "Cointelegraph", "crypto", "https://kr.cointelegraph.com/rss", "ko"),
   s("blockmedia", "Block Media", "crypto", "https://www.blockmedia.co.kr/feed", "ko"),
+  s("cointelegraph-fr", "Cointelegraph", "crypto", "https://fr.cointelegraph.com/rss", "fr"),
+  s("cointelegraph-pt", "Cointelegraph", "crypto", "https://br.cointelegraph.com/rss", "pt"),
 ];
 
 export interface FeedItem { title: string; body: string; url: string; publishedAt: string; }

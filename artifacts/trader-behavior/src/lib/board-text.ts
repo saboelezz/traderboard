@@ -1,5 +1,5 @@
 import { useI18n } from "@/lib/i18n";
-import { fill } from "./say";
+import { fill, inWords } from "./say";
 
 /**
  * Text of the dashboard's money tiles (components/MoneyBoard.tsx). Habit names come from
@@ -227,13 +227,13 @@ export type BoardKey = keyof Text;
 /** The raw text with its {braces}, for sentences whose blanks are page elements. */
 export function useBoardTemplate() {
   const { lang } = useI18n();
-  const text = TEXT[lang] ?? en;
+  const text = TEXT[lang as keyof typeof TEXT] ?? inWords(en);
   return (key: BoardKey) => text[key] ?? en[key];
 }
 
 export function useBoardText() {
   const { lang } = useI18n();
-  const text = TEXT[lang] ?? en;
+  const text = TEXT[lang as keyof typeof TEXT] ?? inWords(en);
   return (key: BoardKey, vars: Record<string, string | number> = {}) =>
     fill(text[key] ?? en[key], vars);
 }

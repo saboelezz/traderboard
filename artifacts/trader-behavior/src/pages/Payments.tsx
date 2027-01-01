@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { exchangeName, gapPart, gapsOf, gapText, noteText, useCoverage } from "@/lib/coverage";
-import { amtSum, currencyWord, plain } from "@/lib/currency";
+import { amtSum, currencyInfo, currencyWord, plain } from "@/lib/currency";
 import { naturalStep } from "@/lib/explore";
 import { getJson } from "@/lib/get-json";
 import { useI18n } from "@/lib/i18n";
@@ -82,7 +82,7 @@ const read = (x: unknown): View | null => {
 };
 const SORTS = ["at", "kind", "who", "value"] as const;
 
-const PAINT = { in: "var(--series-2)", out: "var(--series-1)" } as const;
+const PAINT = { in: "var(--money-in)", out: "var(--money-out)" } as const;
 type Way = keyof typeof PAINT;
 const SIDE = { in: () => say("Money in"), out: () => say("Money out") };
 const entries = (n: number) => say("[n|# entry|# entries]", { n });
@@ -118,7 +118,7 @@ export default function Payments() {
 
   const save = () => {
     const head = ["Date (UTC)", "Exchange", "Kind", "Direction", "Who", "Coin", "Amount", `Value (${currencyWord()})`, "Paid or received in money", "Money currency", "Rate", "Fee", "Network", "Address", "Method"];
-    const lines = rows.map(r => [new Date(r.at).toISOString().slice(0, 19).replace("T", " "), exchangeName(r.exchange), KINDS[kindOf(r)].name(), r.amount > 0 ? "In" : "Out", r.info.who ?? "", r.coin, Math.abs(r.amount), r.value === null ? "" : Math.abs(r.value).toFixed(2), r.info.fiatAmount ?? "", r.info.fiat ?? "", r.info.rate ?? "", r.info.fee ?? "", r.info.network ?? "", r.info.address ?? "", r.info.method ?? ""]);
+    const lines = rows.map(r => [new Date(r.at).toISOString().slice(0, 19).replace("T", " "), exchangeName(r.exchange), KINDS[kindOf(r)].name(), r.amount > 0 ? "In" : "Out", r.info.who ?? "", r.coin, Math.abs(r.amount), r.value === null ? "" : Math.abs(r.value).toFixed(Math.max(2, currencyInfo().dec)), r.info.fiatAmount ?? "", r.info.fiat ?? "", r.info.rate ?? "", r.info.fee ?? "", r.info.network ?? "", r.info.address ?? "", r.info.method ?? ""]);
     const missing = gaps.length ? [[], ["What this report does not include"], ...gaps.map(g => [gapText(g)])] : [];
     const url = URL.createObjectURL(new Blob(["\ufeff" + [head, ...lines, ...missing].map(l => l.map(cell).join(",")).join("\r\n")], { type: "text/csv" }));
     const a = document.createElement("a");
@@ -286,7 +286,7 @@ function Bars({ rows, ps, slotOf, name, short: label, picked, onPick }: { rows: 
   const tip = (b: (typeof bars)[number]) => {
     const kinds = groupBy(b.rows, kindOf).sort((x, y) => y.in + y.out - x.in - x.out).slice(0, 5);
     return (
-      <TipBox title={name(b)} sub={say("[n|# entry|# entries]", { n: b.n })} hint={b.n ? (picked === b.key ? say("Click again to clear") : say("Click to see only these")) : undefined} lines={b.n ? [{ name: say("Money in"), value: <Money v={b.in} />, mark: <Mark paint="var(--series-2)">{null}</Mark> }, { name: say("Money out"), value: <Money v={b.out} />, mark: <Mark paint="var(--series-1)">{null}</Mark> }] : []}>
+      <TipBox title={name(b)} sub={say("[n|# entry|# entries]", { n: b.n })} hint={b.n ? (picked === b.key ? say("Click again to clear") : say("Click to see only these")) : undefined} lines={b.n ? [{ name: say("Money in"), value: <Money v={b.in} />, mark: <Mark paint={PAINT.in}>{null}</Mark> }, { name: say("Money out"), value: <Money v={b.out} />, mark: <Mark paint={PAINT.out}>{null}</Mark> }] : []}>
         {kinds.length > 1 && <dl className="border-t border-border pt-1">{kinds.map(k => <div key={k.key} className="flex justify-between gap-5 py-px"><dt className="text-muted-foreground">{KINDS[k.key].name()}</dt><dd><Money v={k.in + k.out} /></dd></div>)}</dl>}
       </TipBox>
     );
@@ -346,7 +346,7 @@ function Entries({ rows }: { rows: Row[] }) {
             return (
               <tr key={r.id} {...hover(() => tip(r))} className="border-b border-border/60 last:border-0 hover:bg-muted/40">
                 <td className={cn(TD, "whitespace-nowrap")}>{day(r.at)}<span className="block text-[11px] leading-4 text-muted-foreground">{exchangeName(r.exchange)}</span></td>
-                <td className={TD}><span className="inline-flex items-center gap-1.5 whitespace-nowrap font-medium"><Way aria-hidden className="h-3.5 w-3.5" style={{ color: r.amount > 0 ? "var(--series-2)" : "var(--series-1)" }} />{r.amount > 0 ? say("In") : say("Out")}</span><span className="block text-[11px] leading-4 text-muted-foreground">{KINDS[kindOf(r)].name()}</span></td>
+                <td className={TD}><span className="inline-flex items-center gap-1.5 whitespace-nowrap font-medium"><Way aria-hidden className="h-3.5 w-3.5" style={{ color: r.amount > 0 ? PAINT.in : PAINT.out }} />{r.amount > 0 ? say("In") : say("Out")}</span><span className="block text-[11px] leading-4 text-muted-foreground">{KINDS[kindOf(r)].name()}</span></td>
                 <td className={cn(TD, "max-w-80")}><bdi className="block truncate">{whoOf(r) || "–"}</bdi>{more && <span className="block truncate text-[11px] leading-4 text-muted-foreground">{more}</span>}</td>
                 <td className={cn(TD, "card-net whitespace-nowrap text-end")}>{r.value !== null && <Money v={r.value} className="block font-semibold" />}<span className={cn("inline-flex items-center gap-1", r.value !== null && "text-[11px] leading-4 text-muted-foreground")}><CoinLogo symbol={r.coin} size={13} className="" /><bdi dir="ltr" className="tabular-nums">{coins(r.amount)} {r.coin}</bdi></span></td>
               </tr>

@@ -23,7 +23,7 @@ import { around, datesQuery } from "@/lib/dates";
 import { effectsOf, type Group } from "@/lib/effects";
 import { getJson } from "@/lib/get-json";
 import { useI18n } from "@/lib/i18n";
-import { useResearchText } from "@/lib/research-text";
+
 import { daysWith, useDayNames, useReviewData, type ReviewData } from "@/lib/review-data";
 import { useReviewText } from "@/lib/review-text";
 import { say, when, percent } from "@/lib/say";
@@ -75,7 +75,7 @@ const averages = (name: string, x: { avgPnl: number; totalPnl?: number; tradeCou
 );
 
 export default function Behavior() {
-  const [range, setRange] = useDates("last365"), { t } = useI18n(), research = useResearchText(), q = datesQuery(range);
+  const [range, setRange] = useDates("last365"), { t } = useI18n(), q = datesQuery(range);
   const [picked, setPicked] = useState<string | null>(null), [look, setLook] = useKept<Look>("tb_behavior_look", "habits", oneOf(LOOKS)), closer = useRef<HTMLDivElement>(null);
   const { data, isLoading, isError, refetch } = useQuery<BehaviorData>({
     queryKey: ["behavior", q], queryFn: () => getJson(`/api/tba/behavior?${q}&tzOffset=${-new Date().getTimezoneOffset()}`),
@@ -94,7 +94,7 @@ export default function Behavior() {
 
   return (
     <div className="space-y-3 pb-10">
-      <PageHead icon={BrainCircuit} title={t("nav.behavior")} question={<>{say("Which of your habits help you, and which one to work on.")} <Link href="/research" className="inline-flex items-center gap-1 text-primary hover:underline"><GraduationCap aria-hidden className="h-3.5 w-3.5" />{research.whyLink}</Link></>}>
+      <PageHead icon={BrainCircuit} title={t("nav.behavior")} question={<>{say("Which of your habits help you, and which one to work on.")} <Link href="/research" className="inline-flex items-center gap-1 text-primary hover:underline"><GraduationCap aria-hidden className="h-3.5 w-3.5" />{say("The research behind these habits")}</Link></>}>
         <DateChooser value={range} onChange={setRange} />
       </PageHead>
       {isLoading ? <><Skeleton className="h-32 rounded-xl" /><Skeleton className="h-48 rounded-xl" /><Skeleton className="h-80 rounded-xl" /></>
@@ -143,7 +143,7 @@ function Effects({ data, deep, onOpen }: { data: BehaviorData; deep: DeepBehavio
   const { helps, improve, least } = effectsOf<Effect>([
     ...e.byEmotion.map(x => of(`mood-${x.state}`, say("Mood: {mood}", { mood: say(x.state) }), x, "mood")),
     ...e.bySleep.map(x => of(`sleep-${x.quality}`, say("Sleep: {sleep}", { sleep: say(x.quality) }), x, "mood")),
-    ...e.byPlanAdherence.map(x => of(`plan-${x.adherence}`, x.adherence === "followed" ? say("Following your plan") : say("Off your plan"), x, "mood")),
+    ...e.byPlanAdherence.map(x => of(`plan-${x.adherence}`, x.adherence === "followed" ? say("Kept to your plan") : say("Left your plan"), x, "mood")),
     ...(s.afterWins ? [of("after-wins", say("After 2 or more wins"), { ...s.afterWins, tradeCount: s.afterWins.count }, "runs")] : []),
     ...(s.afterLosses ? [of("after-losses", say("After 2 or more losses"), { ...s.afterLosses, tradeCount: s.afterLosses.count }, "runs")] : []),
     ...Array.from({ length: 7 }, (_, d) => of(`day-${d}`, capital(dayName(d, "long")), added(deep.heatmap.filter(c => c.day === d)), "time")),
@@ -256,7 +256,7 @@ function Luck({ result }: { result: Evidence["result"] }) {
         <Tile label={t("evidence.result.perTrade")} value={result.meanNetPerTrade == null ? "–" : <Amount v={result.meanNetPerTrade} />} note={result.meanRange && <>{t("evidence.likelyRange")}: <Amount v={result.meanRange[0]} /> – <Amount v={result.meanRange[1]} /></>} />
         <Tile label={say("Finished trades")} value={result.closedTrades.toLocaleString("en-US")} />
         <Tile label={say("Before fees")} value={<Amount v={result.gross} />} />
-        <Tile label={say("Net P&L")} value={<Amount v={result.net} />} note={<Fill text={say("after {a} in fees")} parts={{ a: <Amount v={-result.fees} /> }} />} />
+        <Tile label={say("Net P&L")} value={<Amount v={result.net} />} note={<Fill text={say("after {a} in fees")} parts={{ a: <Amount v={-result.fees} said /> }} />} />
       </div>
       {result.feesErasedProfit && <p className="text-sm">{t("evidence.result.fees")}</p>}
       <Why><p>{t("evidence.result.study")}</p><Studies id="result" /></Why>

@@ -200,6 +200,8 @@ def test_the_ratios_count_days():
     assert (r["var95"], r["cvar95"], r["stdDev"], r["dailySharpe"]) == (-30, -40, 11.27, 0.666)
     assert r["sharpeRatio"] == approx(7.5 / (4950 / 39) ** 0.5 * (365 * 40 / 43) ** 0.5, abs=0.001) and r["sortinoRatio"] == approx(7.5 / 85 ** 0.5 * (365 * 40 / 43) ** 0.5, abs=0.001)
     assert sum(n > r["var95"] for n in nets) / len(nets) >= 0.95
+    small = ratios(day_results([n / 1e5 for n in nets]), "2026-02-12", 8)  # in Bitcoin
+    assert (small["var95"], small["cvar95"], small["stdDev"], small["dailySharpe"]) == (-0.0003, -0.0004, 0.00011266, 0.666)
 
 
 def test_trading_less_often_lowers_the_yearly_ratio_only():

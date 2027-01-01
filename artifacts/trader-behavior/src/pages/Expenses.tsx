@@ -68,7 +68,7 @@ export default function Expenses() {
   const done = () => client.invalidateQueries({ queryKey: ["expenses"] });
   return (
     <div className="space-y-6">
-      <StatementsHead question={say("What does it cost me to run my trading?")} />
+      <StatementsHead question={say("What does it cost you to run your trading?")} />
       <AddSheet today={today} onSaved={(added, skipped) => {
         void done();
         toast({ title: added ? say("Saved: {n}", { n: added }) : say("Nothing new to save"), description: skipped ? say("{n} were in your list already.", { n: skipped }) : say("Both statements count them now.") });

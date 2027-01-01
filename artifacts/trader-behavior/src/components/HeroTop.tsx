@@ -4,6 +4,7 @@ import { Menu, X } from "lucide-react";
 import { LanguageMenu } from "@/components/Languages";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
+import { linkTo } from "@/lib/address";
 import { say } from "@/lib/say";
 import { cn } from "@/lib/utils";
 
@@ -19,7 +20,7 @@ export function HeroTop() {
     addEventListener("scroll", scrolled, { passive: true }); addEventListener("keydown", esc);
     return () => { removeEventListener("scroll", scrolled); removeEventListener("keydown", esc); };
   }, []);
-  const links = [[`${base}/what-you-get`, say("What you get")], [`${base}/#first-moves`, say("New to trading?")], [`${base}/#plans`, say("Plans")], [`${base}/what-you-get#questions`, say("Questions")]];
+  const links = [[linkTo("/what-you-get"), say("What you get")], [linkTo("/#first-moves"), say("New to trading?")], [linkTo("/#plans"), say("Plans")], [linkTo("/#questions"), say("Questions")]];
   return (
     <header className={cn("landing-top dark sticky top-0 z-40 text-white transition-colors duration-300", past || open ? "bg-brand" : "bg-transparent")}>
       <div className="mx-auto flex h-[4.75rem] w-full max-w-[84rem] items-center gap-2 px-5 sm:gap-3 sm:px-8">
@@ -30,7 +31,8 @@ export function HeroTop() {
         <div className="flex items-center gap-1 max-xl:ms-auto sm:gap-3">
           <LanguageMenu />
           <SignedOut>
-          <a href={`${base}/sign-in`} className={cn("hidden min-h-11 items-center whitespace-nowrap rounded-full px-3 font-semibold hover:underline md:inline-flex", focus)}>{say("Sign in")}</a>
+          {/* In some languages these words are long: on a narrow tablet they stand in the menu. */}
+          <a href={`${base}/sign-in`} className={cn("hidden min-h-11 items-center whitespace-nowrap rounded-full px-3 font-semibold hover:underline min-[51rem]:inline-flex", focus)}>{say("Sign in")}</a>
           <Button asChild className="min-h-11 px-5 max-sm:hidden"><a href={`${base}/sign-up`}>{say("Join the list")}</a></Button>
           </SignedOut>
           <button type="button" aria-expanded={open} aria-controls="top-menu" aria-label={say("Menu")} onClick={() => setOpen(!open)} className={cn("inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/40 xl:hidden", focus)}>{open ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}</button>

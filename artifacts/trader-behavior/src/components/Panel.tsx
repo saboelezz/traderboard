@@ -5,6 +5,7 @@ import { hover } from "@/components/FollowTip";
 import { Label as Explain } from "@/components/Info";
 import type { Term } from "@/lib/glossary";
 import { fold } from "@/lib/cards";
+import { longAmounts } from "@/lib/currency";
 import { cn } from "@/lib/utils";
 
 /** What the calendar, the statement and the Review, Risk and Fundamentals pages are built of. */
@@ -51,7 +52,7 @@ export function Panel({ title, icon: Icon, note, aside, className, folds, childr
 export function Figure({ label, term, value, sub, href, tip }: { label: string; term?: Term; value: ReactNode; sub?: ReactNode; href?: string; tip?: () => ReactNode }) {
   const box = "block min-w-0 rounded-xl border border-border bg-card px-3 py-2.5", inside = (
     <>
-      <span className="block truncate text-[11px] uppercase tracking-wide text-muted-foreground">{term ? <Explain term={term}>{label}</Explain> : label}</span>
+      <span className="block text-[11px] uppercase tracking-wide text-muted-foreground max-md:[&_.truncate]:whitespace-normal md:truncate">{term ? <Explain term={term}>{label}</Explain> : label}</span>
       <span className="block text-lg font-bold leading-tight">{value}</span>
       {sub && <span className="block text-[11px] leading-snug text-muted-foreground">{sub}</span>}
     </>
@@ -64,7 +65,7 @@ export function Tile({ label, value, note, tip, href }: { label: ReactNode; valu
   const box = "block min-w-0 rounded-lg bg-muted/60 px-3 py-2", inside = (
     <>
       <span className="block text-[11px] text-muted-foreground">{label}</span>
-      <span className="block text-lg font-bold leading-tight">{value}</span>
+      <span className={cn("block text-lg font-bold leading-tight", longAmounts() && "text-base")}>{value}</span>
       {note && <span className="block text-[11px] leading-snug text-muted-foreground">{note}</span>}
     </>
   );

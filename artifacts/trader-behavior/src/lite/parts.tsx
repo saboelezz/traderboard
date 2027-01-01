@@ -1,20 +1,18 @@
 import { useMemo, type ReactNode } from "react";
-import { Link, useLocation } from "wouter";
+import { Link } from "wouter";
 import { ArrowRight } from "lucide-react";
-import { Bar, BarChart, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis } from "recharts";
 import { Amount } from "@/components/Amount";
 import { CoinLogo } from "@/components/CoinLogo";
 import DateChooser from "@/components/DateChooser";
 import { Fill } from "@/components/Fill";
-import { CURSOR, tipOf } from "@/components/FollowTip";
-import { TipBox } from "@/components/Tips";
 import { Button } from "@/components/ui/button";
-import { slotName, tick } from "@/lib/chart-names";
 import { coinTitle } from "@/lib/coin-names";
-import { datesOf, named, type DateKey, type DateRange } from "@/lib/dates";
+import { longAmounts } from "@/lib/currency";
+import { datesOf, type DateKey, type DateRange } from "@/lib/dates";
+import { later, Meanwhile } from "@/lib/later";
 import type { ReportTrade } from "@/lib/report";
 import type { ReviewData } from "@/lib/review-data";
-import { spansOf, type Span } from "@/lib/review-parts";
+import { spansOf } from "@/lib/review-parts";
 import { useReviewText } from "@/lib/review-text";
 import { say, when } from "@/lib/say";
 import { mainHabit, TRY } from "@/lib/try-rule";
@@ -59,7 +57,7 @@ export const madeText = (r: DateRange, net: number): string => (net < 0 ? say("{
 export const Big = ({ label, children, note }: { label: ReactNode; children: ReactNode; note?: ReactNode }) => (
   <div className="min-w-0">
     <p className="text-[15px] text-muted-foreground">{label}</p>
-    <p className="mt-0.5 text-[clamp(2.25rem,4.2vw,3.5rem)] font-bold leading-[1.1] [overflow-wrap:anywhere]">{children}</p>
+    <p className={cn("mt-0.5 text-[clamp(2.25rem,4.2vw,3.5rem)] font-bold leading-[1.1] [overflow-wrap:anywhere]", longAmounts() && "max-sm:text-3xl")}>{children}</p>
     {note && <p className="mt-1.5 text-base">{note}</p>}
   </div>
 );
@@ -67,33 +65,21 @@ export function Fact({ label, value, note, href }: { label: string; value: React
   const box = "block min-w-0 rounded-xl bg-muted/60 px-4 py-3.5", inside = (
     <>
       <span className="block text-sm text-muted-foreground">{label}</span>
-      <span className="mt-0.5 block text-2xl font-bold leading-tight [overflow-wrap:anywhere]">{value}</span>
+      <span className={cn("mt-0.5 block text-2xl font-bold leading-tight [overflow-wrap:anywhere]", longAmounts() && "max-sm:text-base")}>{value}</span>
       {note && <span className="mt-0.5 block text-[13px] text-muted-foreground">{note}</span>}
     </>
   );
   return href ? <Link href={href} className={cn(box, "transition-colors hover:bg-muted")}>{inside}</Link> : <div className={box}>{inside}</div>;
 }
 
+/** The chart kit is large, so the page stands first and its chart follows into the place kept for it. */
+const bringBars = () => import("./DayBars"), Bars = later(bringBars);
+/** For the page that shows them: starts to load the chart while the numbers are still on their way. */
+export const soonBars = () => void bringBars().catch(() => {});
 /** How the days went: one bar each, up for a gain and down for a loss. Longer dates are drawn in weeks or months. A click opens the day, or those dates. */
 export function DayBars({ data, onDates }: { data: ReviewData; onDates: (r: DateRange) => void }) {
-  const [, go] = useLocation(), { step, spans } = useMemo(() => spansOf(data.days, data.to), [data]);
-  if (spans.length < 2) return null;
-  const open = (e: { activeTooltipIndex?: number } | null) => { const s = spans[e?.activeTooltipIndex ?? -1]; if (s?.finished) { if (step === "day") go(`/day/${s.from}`); else onDates(named(s.from, s.to)); } };
-  return (
-    <div dir="ltr" className="h-52">
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={spans} margin={{ top: 4, right: 4, bottom: 0, left: 4 }} className="cursor-pointer" onClick={open}>
-          <XAxis dataKey="from" tickFormatter={(d: string) => tick(step, d)} tick={{ fontSize: 13, fill: "hsl(var(--muted-foreground))" }} tickLine={false} axisLine={false} minTickGap={36} />
-          <ReferenceLine y={0} stroke="hsl(var(--muted-foreground))" strokeOpacity={0.6} />
-          <Tooltip isAnimationActive={false} cursor={CURSOR} content={tipOf<Span>(s => (
-            <TipBox title={slotName(step, s)} hint={!s.finished ? undefined : step === "day" ? say("Click to open the day") : say("Click to see these dates")}
-              lines={s.finished ? [{ name: say("Trades"), value: s.finished }, { name: say("Result after fees"), value: <Amount v={s.net} />, strong: true }] : [{ name: say("Trades"), value: 0 }]} />
-          ))} />
-          <Bar dataKey="net" maxBarSize={20} radius={[4, 4, 0, 0]} isAnimationActive={false}>{spans.map(s => <Cell key={s.from} fill={s.net >= 0 ? "var(--up-600)" : "var(--down-600)"} />)}</Bar>
-        </BarChart>
-      </ResponsiveContainer>
-    </div>
-  );
+  const days = useMemo(() => spansOf(data.days, data.to), [data]);
+  return days.spans.length < 2 ? null : <div dir="ltr" className="h-52"><Meanwhile><Bars {...days} onDates={onDates} /></Meanwhile></div>;
 }
 
 /** Trades as anyone would say them: the coin, when, and what it gave. */
@@ -103,7 +89,7 @@ export const TradeLines = ({ trades }: { trades: ReportTrade[] }) => (
       <li key={t.id}>
         <Link href={`/trade/${t.id}`} className="-mx-3 flex items-center gap-3.5 rounded-lg px-3 py-3 max-md:gap-2.5 max-md:py-1.5 hover:bg-muted/50">
           <CoinLogo symbol={t.symbol} size={32} />
-          <span className="min-w-0 flex-1 max-md:flex max-md:items-baseline max-md:gap-2">
+          <span className="min-w-0 flex-1 max-md:flex max-md:flex-wrap max-md:items-baseline max-md:gap-x-2">
             <bdi className="block truncate font-semibold">{coinTitle(t.coin)}</bdi>
             <span className="block text-[13px] text-muted-foreground max-md:shrink-0 max-md:text-xs">{when(t.at, { month: "short", day: "numeric", ...(t.day.slice(0, 4) !== String(new Date().getFullYear()) && { year: "numeric" }), hour: "2-digit", minute: "2-digit" })}</span>
           </span>
@@ -134,7 +120,7 @@ export function OneThing({ data, big = false }: { data: ReviewData; big?: boolea
       {big && main.net < 0 && <p className="mt-4 text-[clamp(2.25rem,4.2vw,3.5rem)] font-bold leading-[1.1]"><Amount v={main.net} /></p>}
       <p className={cn("text-[15px] leading-relaxed", big ? "mt-1" : "mt-2")}>{main.net < 0
         ? big ? say("{habit} took this in the last 90 days, over [n|# trade|# trades].", { habit: rx(main.id), n: main.trades })
-        : <Fill text={say("{habit} took {a} in the last 90 days, over [n|# trade|# trades].", { n: main.trades })} parts={{ habit: rx(main.id), a: <Amount v={main.net} className="font-bold" /> }} />
+        : <Fill text={say("{habit} took {a} in the last 90 days, over [n|# trade|# trades].", { n: main.trades })} parts={{ habit: rx(main.id), a: <Amount v={main.net} said className="font-bold" /> }} />
         : <>{rx(main.id)}: {say("[n|# trade|# trades]", { n: main.trades })}</>}</p>
     </div>
   );

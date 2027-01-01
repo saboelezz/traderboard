@@ -1,5 +1,5 @@
 import { useI18n } from "@/lib/i18n";
-import { fill } from "./say";
+import { fill, inWords } from "./say";
 
 /**
  * Text of the Source Health page (pages/SourceHealth.tsx). Words in {braces} are filled in by the page.
@@ -268,13 +268,13 @@ export type HealthKey = keyof Text;
 
 export function useHealthTemplate() {
   const { lang } = useI18n();
-  const text = TEXT[lang] ?? en;
+  const text = TEXT[lang as keyof typeof TEXT] ?? inWords(en);
   return (key: HealthKey) => text[key] ?? en[key];
 }
 
 export function useHealthText() {
   const { lang } = useI18n();
-  const text = TEXT[lang] ?? en;
+  const text = TEXT[lang as keyof typeof TEXT] ?? inWords(en);
   return (key: HealthKey, vars: Record<string, string | number> = {}) =>
     fill(text[key] ?? en[key], vars);
 }

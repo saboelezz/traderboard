@@ -1,5 +1,6 @@
 import { say } from "@/lib/say";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, type ReactNode } from "react";
+import { useDialog } from "@/lib/use-dialog";
 import { useIsAdmin } from "@/lib/use-is-admin";
 import { Link, useLocation } from "wouter";
 import {
@@ -128,7 +129,7 @@ function SideNavItem({ href, labelKey, icon: Icon, active, collapsed }: {
 }) {
   const { t } = useI18n();
   return (
-    <Link href={href}>
+    <Link href={href} aria-current={active ? "page" : undefined} aria-label={collapsed ? t(labelKey) : undefined}>
       <div
         title={collapsed ? t(labelKey) : undefined}
         className={cn(
@@ -168,14 +169,27 @@ function PhoneTabs({ location, onMenu }: { location: string; onMenu: () => void 
         return (
           <Link key={href} href={href} aria-current={on ? "page" : undefined}
             className={cn(item, on ? "text-sidebar-primary" : "text-sidebar-foreground/75")}>
-            <Icon className="h-5 w-5" /><span className="max-w-full truncate px-1">{t(labelKey)}</span>
+            <Icon className="h-5 w-5" /><span className="max-w-full truncate px-0.5">{t(labelKey)}</span>
           </Link>
         );
       })}
       <button type="button" onClick={onMenu} className={cn(item, "text-sidebar-foreground/75")}>
-        <Menu className="h-5 w-5" /><span className="max-w-full truncate px-1">{t("nav.tabMenu")}</span>
+        <Menu className="h-5 w-5" /><span className="max-w-full truncate px-0.5">{t("nav.tabMenu")}</span>
       </button>
     </nav>
+  );
+}
+
+/** The box of the full menu on a phone, over the page. */
+function Drawer({ onClose, children }: { onClose: () => void; children: ReactNode }) {
+  const { t } = useI18n();
+  return (
+    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm md:hidden" onClick={onClose}>
+      <div {...useDialog(onClose)} aria-label={t("nav.tabMenu")} onClick={e => e.stopPropagation()}
+        className="fixed inset-y-0 start-0 w-72 max-w-[85vw] bg-sidebar border-e border-sidebar-border p-5 pt-[calc(.5rem+env(safe-area-inset-top))] pb-[calc(.5rem+env(safe-area-inset-bottom))] flex flex-col shadow-2xl outline-none">
+        {children}
+      </div>
+    </div>
   );
 }
 
@@ -203,18 +217,12 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps) {
 
   /* ── Mobile drawer (navy, same as sidebar) ─────────────────────────────── */
   const MobileDrawer = mobileOpen ? (
-    <div
-      className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm md:hidden"
-      onClick={() => setMobileOpen(false)}
-    >
-      <div
-        className="fixed inset-y-0 start-0 w-72 max-w-[85vw] bg-sidebar border-e border-sidebar-border p-5 pt-[calc(.5rem+env(safe-area-inset-top))] pb-[calc(.5rem+env(safe-area-inset-bottom))] flex flex-col shadow-2xl"
-        onClick={e => e.stopPropagation()}
-      >
+    <Drawer onClose={() => setMobileOpen(false)}>
         <div className="flex items-center justify-between mb-2">
           <BrandLogo />
           <button
             onClick={() => setMobileOpen(false)}
+            aria-label={say("Close")}
             className="h-10 w-10 flex items-center justify-center rounded-md text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-colors"
           >
             <X className="h-4 w-4" />
@@ -233,8 +241,7 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps) {
             <span>{signOutLabel}</span>
           </button>
         </div>
-      </div>
-    </div>
+    </Drawer>
   ) : null;
 
   /* ── SIDEBAR MODE ──────────────────────────────────────────────────────── */
@@ -287,7 +294,7 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps) {
         </div>
 
         {/* Nav groups */}
-        <nav className="flex-1 px-2 pb-1 pt-3 overflow-y-auto overflow-x-hidden">
+        <nav aria-label={t("nav.tabMenu")} className="flex-1 px-2 pb-1 pt-3 overflow-y-auto overflow-x-hidden">
           <NavList location={location} collapsed={collapsed} closed={closed} onToggle={toggleGroup} />
         </nav>
 

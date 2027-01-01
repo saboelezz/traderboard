@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useI18n } from "@/lib/i18n";
 import { say } from "@/lib/say";
 import { cn } from "@/lib/utils";
 
@@ -13,7 +14,7 @@ const EMPTY = "border-border bg-background text-muted-foreground";
 export default function TradeWords({ id, symbol, mood, planFollowed, part, short }: {
   id: number; symbol: string; mood: string | null; planFollowed: boolean | null; part: "mood" | "plan"; short?: boolean;
 }) {
-  const qc = useQueryClient();
+  const qc = useQueryClient(), { t } = useI18n();
   // What was just picked, until the lists have loaded again with it.
   const [own, setOwn] = useState<{ mood: string | null; planFollowed: boolean | null } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -34,9 +35,9 @@ export default function TradeWords({ id, symbol, mood, planFollowed, part, short
     <>
       {part === "mood" ? (
         <select value={now.mood ?? ""} disabled={busy} onChange={e => void save({ mood: e.target.value || null })} aria-label={say("Mood in {symbol}", { symbol })}
-          className={cn(BOX, "capitalize", now.mood ? "border-primary/50 bg-primary/10 font-medium text-foreground" : EMPTY)}>
+          className={cn(BOX, now.mood ? "border-primary/50 bg-primary/10 font-medium text-foreground" : EMPTY)}>
           <option value="" className="bg-background text-foreground">{short ? "–" : say("Choose")}</option>
-          {MOODS.map(m => <option key={m} value={m} className="bg-background text-foreground">{say(m)}</option>)}
+          {MOODS.map(m => <option key={m} value={m} className="bg-background text-foreground">{t(`dayview.${m}`)}</option>)}
         </select>
       ) : (
         <select value={p == null ? "" : p ? "yes" : "no"} disabled={busy} onChange={e => void save({ planFollowed: e.target.value ? e.target.value === "yes" : null })} aria-label={say("{symbol}: according to plan?", { symbol })}

@@ -64,12 +64,13 @@ export function Tower({ i, h, slim, tone, quiet, onClick }: { i: number; h: numb
   return <Block x={x} y={y + B} a={A * slim} h={h} turn={(i % 8) + (i >> 3)} tone={tone} quiet={quiet} onClick={onClick} />;
 }
 
-/** What a figure on the blue first part of the landing page is told: whether it is the one shown, and whether it may play by itself. `onMood` colours the light around it. */
-export interface FigureProps { on: boolean; play: boolean; onMood: (color: string) => void }
+/** What a figure on the blue first part of the landing page is told: whether it is the one shown, and whether it may play by itself. `drawn`: whether its board may be drawn yet; until then only its room is kept. `onMood` colours the light around it. */
+export interface FigureProps { on: boolean; play: boolean; drawn: boolean; onMood: (color: string) => void }
 
-export const Money = ({ n }: { n: number }) => <bdi dir="ltr" className={cn("font-bold tabular-nums", n < 0 ? "text-red-400" : "text-emerald-400")}>$&nbsp;{Math.abs(n).toLocaleString("en")}</bdi>;
+/** `said`: the words beside it already say it is a loss, so it needs no minus. */
+export const Money = ({ n, said }: { n: number; said?: boolean }) => <bdi dir="ltr" className={cn("whitespace-nowrap font-bold tabular-nums", n < 0 ? "text-red-400" : "text-emerald-400")}>{n < 0 && !said && "−"}$&nbsp;{Math.abs(n).toLocaleString("en")}</bdi>;
 
-export function HabitBoard({ on, play, onMood }: FigureProps) {
+export function HabitBoard({ on, play, drawn, onMood }: FigureProps) {
   const [feeling, setFeeling] = useState<Feeling | null>(null);
   useEffect(() => {
     if (!on || !play) return;
@@ -83,8 +84,8 @@ export function HabitBoard({ on, play, onMood }: FigureProps) {
   return (
     <figure className="min-w-0">
       <svg viewBox={BOARD_BOX} role="img" aria-label={say("A chessboard where every square is a trade. Green towers are gains, red towers are losses.")} className="habit-board block h-auto w-full">
-        <BareBoard />
-        {TRADES.map((t, i) => {
+        {drawn && <BareBoard />}
+        {drawn && TRADES.map((t, i) => {
           const quiet = feeling !== null && t.by !== feeling;
           return <Tower key={i} i={i} h={quiet || !on ? 1 : 6 + Math.abs(t.net) / MOST * TALL} slim={t.net < 0 ? 0.6 : 0.5} tone={t.net < 0 ? "down" : "up"} quiet={quiet} onClick={t.by ? () => setFeeling(t.by === feeling ? null : t.by) : undefined} />;
         })}
@@ -99,8 +100,8 @@ export function HabitBoard({ on, play, onMood }: FigureProps) {
         </div>
         <p aria-live="polite" className="min-h-12 text-balance text-center leading-relaxed text-white/90">
           {chosen
-            ? <><b className="text-white">{say(chosen.habit)}.</b> {say("{n} trades took", { n: its.length })} <Money n={total(its)} />. {say("Without them, this account would be")} <Money n={without} /> {without < 0 ? say("behind") : say("ahead")}.</>
-            : <>{say("64 example trades, one on each square. Together they lost")} <Money n={all} />. {say("Press a feeling to see what it built.")}</>}
+            ? <><b className="text-white">{say(chosen.habit)}.</b> {say("{n} trades took", { n: its.length })} <Money n={total(its)} said />. {say("Without them, this account would be")} <Money n={without} said /> {without < 0 ? say("behind") : say("ahead")}.</>
+            : <>{say("64 example trades, one on each square. Together they lost")} <Money n={all} said />. {say("Press a feeling to see what it built.")}</>}
         </p>
       </figcaption>
     </figure>

@@ -14,7 +14,7 @@ router = APIRouter()
 FIELDS = {"language": ("language", "en"), "theme": ("theme", "dark"), "currency": ("currency", "USD"), "alert_unrealized_pnl_threshold": ("alertUnrealizedPnlThreshold", None),
           "alert_funding_cost_threshold": ("alertFundingCostThreshold", None), "privacy_mode": ("privacyMode", False),
           "view": ("view", None)}
-CHOICES = {"language": ("en", "ar", "tr", "es", "zh", "ru", "ko"), "theme": ("light", "dark", "high-contrast"), "currency": CODES, "view": ("lite", "advanced")}
+CHOICES = {"language": ("en", "ar", "tr", "es", "zh", "ru", "ko", "fr", "pt"), "theme": ("light", "dark", "high-contrast"), "currency": CODES, "view": ("lite", "advanced")}
 MOST = 1e12
 
 

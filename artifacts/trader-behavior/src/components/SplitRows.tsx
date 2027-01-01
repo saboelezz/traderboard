@@ -5,16 +5,17 @@ import { hover } from "@/components/FollowTip";
 import { Ltr, Money, pct } from "@/components/MoneyBoard";
 import { Inside, TipBox } from "@/components/Tips";
 import { HELD, type Dim } from "@/lib/explore";
+import { withMinus } from "@/lib/currency";
 import { say } from "@/lib/say";
 import { MEASURES, hasShares, isFeePart, type MeasureKey, type SourceTrade, type Unit } from "@/lib/source";
 import { adds } from "@/lib/adds";
 import { cn } from "@/lib/utils";
 
 const whole = (n: number) => Math.round(n).toLocaleString("en-US");
-/** A percentage below zero is red, like money: there is no minus on the screen. */
+/** A percentage below zero is red with a minus, like money. */
 export const Figure = ({ u, v, className }: { u: Unit; v: number | null; className?: string }) =>
   v == null ? <span className={className}>–</span> : u === "money" ? <Money v={v} className={className} />
-    : <Ltr className={cn(u === "pct" && v < 0 && OUT, className)}>{u === "pct" ? pct(Math.abs(v)) : u === "ratio" ? v.toFixed(2) : whole(v)}</Ltr>;
+    : <Ltr className={cn(u === "pct" && v < 0 && OUT, className)}>{u === "pct" ? withMinus(v, pct(Math.abs(v))) : u === "ratio" ? v.toFixed(2) : whole(v)}</Ltr>;
 
 /** Fees are neither made nor lost, and what is not money has a colour of its own. */
 export const barColour = (u: Unit, spec: MeasureKey | null, v: number) => (spec && (spec === "fees" || spec === "avgFee" || spec === "feeShare" || isFeePart(spec)) ? "var(--series-2)" : u === "money" ? (v >= 0 ? "var(--up-500)" : "var(--down-500)") : "var(--series-1)");

@@ -1,5 +1,5 @@
 import { useI18n } from "@/lib/i18n";
-import { fill } from "./say";
+import { fill, inWords } from "./say";
 
 /**
  * Text of the "Crypto buying habits" part of the Behaviour page (components/BehaviorEvidence.tsx).
@@ -136,7 +136,7 @@ export type BuyHabitKey = keyof Text;
 /** Returns a function that gives a text with its {braces} filled in. */
 export function useBuyHabitText() {
   const { lang } = useI18n();
-  const text = TEXT[lang as keyof typeof TEXT] ?? en;
+  const text = TEXT[lang as keyof typeof TEXT] ?? inWords(en);
   return (k: BuyHabitKey, vars: Record<string, string | number> = {}) =>
     fill(text[k], vars);
 }

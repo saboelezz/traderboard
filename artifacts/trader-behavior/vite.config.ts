@@ -3,6 +3,8 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
+import { frontWords, libraryFile, together } from "./scripts/first-load";
+import { heads } from "./scripts/heads";
 
 const rawPort = process.env.PORT;
 
@@ -32,8 +34,9 @@ export default defineConfig({
     react(),
     tailwindcss({ optimize: false }),
     runtimeErrorOverlay(),
-    // The waiting sign in index.html is drawn at once, so the stylesheet stands after it. The site's own script still waits for the stylesheet.
-    { name: "sign-first", transformIndexHtml: { order: "post", handler: (html: string) => { const sheets = html.match(/ *<link rel="stylesheet"[^>]*>\n?/g) ?? []; return sheets.reduce((page, sheet) => page.replace(sheet, ""), html).replace("  </body>", `${sheets.join("")}  </body>`); } } },
+    together(),
+    frontWords(path.resolve(import.meta.dirname, "src")),
+    heads(path.resolve(import.meta.dirname, "src")),
     ...(process.env.NODE_ENV !== "production" &&
     process.env.REPL_ID !== undefined
       ? [
@@ -60,6 +63,7 @@ export default defineConfig({
     emptyOutDir: true,
     // Not "assets": that is a page of the site, and a folder of the same name would answer in its place.
     assetsDir: "files",
+    rollupOptions: { output: { manualChunks: libraryFile } },
   },
   server: {
     port,

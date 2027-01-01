@@ -5,8 +5,8 @@ import { say } from "@/lib/say";
 import { cn } from "@/lib/utils";
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
-const button = "inline-flex min-h-11 items-center gap-2 rounded-full px-4 font-semibold transition-colors hover:bg-brand/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand";
-const arrow = cn(button, "w-11 justify-center border border-brand/40 px-0");
+const button = "inline-flex min-h-11 items-center gap-2 rounded-full px-4 font-semibold transition-colors hover:bg-brand/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-white/10";
+const arrow = cn(button, "w-11 justify-center border border-brand/40 px-0 dark:border-white/40");
 
 /** Our lines as banners in one row to slide through. Each can be saved, or shared as a link that shows it. `first` stands in front. */
 export function LineBanners({ first }: { first?: string }) {

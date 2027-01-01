@@ -26,6 +26,7 @@ COUNTRIES = ("EUR", "TRY", "BRL")  # central banks publish rates for these too
 PUBLISHED = ("KWD", "EGP", "IQD", "MAD", "TND", "DZD", "GBP", "CHF", "CAD", "AUD", "JPY", "CNY", "INR", "PKR", "IDR", "MYR", "SGD", "KRW", "RUB", "KZT", "AZN", "SEK", "MXN", "ZAR")
 CODES = (*PEGS, *PAIRS, *PUBLISHED)
 MONEY = ("realized_pnl", "fees", "entry_price", "exit_price", "margin_used", "strike_price", "funding")
+FINER = {**dict.fromkeys(("KWD", "BHD", "OMR", "JOD", "TND"), 3), **dict.fromkeys(("BTC", "ETH", "BNB", "SOL", "XAU", "GAU"), 8)}
 
 _cache: dict[str, tuple[float, int, int, dict[str, float]]] = {}  # by pair: when read, first and last day asked, and units per dollar of each day
 
@@ -43,6 +44,11 @@ def asked_currency(request: Request) -> str:
     # Nothing is ever written back converted.
     dollars = request.method != "GET" or request.headers.get("x-dollars") == "1" or request.url.path.startswith("/api/exchange")
     return "USD" if dollars else chosen_currency(request)
+
+
+def places(code: str) -> int:
+    """The decimals an amount in an answer is rounded to. With two, most results in Bitcoin or gold would come out as 0."""
+    return FINER.get(code, 2)
 
 
 def day_ms(day: str) -> int:

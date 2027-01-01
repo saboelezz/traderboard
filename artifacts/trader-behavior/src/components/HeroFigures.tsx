@@ -61,7 +61,7 @@ const PLACES = ["Binance", "Bybit", "OKX", "KuCoin", "Bitget", "MetaTrader"] as 
 const CAME = Array.from({ length: 64 }, (_, i) => ({ from: Math.floor(Math.abs(Math.sin(i * 12.99 + 4) * 437.58) % 1 * 6), h: 16 + (i * 37 % 11) * 5.4 }));
 const PLACE_MOOD = ["#3f6fc4", "#3b7fc9", "#3a8fc4", "#389cba", "#36a3ac", "#34a89e"];
 
-export function AccountsBoard({ on, play, onMood }: FigureProps) {
+export function AccountsBoard({ on, play, drawn, onMood }: FigureProps) {
   const [here, setHere] = useState<number[]>([0, 5]);
   useEffect(() => { if (on) onMood(here.length ? PLACE_MOOD[here.length - 1] : "#4a4f8c"); }, [on, here, onMood]);
   useEffect(() => {
@@ -74,8 +74,8 @@ export function AccountsBoard({ on, play, onMood }: FigureProps) {
   return (
     <figure className="min-w-0">
       <svg viewBox={BOARD_BOX} role="img" aria-label={say("A chessboard where trades from six places stand together, each place in its own color.")} className="habit-board block h-auto w-full overflow-visible">
-        <BareBoard />
-        {CAME.map((t, i) => {
+        {drawn && <BareBoard />}
+        {drawn && CAME.map((t, i) => {
           const [x, y] = at(i % 8, i >> 3), landed = on && here.includes(t.from);
           return <g key={i} className={`ac-trade ac-${t.from}`} data-away={!landed || undefined} style={{ transitionDelay: `${(i % 8 + (i >> 3)) * 28}ms` }}><Block x={x} y={y + 21} a={24} h={t.h} tone="gold" /></g>;
         })}
@@ -164,7 +164,7 @@ const DialTowers = memo(function DialTowers({ hour, up, front }: { hour: number;
   });
 });
 
-export function HoursDial({ on, play, onMood }: FigureProps) {
+export function HoursDial({ on, play, drawn, onMood }: FigureProps) {
   const [hour, setHour] = useState(9), svg = useRef<SVGSVGElement>(null), held = useRef(false);
   useEffect(() => {
     if (!on || !play) return;
@@ -196,12 +196,12 @@ export function HoursDial({ on, play, onMood }: FigureProps) {
         <ellipse cx={CX} cy={CY} rx="300" ry="150" fill="url(#hd-disc)" /><ellipse cx={CX} cy={CY} rx="300" ry="150" className="hb-rim" />
         <ellipse cx={CX} cy={CY} rx="222" ry="111" fill="none" stroke="#fff" strokeOpacity=".16" />
         {[0, 6, 12, 18].map(h => { const [x, y] = onDial(h, 176); return Math.min(Math.abs(h - hour), 24 - Math.abs(h - hour)) > 3 && <text key={h} x={x} y={y + (h === 12 ? -12 : 8)} textAnchor="middle" className="fill-white/75 text-[22px] font-bold tabular-nums">{h}</text>; })}
-        <DialTowers hour={hour} up={on} front={false} />
+        {drawn && <DialTowers hour={hour} up={on} front={false} />}
         <path d={ROOK} fill="#050a18" opacity={0.3 + day * 0.32} transform={`matrix(${-gy * k} ${gx * k / 2} ${-gx * k * long} ${-gy * k * long / 2} ${CX + gy * k * 16 + gx * k * long * 26.45} ${CY - gx * k * 8 + gy * k * long * 13.225})`} />
         {ly < CY && <Light {...light} day={day} />}
         {/* The light walks round it: over the rook lit from the left lies the same rook lit from the right. */}
         <Rook bare x={CX} y={CY} width={82} /><g transform={`matrix(-1 0 0 1 ${2 * CX} 0)`} opacity={clamp(0.5 + (lx - CX) / 360, 0, 1)}><Rook bare x={CX} y={CY} width={82} /></g>
-        <DialTowers hour={hour} up={on} front />
+        {drawn && <DialTowers hour={hour} up={on} front />}
         {ly >= CY && <Light {...light} day={day} />}
       </svg>
       <Under>
@@ -291,7 +291,7 @@ const COSTS = [
 ] as const;
 const WON = 1000, KEPT = WON - COSTS.reduce((s, c) => s + c.n, 0), tall = (n: number) => 10 + n * 0.145, STAND = 282, WIDTH = 58;
 
-export function CostTower({ on, play, onMood }: FigureProps) {
+export function CostTower({ on, play, drawn, onMood }: FigureProps) {
   const [off, setOff] = useState<number[]>([]);
   useEffect(() => { if (on) onMood(hex(mix(rgb("#7d4cc4"), rgb("#1f9a7c"), off.length / COSTS.length))); }, [on, off, onMood]);
   useEffect(() => {
@@ -312,7 +312,7 @@ export function CostTower({ on, play, onMood }: FigureProps) {
   return (
     <figure className="min-w-0">
       <svg viewBox={BOARD_BOX} direction="ltr" role="img" aria-label={say("A tower of money on a chessboard. Each cost can be lifted off, and what stays is yours.")} className="habit-board block h-auto w-full overflow-visible">
-        <BareBoard gold={all ? [27, 28, 35, 36] : []} />
+        {drawn && <BareBoard gold={all ? [27, 28, 35, 36] : []} />}
         <Block x={CX} y={STAND} a={WIDTH} h={on ? tall(KEPT) : 1} tone="gold" />
         {pieces.map(p => (
           <g key={p.name} className={cn("ct-across", p.look)} style={{ transform: `translateX(${p.dx}px)` }}><g className="ct-down" style={{ transform: `translateY(${on ? p.dy : -2}px)`, transitionDelay: p.gone ? undefined : "80ms" }}>
@@ -370,7 +370,7 @@ const TRAITS = [
   { id: "best", icon: Star, flat: true, name: "Best days", says: "The days you were at your best.", mood: "#f0682c", ink: "#ffe19a" },
 ] as const;
 
-export function TraderCloud({ on, play, onMood }: FigureProps) {
+export function TraderCloud({ on, play, drawn, onMood }: FigureProps) {
   const [trait, setTrait] = useState(0), { id, says, mood, ink, flat } = TRAITS[trait];
   useEffect(() => { if (on) onMood(mood); }, [on, mood, onMood]);
   useEffect(() => {
@@ -379,7 +379,7 @@ export function TraderCloud({ on, play, onMood }: FigureProps) {
     const next = setInterval(() => setTrait(t => (t + 1) % TRAITS.length), 3300);
     return () => clearInterval(next);
   }, [on, play]);
-  const shapes = useMemo(() => Object.fromEntries(TRAITS.map(({ id }, i) => [id, even(SHAPES[id](), 11 + i)])), []);
+  const shapes = useMemo(() => drawn ? Object.fromEntries(TRAITS.map(({ id }, i) => [id, even(SHAPES[id](), 11 + i)])) : {}, [drawn]);
   const q = useRef({ dots: null as Float32Array | null, turn: 0.5, spin: 0.5, held: null as number | null, finger: null as [number, number] | null, color: rgb("#f1ede3"), blow: 0 });
   // It arrives as a storm of loose trades.
   useEffect(() => { if (!on) q.current.dots = null; }, [on]);

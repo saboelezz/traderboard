@@ -1,7 +1,7 @@
 import { Ban, AlertTriangle } from "lucide-react";
 import { PlanCards } from "@/components/PlanCards";
 import { useI18n } from "@/lib/i18n";
-import { say } from "@/lib/say";
+import { inWords, say } from "@/lib/say";
 
 /**
  * The three plans (components/PlanCards.tsx). Payments are not built yet, so the page says
@@ -74,7 +74,7 @@ const TEXT: Record<string, Text> = { en, ar, tr, zh, ru, es, ko };
 
 export default function Plans() {
   const { lang } = useI18n();
-  const tx = TEXT[lang] ?? en;
+  const tx = TEXT[lang] ?? inWords(en);
 
   return (
     <div className="space-y-6">

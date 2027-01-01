@@ -1,4 +1,4 @@
-import { useGuide } from "@/components/Guide";
+import { useGuide } from "@/lib/guide";
 import { say } from "@/lib/say";
 
 /**

@@ -2,7 +2,7 @@ import { Globe } from "lucide-react";
 import { locale, say } from "@/lib/say";
 
 /** Flags in public/flags. Pictures, because Windows shows a flag sign as two letters. */
-const FLAGS = new Set("ae ar ca cn de es eu fr gb hk jp kr mx no nz qa ru sa se sg tw us".split(" "));
+const FLAGS = new Set("ae ar be br ca ch cn de es eu fr gb hk jp kr mx no nz pt qa ru sa se sg tr tw us".split(" "));
 
 /** A country's name in the reader's language; "eu" is the European Union. */
 export const countryName = (code: string): string => { try { return new Intl.DisplayNames(locale(), { type: "region" }).of(code.toUpperCase()) ?? code; } catch { return code.toUpperCase(); } };

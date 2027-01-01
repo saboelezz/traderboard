@@ -21,6 +21,7 @@ import { useBoardText, type BoardKey } from "@/lib/board-text";
 import { useReviewText } from "@/lib/review-text";
 import { getJson } from "@/lib/get-json";
 import { press } from "@/lib/press";
+import { withMinus } from "@/lib/currency";
 import { say, spanText, when, percent } from "@/lib/say";
 import { sorted, type SortValue } from "@/lib/sort";
 import { type FeeParts, namedHabit, tradesLink, whereOf, type Where } from "@/lib/source";
@@ -169,8 +170,8 @@ function Trades({ tile, filter, dense }: { tile: Tile; filter: BoardFilter; dens
                 {!dense && <><td className={cn(CELL, "px-1.5 text-end")}><Ltr>{plainNumber(r.entry)}</Ltr><Under><Ltr>{r.exit == null ? "-" : plainNumber(r.exit)}</Ltr></Under></td>
                 <td className={cn(CELL, "px-1.5 text-end")}><Money v={r.gross} /></td>
                 <td className={cn(CELL, "px-1.5 text-end")}>{r.liquidated && <Liquidated className="me-1" />}<Fees fees={r.fees} parts={r.feeParts} funding={r.funding}><Money v={-r.fees} /></Fees></td></>}
-                <td className={cn(CELL, "card-net px-1.5 text-end")}>{dense && r.liquidated && <Liquidated className="me-1" />}<Money v={r.net} className="font-semibold" />{!dense && move != null && <Under><span title={say("How far the price moved for or against you")}><Ltr className={move < 0 ? OUT : GAIN}>{percent(Math.abs(move).toFixed(1))}</Ltr></span></Under>}</td>
-                <td className={cn(CELL, dense ? "px-1.5 max-w-24 truncate text-xs text-muted-foreground" : "px-1.5 max-w-28 whitespace-normal text-[11px] leading-4 text-muted-foreground")}><span className={dense ? undefined : "line-clamp-2 max-md:line-clamp-none"}>{namedHabit(r) ? rv(namedHabit(r) as HabitId) : "-"}</span></td>
+                <td className={cn(CELL, "card-net px-1.5 text-end")}>{dense && r.liquidated && <Liquidated className="me-1" />}<Money v={r.net} className="font-semibold" />{!dense && move != null && <Under><span title={say("How far the price moved for or against you")}><Ltr className={move < 0 ? OUT : GAIN}>{withMinus(move, percent(Math.abs(move).toFixed(1)))}</Ltr></span></Under>}</td>
+                <td className={cn(CELL, dense ? "px-1.5 max-w-24 truncate text-xs text-muted-foreground" : "px-1.5 max-w-28 md:min-w-[6.5rem] whitespace-normal text-[11px] leading-[14px] text-muted-foreground")}><span className={dense ? undefined : "line-clamp-3 max-md:line-clamp-none"}>{namedHabit(r) ? rv(namedHabit(r) as HabitId) : "-"}</span></td>
                 <td className={cn(CELL, "px-1 min-w-[6rem]")}><TradeWords short part="mood" id={r.id} symbol={r.symbol} mood={r.mood} planFollowed={r.planFollowed} /></td>
                 <td className={cn(CELL, "px-1 min-w-[4rem]")}><TradeWords short part="plan" id={r.id} symbol={r.symbol} mood={r.mood} planFollowed={r.planFollowed} /></td>
                 <td className={cn(CELL, "px-1 max-w-32 whitespace-normal")}><TradeNotes id={r.id} symbol={r.symbol} tags={r.tags} note={r.note} suggestions={known} /></td>

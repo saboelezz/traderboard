@@ -6,7 +6,7 @@ export const useCalendarBox = () => useKept<Box>("tb_calendar_box", "pnl:net", o
 
 /** What a statement can do without. `rows` are the lines that leave with it, `on` the only statement that has it. */
 export const EXTRAS: { key: string; name: string; about: string; rows?: string[]; on?: Kind }[] = [
-  { key: "heat", name: "Heat colors", about: "Green is money made, red is money lost or paid. The stronger the color, the bigger the amount against the other periods in the same row." },
+  { key: "heat", name: "Heat colors", about: "One color is money made, the other is money lost or paid. The stronger the color, the bigger the amount against the other periods in the same row." },
   { key: "change", name: "Change from the period before", about: "A small arrow and percentage under the main lines, between two whole periods." },
   { key: "trades", name: "Trades and trading days", about: "The first lines of Profit & Loss, with your open trades.", rows: ["trades", "days", "open"], on: "pnl" },
   { key: "running", name: "Cumulative lines", about: "Each period added to the ones before it.", rows: ["running", "afterRunning"] },

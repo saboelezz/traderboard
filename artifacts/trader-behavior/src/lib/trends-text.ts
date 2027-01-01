@@ -1,5 +1,5 @@
 import { useI18n } from "@/lib/i18n";
-import { fill } from "./say";
+import { fill, inWords } from "./say";
 
 /**
  * Text of the Trends page (pages/Trends.tsx). Words in {braces} are filled in by the page.
@@ -203,13 +203,13 @@ export type TrendsKey = keyof Text;
 
 export function useTrendsTemplate() {
   const { lang } = useI18n();
-  const text = TEXT[lang] ?? en;
+  const text = TEXT[lang as keyof typeof TEXT] ?? inWords(en);
   return (key: TrendsKey) => text[key] ?? en[key];
 }
 
 export function useTrendsText() {
   const { lang } = useI18n();
-  const text = TEXT[lang] ?? en;
+  const text = TEXT[lang as keyof typeof TEXT] ?? inWords(en);
   return (key: TrendsKey, vars: Record<string, string | number> = {}) =>
     fill(text[key] ?? en[key], vars);
 }

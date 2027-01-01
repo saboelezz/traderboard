@@ -7,8 +7,9 @@ def whole(n: float) -> int:
     return math.floor(n + 0.5)
 
 
-def cents(n: float) -> float:
-    return math.floor(n * 100 + 0.5) / 100
+def cents(n: float, places: int = 2) -> float:
+    """To the cent, or finer for money that needs it (currency.places)."""
+    return math.floor(n * 10 ** places + 0.5) / 10 ** places
 
 
 def fixed(n: float, places: int) -> str:

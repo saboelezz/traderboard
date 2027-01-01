@@ -32,6 +32,8 @@ READY = {
     "zh": ("你在 TraderBoard 的名额已准备好", "你好：\n\n感谢你的耐心等待。你在 TraderBoard 的名额已准备好。\n\n请打开 {site}，用这个邮箱登录。\n\n很高兴有你加入，\nTraderBoard"),
     "ru": ("Ваше место в TraderBoard готово", "Здравствуйте!\n\nСпасибо за ожидание. Ваше место в TraderBoard готово.\n\nОткройте {site} и войдите с этим адресом почты.\n\nРады видеть вас с нами,\nTraderBoard"),
     "ko": ("TraderBoard 자리가 준비되었습니다", "안녕하세요.\n\n기다려 주셔서 감사합니다. TraderBoard 자리가 준비되었습니다.\n\n{site} 에 접속해 이 이메일 주소로 로그인해 주세요.\n\n함께하게 되어 기쁩니다.\nTraderBoard"),
+    "fr": ("Ta place chez TraderBoard est prête", "Bonjour,\n\nMerci d'avoir attendu. Ta place chez TraderBoard est prête.\n\nOuvre {site} et connecte-toi avec cette adresse e-mail.\n\nNous sommes heureux de t'avoir avec nous,\nTraderBoard"),
+    "pt": ("Seu lugar no TraderBoard está pronto", "Olá,\n\nObrigado por esperar. Seu lugar no TraderBoard está pronto.\n\nAbra {site} e entre com este endereço de e-mail.\n\nFicamos felizes em ter você conosco,\nTraderBoard"),
 }
 
 

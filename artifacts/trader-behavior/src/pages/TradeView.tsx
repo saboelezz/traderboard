@@ -17,9 +17,9 @@ import { useEffect, useState, type ReactNode } from "react";
 import { fold } from "@/lib/cards";
 import { Link, useParams } from "wouter";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, BrainCircuit, CalendarDays, ChevronLeft, ChevronRight, Coins, History, NotebookPen, Plus, Sparkles, Tag, X } from "lucide-react";
+import { ArrowLeft, BrainCircuit, CalendarDays, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Coins, History, NotebookPen, Plus, Sparkles, Tag, X } from "lucide-react";
 import { getJson } from "@/lib/get-json";
-import { amt, signedAmt, tinted, LEAST } from "@/lib/currency";
+import { amt, lostAmt, signedAmt, tinted, withMinus, LEAST } from "@/lib/currency";
 import { useReviewText } from "@/lib/review-text";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -59,7 +59,7 @@ interface Story {
 }
 
 const tone = (n: number | null) => (n == null || Math.abs(n) < LEAST ? "" : n > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400");
-/** For sentences: <Tint> turns the brackets into red. */
+/** For sentences: <Tint> colours a loss. */
 const signed = (n: number | null) => (n == null ? "–" : signedAmt(n));
 /** For amounts that stand alone in colour. */
 const inColour = (n: number | null) => (n == null ? "–" : tinted(n));
@@ -69,8 +69,8 @@ function held(a: string, b: string | null) {
 }
 const Field = ({ label, term, tip, children }: { label: string; term?: Term; tip: () => ReactNode; children: ReactNode }) => (
   <div className="tipped min-w-0" {...hover(tip)}>
-    <dt className="text-[11px] uppercase tracking-wide text-muted-foreground">{term ? <Explain term={term}>{label}</Explain> : label}</dt>
-    <dd className="font-medium tabular-nums truncate"><bdi>{children}</bdi></dd>
+    <dt className="text-[11px] uppercase tracking-wide text-muted-foreground max-md:[&_.truncate]:whitespace-normal">{term ? <Explain term={term}>{label}</Explain> : label}</dt>
+    <dd className="font-medium tabular-nums max-md:[overflow-wrap:anywhere] md:truncate"><bdi>{children}</bdi></dd>
   </div>
 );
 
@@ -135,7 +135,7 @@ export default function TradeView() {
     text: t.isOpen ? say(long ? "Long {symbol}, still open." : "Short {symbol}, still open.", { symbol: t.symbol })
       : [
         say(t.net! >= 0 ? (long ? "Long {symbol}, held {time}, made {money}." : "Short {symbol}, held {time}, made {money}.") : (long ? "Long {symbol}, held {time}, lost {money}." : "Short {symbol}, held {time}, lost {money}."),
-          { symbol: t.symbol, time: held(t.timestamp, t.closedAt), money: signed(t.net) }),
+          { symbol: t.symbol, time: held(t.timestamp, t.closedAt), money: t.net! >= 0 ? signed(t.net) : lostAmt(t.net!) }),
         move != null && say(move >= 0 ? "The price moved {pct}% in your favor." : "The price moved {pct}% against you.", { pct: Math.abs(move).toFixed(2) }),
       ].filter(Boolean).join(" "),
     tone: t.isOpen ? undefined : t.net! >= 0 ? "good" : "bad",
@@ -202,11 +202,11 @@ export default function TradeView() {
 
   return (
     <div className="space-y-5 pb-16 max-w-6xl">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Link href="/trades" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4 rtl:rotate-180" />{say("Trades")}
         </Link>
-        <div className="flex items-center gap-1">
+        <div className="ms-auto flex items-center gap-1">
           <StepLink id={data.prevId}><ChevronLeft className="h-4 w-4 rtl:rotate-180" />{say("Previous trade")}</StepLink>
           <StepLink id={data.nextId}>{say("Next trade")}<ChevronRight className="h-4 w-4 rtl:rotate-180" /></StepLink>
         </div>
@@ -220,9 +220,9 @@ export default function TradeView() {
               {long ? say("Long") : say("Short")}
             </span>
           </h1>
-          <p className="text-sm text-muted-foreground mt-1 ">{exchangeName(t.exchange)} · {say(t.instrumentType)} · {time(t.timestamp)}</p>
+          <p className="text-sm text-muted-foreground mt-1 ">{exchangeName(t.exchange)} · {say(t.instrumentType)} · <bdi>{time(t.timestamp)}</bdi></p>
         </div>
-        <div className="text-end">
+        <div className="text-end max-sm:text-start">
           <p className="text-[11px] uppercase tracking-wide text-muted-foreground"><Explain term="netPnl">{say("Net P&L")}</Explain></p>
           <p {...hover(netTip)} className={cn("tipped text-3xl font-bold tabular-nums", tone(t.net))}><bdi dir="ltr">{t.isOpen ? say("Open") : inColour(t.net)}</bdi></p>
         </div>
@@ -275,14 +275,14 @@ export default function TradeView() {
         <dl className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-3 text-sm">
           <Field tip={priceTip} label={say("Entry price")}>{num(t.entryPrice)}</Field>
           <Field tip={priceTip} label={say("Exit price")}>{t.exitPrice != null ? num(t.exitPrice) : "–"}</Field>
-          <Field tip={priceTip} label={say("Price move")}>{move == null ? "–" : <span className={moneyTone(move)}>{percent(Math.abs(move).toFixed(2))}</span>}</Field>
+          <Field tip={priceTip} label={say("Price move")}>{move == null ? "–" : <span className={moneyTone(move)}>{withMinus(move, percent(Math.abs(move).toFixed(2)))}</span>}</Field>
           <Field tip={timeTip} label={say("Holding time")}>{held(t.timestamp, t.closedAt)}</Field>
           <Field tip={sizeTip} label={say("Size")}>{t.lots ? <bdi dir="ltr">{sizeText(t.positionSize, t.lots)}</bdi> : num(t.positionSize)}</Field>
           <Field tip={sizeTip} label={say("Leverage")} term="leverage">{t.leverage <= 1 && /futures|margin/.test(t.instrumentType) && t.exchange !== "manual" ? <span title={say("The exchange did not give the leverage of this trade.")}>–</span> : `${t.leverage}×`}</Field>
           <Field tip={sizeTip} label={say("Margin used")} term="margin">{t.marginUsed != null ? amt(t.marginUsed) : "–"}</Field>
           <Field tip={timeTip} label={say("Closed")}>{t.closedAt ? time(t.closedAt) : "–"}</Field>
           <Field tip={netTip} label={say("Gross P&L")} term="grossPnl"><span className={tone(gross)}>{inColour(gross)}</span></Field>
-          <Field tip={netTip} label={say("Fees")} term="fees"><Fees fees={t.fees} parts={t.feeParts} funding={funding}><span className={tone(-t.fees)}>{inColour(-t.fees)}</span></Fees>{t.liquidated && <Liquidated className="ms-1.5" />}</Field>
+          <Field tip={netTip} label={say("Fees")} term="fees"><Fees fees={t.fees} parts={t.feeParts} funding={funding} className="max-md:-mb-5 max-md:flex-wrap max-md:content-start"><span className={tone(-t.fees)}>{inColour(-t.fees)}</span></Fees>{t.liquidated && <Liquidated className="ms-1.5" />}</Field>
           <Field tip={netTip} label={say("Funding fee")} term="funding">{funding ? <span className={tone(funding)}>{inColour(funding)}</span> : t.fundingRate != null ? percent((t.fundingRate * 100).toFixed(4)) : "–"}</Field>
           <Field tip={netTip} label={say("Fees share")} term="feesShare">{gross ? say("{pct}% of gross", { pct: Math.round((Math.abs(t.fees) / Math.abs(gross)) * 100) }) : "–"}</Field>
         </dl>
@@ -361,7 +361,7 @@ export default function TradeView() {
               {data.habits.filter(h => h !== "liquidated").map(h => (
                 <li key={h} className="text-sm">
                   <div className="flex items-center gap-2 font-medium"><span className="h-2 w-2 rounded-full bg-amber-500 shrink-0" />{rv(h as never)}</div>
-                  {data.why[h] && <p className="text-xs text-muted-foreground ps-4"><Tint text={sayIt(data.why[h])} /></p>}
+                  {data.why[h] && <p className="text-xs text-muted-foreground ps-4"><Tint text={sayIt(data.why[h], lostAmt)} /></p>}
                 </li>
               ))}
             </ul>
@@ -402,9 +402,9 @@ export default function TradeView() {
             </span>
           ))}
           <form onSubmit={e => { e.preventDefault(); addTag(); }} className="inline-flex items-center gap-1">
-            <input value={newTag} onChange={e => setNewTag(e.target.value)} maxLength={40} placeholder={say("Add a tag (setup, lesson…)")}
+            <input value={newTag} onChange={e => setNewTag(e.target.value)} maxLength={40} aria-label={say("Add tag")} placeholder={say("Add a tag (setup, lesson…)")}
               className="h-7 max-md:h-10 max-md:w-60 w-64 rounded-md border border-border bg-background px-2 text-xs" />
-            <Button type="submit" size="sm" variant="outline" className="h-7 px-2" disabled={!newTag.trim() || tagMut.isPending}><Plus className="h-3.5 w-3.5" /></Button>
+            <Button type="submit" size="sm" variant="outline" aria-label={say("Add tag")} className="h-7 px-2" disabled={!newTag.trim() || tagMut.isPending}><Plus className="h-3.5 w-3.5" /></Button>
           </form>
           {tagMut.isError && <span className="text-xs text-red-600">{say("Could not change tags.")}</span>}
         </div>
@@ -414,12 +414,12 @@ export default function TradeView() {
             <TradeWords part="mood" id={t.id} symbol={t.symbol} mood={t.mood} planFollowed={t.planFollowed} />
           </div>
           <div className="w-40">
-            <p className="text-[11px] uppercase tracking-wide text-muted-foreground mb-1">{say("According to plan?")}</p>
+            <p className="text-[11px] uppercase tracking-wide text-muted-foreground mb-1">{say("On plan?")}</p>
             <TradeWords part="plan" id={t.id} symbol={t.symbol} mood={t.mood} planFollowed={t.planFollowed} />
           </div>
         </div>
         <p className="text-[11px] text-muted-foreground">{say("These are for this trade only.")} <Link href={`/day/${data.day}`} className="text-primary hover:underline">{say("The whole day has its own mood and plan on the Day page.")}</Link></p>
-        <textarea value={note} onChange={e => setNote(e.target.value)} rows={4} maxLength={4000}
+        <textarea value={note} onChange={e => setNote(e.target.value)} rows={4} maxLength={4000} aria-label={say("Note")}
           placeholder={say("Why you took it, how you felt, what you would do differently…")}
           className="w-full rounded-lg border border-border bg-background p-3 text-sm" />
         <div className="flex items-center gap-3">
@@ -443,7 +443,7 @@ const hours = spanText;
 function Compare({ text, bad, good, tip }: { text: string; bad?: boolean; good?: boolean; tip: () => ReactNode }) {
   return (
     <li className="tipped flex items-start gap-2" {...hover(tip)}>
-      <span className={cn("mt-1.5 h-2 w-2 rounded-full shrink-0", bad ? "bg-red-500" : good ? "bg-emerald-500" : "bg-muted-foreground/40")} />
+      <span aria-hidden className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center">{bad ? <CircleAlert className="h-4 w-4 text-red-500" /> : good ? <CircleCheck className="h-4 w-4 text-emerald-500" /> : <span className="h-2 w-2 rounded-full bg-muted-foreground/40" />}</span>
       <span><Tint text={text} /></span>
     </li>
   );

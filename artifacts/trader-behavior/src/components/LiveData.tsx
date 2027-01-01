@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient, useIsFetching } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { inWords } from "@/lib/say";
 import { getJson } from "@/lib/get-json";
 import { cn } from "@/lib/utils";
 
@@ -30,7 +31,7 @@ const TEXT = {
 
 export default function LiveData() {
   const { lang } = useI18n();
-  const text = TEXT[lang] ?? TEXT.en;
+  const text = TEXT[lang as keyof typeof TEXT] ?? inWords(TEXT.en);
   const qc = useQueryClient();
   const busy = useIsFetching({ predicate: q => q.queryKey[0] !== CHANGES_KEY[0] }) > 0;
   const seen = useRef<{ version: string; today: string } | null>(null);

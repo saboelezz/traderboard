@@ -12,7 +12,7 @@ import { MoneyMoves } from "@/components/MoneyMoves";
 import { BarRows, TipBox, type TipLine } from "@/components/Tips";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { amtSum, LEAST } from "@/lib/currency";
+import { amtSum, withMinus, LEAST } from "@/lib/currency";
 import { addDays, named, startOf, type DateRange } from "@/lib/dates";
 import { listed, say, when, percent, withoutBalance } from "@/lib/say";
 import { cards } from "@/lib/cards";
@@ -27,7 +27,7 @@ const dayText = (d: string) => when(d + "T12:00:00Z", { day: "numeric", month: "
 const fullDay = (d: string) => when(d.slice(0, 10) + "T12:00:00Z", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const units = (n: number, digits = 6) => <bdi dir="ltr" className="tabular-nums">{Math.abs(n) < 1e-8 ? 0 : n.toLocaleString("en-US", { maximumSignificantDigits: digits })}</bdi>;
 const Logo = ({ coin, size }: { coin: string; size: number }) => <CoinLogo symbol={coin === "$" ? "USDT" : coin} size={size} className="me-2" />;
-const Pct = ({ v, className }: { v: number | null; className?: string }) => <bdi dir="ltr" className={cn("tabular-nums", v != null && Math.abs(v) >= 0.00005 && moneyTone(v * 1e6), className)}>{v == null ? "–" : percent((Math.abs(v) * 100).toFixed(Math.abs(v) < 0.1 ? 2 : 1))}</bdi>;
+const Pct = ({ v, className }: { v: number | null; className?: string }) => <bdi dir="ltr" className={cn("tabular-nums", v != null && Math.abs(v) >= 0.00005 && moneyTone(v * 1e6), className)}>{v == null ? "–" : withMinus(v, percent((Math.abs(v) * 100).toFixed(Math.abs(v) < 0.1 ? 2 : 1)))}</bdi>;
 const Trend = ({ v, className }: { v: number; className?: string }) => {
   const Icon = v > 0 ? ArrowUpRight : v < 0 ? ArrowDownRight : ArrowRight;
   return <Icon aria-hidden className={cn("h-4 w-4 shrink-0", moneyTone(v) || "text-muted-foreground", className)} />;

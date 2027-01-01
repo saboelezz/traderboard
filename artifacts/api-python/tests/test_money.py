@@ -148,6 +148,8 @@ def test_a_calendar_day():
     assert (d["tradeCount"], d["winCount"], d["lossCount"], d["longs"], d["shorts"], d["topTags"]) == (2, 1, 1, 1, 1, ["plan", "fomo"])
     assert (d["grossGains"], d["grossLosses"], d["largestLoss"], d["volume"]) == (10.01, -4, -5, 2000)
     assert [cents(x) for x in (0.125, -0.125, 2.5)] == [0.13, -0.12, 2.5]  # halves go up, as in the browser
+    small = day_line("2026-12-01", [trade("2026-12-01T10:00", net=0.0021, size=0.0456, fees=0.0001)], [], 8)  # in Bitcoin
+    assert (small["volume"], small["largestWin"], small["grossGains"]) == (0.0456, 0.0021, 0.0022)
 
 
 def test_names_sort_signs_first():

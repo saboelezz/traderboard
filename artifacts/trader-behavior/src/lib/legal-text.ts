@@ -5,12 +5,12 @@
 import { COMPANY } from "@/lib/company";
 import type { Lang } from "@/lib/i18n";
 
-export const UPDATED = "2026-12-29";
+export const UPDATED = "2027-01-01";
 export interface Doc { title: string; updated: string; contact: string; back: string; sections: [string, string[]][] }
 
 export const PRIVACY: Record<Lang, Doc> = {
   en: {
-    title: "Privacy policy", updated: "Last updated", contact: "Questions or requests about your data: write to", back: "Back",
+    title: "Privacy policy", updated: "Last updated", contact: "Questions or requests about your data?", back: "Back",
     sections: [
       ["Welcome", [
         "Thank you for trusting TraderBoard with something as personal as your trading history. We value that trust and work to deserve it: we collect what the service needs, we explain it openly, and we leave the important choices to you.",
@@ -34,6 +34,11 @@ export const PRIVACY: Record<Lang, Doc> = {
       ]],
       ["When you write to us", [
         "Your messages on the Feedback page are always welcome. We keep the message, the page you wrote it from and our answer. The people who run TraderBoard read them together with your name and email address, so that they can help you properly.",
+        "You can also write to us without an account, on the Contact page. That message and the email address you give us arrive in our mailbox, which an email provider runs for us, and so does a copy of each message from the Feedback page. We use them only to help you, and delete them there whenever you ask.",
+      ]],
+      ["Our newsletter", [
+        "If you would like our newsletter, leave your email address and confirm it through the link we send you. Only then does your address join our list, together with the language you read in and the day you confirmed. The list is kept in the same mailbox.",
+        "We use these details only to send you the newsletter, whether you have an account or not. You can leave at any time: just answer one of our emails, and we will delete your address from the list.",
       ]],
       ["Settings, alerts and technical records", [
         "We remember your preferences so that you do not have to set them again: for example your language, currency, time zone and alert times, the reports you save, and the strategy and rules you choose.",
@@ -51,7 +56,7 @@ export const PRIVACY: Record<Lang, Doc> = {
         "We never collect your exchange password or your payment card details. If someone asks you for them in our name, please do not share them, and kindly let us know.",
       ]],
       ["How we use your data", [
-        "We use your data only for a few clear purposes: to show you your own analysis, to send the alerts you turn on, to answer your messages, to keep the service secure, and to see how the pages open to everyone are used.",
+        "We use your data only for a few clear purposes: to show you your own analysis, to send the alerts you turn on, to answer your messages, to send you our newsletter if you asked for it, to keep the service secure, and to see how the pages open to everyone are used.",
         "We do not sell your data, show advertising, or share your data with other customers.",
       ]],
       ["Those who help us", [
@@ -78,7 +83,7 @@ export const PRIVACY: Record<Lang, Doc> = {
     ],
   },
   ar: {
-    title: "سياسة الخصوصية", updated: "آخر تحديث", contact: "للأسئلة أو الطلبات المتعلقة ببياناتك، راسلنا على", back: "رجوع",
+    title: "سياسة الخصوصية", updated: "آخر تحديث", contact: "لديك سؤال أو طلب يتعلق ببياناتك؟", back: "رجوع",
     sections: [
       ["أهلًا بك", [
         "نشكرك على ثقتك في TraderBoard حين تضع بين أيدينا أمرًا خاصًا مثل سجل صفقاتك. ونحن نقدّر هذه الثقة ونعمل على أن نستحقها: نجمع ما تحتاج إليه الخدمة، ونشرحه بوضوح، ونترك لك القرارات المهمة.",
@@ -102,6 +107,11 @@ export const PRIVACY: Record<Lang, Doc> = {
       ]],
       ["عندما تراسلنا", [
         "نرحّب دائمًا برسائلك في صفحة «رأيك». ونحفظ الرسالة، والصفحة التي كتبتها منها، وإجابتنا. ويقرؤها القائمون على TraderBoard مع اسمك وبريدك الإلكتروني، ليتمكنوا من مساعدتك على أفضل وجه.",
+        "ويمكنك أيضًا أن تراسلنا من دون حساب، من صفحة «تواصل معنا». وتصل رسالتك، ومعها عنوان البريد الإلكتروني الذي تعطينا إياه، إلى صندوق بريدنا، الذي يشغّله لنا مزوّد خدمة بريد إلكتروني، وتصل إليه أيضًا نسخة من كل رسالة من صفحة «رأيك». ولا نستخدمها إلا لمساعدتك، ونحذفها منه متى طلبت ذلك.",
+      ]],
+      ["نشرتنا البريدية", [
+        "إذا رغبت في نشرتنا البريدية، فاترك لنا عنوان بريدك الإلكتروني وأكّده من الرابط الذي نرسله إليك. وعندها فقط نضيف عنوانك إلى قائمتنا، ومعه اللغة التي تقرأ بها ويوم التأكيد. ونحفظ هذه القائمة في صندوق البريد نفسه.",
+        "ولا نستخدم هذه البيانات إلا لإرسال النشرة إليك، سواء كان لديك حساب أم لا. ويمكنك إلغاء اشتراكك في أي وقت: يكفي أن ترد على أي رسالة منّا، فنحذف عنوانك من القائمة.",
       ]],
       ["الإعدادات والتنبيهات والسجلات التقنية", [
         "نتذكّر تفضيلاتك حتى لا تضطر إلى ضبطها من جديد، مثل اللغة والعملة والمنطقة الزمنية وأوقات التنبيهات، والتقارير التي تحفظها، والاستراتيجية والقواعد التي تختارها.",
@@ -119,7 +129,7 @@ export const PRIVACY: Record<Lang, Doc> = {
         "لا نجمع أبدًا كلمة مرورك في منصة التداول ولا بيانات بطاقات الدفع. وإذا طلبها منك أحد باسمنا، فنرجو ألا تشاركها معه، وأن تتكرم بإبلاغنا.",
       ]],
       ["كيف نستخدم بياناتك", [
-        "نستخدم بياناتك لأغراض قليلة وواضحة فقط: لنعرض عليك تحليلاتك أنت، ونرسل التنبيهات التي تفعّلها، ونجيب عن رسائلك، ونحمي الخدمة، ونعرف كيف تُستخدم الصفحات المفتوحة للجميع.",
+        "نستخدم بياناتك لأغراض قليلة وواضحة فقط: لنعرض عليك تحليلاتك أنت، ونرسل التنبيهات التي تفعّلها، ونجيب عن رسائلك، ونرسل إليك نشرتنا البريدية إن طلبتها، ونحمي الخدمة، ونعرف كيف تُستخدم الصفحات المفتوحة للجميع.",
         "لا نبيع بياناتك، ولا نعرض إعلانات، ولا نشارك بياناتك مع عملاء آخرين.",
       ]],
       ["من يساعدنا", [
@@ -146,7 +156,7 @@ export const PRIVACY: Record<Lang, Doc> = {
     ],
   },
   tr: {
-    title: "Gizlilik politikası", updated: "Son güncelleme", contact: "Verilerinizle ilgili soru veya talepleriniz için bize yazın:", back: "Geri",
+    title: "Gizlilik politikası", updated: "Son güncelleme", contact: "Verilerinizle ilgili bir sorunuz veya talebiniz mi var?", back: "Geri",
     sections: [
       ["Hoş geldiniz", [
         "İşlem geçmişiniz gibi kişisel bir konuda TraderBoard'a güvendiğiniz için teşekkür ederiz. Bu güvene değer veriyor ve onu hak etmek için çalışıyoruz: hizmetin ihtiyaç duyduğu bilgileri topluyor, bunu açıkça anlatıyor ve önemli kararları size bırakıyoruz.",
@@ -170,6 +180,11 @@ export const PRIVACY: Record<Lang, Doc> = {
       ]],
       ["Bize yazdığınızda", [
         "Görüşün sayfasından gönderdiğiniz mesajlar bizim için her zaman değerlidir. Mesajı, yazdığınız sayfayı ve yanıtımızı saklarız. TraderBoard'u yönetenler, size gereği gibi yardımcı olabilmek için bunları adınız ve e-posta adresinizle birlikte okur.",
+        "Hesabınız olmadan da Bize ulaş sayfasından bize yazabilirsiniz. O mesaj ve verdiğiniz e-posta adresi posta kutumuza gelir; bu kutuyu bizim için bir e-posta sağlayıcısı işletir. Görüşün sayfasından gönderilen her mesajın bir kopyası da oraya gelir. Bunları yalnızca size yardımcı olmak için kullanırız ve siz istediğinizde oradan sileriz.",
+      ]],
+      ["Bültenimiz", [
+        "Bültenimizi almak isterseniz e-posta adresinizi bırakır ve size gönderdiğimiz bağlantıyla onaylarsınız. Adresiniz ancak o zaman, okuduğunuz dil ve onayladığınız gün ile birlikte listemize eklenir. Bu liste aynı posta kutusunda durur.",
+        "Bu bilgileri, hesabınız olsun olmasın, yalnızca size bülteni göndermek için kullanırız. İstediğiniz zaman ayrılabilirsiniz: e-postalarımızdan birini yanıtlamanız yeter, adresinizi listeden sileriz.",
       ]],
       ["Ayarlar, uyarılar ve teknik kayıtlar", [
         "Yeniden ayarlamak zorunda kalmamanız için tercihlerinizi hatırlarız: örneğin diliniz, para biriminiz, saat diliminiz ve uyarı saatleriniz, kaydettiğiniz raporlar, seçtiğiniz strateji ve kurallar.",
@@ -187,7 +202,7 @@ export const PRIVACY: Record<Lang, Doc> = {
         "Borsa şifrenizi veya ödeme kartı bilgilerinizi asla toplamayız. Biri bunları bizim adımıza isterse lütfen paylaşmayın ve bize haber verin.",
       ]],
       ["Verilerinizi nasıl kullanıyoruz", [
-        "Verilerinizi yalnızca birkaç açık amaç için kullanırız: size kendi analizinizi göstermek, açtığınız uyarıları göndermek, mesajlarınızı yanıtlamak, hizmeti güvenli tutmak ve herkese açık sayfaların nasıl kullanıldığını görmek.",
+        "Verilerinizi yalnızca birkaç açık amaç için kullanırız: size kendi analizinizi göstermek, açtığınız uyarıları göndermek, mesajlarınızı yanıtlamak, istediyseniz bültenimizi göndermek, hizmeti güvenli tutmak ve herkese açık sayfaların nasıl kullanıldığını görmek.",
         "Verilerinizi satmayız, reklam göstermeyiz ve verilerinizi başka müşterilerle paylaşmayız.",
       ]],
       ["Bize yardımcı olanlar", [
@@ -214,7 +229,7 @@ export const PRIVACY: Record<Lang, Doc> = {
     ],
   },
   es: {
-    title: "Política de privacidad", updated: "Última actualización", contact: "Preguntas o solicitudes sobre tus datos: escribe a", back: "Volver",
+    title: "Política de privacidad", updated: "Última actualización", contact: "¿Preguntas o solicitudes sobre tus datos?", back: "Volver",
     sections: [
       ["Te damos la bienvenida", [
         "Gracias por confiar a TraderBoard algo tan personal como tu historial de trading. Valoramos esa confianza y trabajamos para merecerla: recogemos lo que el servicio necesita, lo explicamos con claridad y dejamos en tus manos las decisiones importantes.",
@@ -238,6 +253,11 @@ export const PRIVACY: Record<Lang, Doc> = {
       ]],
       ["Cuando nos escribes", [
         "Tus mensajes en la página Comentarios son siempre bienvenidos. Guardamos el mensaje, la página desde la que lo escribiste y nuestra respuesta. Quienes gestionan TraderBoard los leen junto con tu nombre y tu correo, para poder ayudarte como mereces.",
+        "También puedes escribirnos sin tener una cuenta, en la página Contacto. Ese mensaje y la dirección de correo que nos das llegan a nuestro buzón, que un proveedor de correo gestiona para nosotros, y también llega allí una copia de cada mensaje de la página Comentarios. Los usamos solo para ayudarte, y los borramos de allí siempre que lo pidas.",
+      ]],
+      ["Nuestro boletín", [
+        "Si quieres recibir nuestro boletín, déjanos tu correo y confírmalo con el enlace que te enviamos. Solo entonces tu dirección pasa a nuestra lista, junto con el idioma en el que lees y el día en que la confirmaste. La lista se guarda en el mismo buzón.",
+        "Usamos estos datos solo para enviarte el boletín, tengas cuenta o no. Puedes darte de baja cuando quieras: basta con responder a uno de nuestros correos, y borraremos tu dirección de la lista.",
       ]],
       ["Ajustes, alertas y registros técnicos", [
         "Recordamos tus preferencias para que no tengas que elegirlas de nuevo: por ejemplo, el idioma, la moneda, la zona horaria y las horas de las alertas, los informes que guardas, y la estrategia y las reglas que eliges.",
@@ -255,7 +275,7 @@ export const PRIVACY: Record<Lang, Doc> = {
         "Nunca recogemos la contraseña de tu exchange ni los datos de tus tarjetas de pago. Si alguien te los pide en nuestro nombre, por favor, no los compartas y ten la amabilidad de avisarnos.",
       ]],
       ["Cómo usamos tus datos", [
-        "Usamos tus datos solo para unos pocos fines claros: mostrarte tu propio análisis, enviarte las alertas que actives, responder a tus mensajes, mantener el servicio seguro y ver cómo se usan las páginas abiertas a todos.",
+        "Usamos tus datos solo para unos pocos fines claros: mostrarte tu propio análisis, enviarte las alertas que actives, responder a tus mensajes, enviarte nuestro boletín si lo has pedido, mantener el servicio seguro y ver cómo se usan las páginas abiertas a todos.",
         "No vendemos tus datos, no mostramos publicidad y no compartimos tus datos con otros clientes.",
       ]],
       ["Quiénes nos ayudan", [
@@ -282,7 +302,7 @@ export const PRIVACY: Record<Lang, Doc> = {
     ],
   },
   zh: {
-    title: "隐私政策", updated: "最后更新", contact: "有关你的数据的问题或请求，请联系", back: "返回",
+    title: "隐私政策", updated: "最后更新", contact: "对你的数据有问题或请求？", back: "返回",
     sections: [
       ["欢迎", [
         "感谢你把交易记录这样私人的内容托付给 TraderBoard。我们珍视这份信任，并努力不辜负它：收集服务所需的信息，坦诚说明用途，并把重要的选择留给你。",
@@ -306,6 +326,11 @@ export const PRIVACY: Record<Lang, Doc> = {
       ]],
       ["当你写信给我们时", [
         "我们始终欢迎你在“反馈”页面留言。我们会保存你的消息、你撰写时所在的页面以及我们的回复。为了更好地帮助你，运营 TraderBoard 的人员会连同你的姓名和电子邮箱一起阅读。",
+        "没有账户，你也可以在“联系我们”页面给我们写信。这条消息和你留下的邮箱地址会发送到我们的邮箱，该邮箱由一家电子邮件服务商为我们运营；“反馈”页面的每条消息也会有一份副本送到那里。我们只用它们来帮助你，并会在你提出要求时从那里删除。",
+      ]],
+      ["我们的邮件简报", [
+        "如果你想收到我们的邮件简报，请留下邮箱地址，并通过我们发给你的链接确认。只有在你确认之后，你的地址才会加入我们的名单，同时记录你使用的语言和确认日期。这份名单保存在同一个邮箱中。",
+        "无论你是否有账户，我们都只用这些信息向你发送简报。你随时可以退订：回复我们的任意一封邮件即可，我们会将你的地址从名单中删除。",
       ]],
       ["设置、提醒与技术记录", [
         "我们会记住你的偏好，免去你重新设置的麻烦，例如语言、货币、时区和提醒时间，你保存的报告，以及你选择的策略和规则。",
@@ -323,7 +348,7 @@ export const PRIVACY: Record<Lang, Doc> = {
         "我们绝不收集你的交易所密码或支付卡信息。如果有人以我们的名义向你索取，请不要提供，并烦请告知我们。",
       ]],
       ["我们如何使用你的数据", [
-        "我们仅将你的数据用于少数几个明确的目的：向你展示你自己的分析、发送你开启的提醒、回复你的消息、保障服务安全，以及了解公开页面的使用情况。",
+        "我们仅将你的数据用于少数几个明确的目的：向你展示你自己的分析、发送你开启的提醒、回复你的消息、在你订阅后向你发送邮件简报、保障服务安全，以及了解公开页面的使用情况。",
         "我们不出售你的数据，不展示广告，也不与其他客户共享你的数据。",
       ]],
       ["协助我们的服务商", [
@@ -350,7 +375,7 @@ export const PRIVACY: Record<Lang, Doc> = {
     ],
   },
   ru: {
-    title: "Политика конфиденциальности", updated: "Обновлено", contact: "Вопросы и запросы о ваших данных: пишите на", back: "Назад",
+    title: "Политика конфиденциальности", updated: "Обновлено", contact: "Есть вопрос или запрос о ваших данных?", back: "Назад",
     sections: [
       ["Добро пожаловать", [
         "Благодарим вас за то, что вы доверяете TraderBoard нечто столь личное, как история ваших сделок. Мы ценим это доверие и стараемся его оправдать: собираем то, что нужно для работы сервиса, открыто об этом рассказываем и оставляем важные решения за вами.",
@@ -374,6 +399,11 @@ export const PRIVACY: Record<Lang, Doc> = {
       ]],
       ["Когда вы пишете нам", [
         "Мы всегда рады вашим сообщениям на странице «Отзывы». Мы храним сообщение, страницу, с которой вы его написали, и наш ответ. Команда TraderBoard читает их вместе с вашим именем и адресом почты, чтобы помочь вам как следует.",
+        "Вы можете написать нам и без аккаунта, на странице «Связаться с нами». Это сообщение и указанный вами адрес почты приходят в наш почтовый ящик, который обслуживает для нас провайдер электронной почты; туда же приходит копия каждого сообщения со страницы «Отзывы». Мы используем их только для того, чтобы помочь вам, и удаляем их оттуда, как только вы попросите.",
+      ]],
+      ["Наша рассылка", [
+        "Если вы хотите получать нашу рассылку, оставьте адрес почты и подтвердите его по ссылке, которую мы вам пришлём. Только после этого адрес попадает в наш список вместе с языком, на котором вы читаете, и днём подтверждения. Список хранится в том же почтовом ящике.",
+        "Мы используем эти данные только для отправки рассылки, независимо от того, есть ли у вас аккаунт. Отписаться можно в любой момент: просто ответьте на одно из наших писем, и мы удалим ваш адрес из списка.",
       ]],
       ["Настройки, уведомления и технические записи", [
         "Мы запоминаем ваши предпочтения, чтобы вам не приходилось задавать их заново: например, язык, валюту, часовой пояс и время уведомлений, сохранённые отчёты, а также выбранные вами стратегию и правила.",
@@ -391,7 +421,7 @@ export const PRIVACY: Record<Lang, Doc> = {
         "Мы никогда не собираем ваш пароль от биржи и данные платёжных карт. Если кто-то попросит их от нашего имени, пожалуйста, не сообщайте их и, будьте добры, дайте нам знать.",
       ]],
       ["Как мы используем ваши данные", [
-        "Мы используем ваши данные только для нескольких понятных целей: показывать вам ваш собственный анализ, отправлять включённые вами уведомления, отвечать на ваши сообщения, защищать сервис и видеть, как используются страницы, открытые для всех.",
+        "Мы используем ваши данные только для нескольких понятных целей: показывать вам ваш собственный анализ, отправлять включённые вами уведомления, отвечать на ваши сообщения, присылать рассылку, если вы на неё подписались, защищать сервис и видеть, как используются страницы, открытые для всех.",
         "Мы не продаём ваши данные, не показываем рекламу и не передаём данные другим клиентам.",
       ]],
       ["Кто нам помогает", [
@@ -418,7 +448,7 @@ export const PRIVACY: Record<Lang, Doc> = {
     ],
   },
   ko: {
-    title: "개인정보 처리방침", updated: "최종 업데이트", contact: "내 데이터에 관한 문의나 요청:", back: "뒤로",
+    title: "개인정보 처리방침", updated: "최종 업데이트", contact: "내 데이터에 관한 문의나 요청이 있으신가요?", back: "뒤로",
     sections: [
       ["환영합니다", [
         "거래 기록처럼 개인적인 정보를 TraderBoard에 맡겨 주셔서 감사합니다. 저희는 그 신뢰를 소중히 여기며, 이에 보답하기 위해 노력합니다. 서비스에 필요한 정보를 수집하고, 이를 투명하게 설명하며, 중요한 선택은 이용자에게 맡깁니다.",
@@ -442,6 +472,11 @@ export const PRIVACY: Record<Lang, Doc> = {
       ]],
       ["저희에게 글을 남기실 때", [
         "‘의견’ 페이지에 남겨 주시는 메시지는 언제나 환영합니다. 메시지, 작성한 페이지, 저희의 답변을 보관합니다. 제대로 도와드릴 수 있도록 TraderBoard 운영자가 이름, 이메일 주소와 함께 읽습니다.",
+        "계정이 없어도 ‘문의하기’ 페이지에서 저희에게 글을 남기실 수 있습니다. 그 메시지와 알려 주신 이메일 주소는 이메일 서비스 업체가 저희를 위해 운영하는 메일함으로 들어오며, ‘의견’ 페이지에 남기신 메시지의 사본도 그곳으로 들어옵니다. 도와드리는 데에만 사용하고, 요청하시면 언제든지 그곳에서 삭제합니다.",
+      ]],
+      ["뉴스레터", [
+        "뉴스레터를 받고 싶으시면 이메일 주소를 남기고 저희가 보내드리는 링크로 확인해 주세요. 확인하신 뒤에만 주소가 사용하시는 언어, 확인 날짜와 함께 저희 명단에 들어갑니다. 명단은 같은 메일함에 보관합니다.",
+        "계정이 있든 없든 이 정보는 뉴스레터를 보내는 데에만 사용합니다. 언제든지 그만두실 수 있습니다. 저희 메일에 답장만 해 주시면 명단에서 주소를 삭제합니다.",
       ]],
       ["설정, 알림, 기술 기록", [
         "다시 설정하지 않으셔도 되도록 선호 사항을 기억합니다. 예를 들어 언어, 통화, 시간대, 알림 시간, 저장한 보고서, 선택한 전략과 규칙이 있습니다.",
@@ -459,7 +494,7 @@ export const PRIVACY: Record<Lang, Doc> = {
         "거래소 비밀번호와 결제 카드 정보는 절대 수집하지 않습니다. 누군가 저희 이름으로 이를 요구한다면 알려 주지 마시고, 저희에게 알려 주시면 감사하겠습니다.",
       ]],
       ["데이터를 사용하는 방법", [
-        "데이터는 몇 가지 분명한 목적으로만 사용합니다. 본인의 분석을 보여드리고, 켜 둔 알림을 보내고, 메시지에 답하고, 서비스를 안전하게 유지하고, 누구나 볼 수 있는 페이지가 어떻게 이용되는지 파악하기 위해서입니다.",
+        "데이터는 몇 가지 분명한 목적으로만 사용합니다. 본인의 분석을 보여드리고, 켜 둔 알림을 보내고, 메시지에 답하고, 신청하신 경우 뉴스레터를 보내고, 서비스를 안전하게 유지하고, 누구나 볼 수 있는 페이지가 어떻게 이용되는지 파악하기 위해서입니다.",
         "데이터를 판매하지 않고, 광고를 표시하지 않으며, 다른 고객과 공유하지 않습니다.",
       ]],
       ["저희를 돕는 곳", [
@@ -485,11 +520,157 @@ export const PRIVACY: Record<Lang, Doc> = {
       ]],
     ],
   },
+  fr: {
+    title: "Politique de confidentialité", updated: "Dernière mise à jour ", contact: "Une question ou une demande concernant vos données ?", back: "Retour",
+    sections: [
+      ["Bienvenue", [
+        "Merci de confier à TraderBoard quelque chose d’aussi personnel que votre historique de trading. Cette confiance nous est précieuse et nous travaillons à la mériter : nous recueillons ce dont le service a besoin, nous l’expliquons ouvertement, et nous vous laissons les choix importants.",
+        "Cette politique décrit, en mots simples, quelles informations nous parviennent, pourquoi nous les utilisons, qui nous aide à en prendre soin, combien de temps elles restent chez nous, et ce que vous pouvez nous demander à tout moment. Nous vous invitons à la lire, et à nous écrire si quelque chose n’est pas clair.",
+      ]],
+      ["Qui nous sommes", [
+        `TraderBoard est une plateforme de ${COMPANY}. Dans cette politique, « nous » désigne cette société, qui décide de l’utilisation de vos données.`,
+        "TraderBoard s’adresse aux personnes de 18 ans ou plus, comme l’expliquent nos conditions d’utilisation.",
+      ]],
+      ["Votre compte et vos trades", [
+        "Quand vous ouvrez un compte, nous recevons votre nom et votre adresse e-mail. Clerk, notre prestataire de connexion, s’occupe de l’accès : nous ne voyons donc jamais votre mot de passe.",
+        "TraderBoard ouvre sur invitation. Nous conservons le jour où vous avez rejoint la liste, la langue dans laquelle vous lisez et, si vous êtes venu avec un code, de qui venait l’invitation. Quand votre place est prête, nous écrivons à votre adresse e-mail.",
+        "Pour vous montrer votre propre analyse, nous conservons les données de trading que vous importez ou saisissez : dates, paires, prix, montants, frais et résultats.",
+        "Les chiffres seuls racontent rarement toute l’histoire. Vous pouvez donc aussi ajouter des notes du jour, votre humeur et votre sommeil, si vous avez suivi votre plan, des étiquettes sur vos trades et les coûts de votre trading. Les partager ou non dépend entièrement de vous.",
+      ]],
+      ["Quand vous connectez une plateforme d’échange", [
+        "Connecter une plateforme est toujours votre choix. Si vous le faites, vous nous donnez une clé API, et nous l’utilisons uniquement pour lire vos trades et, si vous restez connecté, ce que contient votre compte de trading, vos dépôts, retraits et transferts, et ce que les futures vous coûtent. Nous ne passons jamais d’ordres et ne déplaçons jamais d’argent.",
+        "Si vous nous demandez de garder vos trades à jour, nous conservons la clé chiffrée jusqu’à ce que vous vous déconnectiez, et pour une telle connexion nous n’acceptons pas de clé permettant de retirer votre argent. Nous enregistrons aussi un solde par jour et ces mouvements d’argent : le montant, la date et ce que la plateforme montre de l’autre partie, comme le nom ou le pseudonyme, le numéro de compte, l’adresse du portefeuille et le moyen de paiement, mais jamais une adresse e-mail ni un numéro de téléphone.",
+        "Si vous préférez une importation unique, nous enregistrons les trades eux-mêmes. La clé, votre solde et vos mouvements d’argent ne sont pas enregistrés.",
+        "Si vous envoyez un rapport MetaTrader, nous en enregistrons votre numéro de compte, vos trades, vos dépôts et retraits et le solde de chaque jour, afin que vos flux d’argent soient complets.",
+      ]],
+      ["Quand vous nous écrivez", [
+        "Vos messages sur la page Avis sont toujours les bienvenus. Nous conservons le message, la page depuis laquelle vous l’avez écrit et notre réponse. Les personnes qui gèrent TraderBoard les lisent avec votre nom et votre adresse e-mail, afin de pouvoir vous aider comme il se doit.",
+        "Vous pouvez aussi nous écrire sans compte, sur la page Nous contacter. Ce message et l’adresse e-mail que vous nous donnez arrivent dans notre boîte e-mail, qu’un fournisseur de messagerie gère pour nous, tout comme une copie de chaque message envoyé depuis la page Avis. Nous les utilisons uniquement pour vous aider, et nous les supprimons de cette boîte dès que vous le demandez.",
+      ]],
+      ["Notre newsletter", [
+        "Si vous souhaitez recevoir notre newsletter, laissez-nous votre adresse e-mail et confirmez-la grâce au lien que nous vous envoyons. Votre adresse ne rejoint notre liste qu’à ce moment-là, avec la langue dans laquelle vous lisez et le jour de votre confirmation. Cette liste est conservée dans la même boîte e-mail.",
+        "Nous utilisons ces informations uniquement pour vous envoyer la newsletter, que vous ayez un compte ou non. Vous pouvez vous désinscrire à tout moment : il suffit de répondre à l’un de nos e-mails, et nous supprimerons votre adresse de la liste.",
+      ]],
+      ["Réglages, alertes et données techniques", [
+        "Nous retenons vos préférences pour que vous n’ayez pas à les régler de nouveau : par exemple votre langue, votre devise, votre fuseau horaire et vos heures d’alerte, les rapports que vous enregistrez, ainsi que la stratégie et les règles que vous choisissez.",
+        "Si vous activez les alertes sur téléphone, le service de notifications de votre navigateur nous donne une adresse pour les remettre. Nous conservons cette adresse dans ce seul but, avec une courte trace des alertes déjà envoyées, pour qu’aucune ne vous parvienne deux fois.",
+        "Comme la plupart des services en ligne, le nôtre conserve aussi des données techniques sur les requêtes et les erreurs. Elles nous aident à garder le service sûr et en état de marche.",
+      ]],
+      ["Visites de nos pages ouvertes", [
+        "Certaines de nos pages sont ouvertes à tous, avant la connexion. Nous nous intéressons à leur utilisation, afin de les rendre plus claires et plus utiles. Pour cela, nous comptons les pages ouvertes, les endroits où l’on clique, jusqu’où l’on fait défiler, le site d’où l’on vient, le type d’appareil et de navigateur, la langue et le lieu approximatif (pays et ville).",
+        "Nous comptons cela sur notre propre serveur, sans cookies et sans enregistrer votre adresse internet. Le comptage s’arrête quand vous allez vous connecter : ce que vous faites dans votre compte n’en fait donc jamais partie.",
+      ]],
+      ["Les cookies et votre appareil", [
+        "Clerk utilise des cookies pour vous garder connecté. Nous en ajoutons deux petits, qui retiennent votre devise et votre fuseau horaire. Votre navigateur garde aussi quelques-uns de vos choix sur votre propre appareil, comme la langue et l’aspect clair ou sombre. Rien de cela ne sert à la publicité.",
+      ]],
+      ["Ce que nous ne demandons jamais", [
+        "Nous ne recueillons jamais le mot de passe de votre plateforme ni les données de votre carte de paiement. Si quelqu’un vous les demande en notre nom, ne les communiquez pas, et prévenez-nous, s’il vous plaît.",
+      ]],
+      ["Comment nous utilisons vos données", [
+        "Nous utilisons vos données uniquement pour quelques buts clairs : vous montrer votre propre analyse, envoyer les alertes que vous activez, répondre à vos messages, vous envoyer notre newsletter si vous l’avez demandée, garder le service sûr, et voir comment sont utilisées les pages ouvertes à tous.",
+        "Nous ne vendons pas vos données, n’affichons pas de publicité et ne partageons pas vos données avec d’autres clients.",
+      ]],
+      ["Ceux qui nous aident", [
+        "Comme la plupart des services, TraderBoard s’appuie sur quelques prestataires reconnus, chacun pour sa part du travail.",
+        "Notre hébergeur fait fonctionner les serveurs et la base de données. Selon son emplacement, vos données peuvent être conservées hors d’Arabie saoudite. Clerk s’occupe de la connexion.",
+        "La plateforme que vous connectez reçoit votre clé quand nous y lisons vos trades et votre solde. Les services de notifications des navigateurs (Google, Apple, Mozilla, Microsoft) acheminent les messages d’alerte, chiffrés de sorte que seul votre appareil puisse les lire.",
+      ]],
+      ["Combien de temps nous les conservons", [
+        "Nous conservons vos données aussi longtemps que vous avez un compte. Quand vous déconnectez une plateforme, nous supprimons sa clé, tandis que les trades, soldes et mouvements d’argent déjà enregistrés restent dans votre compte.",
+        "Si vous décidez un jour de partir, vous pouvez supprimer vous-même votre compte dans Réglages. Vos trades, dépenses, notes, messages adressés à nous, réglages, clés de plateformes, soldes, mouvements d’argent et données d’alerte sont alors immédiatement supprimés de notre base de données, et nous demandons à Clerk de supprimer aussi votre accès. Les copies contenues dans les sauvegardes habituelles de notre hébergeur expirent selon leur calendrier normal.",
+      ]],
+      ["Comment nous les protégeons", [
+        "Toutes les connexions sont chiffrées (HTTPS), les clés de plateformes que nous conservons sont enregistrées chiffrées, et chaque compte ne voit que ses propres données.",
+        "Nous tenons aussi à être francs avec vous : les autres clients ne peuvent pas voir vos données, mais les personnes qui gèrent TraderBoard peuvent accéder à la base de données, car l’entretien du service l’exige.",
+        "Aucun service en ligne ne peut promettre une sécurité totale. Nous vous demandons donc aussi votre aide : protégez votre accès, et ne nous donnez jamais une clé permettant de retirer de l’argent.",
+      ]],
+      ["Vos droits", [
+        "En vertu de la loi saoudienne sur la protection des données personnelles, vous pouvez demander à voir, corriger ou supprimer vos données, et retirer votre consentement.",
+        "Vous pouvez tout supprimer vous-même dans Réglages à tout moment. Si vous préférez nous écrire, nous vous aiderons avec plaisir.",
+      ]],
+      ["Modifications de cette politique", [
+        "À mesure que TraderBoard grandit, nous pourrons avoir à préciser cette politique. Dans ce cas, nous la mettrons à jour ici et changerons la date ci-dessus, pour que vous sachiez toujours quelle version vous lisez. Merci d’avoir pris le temps de la lire.",
+      ]],
+    ],
+  },
+  pt: {
+    title: "Política de privacidade", updated: "Última atualização", contact: "Perguntas ou pedidos sobre seus dados?", back: "Voltar",
+    sections: [
+      ["Boas-vindas", [
+        "Obrigado por confiar ao TraderBoard algo tão pessoal quanto seu histórico de trading. Valorizamos essa confiança e trabalhamos para merecê-la: coletamos o que o serviço precisa, explicamos isso abertamente e deixamos as escolhas importantes com você.",
+        "Esta política descreve, em palavras simples, quais informações chegam até nós, por que as usamos, quem nos ajuda a cuidar delas, por quanto tempo ficam conosco e o que você pode nos pedir a qualquer momento. Convidamos você a lê-la e a nos escrever se algo não estiver claro.",
+      ]],
+      ["Quem somos", [
+        `O TraderBoard é uma plataforma da ${COMPANY}. Nesta política, “nós” significa essa empresa, que decide como seus dados são usados.`,
+        "O TraderBoard é destinado a pessoas com 18 anos ou mais, como explicam nossos termos de uso.",
+      ]],
+      ["Sua conta e seus trades", [
+        "Quando você abre uma conta, recebemos seu nome e seu endereço de e-mail. A Clerk, nosso provedor de acesso, cuida do login, então nunca vemos sua senha.",
+        "O TraderBoard abre por convite. Guardamos o dia em que você entrou na lista, o idioma em que você lê e, se veio com um código, de quem era o convite. Quando seu lugar estiver pronto, escrevemos para seu endereço de e-mail.",
+        "Para mostrar sua própria análise, guardamos os dados de trading que você importa ou digita: datas, pares, preços, valores, taxas e resultados.",
+        "Números sozinhos raramente contam a história toda, então você também pode adicionar notas do dia, seu humor e sono, se seguiu seu plano, etiquetas nos seus trades e os custos do seu trading. Compartilhar isso depende só de você.",
+      ]],
+      ["Quando você conecta uma exchange", [
+        "Conectar uma exchange é sempre uma escolha sua. Se conectar, você nos dá uma chave de API, e nós a usamos apenas para ler seus trades e, se você continuar conectado, o que sua conta de trading contém, seus depósitos, saques e transferências, e quanto os futuros custam a você. Nunca enviamos ordens nem movemos dinheiro.",
+        "Se você nos pedir para manter seus trades atualizados, guardamos a chave criptografada até você desconectar e, para essa conexão, não aceitamos uma chave que possa sacar seu dinheiro. Também salvamos um saldo por dia e essas movimentações de dinheiro: o valor, a data e o que a exchange mostra sobre a outra parte, como nome ou apelido, número da conta, endereço da carteira e forma de pagamento, mas nunca um endereço de e-mail ou número de telefone.",
+        "Se preferir uma importação única, salvamos os trades em si. A chave, seu saldo e suas movimentações de dinheiro não são salvos.",
+        "Se você enviar um relatório do MetaTrader, salvamos dele o número da sua conta, seus trades, seus depósitos e saques e o saldo de cada dia, para que seu fluxo de caixa fique completo.",
+      ]],
+      ["Quando você nos escreve", [
+        "Suas mensagens na página Feedback são sempre bem-vindas. Guardamos a mensagem, a página de onde você a escreveu e nossa resposta. As pessoas que cuidam do TraderBoard as leem junto com seu nome e endereço de e-mail, para poder ajudar você como se deve.",
+        "Você também pode nos escrever sem ter uma conta, na página Fale com a gente. Essa mensagem e o endereço de e-mail que você nos der chegam à nossa caixa de e-mail, que um provedor de e-mail mantém para nós, assim como uma cópia de cada mensagem da página Feedback. Nós os usamos apenas para ajudar você, e os apagamos de lá sempre que você pedir.",
+      ]],
+      ["Nossa newsletter", [
+        "Se quiser receber nossa newsletter, deixe seu endereço de e-mail e confirme-o pelo link que enviamos. Só então seu endereço entra na nossa lista, junto com o idioma em que você lê e o dia da confirmação. A lista fica guardada na mesma caixa de e-mail.",
+        "Usamos esses dados apenas para enviar a newsletter, tenha você uma conta ou não. Você pode sair quando quiser: basta responder a um dos nossos e-mails, e apagaremos seu endereço da lista.",
+      ]],
+      ["Ajustes, alertas e registros técnicos", [
+        "Lembramos suas preferências para que você não precise defini-las de novo: por exemplo, seu idioma, moeda, fuso horário e horários de alerta, os relatórios que você salva, e a estratégia e as regras que escolhe.",
+        "Se você ligar os alertas no celular, o serviço de notificações do seu navegador nos dá um endereço para entregá-los. Guardamos esse endereço para essa finalidade, junto com um breve registro dos alertas já enviados, para que nenhum chegue a você duas vezes.",
+        "Como a maioria dos serviços online, o nosso também mantém registros técnicos de pedidos e erros. Eles nos ajudam a manter o serviço seguro e funcionando.",
+      ]],
+      ["Visitas às nossas páginas abertas", [
+        "Algumas das nossas páginas são abertas a todos, antes do login. Temos interesse em saber como são usadas, para torná-las mais claras e úteis. Para isso, contamos quais páginas são abertas, onde as pessoas clicam, até onde rolam a página, o site de onde vieram, o tipo de aparelho e navegador, o idioma e a localização aproximada (país e cidade).",
+        "Contamos isso no nosso próprio servidor, sem cookies e sem salvar seu endereço de internet. A contagem para quando você vai fazer login, então o que você faz dentro da sua conta nunca faz parte dela.",
+      ]],
+      ["Cookies e seu aparelho", [
+        "A Clerk usa cookies para manter você conectado. Nós adicionamos dois pequenos, que lembram sua moeda e seu fuso horário. Seu navegador também guarda algumas das suas escolhas no seu próprio aparelho, como o idioma e o visual claro ou escuro. Nada disso é usado para publicidade.",
+      ]],
+      ["O que nunca pedimos", [
+        "Nunca coletamos a senha da sua exchange nem os dados do seu cartão de pagamento. Se alguém pedir isso em nosso nome, por favor não compartilhe e avise-nos.",
+      ]],
+      ["Como usamos seus dados", [
+        "Usamos seus dados apenas para algumas finalidades claras: mostrar sua própria análise, enviar os alertas que você liga, responder às suas mensagens, enviar nossa newsletter se você a pediu, manter o serviço seguro e ver como são usadas as páginas abertas a todos.",
+        "Não vendemos seus dados, não mostramos publicidade e não compartilhamos seus dados com outros clientes.",
+      ]],
+      ["Quem nos ajuda", [
+        "Como a maioria dos serviços, o TraderBoard conta com alguns provedores consolidados, cada um para sua parte do trabalho.",
+        "Nosso provedor de hospedagem opera os servidores e o banco de dados. Dependendo da localização dele, seus dados podem ser armazenados fora da Arábia Saudita. A Clerk cuida do login.",
+        "A exchange que você conecta recebe sua chave quando lemos dela seus trades e seu saldo. Os serviços de notificações dos navegadores (Google, Apple, Mozilla, Microsoft) levam as mensagens de alerta, criptografadas para que só seu aparelho possa lê-las.",
+      ]],
+      ["Por quanto tempo guardamos", [
+        "Guardamos seus dados enquanto você tiver uma conta. Quando você desconecta uma exchange, apagamos a chave dela, enquanto os trades, saldos e movimentações de dinheiro já salvos continuam na sua conta.",
+        "Se um dia você decidir sair, pode apagar sua conta por conta própria em Ajustes. Seus trades, despesas, notas, mensagens para nós, ajustes, chaves de exchanges, saldos, movimentações de dinheiro e dados de alertas são então apagados do nosso banco de dados na hora, e pedimos à Clerk que apague também seu acesso. As cópias nos backups de rotina da nossa hospedagem expiram no prazo normal delas.",
+      ]],
+      ["Como protegemos", [
+        "Todas as conexões são criptografadas (HTTPS), as chaves de exchanges que guardamos ficam criptografadas, e cada conta vê apenas seus próprios dados.",
+        "Também queremos ser francos com você: outros clientes não podem ver seus dados, mas as pessoas que cuidam do TraderBoard podem acessar o banco de dados, porque a manutenção do serviço exige isso.",
+        "Nenhum serviço online pode prometer segurança total, então pedimos também sua ajuda: mantenha seu acesso seguro e nunca nos dê uma chave que possa sacar dinheiro.",
+      ]],
+      ["Seus direitos", [
+        "Pela Lei de Proteção de Dados Pessoais da Arábia Saudita, você pode pedir para ver, corrigir ou apagar seus dados e retirar seu consentimento.",
+        "Você mesmo pode apagar tudo em Ajustes a qualquer momento. Se preferir nos escrever, ajudaremos com prazer.",
+      ]],
+      ["Mudanças nesta política", [
+        "À medida que o TraderBoard cresce, podemos precisar ajustar esta política. Quando isso acontecer, vamos atualizá-la aqui e mudar a data acima, para que você sempre saiba qual versão está lendo. Obrigado por dedicar seu tempo a esta leitura.",
+      ]],
+    ],
+  },
 };
 
 export const TERMS: Record<Lang, Doc> = {
   en: {
-    title: "Terms of use", updated: "Last updated", contact: "Questions about these terms: write to", back: "Back",
+    title: "Terms of use", updated: "Last updated", contact: "Questions about these terms?", back: "Back",
     sections: [
       ["What TraderBoard is", [
         `TraderBoard is a platform of ${COMPANY}. In these terms "we" and "us" mean that company.`,
@@ -521,7 +702,7 @@ export const TERMS: Record<Lang, Doc> = {
     ],
   },
   ar: {
-    title: "شروط الاستخدام", updated: "آخر تحديث", contact: "للأسئلة حول هذه الشروط، راسلنا على", back: "رجوع",
+    title: "شروط الاستخدام", updated: "آخر تحديث", contact: "لديك سؤال حول هذه الشروط؟", back: "رجوع",
     sections: [
       ["ما هو TraderBoard", [
         `TraderBoard منصة تابعة لشركة ${COMPANY}. تعني «نحن» في هذه الشروط تلك الشركة.`,
@@ -553,7 +734,7 @@ export const TERMS: Record<Lang, Doc> = {
     ],
   },
   tr: {
-    title: "Kullanım koşulları", updated: "Son güncelleme", contact: "Bu koşullarla ilgili sorularınız için bize yazın:", back: "Geri",
+    title: "Kullanım koşulları", updated: "Son güncelleme", contact: "Bu koşullarla ilgili bir sorunuz mu var?", back: "Geri",
     sections: [
       ["TraderBoard nedir", [
         `TraderBoard, ${COMPANY} şirketinin bir platformudur. Bu koşullarda "biz" bu şirketi ifade eder.`,
@@ -585,7 +766,7 @@ export const TERMS: Record<Lang, Doc> = {
     ],
   },
   es: {
-    title: "Condiciones de uso", updated: "Última actualización", contact: "Preguntas sobre estas condiciones: escribe a", back: "Volver",
+    title: "Condiciones de uso", updated: "Última actualización", contact: "¿Preguntas sobre estas condiciones?", back: "Volver",
     sections: [
       ["Qué es TraderBoard", [
         `TraderBoard es una plataforma de ${COMPANY}. En estas condiciones, «nosotros» significa esa empresa.`,
@@ -617,7 +798,7 @@ export const TERMS: Record<Lang, Doc> = {
     ],
   },
   zh: {
-    title: "使用条款", updated: "最后更新", contact: "有关本条款的问题，请联系", back: "返回",
+    title: "使用条款", updated: "最后更新", contact: "对本条款有疑问？", back: "返回",
     sections: [
       ["TraderBoard 是什么", [
         `TraderBoard 是 ${COMPANY} 旗下平台。本条款中的“我们”指该公司。`,
@@ -649,7 +830,7 @@ export const TERMS: Record<Lang, Doc> = {
     ],
   },
   ru: {
-    title: "Условия использования", updated: "Обновлено", contact: "Вопросы об этих условиях: пишите на", back: "Назад",
+    title: "Условия использования", updated: "Обновлено", contact: "Есть вопрос об этих условиях?", back: "Назад",
     sections: [
       ["Что такое TraderBoard", [
         `TraderBoard — платформа компании ${COMPANY}. В этих условиях «мы» означает эту компанию.`,
@@ -681,7 +862,7 @@ export const TERMS: Record<Lang, Doc> = {
     ],
   },
   ko: {
-    title: "이용약관", updated: "최종 업데이트", contact: "이 약관에 관한 문의:", back: "뒤로",
+    title: "이용약관", updated: "최종 업데이트", contact: "이 약관에 관한 문의가 있으신가요?", back: "뒤로",
     sections: [
       ["TraderBoard란", [
         `TraderBoard는 ${COMPANY}의 플랫폼입니다. 이 약관에서 ‘저희’는 해당 회사를 뜻합니다.`,
@@ -709,6 +890,70 @@ export const TERMS: Record<Lang, Doc> = {
       ]],
       ["준거법", [
         "이 약관은 사우디아라비아 왕국의 법률을 따릅니다.",
+      ]],
+    ],
+  },
+  fr: {
+    title: "Conditions d’utilisation", updated: "Dernière mise à jour ", contact: "Une question sur ces conditions ?", back: "Retour",
+    sections: [
+      ["Ce qu’est TraderBoard", [
+        `TraderBoard est une plateforme de ${COMPANY}. Dans ces conditions, « nous » désigne cette société.`,
+        "TraderBoard analyse vos propres trades passés pour vous aider à comprendre vos habitudes et vos résultats.",
+        "Ce n’est pas un conseil en investissement, ni un conseil financier ou psychologique. Il ne donne aucun signal d’achat ou de vente. Le comportement passé ne prédit pas les résultats futurs, et chaque décision de trading vous appartient.",
+        "L’analyse ne vaut que ce que valent les données que vous fournissez.",
+      ]],
+      ["Votre compte", [
+        "Vous devez avoir au moins 18 ans. Donnez des informations exactes et protégez votre accès.",
+        "Vous pouvez supprimer votre compte à tout moment dans Réglages.",
+      ]],
+      ["Vos données", [
+        "Vos données de trading restent les vôtres. Vous nous autorisez à les conserver et à les traiter uniquement pour vous fournir le service, comme le décrit la politique de confidentialité.",
+      ]],
+      ["Bon usage", [
+        "N’attaquez pas le service, ne le surchargez pas, n’essayez pas d’y pénétrer, ne le copiez pas automatiquement et n’envoyez pas les données d’autres personnes sans leur accord.",
+        "Nous pouvons suspendre les comptes qui enfreignent ces conditions.",
+      ]],
+      ["Le service", [
+        "Nous travaillons à garder TraderBoard disponible et juste, mais il est fourni tel quel, sans garantie qu’il soit toujours disponible ou exempt d’erreurs. Nous pouvons modifier ou retirer des fonctions.",
+        "Si des formules payantes sont proposées, le prix et les conditions seront affichés avant que vous ne payiez.",
+      ]],
+      ["Responsabilité", [
+        "Dans la mesure permise par la loi, nous ne sommes pas responsables des pertes de trading ni des décisions prises en utilisant le service.",
+      ]],
+      ["Droit applicable", [
+        "Ces conditions sont régies par les lois du Royaume d’Arabie saoudite.",
+      ]],
+    ],
+  },
+  pt: {
+    title: "Termos de uso", updated: "Última atualização", contact: "Perguntas sobre estes termos?", back: "Voltar",
+    sections: [
+      ["O que é o TraderBoard", [
+        `O TraderBoard é uma plataforma da ${COMPANY}. Nestes termos, “nós” significa essa empresa.`,
+        "O TraderBoard analisa seus próprios trades passados para ajudar você a entender seus hábitos e resultados.",
+        "Não é aconselhamento de investimento, financeiro ou psicológico. Não dá sinais de compra ou venda. O comportamento passado não prevê resultados futuros, e toda decisão de trading é sua.",
+        "A análise só é tão boa quanto os dados que você fornece.",
+      ]],
+      ["Sua conta", [
+        "Você precisa ter pelo menos 18 anos. Informe dados corretos e mantenha seu acesso seguro.",
+        "Você pode apagar sua conta a qualquer momento em Ajustes.",
+      ]],
+      ["Seus dados", [
+        "Seus dados de trading continuam seus. Você nos permite armazená-los e processá-los apenas para prestar o serviço a você, como descreve a política de privacidade.",
+      ]],
+      ["Uso justo", [
+        "Não ataque, sobrecarregue nem tente invadir o serviço, não o copie automaticamente e não envie dados de outras pessoas sem a permissão delas.",
+        "Podemos suspender contas que violem estes termos.",
+      ]],
+      ["O serviço", [
+        "Trabalhamos para manter o TraderBoard funcionando e correto, mas ele é fornecido como está, sem garantia de que estará sempre disponível ou livre de erros. Podemos mudar ou remover recursos.",
+        "Se forem oferecidos planos pagos, o preço e as condições serão mostrados antes de você pagar.",
+      ]],
+      ["Responsabilidade", [
+        "Na medida permitida por lei, não somos responsáveis por perdas em trading nem por decisões tomadas usando o serviço.",
+      ]],
+      ["Lei", [
+        "Estes termos são regidos pelas leis do Reino da Arábia Saudita.",
       ]],
     ],
   },

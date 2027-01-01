@@ -1,5 +1,5 @@
 import { useI18n } from "@/lib/i18n";
-import { fill } from "./say";
+import { fill, inWords } from "./say";
 
 /** Text of the day page (pages/DayView.tsx) that is not in i18n.tsx's "dayview". {braces} are filled in. */
 const en = {
@@ -90,7 +90,7 @@ const ru: DayText = {
 
 const es: DayText = {
   back: "Volver al calendario", prevDay: "Día anterior", nextDay: "Día siguiente",
-  result: "P&L neto", trades: "Operaciones cerradas", wonLost: "{w} ganadas · {l} perdidas", winRate: "Tasa de acierto",
+  result: "P&L neto", trades: "Operaciones cerradas", wonLost: "[w|# ganada|# ganadas] · [l|# perdida|# perdidas]", winRate: "Tasa de acierto",
   fees: "Comisiones", best: "Mejor operación", worst: "Operación más difícil", stillOpen: "[n|# aún abierta|# aún abiertas]",
   habitsTitle: "Hábitos vistos este día",
   habitsNone: "Ninguno de los hábitos que revisa TraderBoard apareció en las operaciones de este día.",
@@ -166,7 +166,7 @@ export type DayKey = keyof DayText;
 
 export function useDayTemplate() {
   const { lang } = useI18n();
-  const text = TEXT[lang as keyof typeof TEXT] ?? en;
+  const text = TEXT[lang as keyof typeof TEXT] ?? inWords(en);
   return (key: DayKey) => text[key] ?? en[key];
 }
 

@@ -1,7 +1,7 @@
 import { moneyTone } from "@/components/Amount";
 import { useEffect, useId, useState, type ReactNode } from "react";
-import { format } from "date-fns";
-import { displayCurrency, dollars } from "@/lib/currency";
+import { displayCurrency, dollars, withMinus } from "@/lib/currency";
+import { localMinute } from "@/lib/dates";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Trash2 } from "lucide-react";
 import {
@@ -35,7 +35,6 @@ interface Draft {
 }
 type Errors = Partial<Record<keyof Draft, TradeFormKey>>;
 
-const LOCAL = "yyyy-MM-dd'T'HH:mm";
 const LONG = ["buy", "long", "open_long"];
 const EXCHANGES = ["binance", "bybit", "okx", "bitget", "kucoin", "manual"] as const;
 const SYMBOL = /^[A-Za-z0-9][A-Za-z0-9._\-/ ]*$/;
@@ -52,9 +51,9 @@ function draftFrom(t?: EditableTrade): Draft {
   return {
     exchange: (EXCHANGES as readonly string[]).includes(t.exchange) ? t.exchange : "manual",
     market: t.instrumentType === "spot" ? "spot" : "futures", side, symbol: t.symbol,
-    opened: format(new Date(t.timestamp), LOCAL), quantity: String(t.positionSize), entry: String(t.entryPrice),
+    opened: localMinute(new Date(t.timestamp)), quantity: String(t.positionSize), entry: String(t.entryPrice),
     leverage: String(t.leverage ?? 1), stillOpen: isOpen,
-    closed: t.closedAt ? format(new Date(t.closedAt), LOCAL) : "", exit: t.exitPrice != null ? String(t.exitPrice) : "",
+    closed: t.closedAt ? localMinute(new Date(t.closedAt)) : "", exit: t.exitPrice != null ? String(t.exitPrice) : "",
     fees: t.fees ? String(t.fees) : "", own: isOpen ? "" : own, notes: t.remarks ?? "",
   };
 }
@@ -129,7 +128,7 @@ class SaveError extends Error {
 }
 
 const money = (n: number) =>
-  (t => (n < 0 ? `(${t})` : t))(dollars(Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }))); // entered in dollars
+  withMinus(n, dollars(Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }))); // entered in dollars
 
 function Field({ id, label, hint, error, className, children }: {
   id: string; label: string; hint?: string; error?: string; className?: string; children: ReactNode;
@@ -231,7 +230,7 @@ export function TradeForm({ open, onOpenChange, trade, onSaved }: {
     ? (spot || d.side === "long" ? 1 : -1) * (exit - entry) * qty : null;
   const gross = good(own) ? own : fromPrices;
   const net = gross != null && good(fees) ? gross - fees : null;
-  const nowLocal = format(new Date(), LOCAL);
+  const nowLocal = localMinute(new Date());
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -328,13 +327,13 @@ export function TradeForm({ open, onOpenChange, trade, onSaved }: {
               {fromPrices != null && (
                 <div className="flex justify-between gap-3">
                   <dt className="text-muted-foreground">{tx("fromPrices")}</dt>
-                  <dd><bdi dir="ltr" className={cn("tabular-nums", moneyTone(fromPrices))}>{money(Math.abs(fromPrices))}</bdi></dd>
+                  <dd><bdi dir="ltr" className={cn("tabular-nums", moneyTone(fromPrices))}>{money(fromPrices)}</bdi></dd>
                 </div>
               )}
               {net != null && (
                 <div className="flex justify-between gap-3 font-medium">
                   <dt>{tx("afterFees")}</dt>
-                  <dd><bdi dir="ltr" className={cn("tabular-nums", net > 0 ? "text-green-600 dark:text-green-400" : net < 0 ? "text-red-600 dark:text-red-400" : "")}>{money(Math.abs(net))}</bdi></dd>
+                  <dd><bdi dir="ltr" className={cn("tabular-nums", net > 0 ? "text-green-600 dark:text-green-400" : net < 0 ? "text-red-600 dark:text-red-400" : "")}>{money(net)}</bdi></dd>
                 </div>
               )}
             </dl>
@@ -385,7 +384,7 @@ export function TradeActions({ trade, onEdit }: { trade: EditableTrade; onEdit: 
           <AlertDialogHeader>
             <AlertDialogTitle>{tx("deleteTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
-              <bdi dir="ltr">{trade.symbol} {format(new Date(trade.timestamp), "yyyy-MM-dd HH:mm")}</bdi>. {tx("deleteText")}
+              <bdi dir="ltr">{trade.symbol} {localMinute(new Date(trade.timestamp)).replace("T", " ")}</bdi>. {tx("deleteText")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

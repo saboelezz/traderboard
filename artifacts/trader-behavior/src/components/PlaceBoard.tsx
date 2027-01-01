@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { StartOrLook } from "@/components/Front";
+import { OrNews, StartOrLook } from "@/components/Front";
 import { noMotion, Stage, useTurns } from "@/components/HeroLight";
 import { Rook } from "@/components/Logo";
 import { say } from "@/lib/say";
@@ -41,6 +41,7 @@ export function PlaceBoard() {
             ))}
           </ol>
           <StartOrLook className="mt-9" />
+          <OrNews className="mt-9" />
         </div>
         <figure className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <svg ref={board} viewBox={`0 0 ${2 * MID} ${FOOT + 20}`} direction="ltr" role="application" tabIndex={0} aria-label={say("A board of 100 squares. The arrow keys move your rook, and three friends sit around it.")}

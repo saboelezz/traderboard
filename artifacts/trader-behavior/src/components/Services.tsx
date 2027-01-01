@@ -3,10 +3,9 @@ import { ArrowRight, BookOpen, HeartPulse, Inbox, NotebookPen, Target, Wallet } 
 import { noMotion, Stage, useTurns } from "@/components/HeroLight";
 import { Rook } from "@/components/Logo";
 import { MARK, type Mark } from "@/components/VolumeBoard";
+import { linkTo } from "@/lib/address";
 import { say } from "@/lib/say";
 import { cn } from "@/lib/utils";
-
-const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 const turn = (i: number) => ({ "--i": i }) as CSSProperties;
 /** One small example for each service, in the same order. It plays when the rook arrives (index.css: .sv-from, .sv-rise, .sv-draw, .sv-dim). */
@@ -32,12 +31,12 @@ export function Services() {
   const [at, setAt] = useState(0), [play, setPlay] = useState(() => !noMotion());
   const board = useRef<HTMLUListElement>(null), rook = useRef<HTMLSpanElement>(null);
   const services = [
-    [Inbox, say("All your trades in one place"), say("Connect an exchange with a read-only key, or bring a file from MetaTrader."), `${base}/what-you-get#everything`],
-    [Wallet, say("Your real result"), say("What you keep after fees, funding and your own costs, in your own currency."), `${base}/what-you-get#tab-result`],
-    [HeartPulse, say("Your feelings, in numbers"), say("What revenge, hope and hurry did to your trades, and what they cost you."), `${base}/what-you-get#review`],
-    [Target, say("Your own strategy, remembered"), say("Choose your rules. We remind you kindly when a trade drifts from them."), `${base}/what-you-get#strategies`],
-    [NotebookPen, say("A review ready for you"), say("What went well this week or month, and what to work on next."), `${base}/what-you-get#tab-review`],
-    [BookOpen, say("Built on research"), say("The habits we measure come from published studies. The library holds more than 1,300 works."), `${base}/library`],
+    [Inbox, say("All your trades in one place"), say("Connect an exchange with a read-only key, or bring a file from MetaTrader."), linkTo("/what-you-get#everything")],
+    [Wallet, say("Your real result"), say("What you keep after fees, funding and your own costs, in your own currency."), linkTo("/what-you-get#tab-result")],
+    [HeartPulse, say("Your feelings, in numbers"), say("What revenge, hope and hurry did to your trades, and what they cost you."), linkTo("/what-you-get#review")],
+    [Target, say("Your own strategy, remembered"), say("Choose your rules. We remind you kindly when a trade drifts from them."), linkTo("/what-you-get#strategies")],
+    [NotebookPen, say("A review ready for you"), say("What went well this week or month, and what to work on next."), linkTo("/what-you-get#tab-review")],
+    [BookOpen, say("Built on research"), say("The habits we measure come from published studies. The library holds more than 1,300 works."), linkTo("/library")],
   ] as const;
 
   /** Puts the rook on its square. It goes as a rook does: along, then up or down. */
@@ -69,7 +68,7 @@ export function Services() {
                   <h3 className="mt-4 text-balance font-name text-[1.35rem] font-bold leading-tight sm:text-2xl">{name}</h3>
                   <p className="mt-2 text-[0.95rem] leading-snug text-white/90 sm:text-base sm:leading-relaxed">{text}</p>
                   <ArrowRight className="absolute end-4 top-4 h-5 w-5 rtl:-scale-x-100 sm:end-7 sm:top-7" aria-hidden />
-                  <span className="mt-auto pe-14 pt-6 sm:pe-16"><svg viewBox="0 0 122 56" direction="ltr" aria-hidden className="block w-full max-w-[9rem] overflow-visible">{GLIMPSES[i]}</svg></span>
+                  <span className="mt-auto pe-14 pt-9 sm:pe-16 sm:pt-6"><svg viewBox="0 0 122 56" direction="ltr" aria-hidden className="block w-full max-w-[9rem] overflow-visible">{GLIMPSES[i]}</svg></span>
                 </a>
               </li>
             );

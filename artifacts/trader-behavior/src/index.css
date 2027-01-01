@@ -87,13 +87,14 @@
 }
 
 /* ── THE TWO THEMES ────────────────────────────────────────────────────────────
-   Light and dark, both from the logo's navy and ivory with a quiet gold: on navy buttons it is the rim, at night the button. Every text colour is at least 4.5:1 on the surfaces it sits on. */
+   Light and dark, both from the logo's navy and ivory with a quiet gold: on navy buttons it is the rim, at night the button. Every text colour is at least 4.5:1 on a card, and the edge of a field 3:1.
+   Gains and losses are green and red, or blue and orange for readers who can't tell those apart: data-gains on the page, set by lib/theme-context.tsx. */
 
 /* The riyal and dirham signs, which most computers have no font for yet (made by scripts/make-signs-font.py). */
 @font-face { font-family: "TB Signs"; src: url("./assets/tb-signs.woff") format("woff"); font-display: swap; unicode-range: U+20C1, U+20C3; }
 
-/* ── LIGHT: ivory page, warm white cards, midnight navy menu and buttons ───────────── */
-:root {
+/* ── LIGHT: ivory page, white cards, the logo's navy for the menu and buttons (.light is the small picture of it in Settings) ── */
+:root, .light {
   color-scheme: light;
   --button-outline: rgba(0,0,0, .10);
   --badge-outline: rgba(0,0,0, .05);
@@ -101,51 +102,51 @@
   --elevate-1: rgba(0,0,0, .03);
   --elevate-2: rgba(0,0,0, .08);
 
-  --background: 40 32% 90.5%;
-  --foreground: 224 48.5% 7.7%;
-  --border: 38 21% 78%;
-  --card: 42 60% 99%;
-  --popover: 42 60% 99%;
-  --primary: 225 64% 21.7%;
-  --secondary: 40 28% 88%;
-  --muted: 40 32% 92%;
-  --accent: 42 62% 86%;
+  --background: 40 34% 94%;
+  --foreground: 224 44% 11%;
+  --border: 38 20% 83%;
+  --card: 40 60% 99.4%;
+  --popover: 40 60% 99.6%;
+  --primary: 225 64% 23%;
+  --secondary: 40 26% 88.5%;
+  --muted: 40 28% 90.5%;
+  --accent: 42 64% 88%;
   --destructive: 2 70% 41%;
-  --sidebar: 225 58.2% 7.7%;
-  --input: 38 16% 66%;
+  --sidebar: 221 57% 13.7%;
+  --input: 38 12% 56%;
   --ring: 225 64% 28%;
   --primary-foreground: 42 60% 97%;
   --secondary-foreground: 224 44.6% 11.2%;
-  --muted-foreground: 222 14% 35%;
+  --muted-foreground: 222 16% 34%;
   --accent-foreground: 224 58.2% 12.6%;
   --destructive-foreground: 0 0% 100%;
   --sidebar-foreground: 42 32% 90%;
-  --sidebar-border: 224 42.7% 13.3%;
+  --sidebar-border: 221 44% 21%;
   --sidebar-primary: 42 62% 68%;
-  --sidebar-primary-foreground: 225 58.2% 7.7%;
-  --sidebar-accent: 224 48.5% 14.7%;
+  --sidebar-primary-foreground: 221 57% 13.7%;
+  --sidebar-accent: 221 46% 23%;
   --sidebar-accent-foreground: 42 60% 95%;
   --sidebar-ring: 42 62% 68%;
   /* Lines and bars of the Chart tab, in an order colour-blind readers can tell apart. Green and red stay for gain and loss. */
   --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600; --series-5: #ee7fac;
+  /* Money that came in and went out, which is neither a gain nor a loss. */
+  --money-in: var(--series-2); --money-out: var(--series-1);
   --chart-1: 223 67.9% 33.1%;
   --chart-2: 35 88% 42%;
   --chart-3: 158 72% 32%;
   --chart-4: 346 68% 48%;
   --chart-5: 262 54% 54%;
-  --tile-0: 225 58.2% 10.5%;
-  --tile-1: 225 52.4% 18.9%;
-  --tile-2: 225 58.2% 10.5%;
-  --tile-3: 225 52.4% 18.9%;
-  --tile-4: 225 58.2% 10.5%;
+  --tile-0: 221 57% 13.7%;
+  --tile-1: 222 52% 22%;
+  --tile-2: 221 57% 13.7%;
+  --tile-3: 222 52% 22%;
+  --tile-4: 221 57% 13.7%;
   --card-foreground: var(--foreground);
   --card-border: var(--border);
   --popover-foreground: var(--foreground);
   --popover-border: var(--border);
 
-  /* Profit green, loss red, and the few extra hues, all clear but not neon. */
-  --up-50: hsl(156 58% 93%); --up-100: hsl(156 58% 87%); --up-200: hsl(156 58% 77%); --up-300: hsl(156 72% 38%); --up-400: hsl(156 74% 27%); --up-500: hsl(156 74% 27%); --up-600: hsl(156 74% 26%); --up-700: hsl(156 72% 23%); --up-800: hsl(156 72% 22%); --up-900: hsl(156 72% 17%); --up-950: hsl(156 72% 11%);
-  --down-50: hsl(2 54% 93%); --down-100: hsl(2 54% 87%); --down-200: hsl(2 54% 77%); --down-300: hsl(2 66% 48%); --down-400: hsl(2 68% 46%); --down-500: hsl(2 68% 45%); --down-600: hsl(2 68% 42%); --down-700: hsl(2 68% 27%); --down-800: hsl(2 68% 22%); --down-900: hsl(2 68% 17%); --down-950: hsl(2 68% 11%);
+  /* The few extra hues, all clear but not neon. */
   --amber-50: hsl(35 70% 93%); --amber-100: hsl(35 70% 87%); --amber-200: hsl(35 70% 77%); --amber-300: hsl(35 88% 38%); --amber-400: hsl(33 88% 32%); --amber-500: hsl(33 88% 32%); --amber-600: hsl(33 88% 30%); --amber-700: hsl(35 88% 27%); --amber-800: hsl(35 88% 22%); --amber-900: hsl(35 88% 17%); --amber-950: hsl(35 88% 11%);
   --blue-50: hsl(217 59% 93%); --blue-100: hsl(217 59% 87%); --blue-200: hsl(217 59% 77%); --blue-300: hsl(219 71.8% 26.6%); --blue-400: hsl(219 71.8% 25.2%); --blue-500: hsl(219 71.8% 24.5%); --blue-600: hsl(219 71.8% 22.4%); --blue-700: hsl(219 71.8% 18.9%); --blue-800: hsl(219 71.8% 15.4%); --blue-900: hsl(219 71.8% 11.9%); --blue-950: hsl(219 71.8% 7.7%);
   --violet-50: hsl(262 43% 93%); --violet-100: hsl(262 43% 87%); --violet-200: hsl(262 43% 77%); --violet-300: hsl(262 54% 38%); --violet-400: hsl(262 54% 36%); --violet-500: hsl(262 54% 35%); --violet-600: hsl(262 54% 32%); --violet-700: hsl(262 54% 27%); --violet-800: hsl(262 54% 22%); --violet-900: hsl(262 54% 17%); --violet-950: hsl(262 54% 11%);
@@ -217,7 +218,7 @@ html[lang="zh"] {
   --destructive-border: hsl(from hsl(var(--destructive)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
 }
 
-/* ── DARK: midnight navy in three clear layers, ivory text, champagne gold buttons ── */
+/* ── DARK: the logo's navy in layers that can be told apart, soft ivory text, champagne gold buttons ── */
 .dark {
   color-scheme: dark;
   --button-outline: rgba(255,255,255, .10);
@@ -226,29 +227,29 @@ html[lang="zh"] {
   --elevate-1: rgba(255,255,255, .04);
   --elevate-2: rgba(255,255,255, .09);
 
-  --background: 226 44.6% 4.2%;
-  --foreground: 42 34% 92%;
-  --border: 224 23.3% 14%;
-  --card: 225 36.9% 7%;
-  --popover: 224 34.9% 9.4%;
-  --primary: 42 60% 70%;
-  --secondary: 224 29.1% 11.9%;
-  --muted: 224 31% 9.8%;
-  --accent: 224 36.9% 15.4%;
-  --destructive: 2 68% 41%;
-  --sidebar: 226 50.4% 3.1%;
-  --input: 224 21.3% 21%;
+  --background: 222 44% 8%;
+  --foreground: 40 24% 90%;
+  --border: 220 24% 23%;
+  --card: 221 38% 12.5%;
+  --popover: 221 34% 16%;
+  --primary: 42 62% 70%;
+  --secondary: 221 28% 19%;
+  --muted: 221 30% 17%;
+  --accent: 221 34% 23%;
+  --destructive: 2 68% 43%;
+  --sidebar: 222 50% 5.5%;
+  --input: 220 18% 43%;
   --ring: 42 60% 70%;
   --primary-foreground: 225 56.3% 7%;
   --secondary-foreground: 42 22% 87%;
-  --muted-foreground: 222 16% 71%;
+  --muted-foreground: 220 18% 73%;
   --accent-foreground: 42 40% 93%;
   --destructive-foreground: 0 0% 100%;
   --sidebar-foreground: 42 24% 86%;
-  --sidebar-border: 224 31% 9.1%;
+  --sidebar-border: 221 34% 13%;
   --sidebar-primary: 42 60% 70%;
   --sidebar-primary-foreground: 225 56.3% 7%;
-  --sidebar-accent: 224 40.7% 10.5%;
+  --sidebar-accent: 221 42% 15%;
   --sidebar-accent-foreground: 42 60% 90%;
   --sidebar-ring: 42 60% 70%;
   --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05; --series-5: #e24d8b;
@@ -257,19 +258,17 @@ html[lang="zh"] {
   --chart-3: 156 54% 52%;
   --chart-4: 350 78% 70%;
   --chart-5: 262 72% 77%;
-  --tile-0: 225 52.4% 10.5%;
-  --tile-1: 224 44.6% 16.8%;
-  --tile-2: 225 52.4% 10.5%;
-  --tile-3: 224 44.6% 16.8%;
-  --tile-4: 225 52.4% 10.5%;
+  --tile-0: 222 48% 17%;
+  --tile-1: 221 44% 24%;
+  --tile-2: 222 48% 17%;
+  --tile-3: 221 44% 24%;
+  --tile-4: 222 48% 17%;
   --card-foreground: var(--foreground);
   --card-border: var(--border);
   --popover-foreground: var(--foreground);
   --popover-border: var(--border);
 
-  /* Profit green, loss red, and the few extra hues, all clear but not neon. */
-  --up-50: hsl(156 45% 93%); --up-100: hsl(156 45% 87%); --up-200: hsl(156 45% 79%); --up-300: hsl(156 56% 73%); --up-400: hsl(156 56% 65%); --up-500: hsl(156 56% 52%); --up-600: hsl(156 56% 46%); --up-700: hsl(156 56% 36%); --up-800: hsl(156 56% 27%); --up-900: hsl(156 56% 20%); --up-950: hsl(156 56% 14%);
-  --down-50: hsl(2 64% 93%); --down-100: hsl(2 64% 87%); --down-200: hsl(2 64% 79%); --down-300: hsl(2 80% 77%); --down-400: hsl(2 80% 69%); --down-500: hsl(2 78% 67%); --down-600: hsl(2 80% 46%); --down-700: hsl(2 80% 36%); --down-800: hsl(2 80% 27%); --down-900: hsl(2 80% 20%); --down-950: hsl(2 80% 14%);
+  /* The few extra hues, all clear but not neon. */
   --amber-50: hsl(35 64% 93%); --amber-100: hsl(35 64% 87%); --amber-200: hsl(35 64% 79%); --amber-300: hsl(27 88% 75%); --amber-400: hsl(27 88% 68%); --amber-500: hsl(27 86% 60%); --amber-600: hsl(35 80% 46%); --amber-700: hsl(35 80% 36%); --amber-800: hsl(35 80% 27%); --amber-900: hsl(35 80% 20%); --amber-950: hsl(35 80% 14%);
   --blue-50: hsl(217 64% 93%); --blue-100: hsl(217 64% 87%); --blue-200: hsl(217 64% 79%); --blue-300: hsl(217 80% 73%); --blue-400: hsl(217 80% 65%); --blue-500: hsl(214 82% 67%); --blue-600: hsl(219 77.6% 33.1%); --blue-700: hsl(219 77.6% 25.2%); --blue-800: hsl(219 77.6% 18.9%); --blue-900: hsl(219 77.6% 14%); --blue-950: hsl(219 77.6% 9.8%);
   --violet-50: hsl(262 56% 93%); --violet-100: hsl(262 56% 87%); --violet-200: hsl(262 56% 79%); --violet-300: hsl(262 70% 73%); --violet-400: hsl(262 72% 74%); --violet-500: hsl(262 70% 75%); --violet-600: hsl(262 70% 46%); --violet-700: hsl(262 70% 36%); --violet-800: hsl(262 70% 27%); --violet-900: hsl(262 70% 20%); --violet-950: hsl(262 70% 14%);
@@ -280,6 +279,39 @@ html[lang="zh"] {
   --shadow: 0 1px 3px rgba(0,0,0,0.40), 0 1px 2px rgba(0,0,0,0.30);
   --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.4), 0 2px 4px -1px rgba(0,0,0,0.3);
 }
+
+/* ── GAINS AND LOSSES ── green and red, clear but not neon. --watch is what lies between the two. A picture of one choice (Settings) carries its own data-gains. */
+:root, .light, [data-gains="green"] {
+  --watch: #d97706;
+  --up-50: hsl(156 58% 93%); --up-100: hsl(156 58% 87%); --up-200: hsl(156 58% 77%); --up-300: hsl(156 72% 37%); --up-400: hsl(156 74% 26%); --up-500: hsl(156 74% 27%); --up-600: hsl(156 76% 25%); --up-700: hsl(156 74% 22%); --up-800: hsl(156 72% 21%); --up-900: hsl(156 72% 17%); --up-950: hsl(156 72% 11%);
+  --down-50: hsl(2 54% 93%); --down-100: hsl(2 54% 87%); --down-200: hsl(2 54% 77%); --down-300: hsl(2 66% 48%); --down-400: hsl(2 68% 46%); --down-500: hsl(2 68% 45%); --down-600: hsl(2 70% 41%); --down-700: hsl(2 68% 27%); --down-800: hsl(2 68% 22%); --down-900: hsl(2 68% 17%); --down-950: hsl(2 68% 11%);
+}
+.dark, .dark [data-gains="green"] {
+  --up-50: hsl(156 45% 93%); --up-100: hsl(156 45% 87%); --up-200: hsl(156 45% 81%); --up-300: hsl(156 54% 73%); --up-400: hsl(156 54% 64%); --up-500: hsl(156 52% 52%); --up-600: hsl(156 54% 45%); --up-700: hsl(156 56% 36%); --up-800: hsl(156 56% 27%); --up-900: hsl(156 56% 20%); --up-950: hsl(156 56% 14%);
+  --down-50: hsl(2 64% 93%); --down-100: hsl(2 64% 87%); --down-200: hsl(2 68% 83%); --down-300: hsl(2 84% 80%); --down-400: hsl(2 84% 73%); --down-500: hsl(2 80% 69%); --down-600: hsl(2 70% 54%); --down-700: hsl(2 76% 38%); --down-800: hsl(2 80% 27%); --down-900: hsl(2 80% 20%); --down-950: hsl(2 80% 14%);
+}
+/* Blue and orange: for red-blind and green-blind eyes three times as far apart. What is neither gain nor loss steps back into grey, violet or yellow. */
+[data-gains="blue"], [data-gains="blue"] .light {
+  --watch: hsl(46 100% 34%);
+  --up-50: hsl(212 80% 95%); --up-100: hsl(212 80% 90%); --up-200: hsl(212 78% 80%); --up-300: hsl(211 78% 54%); --up-400: hsl(211 86% 40%); --up-500: hsl(211 86% 41%); --up-600: hsl(212 90% 36%); --up-700: hsl(213 88% 30%); --up-800: hsl(214 84% 26%); --up-900: hsl(215 80% 20%); --up-950: hsl(216 76% 13%);
+  --down-50: hsl(28 90% 94%); --down-100: hsl(28 90% 88%); --down-200: hsl(27 90% 78%); --down-300: hsl(25 90% 47%); --down-400: hsl(22 92% 38%); --down-500: hsl(22 92% 39%); --down-600: hsl(21 92% 35%); --down-700: hsl(20 90% 27%); --down-800: hsl(20 88% 22%); --down-900: hsl(19 84% 17%); --down-950: hsl(18 80% 11%);
+  --amber-50: hsl(48 80% 92%); --amber-100: hsl(48 80% 85%); --amber-200: hsl(48 80% 74%); --amber-300: hsl(47 96% 34%); --amber-400: hsl(46 100% 26%); --amber-500: hsl(46 100% 26%); --amber-600: hsl(46 100% 24%); --amber-700: hsl(46 100% 21%); --amber-800: hsl(46 100% 18%); --amber-900: hsl(46 100% 14%); --amber-950: hsl(46 100% 9%);
+  --series-1: hsl(222 13% 55%); --series-2: #e8651f; --money-in: hsl(262 48% 56%); --money-out: var(--series-1);
+}
+.dark[data-gains="blue"], .dark [data-gains="blue"], [data-gains="blue"] .dark {
+  --watch: hsl(49 88% 60%);
+  --up-50: hsl(207 90% 95%); --up-100: hsl(207 88% 90%); --up-200: hsl(207 88% 85%); --up-300: hsl(207 92% 80%); --up-400: hsl(207 92% 72%); --up-500: hsl(209 88% 65%); --up-600: hsl(211 78% 54%); --up-700: hsl(212 74% 42%); --up-800: hsl(213 70% 31%); --up-900: hsl(214 66% 22%); --up-950: hsl(215 62% 15%);
+  --down-50: hsl(31 90% 94%); --down-100: hsl(31 90% 88%); --down-200: hsl(31 92% 80%); --down-300: hsl(30 94% 73%); --down-400: hsl(28 94% 65%); --down-500: hsl(27 92% 61%); --down-600: hsl(24 84% 50%); --down-700: hsl(22 84% 37%); --down-800: hsl(20 82% 27%); --down-900: hsl(19 80% 20%); --down-950: hsl(18 78% 14%);
+  --amber-50: hsl(49 80% 93%); --amber-100: hsl(49 80% 87%); --amber-200: hsl(49 80% 79%); --amber-300: hsl(50 92% 76%); --amber-400: hsl(50 92% 70%); --amber-500: hsl(49 88% 60%); --amber-600: hsl(47 82% 44%); --amber-700: hsl(46 82% 34%); --amber-800: hsl(46 82% 26%); --amber-900: hsl(46 82% 19%); --amber-950: hsl(46 82% 13%);
+  --series-1: hsl(222 16% 60%); --series-2: #e8702a; --money-in: hsl(262 70% 74%); --money-out: var(--series-1);
+}
+/* A device set to more contrast gets stronger lines and words. */
+@media (prefers-contrast: more) {
+  :root { --border: 38 14% 48%; --input: 38 14% 36%; --muted-foreground: 222 24% 22%; }
+  .dark { --border: 220 18% 48%; --input: 220 18% 62%; --muted-foreground: 220 22% 86%; }
+}
+/* Light and dark melt into each other (lib/theme-context.tsx). */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .22s; }
 
 @layer base {
   * {
@@ -304,12 +336,12 @@ html[lang="zh"] {
 :root {
   --gold: 41 58% 46%; --edge: hsl(var(--gold) / .3); --lift: 0 1px 2px rgb(44 34 12 / .06), 0 10px 24px -14px rgb(30 26 18 / .3);
   --face: linear-gradient(180deg, hsl(224 56.3% 28%), hsl(225 64% 18.9%)); --rim: hsl(42 66% 66% / .75); --shine: rgb(255 255 255 / .2); --cast: hsl(225 64% 16.8% / .5);
-  --satin: linear-gradient(180deg, hsl(42 70% 99.5%), hsl(40 34% 93%)); --track: hsl(40 24% 84%); --track-line: hsl(38 20% 74%);
+  --satin: linear-gradient(180deg, hsl(42 70% 99.5%), hsl(40 36% 95.5%)); --track: hsl(40 24% 88.5%); --track-line: hsl(38 20% 79%);
 }
 .dark {
   --gold: 42 60% 70%; --edge: hsl(var(--gold) / .16); --lift: 0 1px 2px rgb(0 0 0 / .5), 0 14px 30px -16px rgb(0 0 0 / .9);
   --face: linear-gradient(180deg, hsl(43 72% 78%), hsl(40 52% 62%)); --rim: hsl(44 90% 88% / .7); --shine: rgb(255 255 255 / .5); --cast: hsl(42 60% 50% / .3);
-  --satin: linear-gradient(180deg, hsl(224 29.1% 14%), hsl(224 33% 9.8%)); --track: hsl(226 40.7% 4.9%); --track-line: hsl(224 23.3% 14.7%);
+  --satin: linear-gradient(180deg, hsl(221 28% 21%), hsl(221 30% 16.5%)); --track: hsl(222 44% 5.5%); --track-line: hsl(220 24% 22%);
 }
 
 body { background-image: radial-gradient(64rem 30rem at 78% -14rem, hsl(var(--gold) / .16), transparent 70%); background-attachment: fixed; }
@@ -405,12 +437,17 @@ html { scrollbar-color: hsl(var(--muted-foreground) / 0.45) hsl(var(--background
 body { transition: background-color .2s ease, color .2s ease; }
 @media (prefers-reduced-motion: reduce) { body { transition: none; } }
 
+/* A hint that is longer than its field ends in dots. */
+input:placeholder-shown { text-overflow: ellipsis; }
+
 /* Phones: text that can be read, buttons a thumb can hit, room for the bottom bar, and wide
    tables whose first column stays in view while the rest slides under it. */
 @media (max-width: 767px) {
   :is(.text-\[8px\], .text-\[9px\], .text-\[10px\], .text-\[0\.65rem\], .recharts-wrapper text) { font-size: 11px; }
   /* iPhones zoom the whole page when a field with smaller text is tapped. */
   main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), main textarea { font-size: 16px; }
+  /* The hint in an empty field may be smaller, so more of it fits. */
+  main input::placeholder { font-size: 14px; }
   main button:not([data-info], [data-dense], .src, .tap, [role="switch"], [role="checkbox"], [role="radio"]), main select, main a.btn { min-height: 40px; }
   /* Small things keep their size on the page, but a thumb may land beside them. */
   :is([data-info], .src, [role="switch"], main td a, main a.text-primary, footer a) { position: relative; }
@@ -708,8 +745,10 @@ body { transition: background-color .2s ease, color .2s ease; }
 /* ── THE BLUE FIRST PART OF THE LANDING PAGE (components/Hero.tsx) ── --mood is the light of the figure that is shown. */
 .hero { --mood: #3f6fc4; }
 .hero .habit-board { background: none; }
-.hero-title { grid-area: 1 / 1; align-self: start; max-width: 14.5ch; text-wrap: balance; font: 700 clamp(2.6rem, 1.3rem + 3.5vw, 4.5rem)/1.05 var(--font-name); }
-@media (min-width: 64rem) { .hero-title { align-self: end; } }
+.hero-title { grid-area: 1 / 1; align-self: end; max-width: 14.5ch; text-wrap: balance; font: 700 clamp(2.6rem, 1.3rem + 3.5vw, 4.5rem)/1.05 var(--font-name); }
+
+.hero-kind { display: block; margin-bottom: .7rem; color: hsl(var(--gold)); font: 600 1rem/1.35 var(--app-font-sans); }
+@media (min-width: 64rem) { .hero-kind { font-size: 1.125rem; } }
 .hero-second { color: color-mix(in srgb, var(--mood) 38%, #fff); }
 /* One tint for each place the trades come from. Green and red stay for money. */
 .ac-0 { --top: #efdfba; --l: #d2a94f; --r: #a07a35; --line: #fff3d0; } .ac-1 { --top: #bfe0ff; --l: #6fb1ec; --r: #447fb8; --line: #e3f2ff; }

@@ -4,6 +4,7 @@ from pytest import approx
 
 from test_money import UTC, trade
 from traderboard.clock import iso, parse_ms, to_ms
+from traderboard.currency import places
 from traderboard.days import asked_note
 from traderboard.rounding import cents, fixed, whole
 from traderboard.strategy import asset_move, money_moves
@@ -89,6 +90,12 @@ def test_the_summary_counts():
     assert summary([])["stats"] is None
 
 
+def test_totals_in_bitcoin_keep_their_decimals():
+    small = listed(0.002, -0.0005, fees=0.0001)
+    assert [summary(small, decimals)["stats"]["netPnl"] for decimals in (places("USD"), places("BTC"), places("XAU"))] == [0, 0.0015, 0.0015]
+    assert summary(small, places("BTC"))["stats"]["totalFees"] == 0.0002
+
+
 def test_shown_amounts_decide_the_order():
     trades = [{"id": 1, "net": 5}, {"id": 2, "net": None}, {"id": 3, "net": -2}, {"id": 4, "net": 5}]
     assert [t["id"] for t in by_amount(trades, "net", True)] == [1, 4, 3, 2]
@@ -96,7 +103,7 @@ def test_shown_amounts_decide_the_order():
 
 
 def test_rounding():
-    assert (fixed(0.25, 1), fixed(-0.25, 1), fixed(3, 1), whole(2.5), whole(-2.5), cents(1.005)) == ("0.3", "-0.3", "3.0", 3, -2, 1.0)
+    assert (fixed(0.25, 1), fixed(-0.25, 1), fixed(3, 1), whole(2.5), whole(-2.5), cents(1.005), cents(0.000123456, 8)) == ("0.3", "-0.3", "3.0", 3, -2, 1.0, 0.00012346)
 
 
 # ---- One trade ----

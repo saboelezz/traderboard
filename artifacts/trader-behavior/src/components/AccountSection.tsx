@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { useI18n } from "@/lib/i18n";
+import { inWords } from "@/lib/say";
 
 /** Settings: privacy and terms links, and deleting the account with everything in it (DELETE /api/account). */
 const TEXT = {
@@ -65,7 +66,7 @@ const TEXT = {
 
 export function AccountSection() {
   const { lang, dir } = useI18n();
-  const t = TEXT[lang] ?? TEXT.en;
+  const t = TEXT[lang as keyof typeof TEXT] ?? inWords(TEXT.en);
   const { toast } = useToast();
   const { signOut } = useClerk();
   const [typed, setTyped] = useState("");

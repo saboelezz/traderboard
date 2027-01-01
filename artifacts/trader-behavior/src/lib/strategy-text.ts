@@ -1,5 +1,5 @@
 import { useI18n } from "@/lib/i18n";
-import { fill } from "./say";
+import { fill, inWords } from "./say";
 
 /** Text of the Strategies page (components/Strategies.tsx). Words in {braces} are filled in by the page. */
 const en = {
@@ -23,7 +23,7 @@ const en = {
   noTrades: "No finished trades in these dates.", noMatch: "No groups match these filters.", importLink: "Import trades",
   noTag: "No tag", multiTag: "A trade with several tags counts in each of them.",
   h_5m: "Under 5 min", h_1h: "5–60 min", h_4h: "1–4 hours", h_1d: "4–24 hours", h_more: "Over a day", h_unknown: "Unknown",
-  failed: "This page could not be loaded.", retry: "Try again", note: "Gains are green; losses and fees are red. All figures after fees.",
+  failed: "This page could not be loaded.", retry: "Try again", note: "A minus is a loss or a fee. All figures after fees.",
   currency: "Show in", fxNote: "Each trade is converted at its own day's rate, so a past gain keeps the value it had when you made it.",
   fxFailed: "Rates for {cur} can't be read right now, so figures are in US dollars.",
   c_USD: "US dollar", c_SAR: "Saudi riyal", c_AED: "UAE dirham", c_EUR: "Euro", c_TRY: "Turkish lira", c_BRL: "Brazilian real",
@@ -52,7 +52,7 @@ const ar: Partial<StrategyText> = {
   noTrades: "لا توجد صفقات مغلقة في هذه التواريخ.", noMatch: "لا توجد مجموعات تطابق هذه الفلاتر.", importLink: "استيراد الصفقات",
   noTag: "بدون وسم", multiTag: "الصفقة التي لها عدة وسوم تُحسب في كل منها.",
   h_5m: "أقل من 5 دقائق", h_1h: "من 5 إلى 60 دقيقة", h_4h: "من ساعة إلى 4 ساعات", h_1d: "من 4 إلى 24 ساعة", h_more: "أكثر من يوم", h_unknown: "غير معروف",
-  failed: "تعذّر تحميل هذه الصفحة.", retry: "جرّب مرة ثانية", note: "الأرباح بالأخضر، والخسائر والرسوم بالأحمر. كل الأرقام بعد الرسوم.",
+  failed: "تعذّر تحميل هذه الصفحة.", retry: "جرّب مرة ثانية", note: "علامة الناقص خسارة أو رسوم. كل الأرقام بعد الرسوم.",
   currency: "العرض بعملة",
   fxNote: "تُحوَّل كل صفقة بسعر يومها، فيبقى الربح القديم بقيمته وقت تحقيقه.",
   fxFailed: "تعذّرت قراءة أسعار {cur} الآن، لذلك تظهر الأرقام بالدولار الأمريكي.",
@@ -88,7 +88,7 @@ const tr: Partial<StrategyText> = {
   noTrades: "Bu tarihlerde kapanan işlem yok.", noMatch: "Bu filtrelere uyan grup yok.", importLink: "İşlemleri içe aktar",
   noTag: "Etiket yok", multiTag: "Birden çok etiketi olan bir işlem her birinde sayılır.",
   h_5m: "5 dk altı", h_1h: "5–60 dk", h_4h: "1–4 saat", h_1d: "4–24 saat", h_more: "Bir günden fazla", h_unknown: "Bilinmiyor",
-  failed: "Bu sayfa yüklenemedi.", retry: "Tekrar dene", note: "Kazançlar yeşil; kayıplar ve ücretler kırmızıdır. Tüm rakamlar ücretlerden sonradır.",
+  failed: "Bu sayfa yüklenemedi.", retry: "Tekrar dene", note: "Eksi, kayıp veya ücret demektir. Tüm rakamlar ücretlerden sonradır.",
   currency: "Şu birimde göster", fxNote: "Her işlem kendi gününün kuruyla çevrilir; böylece geçmişteki bir kazanç, kazandığın andaki değerini korur.",
   fxFailed: "{cur} kurları şu an okunamıyor, bu yüzden rakamlar ABD dolarıdır.",
   c_USD: "ABD doları", c_SAR: "Suudi Arabistan riyali", c_AED: "BAE dirhemi", c_EUR: "Euro", c_TRY: "Türk lirası", c_BRL: "Brezilya reali",
@@ -116,7 +116,7 @@ const zh: Partial<StrategyText> = {
   noTrades: "这些日期内没有已完成的交易。", noMatch: "没有符合筛选的分组。", importLink: "导入交易",
   noTag: "无标签", multiTag: "带多个标签的交易会计入每个标签。",
   h_5m: "5 分钟以内", h_1h: "5–60 分钟", h_4h: "1–4 小时", h_1d: "4–24 小时", h_more: "超过一天", h_unknown: "未知",
-  failed: "无法加载此页面。", retry: "重试", note: "盈利为绿色，亏损和手续费为红色。所有数字均已扣除手续费。",
+  failed: "无法加载此页面。", retry: "重试", note: "减号表示亏损或手续费。所有数字均已扣除手续费。",
   currency: "显示货币",
   fxNote: "每笔交易按当天汇率换算，因此过去的盈利保持当时的价值。",
   fxFailed: "目前无法读取 {cur} 汇率，因此以美元显示。",
@@ -152,7 +152,7 @@ const ru: Partial<StrategyText> = {
   noTrades: "В эти даты нет закрытых сделок.", noMatch: "Нет групп под эти фильтры.", importLink: "Импортировать сделки",
   noTag: "Без тега", multiTag: "Сделка с несколькими тегами учитывается в каждом.",
   h_5m: "До 5 мин", h_1h: "5–60 мин", h_4h: "1–4 часа", h_1d: "4–24 часа", h_more: "Больше суток", h_unknown: "Неизвестно",
-  failed: "Не удалось загрузить страницу.", retry: "Повторить", note: "Прибыль зелёная, убытки и комиссии красные. Все цифры после комиссий.",
+  failed: "Не удалось загрузить страницу.", retry: "Повторить", note: "Минус — это убыток или комиссия. Все цифры после комиссий.",
   currency: "Показать в",
   fxNote: "Каждая сделка пересчитана по курсу своего дня, поэтому прошлая прибыль сохраняет тогдашнюю стоимость.",
   fxFailed: "Курс {cur} сейчас недоступен, поэтому суммы показаны в долларах США.",
@@ -188,7 +188,7 @@ const es: Partial<StrategyText> = {
   noTrades: "No hay operaciones cerradas en estas fechas.", noMatch: "Ningún grupo coincide con estos filtros.", importLink: "Importar operaciones",
   noTag: "Sin etiqueta", multiTag: "Una operación con varias etiquetas cuenta en cada una.",
   h_5m: "Menos de 5 min", h_1h: "5–60 min", h_4h: "1–4 horas", h_1d: "4–24 horas", h_more: "Más de un día", h_unknown: "Desconocido",
-  failed: "No se pudo cargar esta página.", retry: "Reintentar", note: "Las ganancias van en verde; las pérdidas y comisiones, en rojo. Todas las cifras, después de comisiones.",
+  failed: "No se pudo cargar esta página.", retry: "Reintentar", note: "El signo menos es una pérdida o una comisión. Todas las cifras, después de comisiones.",
   currency: "Mostrar en",
   fxNote: "Cada operación se convierte al tipo de cambio de su día, así una ganancia pasada conserva el valor que tenía entonces.",
   fxFailed: "Ahora no se pueden leer los tipos de cambio de {cur}, así que las cifras están en dólares.",
@@ -295,7 +295,7 @@ const ko: Partial<StrategyText> = {
   h_unknown: "알 수 없음",
   failed: "이 페이지를 불러오지 못했습니다.",
   retry: "다시 시도",
-  note: "수익은 초록색, 손실과 수수료는 빨간색입니다. 모든 금액은 수수료 차감 후입니다.",
+  note: "마이너스는 손실이나 수수료입니다. 모든 금액은 수수료 차감 후입니다.",
   currency: "표시 통화",
   fxNote: "거래마다 그날의 환율로 환산하므로, 과거의 수익은 벌었을 때의 가치를 유지합니다.",
   fxFailed: "지금은 {cur} 환율을 읽을 수 없어 미국 달러로 표시합니다.",
@@ -314,7 +314,7 @@ const TEXT: Record<string, Partial<StrategyText>> = { en, ar, tr, zh, ru, es, ko
 
 export function useStrategyText() {
   const { lang } = useI18n();
-  const text = TEXT[lang as keyof typeof TEXT] ?? en;
+  const text = TEXT[lang as keyof typeof TEXT] ?? inWords(en);
   return (key: keyof StrategyText, vars: Record<string, string | number> = {}) =>
     fill((text[key] ?? en[key]) as string, vars);
 }

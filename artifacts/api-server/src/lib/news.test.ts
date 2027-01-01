@@ -51,7 +51,7 @@ test("newest first, each story once, old and unrelated stories left out", () => 
 test("every source has its own id and a secure address, and each language has its own outlet", () => {
   assert.equal(new Set(NEWS_SOURCES.map(x => x.id)).size, NEWS_SOURCES.length);
   assert.ok(NEWS_SOURCES.every(x => x.url.startsWith("https://")));
-  for (const l of ["en", "ar", "tr", "es", "zh", "ru", "ko"]) assert.ok(NEWS_SOURCES.some(x => x.lang === l), l);
+  for (const l of ["en", "ar", "tr", "es", "zh", "ru", "ko", "fr", "pt"]) assert.ok(NEWS_SOURCES.some(x => x.lang === l), l);
 });
 
 test("a brief is a real sentence or two, not the headline again", () => {
@@ -142,6 +142,8 @@ test("what can move the market, in every language", () => {
     "Treasury Issues GENIUS Act Final Rule": "crypto", "Wall Street ends higher": "markets", "الفيدرالي يثبت أسعار الفائدة": "rates", "ارتفاع البيتكوين": "crypto", "La inflación baja en España": "prices",
     "Биткоин вырос на 5%": "crypto", "한은, 기준금리 동결": "rates", "美联储宣布降息": "rates", "11月通脹2.2%": "prices",
     "Fed faiz oranlarını sabit tuttu": "rates", "Trump'tan Çin'e yeni gümrük vergisi": "trade", "Bitcoin 100 bin doları aştı": "crypto", "Gram altın ne kadar? Altın fiyatları": null,
+    "La Fed maintient ses taux directeurs": "rates", "L’inflation ralentit en France": "prices", "Droits de douane : Trump menace l’Europe": "trade", "Le pétrole recule après l’Opep": "energy", "Récession évitée en Allemagne": "growth", "Livret A : le taux d’intérêt baisse": null,
+    "Copom mantém a Selic em 15%": "rates", "Inflação desacelera em novembro": "prices", "Desemprego cai nos EUA": "jobs", "Tarifas de Trump: Brasil negocia": "trade", "Ibovespa fecha em alta": "markets", "Juros do cartão de crédito sobem": null,
     "SEC charges a man in a crypto fraud": null, "Mortgage rates today": null, "Best Christmas jumpers": null, "Anti-sanctions activist shot dead": null,
   };
   for (const [title, subject] of Object.entries(told)) assert.equal(subjectOf(title), subject, title);
@@ -157,6 +159,8 @@ test("the world's list gives an outlet's headline and link, and nothing else of 
   assert.equal(worldItem(line({ url: "https://www.kitco.com/price/crypto/bitcoin", title: "Bitcoin Price in USD | Real Time Bitcoin Chart" })), null, "a page of prices");
   assert.equal(worldItem(line({ title: "A long story about nothing that moves a market at all" })), null);
   assert.deepEqual(outletOf("https://www.bbc.com/arabic/articles/1"), { name: "BBC عربي", lang: "ar", country: "gb" });
+  assert.deepEqual(outletOf("https://www1.folha.uol.com.br/mercado/1"), { name: "Folha de S.Paulo", lang: "pt", country: "br" });
+  assert.equal(outletOf("https://fr.euronews.com/x")?.lang, "fr");
   assert.equal(outletOf("https://it.euronews.com/x"), null);
 });
 

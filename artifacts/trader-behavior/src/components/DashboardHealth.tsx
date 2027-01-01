@@ -1,6 +1,6 @@
 import { say, percent } from "@/lib/say";
 import { useQuery } from "@tanstack/react-query";
-import { BrainCircuit, ShieldAlert } from "lucide-react";
+import { BrainCircuit, CircleAlert, CircleCheck, CircleDot, ShieldAlert } from "lucide-react";
 import { Lines } from "@/components/Lines";
 import { TipBox } from "@/components/Tips";
 import { useI18n } from "@/lib/i18n";
@@ -32,7 +32,8 @@ const HABIT: Record<string, string> = {
   reentry_speed: "Re-entering fast after a loss",
 };
 type Level = "good" | "watch" | "bad";
-const DOT: Record<Level, string> = { good: "bg-emerald-500", watch: "bg-amber-500", bad: "bg-red-500" };
+/** Each state has a sign of its own, so it can be told without its colour. */
+const SIGN = { good: CircleCheck, watch: CircleDot, bad: CircleAlert };
 
 export function useHealth(from: string, to: string) {
   const q = `from=${from}&to=${to}`;
@@ -111,7 +112,7 @@ export default function DashboardHealth({ from, to }: { from: string; to: string
 const HABIT_LEVEL = (status: string): Level => (status === "detected" ? "bad" : status === "inconclusive" || status === "insufficient_data" ? "watch" : "good");
 /** The names behind a score, each with its light. */
 const LightTip = ({ title, note, rows }: { title: string; note: string; rows: { name: string; level: Level; value?: string }[] }) => (
-  <TipBox title={title} sub={note} hint={say("Click to look closer")} lines={rows.map(r => ({ name: <span className="inline-flex items-center gap-1.5"><span className={cn("h-2 w-2 shrink-0 rounded-full", DOT[r.level])} />{r.name}</span>, value: r.value ? <bdi dir="ltr">{r.value}</bdi> : "" }))} />
+  <TipBox title={title} sub={note} hint={say("Click to look closer")} lines={rows.map(r => { const Sign = SIGN[r.level]; return { name: <span className="inline-flex items-center gap-1.5"><Sign aria-hidden className={cn("h-3.5 w-3.5 shrink-0", TEXT[r.level])} />{r.name}</span>, value: r.value ? <bdi dir="ltr">{r.value}</bdi> : "" }; })} />
 );
 
 function HealthLines({ from, to }: { from: string; to: string }) {
@@ -127,7 +128,7 @@ function HealthLines({ from, to }: { from: string; to: string }) {
           tip: () => <LightTip title={say("Discipline score")} note={`${say("100 means no sign of the costly habits.")} ${say("Likely range {a}–{b}", { a: score.range[0], b: score.range[1] })}.`} rows={habits.map(h => ({ name: say(HABIT[h.id]), level: HABIT_LEVEL(h.status) }))} /> },
         riskPoints != null && { id: "risk", icon: ShieldAlert, name: say("Risk health"), href: `/risk?${dates}`, to: t("nav.risk"),
           text: <>{points(riskPoints)} · {say("{a} of {b} checks in good shape", { a: good, b: checks.length })}</>,
-          tip: () => <LightTip title={say("Risk health")} note={say("25 points for each check in green, half for amber.")} rows={checks.map(c => ({ name: c.label, level: c.level, value: c.value }))} /> },
+          tip: () => <LightTip title={say("Risk health")} note={say("25 points for each check in good shape, half for one that is close.")} rows={checks.map(c => ({ name: c.label, level: c.level, value: c.value }))} /> },
       ]} />
     </section>
   );

@@ -11,6 +11,7 @@ import { SHOWN, keysFor, naturalStep, sums, sumsBy, valueOf, type Dim, type Show
 import { getJson } from "@/lib/get-json";
 import type { ReportTrade } from "@/lib/report";
 import { sizeText } from "@/lib/forex";
+import { withMinus } from "@/lib/currency";
 import { say, spanText, when, percent } from "@/lib/say";
 import { MEASURES, behind, matches, topTrade, type MeasureKey, type SourceSpec, type SourceTrade, type Unit, type Where } from "@/lib/source";
 import { tradeHere, useTrades } from "@/lib/use-trades";
@@ -20,7 +21,7 @@ import { cn } from "@/lib/utils";
 const whole = (n: number) => Math.round(n).toLocaleString("en-US");
 const Ltr = ({ children }: { children: ReactNode }) => <bdi dir="ltr" className="tabular-nums">{children}</bdi>;
 export const Fig = ({ u, v }: { u: Unit; v: number | null }) =>
-  v == null ? <>–</> : u === "money" ? <Amount v={v} /> : u === "pct" && v < 0 ? <span className={OUT}><Ltr>{percent(Math.round(-v * 100))}</Ltr></span> : <Ltr>{u === "pct" ? percent(Math.round(v * 100)) : u === "ratio" ? v.toFixed(2) : whole(v)}</Ltr>;
+  v == null ? <>–</> : u === "money" ? <Amount v={v} /> : u === "pct" && v < 0 ? <span className={OUT}><Ltr>{withMinus(v, percent(Math.round(-v * 100)))}</Ltr></span> : <Ltr>{u === "pct" ? percent(Math.round(v * 100)) : u === "ratio" ? v.toFixed(2) : whole(v)}</Ltr>;
 
 export interface TipLine { name: ReactNode; value: ReactNode; mark?: ReactNode; strong?: boolean }
 export function TipBox({ title, sub, lines = [], hint, children }: { title: ReactNode; sub?: ReactNode; lines?: (TipLine | false | null | undefined)[]; hint?: string; children?: ReactNode }) {

@@ -3,8 +3,9 @@ import { Link } from "wouter";
 import { useI18n } from "@/lib/i18n";
 import { PRIVACY, TERMS, UPDATED, type Doc } from "@/lib/legal-text";
 import type { Lang } from "@/lib/i18n";
-import { contactEmail } from "@/lib/runtime-config";
-import { directed, when } from "@/lib/say";
+import { linkTo } from "@/lib/address";
+import { canWrite } from "@/lib/runtime-config";
+import { directed, say, when } from "@/lib/say";
 
 /** Privacy policy and terms. The words are in lib/legal-text.ts. */
 function LegalPage({ docs }: { docs: Record<Lang, Doc> }) {
@@ -25,7 +26,7 @@ function LegalPage({ docs }: { docs: Record<Lang, Doc> }) {
       ))}
       <div className="space-y-1 border-t border-border pt-4 text-sm">
         <p className="font-medium"><bdi dir="ltr">{COMPANY}</bdi></p>
-        {contactEmail && <p>{d.contact} <a href={`mailto:${contactEmail}`} className="text-primary hover:underline"><bdi dir="ltr">{contactEmail}</bdi></a></p>}
+        {canWrite && <p>{d.contact} <a href={linkTo("/contact?about=privacy")} className="tap text-primary hover:underline">{say("Contact us")}</a></p>}
       </div>
     </article>
   );

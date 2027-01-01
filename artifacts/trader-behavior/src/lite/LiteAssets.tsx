@@ -36,7 +36,7 @@ function Now({ data, dates }: { data: BalanceData; dates: DateRange }) {
   return (
     <section className={`${CARD} grid gap-x-8 gap-y-5 lg:grid-cols-[minmax(0,1fr)_15.5rem]`}>
       <div className="min-w-0 space-y-4">
-        <div><Big label={say("Money you have now")} note={c && <Fill text={c.change < 0 ? say("{when} it went down by {a}") : say("{when} it grew by {a}")} parts={{ when: inDates(dates), a: <Amount v={c.change} className="font-bold" /> }} />}><Money v={now} /></Big><LiveMark /></div>
+        <div><Big label={say("Money you have now")} note={c && <Fill text={c.change < 0 ? say("{when} it went down by {a}") : say("{when} it grew by {a}")} parts={{ when: inDates(dates), a: <Amount v={c.change} said className="font-bold" /> }} />}><Money v={now} /></Big><LiveMark /></div>
         {data.days.length > 1 ? (
           <div dir="ltr" className="h-52">
             <ResponsiveContainer width="100%" height="100%">

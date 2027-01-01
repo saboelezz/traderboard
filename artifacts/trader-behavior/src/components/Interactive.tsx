@@ -16,7 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useBoardText } from "@/lib/board-text";
 import { CHART_STEPS, fits, slots, stepFor, type ChartStep } from "@/lib/chart-build";
 import { slotName, tick } from "@/lib/chart-names";
-import { amt, numberStyle, scaleAmt } from "@/lib/currency";
+import { amt, longAmounts, scaleAmt } from "@/lib/currency";
 import { DIM_TITLES, useDimNames } from "@/lib/dim-names";
 import { sorted, type Sort, type SortValue } from "@/lib/sort";
 import { namedHabit, type SourceTrade } from "@/lib/source";
@@ -151,7 +151,7 @@ export function Bars({ items, by, m, picked, onPick, fixed, wide, rows: few = 8,
   const at = (x: number) => ((x - low) / (high - low)) * 100;
   if (!live.length) return <p className="py-3 text-sm text-muted-foreground">{say("No trades")}</p>;
   return (
-    <div className={cn("overflow-x-hidden", long ? "overflow-y-auto" : "overflow-y-hidden")} style={{ maxHeight: rows * ROW, "--amount": numberStyle() === "short" ? "3.25rem" : "5.75rem" } as CSSProperties}>
+    <div className={cn("overflow-x-hidden", long ? "overflow-y-auto" : "overflow-y-hidden")} style={{ maxHeight: rows * ROW, "--amount": longAmounts() ? "5.75rem" : "3.25rem" } as CSSProperties}>
       <ul className="relative transition-[height] duration-300 motion-reduce:transition-none" style={{ height: live.length * ROW }}>
         {live.map(i => {
           const n = v(i) ?? 0, on = picked?.includes(i.key), dim = !!picked?.length && !on;

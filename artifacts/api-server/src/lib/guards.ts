@@ -29,7 +29,7 @@ export function checkSettings(env: NodeJS.ProcessEnv = process.env): { missing: 
   const missing = ["DATABASE_URL", "CLERK_PUBLISHABLE_KEY", "CLERK_SECRET_KEY"].filter(k => !env[k]?.trim());
   const advice: string[] = [];
   if (env.CLERK_PUBLISHABLE_KEY?.startsWith("pk_test_")) advice.push("CLERK_PUBLISHABLE_KEY is a test key: use the live keys before inviting customers.");
-  if (!env.CONTACT_EMAIL) advice.push("CONTACT_EMAIL is empty: customers have no address to write to.");
+  if (!env.CONTACT_EMAIL) advice.push("CONTACT_EMAIL is empty: the Contact page and the newsletter are closed, and messages don't reach your mailbox.");
   if (!env.ADMIN_EMAILS && !env.ADMIN_USER_IDS) advice.push("ADMIN_EMAILS is empty: nobody can read the customers' comments.");
   if (!env.SERVER_IPS) advice.push("SERVER_IPS is empty: Binance customers may be shown an incomplete address list.");
   return { missing, advice };

@@ -108,7 +108,7 @@ export const Why = ({ children }: { children: ReactNode }) => (
 type State = "good" | "work" | "note" | "unclear" | "building";
 const LOOK: Record<State, { icon: LucideIcon; tone: string; paint: string }> = {
   good: { icon: CircleCheck, tone: "text-emerald-600 dark:text-emerald-400", paint: "var(--up-600)" },
-  work: { icon: CircleDot, tone: "text-amber-600 dark:text-amber-400", paint: "rgb(217 119 6)" },
+  work: { icon: CircleDot, tone: "text-amber-600 dark:text-amber-400", paint: "var(--watch)" },
   note: { icon: About, tone: "text-primary", paint: "hsl(var(--primary))" },
   unclear: { icon: CircleDashed, tone: "text-muted-foreground", paint: "hsl(var(--muted-foreground))" },
   building: { icon: CircleDashed, tone: "text-muted-foreground", paint: "hsl(var(--muted-foreground))" },
@@ -268,7 +268,7 @@ const HEADLINE: Record<string, () => string> = {
 /** The answer first: the score, what it says in one line, and how sure it is. */
 export function HabitScore({ evidence }: { evidence: Evidence }) {
   const { t } = useI18n(), { score, profile, result, tradesWithoutCloseTime } = evidence;
-  const paint = !score ? "" : score.points >= 75 ? "var(--up-600)" : "rgb(217 119 6)";
+  const paint = !score ? "" : score.points >= 75 ? "var(--up-600)" : "var(--watch)";
   return (
     <section className="grid items-center gap-x-8 gap-y-3 rounded-xl border border-border bg-card p-4 md:grid-cols-[12rem_minmax(0,1fr)]">
       <div className="space-y-1.5">

@@ -5,10 +5,10 @@ import { useLocation } from "wouter";
 const OPEN = ["/", "/what-you-get", "/library", "/about", "/privacy", "/terms"];
 const SITE = "5c9914bd-fd97-4520-86fc-6db716ed0035";
 
-/** Counts visits and clicks on the open pages, on our own server and without cookies. Drawn only when signed out. */
+/** Counts visits and clicks on the open pages, on our own server and without cookies. Drawn only when signed out. An address typed there stays out of it (Subscribe.tsx). */
 export function CountVisits() {
   const [path] = useLocation();
-  const open = OPEN.includes(path);
+  const open = OPEN.includes(path) || /^\/habits(\/|$)/.test(path);
   useEffect(() => {
     if (!open || document.querySelector("script[data-website-id]")) return;
     for (const name of ["script", "recorder"]) {

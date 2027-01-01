@@ -13,10 +13,47 @@ const en: Record<string, string> = {
   "The table follows what you chose: {n} trades.": "The table follows what you chose: [n|# trade|# trades].",
 };
 const PHRASES: Record<string, Record<string, string>> = { en };
-/** Brings the texts of one language, so each visitor downloads only their own. Call it before setSayLang. */
-export const loadLang = async (lang: string): Promise<void> => { PHRASES[lang] ??= (await import(`./phrases/${lang}.ts`)).default; };
+/** What a language says beside its sentences: the shared texts of lib/i18n.tsx and the word list of lib/glossary.ts. */
+const OTHERS: Record<string, { shared?: object; glossary?: object }> = {};
+export const othersIn = (lang: string) => OTHERS[lang] ?? {};
+/** The languages that are here with everything they say. */
+const whole = new Set(["en"]);
+let all = false, habits = false;
+/**
+ * Brings the texts of one language (lib/words), so each visitor downloads only their own. Call it before setSayLang.
+ * The pages that visitors see first say a quarter of it, so at first only that part comes (frontWords in scripts/first-load.ts).
+ * The first call with `everything`, for any other page, brings the rest, and from then on every language comes whole.
+ * The habit pages say a little more than that first part. They ask for it themselves (loadHabitWords), and from then on it comes along.
+ */
+export const loadLang = async (lang: string, everything = all): Promise<void> => {
+  all = everything;
+  if (whole.has(lang) || (!everything && OTHERS[lang])) return;
+  const [{ phrases, ...others }] = await Promise.all([everything ? import(`./words/${lang}.ts`) : import(`./words/${lang}.ts?front`), !everything && habits && loadHabitWords(lang)]);
+  if (!everything && OTHERS[lang]) return; // the whole came first
+  PHRASES[lang] = { ...PHRASES[lang], ...phrases };
+  OTHERS[lang] = others;
+  if (everything) whole.add(lang);
+};
+export const loadHabitWords = async (lang: string): Promise<void> => {
+  habits = true;
+  if (!whole.has(lang)) PHRASES[lang] = { ...(await import(`./words/${lang}.ts?habits`)).phrases, ...PHRASES[lang] };
+};
 let current = "en";
 export const setSayLang = (lang: string): void => { current = lang; fenceAmounts(lang === "ar"); };
+/**
+ * French and Portuguese have no part of their own in the page dictionaries (lib/*-text.ts), the menu and the word list:
+ * their phrases file holds all of it, so nobody else downloads it. This reads an English text, or a whole dictionary, from there.
+ */
+const made = new WeakMap<object, { from: unknown; text: unknown }>();
+export function inWords<T>(text: T): T {
+  if (typeof text === "string") return (PHRASES[current]?.[text] ?? text) as T;
+  if (!text || typeof text !== "object") return text;
+  const known = made.get(text), from = PHRASES[current];
+  if (known && known.from === from) return known.text as T;
+  const said = Array.isArray(text) ? text.map(inWords) : Object.fromEntries(Object.entries(text).map(([k, v]) => [k, inWords(v)]));
+  made.set(text, { from, text: said });
+  return said as T;
+}
 
 /** Someone who trades only on MetaTrader reads "pair" where the pages say "coin" (lib/pair-words.ts). */
 let pairs = false;
@@ -50,9 +87,9 @@ type Vars = Record<string, string | number>;
 
 /**
  * Words that change with a number: "[n|# сделка|# сделки|# сделок]", where # is the number itself.
- * Arabic has four forms (1, 2, 3 to 10, 11 and more), Russian three, English and Spanish two. The last one also serves every other number. Turkish and the Asian languages need one.
+ * Arabic has four forms (1, 2, 3 to 10, 11 and more), Russian three, English, Spanish, French and Portuguese two. The last one also serves every other number. Turkish and the Asian languages need one.
  */
-const FORMS: Record<string, Partial<Record<Intl.LDMLPluralRule, number>>> = { en: { one: 0 }, ar: { one: 0, two: 1, few: 2 }, ru: { one: 0, few: 1, other: 1 }, es: { one: 0 } };
+const FORMS: Record<string, Partial<Record<Intl.LDMLPluralRule, number>>> = { en: { one: 0 }, ar: { one: 0, two: 1, few: 2 }, ru: { one: 0, few: 1, other: 1 }, es: { one: 0 }, fr: { one: 0 }, pt: { one: 0 } };
 /** Picks the form of each counted word. The number itself stays a {blank}, to be filled in after this. */
 export const withForms = (text: string, valueOf: (k: string) => string | number | undefined): string => text.replace(/\[(\w+)\|([^\]]+)\]/g, (_, k: string, words: string) => {
   const kind = new Intl.PluralRules(current).select(Number(String(valueOf(k) ?? "").replace(/[^\d.]/g, "")));
@@ -77,7 +114,7 @@ export function say(text: string, vars?: Vars): string {
 
 /** A value the server sends as a sentence with its numbers apart, so it can be read in any language. */
 export type Said = string | { t: string; v?: Record<string, string | number | { amount: number }> };
-export const sayIt = (s: Said): string => veiled(typeof s === "string" ? say(s) : say(s.t, s.v && Object.fromEntries(Object.entries(s.v).map(([k, v]) => [k, typeof v === "object" ? signedAmt(v.amount) : v]))));
+export const sayIt = (s: Said, money: (n: number) => string = signedAmt): string => veiled(typeof s === "string" ? say(s) : say(s.t, s.v && Object.fromEntries(Object.entries(s.v).map(([k, v]) => [k, typeof v === "object" ? money(v.amount) : v]))));
 
 /** Words in a row, with the comma of the reader's language. */
 export const listed = (words: string[]): string => words.join(current === "ar" ? "، " : current === "zh" ? "、" : ", ");
@@ -94,8 +131,8 @@ export const shortYear = (text: string): string => (current === "ru" ? text.repl
 export const when = (d: Date | string | number, o: Intl.DateTimeFormatOptions): string =>
   shortYear(new Intl.DateTimeFormat(locale(), { ...named(o), ...((o.hour || o.timeStyle) && { hourCycle: "h23" }) }).format(new Date(d)));
 
-/** 86% in most languages, %86 in Turkish. */
-export const percent = (n: string | number): string => (current === "tr" ? `%${n}` : `${n}%`);
+/** 86% in most languages, %86 in Turkish, 86 % in French. */
+export const percent = (n: string | number): string => (current === "tr" ? `%${n}` : current === "fr" ? `${n}\u00a0%` : `${n}%`);
 
 /** "just now", "35 min ago", "3 h ago", "2 days ago" */
 export function ago(time: string | number | Date): string {

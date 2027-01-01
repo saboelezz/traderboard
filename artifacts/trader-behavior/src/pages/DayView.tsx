@@ -9,7 +9,7 @@ import type { MeasureKey } from "@/lib/source";
 import { sizeText } from "@/lib/forex";
 import { say, percent } from "@/lib/say";
 import { useState, useEffect, useMemo, type ReactNode } from "react";
-import { tinted, LEAST } from "@/lib/currency";
+import { longAmounts, tinted, LEAST } from "@/lib/currency";
 import { useParams, Link } from "wouter";
 import { ArrowLeft, ChevronLeft, ChevronRight, ChevronDown, Plus, SlidersHorizontal, X, BookOpen, Layers, BrainCircuit, GraduationCap } from "lucide-react";
 import { useForm } from "react-hook-form";
@@ -28,7 +28,8 @@ import { getJson, sendJson } from "@/lib/get-json";
 import { useDayTemplate, useDayText, type DayKey } from "@/lib/day-text";
 import { useReviewText } from "@/lib/review-text";
 import { useBoardText } from "@/lib/board-text";
-import { GUIDE_KEY } from "@/components/Guide";
+import NotFound from "@/pages/not-found";
+import { GUIDE_KEY } from "@/lib/guide";
 import { cn } from "@/lib/utils";
 
 /**
@@ -102,7 +103,7 @@ export default function DayView() {
     enabled: valid,
   });
 
-  if (!valid) return null;
+  if (!valid) return <NotFound />;
   const back = backTo(date, leftAt(localDay()));
   const trades = data?.trades ?? [];
   const finished = trades.filter(tr => tr.netPnl != null);
@@ -138,8 +139,8 @@ export default function DayView() {
           <h1 className="text-xl font-bold tracking-tight">{fmt.long.format(new Date(date + "T12:00:00Z"))}</h1>
         </div>
         <div className="flex items-center gap-1 shrink-0">
-          <Link href={`/day/${shiftDay(date, -1)}`}><Button variant="outline" size="icon" className="h-8 w-8" aria-label={tx("prevDay")} title={tx("prevDay")}><ChevronLeft className="h-4 w-4 rtl:-scale-x-100" /></Button></Link>
-          <Link href={`/day/${shiftDay(date, 1)}`}><Button variant="outline" size="icon" className="h-8 w-8" aria-label={tx("nextDay")} title={tx("nextDay")}><ChevronRight className="h-4 w-4 rtl:-scale-x-100" /></Button></Link>
+          <Button asChild variant="outline" size="icon" className="h-8 w-8 max-md:h-10 max-md:w-10"><Link href={`/day/${shiftDay(date, -1)}`} aria-label={tx("prevDay")} title={tx("prevDay")}><ChevronLeft className="h-4 w-4 rtl:-scale-x-100" /></Link></Button>
+          <Button asChild variant="outline" size="icon" className="h-8 w-8 max-md:h-10 max-md:w-10"><Link href={`/day/${shiftDay(date, 1)}`} aria-label={tx("nextDay")} title={tx("nextDay")}><ChevronRight className="h-4 w-4 rtl:-scale-x-100" /></Link></Button>
         </div>
       </div>
 
@@ -222,8 +223,8 @@ function Stat({ label, sub, href, m, date = "", children }: { label: string; sub
   const body = (
     <div {...(m ? hover(() => <SourceTip spec={{ name: label, measure: m, from: date, to: date }} />) : {})} className={cn("px-3 py-2 min-w-0", href && "hover:bg-muted/50 rounded-lg")}>
       <div className="text-[11px] leading-tight text-muted-foreground line-clamp-2">{label}</div>
-      <div className="text-base font-bold whitespace-nowrap">{m ? <Sourced m={m} name={label} from={date} to={date}>{children}</Sourced> : children}</div>
-      {sub && <div className="text-[10px] text-muted-foreground truncate">{sub}</div>}
+      <div className={cn("text-base font-bold whitespace-nowrap", longAmounts() && "max-md:text-sm")}>{m ? <Sourced m={m} name={label} from={date} to={date}>{children}</Sourced> : children}</div>
+      {sub && <div className="text-[10px] leading-tight text-muted-foreground [overflow-wrap:anywhere]">{sub}</div>}
     </div>
   );
   return href ? <Link href={href} className="block">{body}</Link> : body;
@@ -328,12 +329,13 @@ function TradeRow({ tr, date, time, held, market }: { tr: DayTrade; date: string
     <div className="px-3 py-2 space-y-1.5 text-sm max-md:relative max-md:py-3">
       <div {...hover(() => <TradeByIdTip id={tr.id} />)} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 @xl:grid @xl:grid-cols-[64px_minmax(0,1.3fr)_minmax(0,1.7fr)_76px_76px_92px] @xl:gap-2">
         <bdi className="text-xs tabular-nums text-muted-foreground whitespace-nowrap">{time}</bdi>
-        <div className="min-w-0 truncate">
-          <Link href={`/trade/${tr.id}`} className="hover:underline max-md:after:absolute max-md:after:inset-0"><CoinLogo symbol={tr.symbol} size={18} className="me-1.5" /><Num className="font-semibold text-primary">{tr.symbol}</Num></Link>
+        {/* In a narrow row the market goes under the coin, so it is not cut. */}
+        <div className="min-w-0 truncate @xl:whitespace-normal">
+          <Link href={`/trade/${tr.id}`} className="whitespace-nowrap hover:underline max-md:after:absolute max-md:after:inset-0"><CoinLogo symbol={tr.symbol} size={18} className="me-1.5" /><Num className="font-semibold text-primary">{tr.symbol}</Num></Link><wbr />
           <span className={cn("ms-1.5 text-[10px] font-semibold uppercase rounded px-1 py-px",
             isLong(tr.direction) ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "bg-red-500/10 text-red-700 dark:text-red-400")}>
             {isLong(tr.direction) ? tx("long") : tx("short")}
-          </span>
+          </span><wbr />
           <span className="ms-1.5 text-[11px] text-muted-foreground">{market}</span>
         </div>
         <div className="order-last basis-full @xl:basis-auto @xl:order-none text-xs text-muted-foreground truncate max-md:hidden">
@@ -355,7 +357,7 @@ function TradeRow({ tr, date, time, held, market }: { tr: DayTrade; date: string
         {tr.tags.map(tag => (
           <span key={tag} className="inline-flex items-center gap-1 text-[10px] px-1.5 py-px rounded-full bg-secondary text-secondary-foreground border border-border">
             {say(tag)}
-            <button type="button" aria-label="x" onClick={() => removeTag.mutate(tag, { onSuccess: refresh })} className="tap text-muted-foreground hover:text-foreground">
+            <button type="button" aria-label={say("Remove {tag}", { tag: say(tag) })} onClick={() => removeTag.mutate(tag, { onSuccess: refresh })} className="tap text-muted-foreground hover:text-foreground">
               <X className="h-2.5 w-2.5" />
             </button>
           </span>
@@ -371,9 +373,9 @@ function TradeRow({ tr, date, time, held, market }: { tr: DayTrade; date: string
             <button key={p} type="button" onClick={() => add(p)} className="text-[10px] px-1.5 py-px rounded-full border border-border hover:bg-muted">+ {say(p)}</button>
           ))}
           <div className="flex items-center gap-1">
-            <Input placeholder={t("dayview.customTag")} className="h-6 max-md:h-10 max-md:w-40 text-[11px] px-2 w-24" value={custom}
+            <Input placeholder={t("dayview.customTag")} aria-label={t("dayview.customTag")} className="h-6 max-md:h-10 max-md:w-40 text-[11px] px-2 w-24" value={custom}
               onChange={e => setCustom(e.target.value)} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); add(custom); } }} />
-            <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => add(custom)} aria-label="+"><Plus className="h-3 w-3" /></Button>
+            <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => add(custom)} aria-label={say("Add tag")}><Plus className="h-3 w-3" /></Button>
           </div>
         </div>
       )}
@@ -387,7 +389,7 @@ function Journal({ date }: { date: string }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const url = `/api/tba/journal/${date}`;
-  const { data: journal, isLoading } = useQuery<z.infer<typeof journalSchema>>({ queryKey: [url], queryFn: () => getJson(url) });
+  const { data: journal, isLoading, isError, refetch } = useQuery<z.infer<typeof journalSchema>>({ queryKey: [url], queryFn: () => getJson(url) });
   const upsert = useMutation({ mutationFn: (entry: z.infer<typeof journalSchema>) => sendJson(url, "PUT", entry) });
   const form = useForm<z.infer<typeof journalSchema>>({
     resolver: zodResolver(journalSchema),
@@ -415,15 +417,21 @@ function Journal({ date }: { date: string }) {
     onError: () => toast({ title: t("settings.error"), description: t("dayview.journalError"), variant: "destructive" }),
   });
 
-  const chip = (on: boolean, color: string) => cn("px-2 py-0.5 rounded-full border text-[11px] font-medium transition-all", on ? cn(color, "ring-1 ring-current") : "border-border text-muted-foreground hover:border-primary/60 hover:text-foreground");
+  const chip = (on: boolean, color: string) => cn("px-2 py-0.5 max-md:min-h-10 max-md:px-3 max-md:text-[13px] rounded-full border text-[11px] font-medium transition-all", on ? cn(color, "ring-1 ring-current") : "border-border text-muted-foreground hover:border-primary/60 hover:text-foreground");
   return (
     <section className="rounded-xl border border-border bg-card p-3 space-y-3">
       <h2 className="text-sm font-semibold flex items-center gap-1.5"><BookOpen className="h-4 w-4 text-primary" />{tx("dayAtGlance")}</h2>
-      {isLoading ? <Skeleton className="h-48 w-full rounded-lg" /> : (
+      {isLoading ? <Skeleton className="h-48 w-full rounded-lg" /> : isError && !journal ? (
+        // Never an empty form here: saving it would write over the notes that could not be read.
+        <div className="space-y-3 text-sm">
+          <p>{tx("failed")}</p>
+          <Button size="sm" variant="outline" onClick={() => refetch()}>{tx("retry")}</Button>
+        </div>
+      ) : (
         <>
           <div className="space-y-1">
             <div className="text-[11px] text-muted-foreground">{t("dayview.moodLabel")}</div>
-            <div className="flex flex-wrap gap-1">
+            <div role="group" aria-label={t("dayview.moodLabel")} className="flex flex-wrap gap-1">
               {EMOTIONAL_STATE_KEYS.map(k => (
                 <button key={k.value} type="button" aria-pressed={mood === k.value}
                   onClick={() => form.setValue("emotionalState", mood === k.value ? null : k.value)} className={chip(mood === k.value, k.color)}>
@@ -434,7 +442,7 @@ function Journal({ date }: { date: string }) {
           </div>
           <div className="space-y-1">
             <div className="text-[11px] text-muted-foreground">{t("dayview.sleepLabel")}</div>
-            <div className="flex flex-wrap gap-1">
+            <div role="group" aria-label={t("dayview.sleepLabel")} className="flex flex-wrap gap-1">
               {SLEEP_STATE_KEYS.map(k => (
                 <button key={k.value} type="button" aria-pressed={sleep === k.value}
                   onClick={() => form.setValue("sleepQuality", sleep === k.value ? null : k.value)} className={chip(sleep === k.value, k.color)}>
@@ -444,9 +452,9 @@ function Journal({ date }: { date: string }) {
             </div>
           </div>
           <div className="space-y-1">
-            <div className="text-[11px] text-muted-foreground">{t("dayview.planLabel")}</div>
+            <div className="text-[11px] text-muted-foreground">{say("On plan?")}</div>
             {/* No answer is saved as no answer, never as "no". */}
-            <div className="flex gap-1">
+            <div role="group" aria-label={say("On plan?")} className="flex gap-1">
               {([true, false] as const).map(answer => (
                 <button key={String(answer)} type="button" aria-pressed={plan === answer}
                   onClick={() => form.setValue("planFollowed", plan === answer ? null : answer)}
@@ -458,11 +466,11 @@ function Journal({ date }: { date: string }) {
           </div>
           <div className="space-y-1">
             <div className="text-[11px] text-muted-foreground">{t("dayview.marketLabel")}</div>
-            <Input {...form.register("marketContext")} placeholder={t("dayview.marketPlaceholder")} className="h-8 text-xs" />
+            <Input {...form.register("marketContext")} aria-label={t("dayview.marketLabel")} placeholder={t("dayview.marketPlaceholder")} className="h-8 text-xs" />
           </div>
           <div className="space-y-1">
             <div className="text-[11px] text-muted-foreground">{t("dayview.notesLabel")}</div>
-            <Textarea {...form.register("notes")} placeholder={t("dayview.notesPlaceholder")} className="min-h-[72px] text-xs resize-y leading-relaxed" />
+            <Textarea {...form.register("notes")} aria-label={t("dayview.notesLabel")} placeholder={t("dayview.notesPlaceholder")} className="min-h-[72px] text-xs resize-y leading-relaxed" />
           </div>
           <Button onClick={save} disabled={upsert.isPending} size="sm" className="w-full h-8">
             {upsert.isPending ? t("dayview.saving") : t("dayview.saveJournal")}

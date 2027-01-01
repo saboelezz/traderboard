@@ -1,8 +1,10 @@
 """Draws the sharing banners: one line from trader-behavior/src/lib/lines.ts and one drawing each.
 
     python scripts/banners.py [sheet.jpg [--sheet]]      (needs Microsoft Edge or Chrome)
+    python scripts/banners.py --previews                 (only the one of link previews, in the other languages)
 
 Writes trader-behavior/public/share/<id>.jpg, 2400 by 1260 pixels, and on request one sheet with all of them (--sheet: only that one).
+Link previews show "opponent", so that one is drawn in every language that can be chosen: share/opponent-ar.jpg.
 Every number in the drawings is invented.
 """
 import base64, math, os, random, re, subprocess, sys, tempfile
@@ -134,13 +136,13 @@ def volumes():
     return cell, busy, max(map(sum, cell.values()))
 
 
-def opponent():
+def opponent(say=str):
     I = Iso(); s = glow(872, 350, 430) + I.board()
     for c, t, h in [(0, "Greed", 96), (2, "Fear", 52), (4, "Revenge", 132), (6, "Hurry", 66)]:
-        x, y = I.p(c + .5, .5); s += I.candle(c, 0, 14, h, D) + text(x, y - h - 30, t, 21, "#fff", 700, halo=N)
+        x, y = I.p(c + .5, .5); s += I.candle(c, 0, 14, h, D) + text(x, y - h - 30, say(t), 21, "#fff", 700, halo=N)
     s += I.rook(0, 7, 4.2)
     for c, t, h in [(2, "Plan", 58), (4, "Patience", 76), (6, "Review", 50)]:
-        x, y = I.p(c + .5, 7.5); s += I.candle(c, 7, 14, h, G) + text(x - 26, y + 52, t, 19, "#fff", 700, "end", halo=N)
+        x, y = I.p(c + .5, 7.5); s += I.candle(c, 7, 14, h, G) + text(x - 26, y + 52, say(t), 19, "#fff", 700, "end", halo=N)
     return s
 
 
@@ -374,20 +376,34 @@ def fingerprint():
 # Where the words stand: beside the drawing, above it, or large on ivory.
 TOP, BIG = {"result", "edges", "why", "road", "swing", "answers"}, {"calm": 128, "revenge": 92, "slow": 150, "breathe": 96, "yours": 190, "straight": 134, "plan": 122}
 IVORY = {"emotions", "calm", "slow", "straight", "plan"}
+# The words of "opponent" that src/lib/phrases does not have, or has for something else ("Review" is a kind of study there), and letters that Philosopher lacks.
+OWN = {"ar": {"Plan": "خطة", "Patience": "صبر", "Review": "مراجعة"}, "tr": {"Plan": "Plan", "Review": "Değerlendirme"}, "es": {"Plan": "Plan"}, "pt": {"Plan": "Plano"}, "fr": {"Plan": "Plan"}, "zh": {"Plan": "计划", "Review": "复盘"}, "ko": {"Plan": "계획", "Review": "복기"}, "ru": {"Plan": "План"}}
+LETTERS = {"ar": "IBM Plex Sans Arabic", "zh": "Noto Sans SC", "ko": "Noto Sans KR"}
 
 
-def banner(i, line, more):
+def preview(lang):
+    """The banner of link previews in another language. Arabic reads from the right, so there the board stands on the left."""
+    said = (SITE / f"src/lib/phrases/{lang}.ts").read_text("utf8")
+    say = lambda s: OWN[lang].get(s) or re.search(rf'^\s*"{re.escape(s)}": "([^"]+)"', said, re.M).group(1)
+    line, more = next(l[1:] for l in LINES if l[0] == "opponent"); letters = LETTERS.get(lang)
+    head = f"<link rel=stylesheet href='https://fonts.googleapis.com/css2?family={letters.replace(' ', '+')}:wght@400;700&display=block'><style>section,section h1{{font-family:'{letters}'}}</style>" if letters else ""
+    return head + banner("opponent", say(line), say(more).replace("O TraderBoard", "O\xa0TraderBoard"), say).replace("<section", f'<section lang="{lang}" dir="{"rtl" if lang == "ar" else "ltr"}"', 1)
+
+
+def banner(i, line, more, *say):
     at = "top" if i in TOP else "big" if i in BIG else "list" if i == "marks" else "side"
     name = f'<svg class="logo" viewBox="0 -1 214 34"><svg width="32" height="32"><rect width="32" height="32" rx="7.5" fill="#15294F"/><path d="{SQUARES}" fill="#29457C" clip-path="inset(0 round 7.5px)"/>{piece("ivory", 16, 16, 16, 1.5020, .751)}<rect x=".4" y=".4" width="31.2" height="31.2" rx="7.1" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width=".8"/></svg><svg x="42" y="5.5" width="171.6" height="21" viewBox="0 33 566 69"><path d="{TRADER + BOARD}" fill="{N if i in IVORY else C}"/><path d="{MOVE}" fill="{"#96691A" if i in IVORY else GOLD}"/></svg></svg>'
     size = f' style="font-size:{BIG[i]}px"' if i in BIG else ""
-    return f'<section class="{at}{" ivory" if i in IVORY else ""}"><svg viewBox="0 0 {W} {H}">{globals()[i]()}</svg>{name}<div><h1{size}>{escape(line)}</h1>{f"<p>{escape(more)}</p>" if more else ""}</div></section>'
+    return f'<section class="{at}{" ivory" if i in IVORY else ""}"><svg viewBox="0 0 {W} {H}">{globals()[i](*say)}</svg>{name}<div><h1{size}>{escape(line)}</h1>{f"<p>{escape(more)}</p>" if more else ""}</div></section>'
 
 
 CSS = f"""*{{margin:0;box-sizing:border-box}}body{{display:flex;flex-wrap:wrap}}section{{position:relative;width:{W}px;height:{H}px;overflow:hidden;background:{N};color:#fff;font-family:'Open Sans'}}
 section>svg:first-child{{position:absolute;inset:0;width:{W}px;height:{H}px}}.logo{{position:absolute;left:60px;top:48px;height:46px;width:290px}}.ivory{{color:{N}}}
 div{{position:absolute;left:60px;top:130px;width:500px;height:400px;display:flex;flex-direction:column;justify-content:center}}h1{{font:700 62px/1.04 Philosopher;text-wrap:balance}}p{{margin-top:22px;font-size:23px;line-height:1.45;color:{SOFT};text-wrap:balance;max-width:480px}}.ivory p{{color:#2B344A}}
 .top .logo{{left:auto;right:60px;top:52px;height:38px;width:239px}}.top div{{top:42px;height:auto;width:800px}}.top h1{{font-size:54px}}
-.list div{{top:122px;height:auto}}.list h1{{font-size:58px}}.big div{{top:130px;height:auto;width:1080px}}.big h1{{line-height:1}}"""
+.list div{{top:122px;height:auto}}.list h1{{font-size:58px}}.big div{{top:130px;height:auto;width:1080px}}.big h1{{line-height:1}}
+[lang=ar] h1{{line-height:1.3}}[lang=ar] p{{font-size:25px}}[lang=ar] text{{font-size:25px}}[lang=zh] h1{{font-size:76px;line-height:1.2;max-width:6em;text-wrap:wrap}}[lang=ko] h1{{line-height:1.25}}[lang=ko] div{{word-break:keep-all}}
+[dir=rtl] :is(.logo,div){{left:auto;right:60px}}[dir=rtl]>svg:first-child{{transform:scaleX(-1)}}[dir=rtl] text{{direction:ltr;transform-box:fill-box;transform-origin:center;transform:scaleX(-1)}}"""
 
 
 HEAD = f"<!doctype html><meta charset=utf-8><link rel=stylesheet href='https://fonts.googleapis.com/css2?family=Philosopher:wght@700&family=Open+Sans:wght@400;600;700&display=block'><style>{CSS}</style>"
@@ -404,7 +420,11 @@ def picture(html, out, w, h, scale):
 def main():
     out = SITE / "public/share"; out.mkdir(exist_ok=True)
     jobs = [(banner(*l), out / f"{l[0]}.jpg", W, H, 2) for l in LINES]
-    if len(sys.argv) > 1: jobs = [("".join(j[0] for j in jobs), Path(sys.argv[1]).resolve(), 2 * W, H * math.ceil(len(LINES) / 2), .75)] + (jobs if "--sheet" not in sys.argv else [])
+    chosen = re.findall(r'"(\w+)"', re.search(r"LANGS: Lang\[\] = (.+)", (SITE / "src/lib/languages.ts").read_text("utf8")).group(1))
+    others = [(preview(l), out / f"opponent-{l}.jpg", W, H, 2) for l in chosen if l != "en"]
+    if sys.argv[1:] == ["--previews"]: jobs = others
+    elif len(sys.argv) > 1: jobs = [("".join(j[0] for j in jobs), Path(sys.argv[1]).resolve(), 2 * W, H * math.ceil(len(LINES) / 2), .75)] + (jobs + others if "--sheet" not in sys.argv else [])
+    else: jobs += others
     with ThreadPoolExecutor(4) as pool: list(pool.map(lambda j: picture(*j), jobs))
     sizes = [f.stat().st_size // 1024 for f in out.glob("*.jpg")]
     print(len(sizes), "banners,", sum(sizes), "KB in all, largest", max(sizes, default=0), "KB")

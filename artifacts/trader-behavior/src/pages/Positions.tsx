@@ -16,7 +16,7 @@ import TradeWords from "@/components/TradeWords";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { coinPage } from "@/lib/coins";
-import { amt, dollars } from "@/lib/currency";
+import { amt, dollars, longAmounts, withMinus } from "@/lib/currency";
 import { useDimNames } from "@/lib/dim-names";
 import { getJson } from "@/lib/get-json";
 import { useI18n } from "@/lib/i18n";
@@ -114,7 +114,7 @@ function Hero({ data: { open, result, priced, size, last }, main }: { data: View
         <p className="text-3xl font-bold leading-tight">{!n ? say("Nothing") : result == null ? "–" : <Amount v={result} />}</p>
         <p className="text-xs text-muted-foreground">{!n ? say("All your trades are closed.") : priced < n ? say("Known for {a} of {b}", { a: priced, b: n }) : say("[n|# open trade|# open trades]", { n })}</p>
       </div>
-      <div className="grid flex-1 gap-2 sm:grid-cols-[repeat(3,minmax(min-content,1fr))]">
+      <div className={cn("grid flex-1 gap-2 sm:grid-cols-[repeat(3,minmax(min-content,1fr))]", longAmounts() && "max-sm:basis-full")}>
         {n ? <>
           <Tile label={say("Worth when opened")} value={<Ltr>{amt(size)}</Ltr>} note={sides.map(([s, name], i) => <span key={s}>{i > 0 && " · "}<span className="whitespace-nowrap">{name} <Ltr>{amt(side(s))}</Ltr></span></span>)} />
           <Tile label={say("Worth a look")} value={<Ltr>{`${look} / ${n}`}</Ltr>} note={look ? say("Longer, larger or further down than usual for you.") : say("All of them look like your usual trades.")} />
@@ -159,7 +159,7 @@ function Card({ r, u }: { r: Row; u?: Usual }) {
         </div>
         <div className="text-end leading-tight" {...(r.moved != null && { ...hover(() => <TipBox title={say("Result so far")} lines={[{ name: say("From the price"), value: <Amount v={r.size * r.moved!} /> }, { name: say("Fees so far"), value: <Amount v={-r.fees} /> }]} />) })}>
           <p className="text-lg font-bold">{r.result == null ? "–" : <Amount v={r.result} />}</p>
-          {r.moved != null && <Ltr className={cn("text-[11px]", moneyTone(r.moved * 1e6))}>{percent((Math.abs(r.moved) * 100).toFixed(1))}</Ltr>}
+          {r.moved != null && <Ltr className={cn("text-[11px]", moneyTone(r.moved * 1e6))}>{withMinus(r.moved, percent((Math.abs(r.moved) * 100).toFixed(1)))}</Ltr>}
         </div>
       </header>
       {marks.length > 0 && <p className="flex flex-wrap gap-1.5">{marks.map(m => <span key={m} className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-300">{m}</span>)}</p>}
@@ -174,7 +174,7 @@ function Card({ r, u }: { r: Row; u?: Usual }) {
         {past && <p className="text-[11px] leading-4 text-muted-foreground">{past.trades ? <Fill parts={{ n: strong(past.trades.toLocaleString("en-US")), p: strong(pct(past.wins / past.trades)), v: <Amount v={past.net} className="font-semibold" /> }} text={say("You kept [n|# trade|# trades] this long before: {p} won, {v} together.")} /> : say("You have not kept a trade this long before.")}</p>}
       </div>
       <footer className="mt-auto grid grid-cols-2 gap-2 border-t border-border pt-2 text-[11px] text-muted-foreground">
-        <div><span className="mb-0.5 block">{say("According to plan?")}</span><TradeWords id={r.id} symbol={r.symbol} mood={r.mood} planFollowed={r.planFollowed} part="plan" /></div>
+        <div><span className="mb-0.5 block">{say("On plan?")}</span><TradeWords id={r.id} symbol={r.symbol} mood={r.mood} planFollowed={r.planFollowed} part="plan" /></div>
         <div><span className="mb-0.5 block">{say("Mood")}</span><TradeWords id={r.id} symbol={r.symbol} mood={r.mood} planFollowed={r.planFollowed} part="mood" /></div>
         <div className="col-span-2 flex min-h-6 items-center justify-between gap-2"><TradeNotes id={r.id} symbol={r.symbol} tags={r.tags} note={r.note} suggestions={[]} /><Link href={`/trade/${r.id}`} className="inline-flex items-center gap-0.5 whitespace-nowrap font-semibold text-primary hover:underline">{say("Details")}<ArrowRight aria-hidden className="h-3 w-3 rtl:rotate-180" /></Link></div>
       </footer>
@@ -207,7 +207,7 @@ function OpenList({ rows }: { rows: Row[] }) {
               <td className={TD}><span className="flex items-center gap-2.5"><CoinLogo symbol={r.symbol} size={24} className="" /><span><Link href={coinPage(coinOf(r.symbol))} onClick={e => e.stopPropagation()} className="font-semibold hover:text-primary hover:underline"><bdi dir="ltr">{coinOf(r.symbol)}</bdi></Link><span className="block whitespace-nowrap text-[11px] leading-4 text-muted-foreground">{names("market", marketOf(r))} · {r.exchange === "manual" ? say("Added by hand") : names("exchange", r.exchange)}</span></span></span></td>
               <td className={TD}><AmountSide value={r.size} side={names("side", r.side)} leverage={r.market === "spot" ? 1 : r.leverage} size={r.quantity} lots={r.lots} /></td>
               <td className={cn(TD, "whitespace-nowrap text-end")}><Ltr className="block font-medium">{r.price == null ? "–" : price(r.price)}</Ltr><span className="block text-[11px] leading-4 text-muted-foreground"><Fill text={say("from {p}")} parts={{ p: <Ltr>{price(r.entryPrice)}</Ltr> }} /></span></td>
-              <td className={cn(TD, "card-net whitespace-nowrap text-end")}>{r.result == null ? "–" : <><Amount v={r.result} className="font-semibold" /><Ltr className={cn("block text-[11px] leading-4", moneyTone(r.moved! * 1e6))}>{percent((Math.abs(r.moved!) * 100).toFixed(1))}</Ltr></>}</td>
+              <td className={cn(TD, "card-net whitespace-nowrap text-end")}>{r.result == null ? "–" : <><Amount v={r.result} className="font-semibold" /><Ltr className={cn("block text-[11px] leading-4", moneyTone(r.moved! * 1e6))}>{withMinus(r.moved!, percent((Math.abs(r.moved!) * 100).toFixed(1)))}</Ltr></>}</td>
               <td className={cn(TD, "whitespace-nowrap text-end font-medium")}>{span(r.hoursOpen)}</td>
               <td className={cn(TD, "card-wide min-w-32 text-[11px] leading-4 text-amber-800 dark:text-amber-300")}>{looks(r).map(x => <span key={x} className="block">{x}</span>)}</td>
               {/* On a phone a tap on the row opens it in its place. */}

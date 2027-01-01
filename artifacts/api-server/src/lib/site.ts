@@ -1,9 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
-import { gzip } from "node:zlib";
+import { brotliCompress, constants, gzip } from "node:zlib";
 import express, { type Express } from "express";
-import { bannerOf, withShareAddress } from "./share-link.ts";
+import { withHead, type Heads } from "./page-head.ts";
+import { bannerOf, siteAddress, withShareAddress } from "./share-link.ts";
 
 /**
  * Serves the built website from this same server, so one program on one address runs everything.
@@ -23,7 +24,8 @@ export function siteConfig(env = process.env) {
     clerkPublishableKey: env["CLERK_PUBLISHABLE_KEY"] ?? "",
     // Sign-in runs through this site's own address (middlewares/clerkProxyMiddleware.ts), so no DNS records are needed.
     clerkProxy: clerkProxyOn(env),
-    contactEmail: env["CONTACT_EMAIL"] ?? "",
+    // Whether the Contact page can send (api-python/traderboard/contact.py). Where to is not for the browser. On someone's own computer the letters go into the log.
+    contact: !!env["CONTACT_EMAIL"] && (!!(env["SMTP_USER"] && env["SMTP_PASSWORD"]) || /^localhost(:|$)/.test(env["DOMAIN"] ?? "")),
   };
 }
 
@@ -33,21 +35,25 @@ export function withConfig(html: string, config: object): string {
   return html.replace("</head>", `${script}</head>`);
 }
 
-export function serveSite(app: Express, dir: string | undefined) {
-  if (!dir || !fs.existsSync(path.join(dir, "index.html"))) return false;
-  // Read again whenever the built site changes, so a rebuild never leaves the page naming
-  // script files that are gone.
-  const file = path.join(dir, "index.html");
-  let page = "";
+/** A file of the built site, read again whenever it changes, so a rebuild never leaves the page naming script files that are gone. */
+function current<T>(file: string, made: (text: string) => T, none: T): () => T {
+  let value = none;
   let stamp = -1;
-  const current = () => {
+  const read = () => {
     try {
       const at = fs.statSync(file).mtimeMs;
-      if (at !== stamp) { page = withConfig(fs.readFileSync(file, "utf8"), siteConfig()); stamp = at; }
-    } catch { /* mid-rebuild: keep the last good page */ }
-    return page;
+      if (at !== stamp) { value = made(fs.readFileSync(file, "utf8")); stamp = at; }
+    } catch { /* mid-rebuild: keep the last good one */ }
+    return value;
   };
-  current();
+  read();
+  return read;
+}
+
+export function serveSite(app: Express, dir: string | undefined) {
+  if (!dir || !fs.existsSync(path.join(dir, "index.html"))) return false;
+  const page = current(path.join(dir, "index.html"), html => withConfig(html, siteConfig()), "");
+  const heads = current<Heads>(path.join(dir, "heads.json"), text => JSON.parse(text), {});
 
   // Scripts and styles go out compressed, about a third of the size: it matters most on a phone.
   // Each is compressed once and kept, since a built file never changes under the same name.
@@ -78,10 +84,17 @@ export function serveSite(app: Express, dir: string | undefined) {
   // A missing built file (an old script name, say) is "not found". Sending the page instead
   // would make the browser run a page as a script and show nothing.
   app.get(/^\/files\//, (_req, res) => { res.status(404).type("text").send("Not found"); });
-  // Every other address that is not the API is a page of the site.
-  app.get(/^\/(?!api(\/|$)).*/, (req, res) => {
-    res.setHeader("Cache-Control", "no-cache");
-    res.type("html").send(withShareAddress(current(), req.get("host"), bannerOf(dir, req.query["line"])));
+  // Every other address that is not the API is a page of the site. Browsers ask for it on every visit, so to them it goes out compressed
+  // too, a third less. They say "br". Small apps that preview a link may say nothing, and then the server in front says "gzip" for them
+  // (api-python/traderboard/old_server.py), so that is no sign that they can read it.
+  app.get(/^\/(?!api(\/|$)).*/, async (req, res) => {
+    const host = req.get("host");
+    const html = withShareAddress(withHead(page(), req.url, heads(), siteAddress(host)), host, bannerOf(dir, req.query["line"]));
+    res.vary("Accept-Encoding");
+    res.set("Cache-Control", "no-cache").type("html");
+    if (!req.acceptsEncodings("br")) { res.send(html); return; }
+    const body = await promisify(brotliCompress)(html, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } });
+    res.set("Content-Encoding", "br").send(body);
   });
   return true;
 }

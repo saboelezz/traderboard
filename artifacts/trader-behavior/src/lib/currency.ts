@@ -49,6 +49,10 @@ function readStyle(): NumberStyle {
 }
 const style = readStyle();
 export const numberStyle = (): NumberStyle => style;
+/** Amounts that need more room: in full, with cents, in Bitcoin or gold. Boxes that stand close together ask for it. */
+export const longAmounts = (): boolean => !cash || style !== "short";
+/** Bitcoin or gold: many decimals, so a small box shows the number without the sign. */
+export const inCoins = (): boolean => !cash;
 /** Saves the choice and reloads, so every number on screen follows it. */
 export function setNumberStyle(next: NumberStyle): void {
   try { localStorage.setItem(STYLE_KEY, next); } catch { /* private mode */ }
@@ -77,6 +81,11 @@ let fenced = false;
 export const fenceAmounts = (on: boolean): void => { fenced = on; };
 const fence = (text: string) => (fenced ? `\u2066${text}\u2069` : text);
 const wrap = (digits: string) => fence(signed(hidden ? DOTS : digits));
+/**
+ * A loss has a minus in front, "−$ 1,235" or "−12%", so nobody has to see its colour to read it, also when the amounts are hidden. In Arabic it stands inside the fence. What rounds to nothing has none.
+ * An invisible joiner holds the minus and the currency's sign together: a line could end between them. A digit needs none.
+ */
+export const withMinus = (n: number, text: string): string => (n >= 0 || !/[1-9•]/.test(text) ? text : text.replace(/^(\u2066?)(\d?)/, (_, fence: string, digit: string) => `${fence}\u2212${digit || "\u2060"}`));
 /** An amount that is always in dollars, whatever the display currency: live prices, coin markets. */
 export const dollars = (digits: string) => fence(`$${GAP}${digits}`);
 /** The trader's own money in dollars, such as the size of an open trade. */
@@ -122,16 +131,14 @@ function titleAmounts(root: Node) {
   for (let n = walk.currentNode as Node | null; n; n = walk.nextNode()) {
     const el = n.parentElement;
     if (!el || !(n.nodeValue ?? "").includes(MARK)) continue;
-    // The sign or brackets are often separate text nodes, so read the whole element's text.
+    // The sign is sometimes a text node of its own, so read the whole element's text.
     const whole = el.textContent ?? "";
     const fulls: string[] = [];
     for (const m of whole.matchAll(HIDDEN_ALL)) {
       const abs = parseInt(m[1].replace(new RegExp(ZERO, "g"), "0").replace(new RegExp(ONE, "g"), "1"), 2) / 10 ** info.dec;
-      const before = whole.slice(0, m.index), after = whole.slice(m.index! + m[0].length);
-      // A loss is "(" right before the amount and ")" right after it, or a minus right before.
-      const neg = before.endsWith(LOSS) || /\u2064[^\u2063]*$/.test(before) || (/\([^()]*$/.test(before) && /^\s*\)/.test(after)) || /[-−]([^\s\d]+\s)?\S*$/.test(before);
+      const before = whole.slice(0, m.index), neg = /[-−]([^\s\d]+\s)?\S*$/.test(before);
       const plus = !neg && /\+([^\s\d]+\s)?\S*$/.test(before);
-      fulls.push(neg ? `(${fullAmt(abs)})` : plus ? `+${fullAmt(abs)}` : fullAmt(abs));
+      fulls.push(neg ? withMinus(-1, fullAmt(abs)) : plus ? `+${fullAmt(abs)}` : fullAmt(abs));
     }
     const title = fulls.join(" · ");
     if (title && el.title !== title) el.title = title;
@@ -150,55 +157,43 @@ if (typeof document !== "undefined" && typeof MutationObserver !== "undefined") 
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 }
 
-/**
- * A signed amount the accounting way: a loss in brackets with no minus, "($ 1,235)"; a gain plain,
- * "$ 1,235" (no plus sign). Colour comes from the page (red for losses, green for gains).
- * The second argument is kept for older callers and no longer adds a plus.
- */
-export function signedAmt(n: number, _plus = false): string {
-  const text = amt(Math.abs(n));
-  return n < 0 && text !== amt(0) ? `(${text})` : text;
-}
-
-/** Takes the brackets off an amount, for places that show it in red. */
-export const bare = (text: string) => text.replace(/^\((.*)\)$/, "$1");
-/**
- * A signed amount for places that colour it (red loss, green gain): no brackets, no signs. A loss carries
- * an invisible mark, so the hover, which has no colour, still shows it in brackets.
- * Text that can't be coloured must use signedAmt().
- */
-export const LOSS = "\u2064";
-export const tinted = (n: number): string => { const t = signedAmt(n), b = bare(t); return t === b ? t : LOSS + b; };
-export const tintedShort = (n: number): string => bare(amtShort(n));
+/** A signed amount: a loss "−$ 1,235", a gain plain, "$ 1,235". The page adds the colour. The second argument is kept for older callers and adds nothing. */
+export const signedAmt = (n: number, _plus = false): string => withMinus(n, amt(Math.abs(n)));
+/** The same, for places that colour it. */
+export const tinted = (n: number): string => signedAmt(n);
+export const tintedShort = (n: number): string => amtShort(n);
+/** For a sentence whose words already say it is a loss ("lost $ 21"): no minus, but an invisible mark, so <Tint> colours it. */
+export const lostAmt = (n: number): string => "\u2064" + amt(Math.abs(n));
 
 function digits(a: number, short: boolean): string {
   if (!cash) return a === 0 ? "0" : a.toLocaleString("en-US", { maximumSignificantDigits: 2 });
   if (!short) return a === 0 ? "0" : fixed(a, small(a, moneyDec()));
   return a >= 1000 ? compact(a) : a >= 10 || style !== "cents" ? a.toFixed(small(a, 0)) : a.toFixed(info.dec);
 }
-function brief(n: number, short: boolean): string {
-  const t = wrap(digits(Math.abs(n), short));
-  return n < 0 && t !== wrap("0") ? `(${t})` : t;
-}
-/** A signed amount for small cells: "$ 1.2K", "(₿ 0.0012)"; in full when the customer chose that. */
+const brief = (n: number, short: boolean): string => withMinus(n, wrap(digits(Math.abs(n), short)));
+/** A signed amount for small cells: "$ 1.2K", "−₿ 0.0012"; in full when the customer chose that. */
 export const amtShort = (n: number): string => brief(n, style === "short");
 /** A colored amount for a cell with room for `room` characters: too long, it loses its decimals, then gets K or M. It is never cut off. */
 export function cellAmt(n: number, room: number): string {
   const long = tintedShort(n), a = Math.abs(n), fits = (t: string) => t.replace(/[\u200b-\u200f\u2060-\u206f]/g, "").length <= room;
   if (!cash || style === "short" || fits(long)) return long;
-  const whole = wrap(fixed(a, 0));
+  const whole = withMinus(n, wrap(fixed(a, 0)));
   return fits(whole) ? whole : scaleAmt(n);
 }
 /** cellAmt() without the currency's sign, for the days of a year: the sign stands on the month above them. */
 export function dayAmt(n: number, room: number): string {
-  if (hidden) return DOTS;
+  if (hidden) return withMinus(n, DOTS);
+  const a = Math.abs(n);
   // Coins and gold have long tails: five decimals here, the rest in the hover box.
-  if (!cash) return digits(Number(Math.abs(n).toFixed(5)), false);
-  const a = Math.abs(n), said = digits(a, style === "short");
-  return said.length <= room ? said : [fixed(a, 0), digits(a, true)].find(t => t.length <= room) ?? digits(a, true);
+  if (!cash) return withMinus(n, digits(Number(a.toFixed(5)), false));
+  const sizes = [digits(a, style === "short"), fixed(a, 0), digits(a, true)].map(t => withMinus(n, t));
+  return sizes.find(t => t.length <= room) ?? sizes[2];
 }
+const WIDE = "max-md:-mx-1 max-md:text-center max-md:tracking-tight", SMALL = "max-md:overflow-visible max-md:tracking-tighter! max-md:text-[10px]! max-[23.75rem]:text-[9px]!";
+/** The classes that make dayAmt() fit the day of a month on a phone: a longer one uses the whole width of its box, one with many decimals (coins, gold) has smaller letters too. */
+export const dayFit = (text: string): string => (text.length <= 3 ? "" : text.length <= 5 ? WIDE : `${WIDE} ${SMALL}`);
 /** For the scale beside a chart, which has room for a short amount only, whatever the choice. */
-export const scaleAmt = (n: number): string => (n === 0 ? wrap("0") : bare(brief(n, true)));
+export const scaleAmt = (n: number): string => (n === 0 ? wrap("0") : brief(n, true));
 /** The same with one decimal up to a million ("$ 478.9K"), for a balance that moves little. */
 export const scaleSum = (abs: number): string => (!cash ? amt(abs) : abs >= 1e4 && abs < 1e6 ? wrap(`${(abs / 1e3).toFixed(1)}K`) : scaleAmt(abs));
 
@@ -234,10 +229,10 @@ export function settleAmount(t: { symbol: string; instrumentType: string; lots?:
   return t.exitPrice ? { coin, amount: net / t.exitPrice } : null;
 }
 
-/** "12.30 USDT", "0.000421 BTC"; the page colours it, so it has no sign. */
+/** "12.30 USDT", "−0.000421 BTC"; the page colours it. */
 export function settleText(x: { coin: string; amount: number }): string {
   const stable = STABLE.includes(x.coin) || x.coin === "USD";
   const a = Math.abs(x.amount);
   const digits = hidden ? DOTS : stable ? a.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : Number(a.toPrecision(3)).toLocaleString("en-US", { maximumFractionDigits: 10 });
-  return `${digits} ${x.coin}`;
+  return withMinus(x.amount, `${digits} ${x.coin}`);
 }

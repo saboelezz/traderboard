@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { useGuide } from "@/components/Guide";
+import { useGuide } from "@/lib/guide";
 import { useReviewText } from "@/lib/review-text";
 import { say, when } from "@/lib/say";
 

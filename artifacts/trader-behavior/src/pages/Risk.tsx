@@ -78,7 +78,7 @@ const dayText = (d: string) => when(d + "T12:00:00Z", { day: "numeric", month: "
 const Sentence = ({ k, parts }: { k: RiskKey; parts: Record<string, ReactNode> }) => <Fill text={useRiskTemplate()(k)} parts={parts} />;
 const day = (d: string) => <Link href={`/day/${d}`} className="src"><bdi>{dayText(d)}</bdi></Link>;
 /** An amount in a sentence that already says it is a loss. */
-const Lost = ({ v }: { v: number }) => <Amount v={-Math.abs(v)} className="font-semibold" />;
+const Lost = ({ v }: { v: number }) => <Amount v={-Math.abs(v)} said className="font-semibold" />;
 
 export default function Risk() {
   const { t } = useI18n(), tx = useRiskText(), [range, setRange] = useDates(), q = datesQuery(range);

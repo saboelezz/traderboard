@@ -1,5 +1,5 @@
 import { useI18n } from "@/lib/i18n";
-import { fill } from "./say";
+import { fill, inWords } from "./say";
 
 /**
  * Text of the rule test (pages/Backtest.tsx). Habit names come from review-text.ts.
@@ -265,13 +265,13 @@ export type RuleKey = keyof Text;
 
 export function useRuleTemplate() {
   const { lang } = useI18n();
-  const text = TEXT[lang] ?? en;
+  const text = TEXT[lang as keyof typeof TEXT] ?? inWords(en);
   return (key: RuleKey) => text[key] ?? en[key];
 }
 
 export function useRuleText() {
   const { lang } = useI18n();
-  const text = TEXT[lang] ?? en;
+  const text = TEXT[lang as keyof typeof TEXT] ?? inWords(en);
   return (key: RuleKey, vars: Record<string, string | number> = {}) =>
     fill(text[key] ?? en[key], vars);
 }

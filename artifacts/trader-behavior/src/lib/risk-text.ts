@@ -1,5 +1,5 @@
 import { useI18n } from "@/lib/i18n";
-import { fill } from "./say";
+import { fill, inWords } from "./say";
 
 /**
  * Text of the Risk page (pages/Risk.tsx). Words in {braces} are filled in by the page.
@@ -248,13 +248,13 @@ export type RiskKey = keyof Text;
 
 export function useRiskTemplate() {
   const { lang } = useI18n();
-  const text = TEXT[lang] ?? en;
+  const text = TEXT[lang as keyof typeof TEXT] ?? inWords(en);
   return (key: RiskKey) => text[key] ?? en[key];
 }
 
 export function useRiskText() {
   const { lang } = useI18n();
-  const text = TEXT[lang] ?? en;
+  const text = TEXT[lang as keyof typeof TEXT] ?? inWords(en);
   return (key: RiskKey, vars: Record<string, string | number> = {}) =>
     fill(text[key] ?? en[key], vars);
 }

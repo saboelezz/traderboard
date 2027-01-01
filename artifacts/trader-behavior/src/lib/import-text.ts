@@ -1,5 +1,5 @@
 import { useI18n } from "@/lib/i18n";
-import { fill } from "./say";
+import { fill, inWords } from "./say";
 
 /**
  * Text of the Import page. Counts are written as "Trades: 3", because the plural of a
@@ -609,7 +609,7 @@ export type ImportKey = keyof typeof en;
 export function useImportText() {
   const { lang, dir } = useI18n();
   return (key: ImportKey, values: Record<string, string | number> = {}): string => {
-    const text = fill((TEXT[lang] ?? en)[key], values);
+    const text = fill((TEXT[lang as keyof typeof TEXT] ?? inWords(en))[key], values);
     return dir === "rtl" && !text.startsWith("\u200f") ? "\u200f" + text : text;
   };
 }

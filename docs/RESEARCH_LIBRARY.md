@@ -18,6 +18,7 @@ How the analysis itself works is in [BEHAVIOR_METHOD.md](BEHAVIOR_METHOD.md). Th
 - **Size.** There are many hundreds of papers on trader behaviour; reviews in 2024–2025 screened 170+ for one question alone. Most of them repeat a small core of findings in new countries or new markets. This library keeps that **core**: the studies a finding rests on, plus the crypto studies that test whether it holds there. Section 13 shows how to grow it.
 - **Downloads.** The papers aren't stored here. Most are published by journals that own the copyright and charge to read them. Search for a title on Google Scholar to find it. Free author copies are often on SSRN, NBER or arXiv.
 - **Checking.** Titles, authors, years and journals are listed as published. Check a citation against the journal before quoting it to customers.
+- **Withdrawn studies.** Ariely & Wertenbroch (2002), on deadlines people set for themselves, was taken out on 2027-01-01: its journal withdrew it on 2026-09-02. Crossref names such a withdrawal under `updated-by`. The search in `scripts/research-library/build.mjs` skips titles marked as retracted; the rows here are kept by hand, so look them up now and then.
 
 ---
 
@@ -83,7 +84,7 @@ How the analysis itself works is in [BEHAVIOR_METHOD.md](BEHAVIOR_METHOD.md). Th
 | Study | Found | Market |
 |---|---|---|
 | Odean (1999). "Do investors trade too much?" *American Economic Review* | The stocks investors bought did worse than the ones they sold, even before costs. | S |
-| Barber & Odean (2000). "Trading is hazardous to your wealth." *Journal of Finance* | The households that traded most earned about 11.4% a year, against 18.5% for the market. Costs ate the difference. | S |
+| Barber & Odean (2000). "Trading is hazardous to your wealth." *Journal of Finance* | The households that traded most earned about 11.4% a year, against 17.9% for the market. Costs ate the difference. | S |
 | Barber & Odean (2001). "Boys will be boys: Gender, overconfidence, and common stock investment." *Quarterly Journal of Economics* | Overconfident traders, measured here through gender, traded more and earned less. | S |
 | Glaser & Weber (2007). "Overconfidence and trading volume." *Geneva Risk and Insurance Review* | Investors who thought themselves above average traded more. | S |
 | Barber, Lee, Liu & Odean (2009). "Just how much do individual investors lose by trading?" *Review of Financial Studies* | Individual investors in Taiwan lost about 3.8% a year in total by trading, much of it to costs. | S |
@@ -186,7 +187,6 @@ Both need prices at the time of each trade, which matches the plan to add prices
 | Study | Found | Market |
 |---|---|---|
 | Gollwitzer (1999). "Implementation intentions: Strong effects of simple plans." *American Psychologist* | "If X happens, I will do Y" plans make people much more likely to act as they meant to. | L |
-| Ariely & Wertenbroch (2002). "Procrastination, deadlines, and performance: Self-control by precommitment." *Psychological Science* | People bind themselves with rules, and rules set in advance help. | L |
 | Harkin et al. (2016). "Does monitoring goal progress promote goal attainment? A meta-analysis." *Psychological Bulletin* | Tracking progress helps people reach goals, more so when it's written down or shared. | Meta-analysis |
 | Weber & Camerer (1998), section 2 | Closing positions automatically removed much of the disposition effect. | L |
 

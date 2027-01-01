@@ -107,7 +107,7 @@ function Today({ data, span }: { data: MarketData; span: Span }) {
             : s.share === "up" ? say("Bitcoin did better than the other coins, so its share rose to {s}.") : say("The other coins did better than Bitcoin, so its share slipped to {s}.")} parts={{ s: share }} />}
         </p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <Tile label={<Explain term="dominance">{say("Bitcoin's share")}</Explain>} value={<Ltr>{pct(btc.share)}</Ltr>} note={<Move v={btc.shareChange[span]} points />} />
+          <Tile label={<Explain wrap term="dominance">{say("Bitcoin's share")}</Explain>} value={<Ltr>{pct(btc.share)}</Ltr>} note={<Move v={btc.shareChange[span]} points />} />
           <Tile label={say("Dollar coins")} value={<Ltr>{pct(data.parts.dollars.share)}</Ltr>} note={say("of the market, waiting in dollars")} />
           {mood && <Tile label={say("Mood of the market")} value={<Ltr>{mood.value}/100</Ltr>} note={say(mood.name)} />}
           {next && <Tile label={say("Next big date")} value={when(at(next.date), { month: "short", day: "numeric", timeZone: "UTC" })} note={say(next.event)} />}
@@ -179,7 +179,7 @@ function Where({ data, span }: { data: MarketData; span: Span }) {
 const MIN_COMPARE = 5;
 function YouInMarket() {
   const [dates, setDates] = useDates(), q = datesQuery(dates);
-  const { data } = useQuery<You>({ queryKey: ["market-you", q], queryFn: () => getJson(`/api/market/you?${q}`), placeholderData: keepPreviousData });
+  const { data, isError, refetch } = useQuery<You>({ queryKey: ["market-you", q], queryFn: () => getJson(`/api/market/you?${q}`), placeholderData: keepPreviousData });
   const weekName = (k: string) => (k === "rising" ? say("Rising") : k === "falling" ? say("Falling") : say("Barely moved"));
   const block = (title: string, rows: Line3[], label: (k: string) => string, now?: string | null) => {
     const most = Math.max(...rows.map(r => Math.abs(r.net / r.trades)), 0);
@@ -200,7 +200,8 @@ function YouInMarket() {
   const side = (k: string) => data?.side.find(s => s.key === k), a = side("with"), b = side("against"), now = data?.week.find(w => w.key === data.now.week);
   return (
     <Panel folds icon={Compass} title={say("You and the market")} note={say("Your finished trades, by what Bitcoin did in the week before you opened them.")} aside={<DateChooser value={dates} onChange={setDates} />}>
-      {!data ? <Skeleton className="h-40 rounded-lg" /> : !data.finished ? <p className="text-sm text-muted-foreground">{say("No finished trades")}</p>
+      {!data ? isError ? <div role="alert" className="flex flex-wrap items-center gap-3 text-sm"><p className="flex-1">{say("That did not work. Please try again.")}</p><Button size="sm" variant="outline" onClick={() => refetch()}>{say("Try again")}</Button></div>
+        : <Skeleton className="h-40 rounded-lg" /> : !data.finished ? <p className="text-sm text-muted-foreground">{say("No finished trades")}</p>
         : !data.known ? <p className="text-sm text-muted-foreground">{say("Bitcoin's prices can't be read right now. Please try again later.")}</p> : <>
           <p className="mb-3 text-sm">
             {a && b && a.trades >= MIN_COMPARE && b.trades >= MIN_COMPARE && <Fill text={say("In Bitcoin's direction, your trades averaged {a}. Against it, {b}.")} parts={{ a: <Amount v={a.net / a.trades} className="font-semibold" />, b: <Amount v={b.net / b.trades} className="font-semibold" /> }} />}{" "}
@@ -249,7 +250,7 @@ function YourCoins({ data, span }: { data: MarketData; span: Span }) {
           </table>
         </div>
       )}
-      <p className="mt-2 text-[11px] text-muted-foreground">{say("Compared with Bitcoin: green did better than Bitcoin in the chosen time, red did less well.")}{data.unlisted > 0 && <> {say("[n|# of your coins is|# of your coins are] too small for this list.", { n: data.unlisted })}</>}</p>
+      <p className="mt-2 text-[11px] text-muted-foreground">{say("Compared with Bitcoin: an arrow up did better than Bitcoin in the chosen time, an arrow down did less well.")}{data.unlisted > 0 && <> {say("[n|# of your coins is|# of your coins are] too small for this list.", { n: data.unlisted })}</>}</p>
     </Panel>
   );
 }

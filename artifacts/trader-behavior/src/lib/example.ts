@@ -10,18 +10,30 @@ const KEY = "tb_example";
 export const EXAMPLE_LOCKED = "tb:example-locked";
 
 export type ExampleKind = "1" | "mt";
-const read = (): ExampleKind | null => { try { const kind = sessionStorage.getItem(KEY); return kind === "1" || kind === "mt" ? kind : null; } catch { return null; } };
+const forget = (): void => { try { sessionStorage.removeItem(KEY); } catch { /* nothing stored */ } };
+/** The page an example was opened from carries a mark in the browser's history, so the Back button leads out of the example to that page. */
+const read = (): ExampleKind | null => {
+  if (window.history.state?.tbFront) forget();
+  try { const kind = sessionStorage.getItem(KEY); return kind === "1" || kind === "mt" ? kind : null; } catch { return null; }
+};
 /** Fixed while the page is loaded: entering and leaving both load the page again, so no numbers are mixed. */
 export const exampleKind = read();
 export const inExample = exampleKind !== null;
+// The browser may bring that page back as it was, without loading it again.
+if (!inExample) window.addEventListener("pageshow", e => { if (e.persisted) forget(); });
 
 const home = import.meta.env.BASE_URL.replace(/\/$/, "");
-export function enterExample(kind: ExampleKind = "1"): void {
+/** Opens the example as a step of its own in the history: the landing page has the dashboard's address, and would be replaced by it. */
+const STEP = "?example";
+if (window.location.search === STEP) window.history.replaceState(null, "", window.location.pathname);
+export function enterExample(kind: ExampleKind = "1", to = `/${STEP}`): void {
   try { sessionStorage.setItem(KEY, kind); } catch { return; }
-  window.location.assign(`${home}/`);
+  if (inExample) return window.location.assign(`${home}/`);
+  window.history.replaceState({ ...window.history.state, tbFront: true }, "");
+  window.location.assign(home + to);
 }
 export function leaveExample(to = "/"): void {
-  try { sessionStorage.removeItem(KEY); } catch { /* nothing stored */ }
+  forget();
   window.location.assign(`${home}${to}`);
 }
 

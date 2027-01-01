@@ -33,7 +33,7 @@ export function AccuracyHead({ h }: { h: Health }) {
   const { data: d, isLoading } = useAccuracy(), T = useHealthTemplate(), ledger = d?.percent ?? null, records = d?.records ?? null, main = ledger ?? records;
   const B = ({ n }: { n: number }) => <bdi dir="ltr" className="tabular-nums">{n0(n)}</bdi>, small = "text-xs text-muted-foreground", good = h.issues === 0;
   const recordsTip = () => <TipBox title={say("Complete records, none doubled")} lines={[{ name: say("All trades"), value: n0(d?.trades ?? h.trades) }, { name: say("Complete"), value: n0((d?.trades ?? h.trades) - (d?.wrong ?? 0)) }, { name: say("To look at"), value: n0(d?.wrong ?? 0), strong: true }]} />;
-  const ledgerTip = () => <TipBox title={say("Futures results that agree")} lines={[{ name: say("Money compared"), value: <bdi dir="ltr">{amtSum(d?.compared ?? 0)}</bdi> }, { name: say("Different"), value: <Amount v={-(d?.different ?? 0)} /> }, { name: say("Trades checked this way"), value: n0(d?.proven ?? 0), strong: true }]} />;
+  const ledgerTip = () => <TipBox title={say("Futures results that agree")} lines={[{ name: say("Money compared"), value: <bdi dir="ltr">{amtSum(d?.compared ?? 0)}</bdi> }, { name: say("Different"), value: <Amount v={-(d?.different ?? 0)} said /> }, { name: say("Trades checked this way"), value: n0(d?.proven ?? 0), strong: true }]} />;
   const finished = <Tile label={say("Finished trades")} value={n0(h.finished)} note={h.open ? say("{n} open", { n: n0(h.open) }) : undefined} />;
   return (
     <section className="rounded-xl border border-border bg-card p-4" id="accuracy">

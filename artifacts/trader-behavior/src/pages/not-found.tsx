@@ -1,22 +1,16 @@
+import { Link } from "wouter";
+import { LogoMark } from "@/components/Logo";
+import { Button } from "@/components/ui/button";
 import { say } from "@/lib/say";
-import { Card, CardContent } from "@/components/ui/card";
-import { AlertCircle } from "lucide-react";
 
-export default function NotFound() {
+/** For an address that does not exist. `open`: seen by a visitor, who has no dashboard. */
+export default function NotFound({ open }: { open?: boolean }) {
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-background">
-      <Card className="w-full max-w-md mx-4">
-        <CardContent className="pt-6">
-          <div className="flex mb-4 gap-2">
-            <AlertCircle className="h-8 w-8 text-red-500" />
-            <h1 className="text-2xl font-bold text-foreground">{say("Page not found")}</h1>
-          </div>
-
-          <p className="mt-4 text-sm text-muted-foreground">
-            <a href="/" className="text-primary underline">{say("Back to the dashboard")}</a>
-          </p>
-        </CardContent>
-      </Card>
+    <div className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center gap-4 text-center">
+      <LogoMark size={72} />
+      <h1 className="text-2xl font-bold">{say("Page not found")}</h1>
+      <p className="text-balance text-muted-foreground">{say("The address may have a small typo, or this page has moved. Everything else is where you left it.")}</p>
+      <Button asChild><Link href="/">{open ? say("Go to the home page") : say("Back to the dashboard")}</Link></Button>
     </div>
   );
 }

@@ -93,7 +93,7 @@ export default function CashFlow() {
   const mine = useMemo(() => new Map(columns.map(c => [c.month, entriesOf(c, entries)])), [columns, entries]);
 
   const header = (
-    <StatementsHead question={say("How did my money move, and why did my balance change?")}><SpanPicker value={time} info={data} /><StatementOptions of="cash" options={options} /></StatementsHead>
+    <StatementsHead question={say("How did your money move, and why did your balance change?")}><SpanPicker value={time} info={data} /><StatementOptions of="cash" options={options} /></StatementsHead>
   );
   const box = (children: ReactNode) => <div className="space-y-6">{header}<div className="space-y-3 rounded-xl border border-border p-6 text-sm">{children}</div></div>;
   if (isLoading || paid.isLoading || pnl.isLoading) return <div className="space-y-6">{header}<Skeleton className="h-[480px] rounded-xl" /></div>;

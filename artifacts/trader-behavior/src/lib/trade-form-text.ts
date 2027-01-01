@@ -1,4 +1,5 @@
 import { useI18n } from "@/lib/i18n";
+import { inWords } from "./say";
 
 /** Text of the form for adding a trade by hand (components/TradeForm.tsx). */
 const en = {
@@ -256,6 +257,6 @@ export type TradeFormKey = keyof typeof en;
 
 export function useTradeFormText() {
   const { lang } = useI18n();
-  const text = TEXT[lang] ?? en;
+  const text = TEXT[lang as keyof typeof TEXT] ?? inWords(en);
   return (key: TradeFormKey) => text[key] ?? en[key];
 }

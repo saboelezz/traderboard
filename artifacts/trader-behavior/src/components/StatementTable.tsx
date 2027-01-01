@@ -5,7 +5,7 @@ import { hover } from "@/components/FollowTip";
 import { Info } from "@/components/Info";
 import { useNewestInView } from "@/components/SpanPicker";
 import { TipBox } from "@/components/Tips";
-import { LEAST, LOSS, amtWhole, numberStyle, tinted } from "@/lib/currency";
+import { LEAST, amtWhole, longAmounts, tinted, withMinus } from "@/lib/currency";
 import type { Term } from "@/lib/glossary";
 import type { Unit } from "@/lib/report";
 import { percent, say, spanText } from "@/lib/say";
@@ -54,13 +54,13 @@ export interface Row<C> {
 }
 
 export const money = (n: number) => tinted(n);
-export const wholeMoney = (n: number) => (n < 0 ? LOSS : "") + amtWhole(Math.abs(n));
+export const wholeMoney = (n: number) => withMinus(n, amtWhole(Math.abs(n)));
 export const tone = (n: number | null | undefined) => (n == null || Math.abs(n) < LEAST ? "" : n > 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400");
 export const Ltr = ({ children, className }: { children: ReactNode; className?: string }) => <bdi dir="ltr" className={cn("tabular-nums", className)}>{children}</bdi>;
 export const Dash = () => <span className="text-muted-foreground">-</span>;
 /** A number that is not money made or lost, in its own unit. */
 export const plainText = (unit: Unit, v: number, whole?: boolean) =>
-  unit === "money" ? (whole ? wholeMoney : money)(v) : unit === "pct" ? percent(Math.round(Math.abs(v) * 100)) : unit === "ratio" ? v.toFixed(2) : unit === "time" ? spanText(v) : v.toLocaleString("en-US");
+  unit === "money" ? (whole ? wholeMoney : money)(v) : unit === "pct" ? withMinus(v, percent(Math.round(Math.abs(v) * 100))) : unit === "ratio" ? v.toFixed(2) : unit === "time" ? spanText(v) : v.toLocaleString("en-US");
 /** So many parts stand under a line, the biggest amounts first, before the others share one. */
 export const FIRST = 5;
 export const toggled = (list: string[], k: string) => (list.includes(k) ? list.filter(x => x !== k) : [...list, k]);
@@ -158,7 +158,7 @@ export default function StatementTable<C extends Period, R extends Row<C>>({ col
   const sticky = "sticky start-0 z-10 bg-card", TOOL = "inline-flex items-center gap-1 rounded font-medium text-primary hover:underline";
   return (
       <div ref={box} className="overflow-x-auto rounded-xl border border-border bg-card">
-        <table data-dense="" data-long={numberStyle() === "short" ? undefined : ""} className="w-full border-separate border-spacing-0 text-sm">
+        <table data-dense="" data-long={longAmounts() ? "" : undefined} className="w-full border-separate border-spacing-0 text-sm">
           <thead>
             <tr>
               <td className={cn(sticky, "min-w-[9rem] border-b border-border px-3 py-2 align-bottom sm:min-w-[17.5rem]")}>

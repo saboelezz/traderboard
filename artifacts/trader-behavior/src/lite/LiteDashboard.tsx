@@ -1,30 +1,43 @@
 import { useState } from "react";
-import { useGuide, Guide } from "@/components/Guide";
 import { Amount } from "@/components/Amount";
-import { accountName, Money, sumOf, useBalance, useNow, withMoney } from "@/components/Balance";
-import { QuickCheck, useCheckInAsked } from "@/components/CheckIn";
+import { accountName, Money, sumOf, useBalance, useLive, useNow, withMoney } from "@/components/Balance";
+import { QuickCheck, useCheckInAsked, useCheckInData } from "@/components/CheckIn";
 import { Fill } from "@/components/Fill";
 import { LatestTrades } from "@/components/LatestTrades";
 import { Skeleton } from "@/components/ui/skeleton";
 import { amt } from "@/lib/currency";
 import { addDays, around, datesOf, dayCount, step, type DateRange } from "@/lib/dates";
+import { useGuide } from "@/lib/guide";
 import { useI18n } from "@/lib/i18n";
+import { later, Meanwhile } from "@/lib/later";
 import { useReviewData, type ReviewData } from "@/lib/review-data";
 import { listed, say, withoutBalance } from "@/lib/say";
 import { useDates } from "@/lib/use-dates";
 import { useTrades } from "@/lib/use-trades";
-import { Big, CARD, DayBars, Fact, LITE_START, LiteHead, LoadFailed, madeText, More, MoreInAdvanced, OneThing, TradeLines } from "./parts";
+import { Big, CARD, DayBars, Fact, LITE_START, LiteHead, LoadFailed, madeText, More, MoreInAdvanced, OneThing, soonBars, TradeLines } from "./parts";
+
+soonBars();
+/** For newcomers only. */
+const Guide = later(() => import("@/components/Guide").then(m => ({ default: m.Guide })));
 
 /** The dashboard of Lite: what these dates gave, one thing to work on, and the latest trades. */
 export default function LiteDashboard() {
-  const { t } = useI18n(), { data: guide, isPending } = useGuide(), asked = useCheckInAsked(), [cameFor] = useState(asked);
+  const { t } = useI18n(), { data: guide, isPending } = useGuide(), asked = useCheckInAsked(), [cameFor] = useState(asked), [dates, setDates] = useDates(LITE_START);
+  // All that the page shows is asked for in one go, before the parts that show it are there.
+  useReviewData(dates);
+  useReviewData(datesOf("last90"));
+  useReviewData(beforeOf(dates) ?? dates);
+  useBalance(dates.from, dates.to);
+  useTrades(dates.from, dates.to);
+  useLive();
+  useCheckInData();
   if (isPending) return <Skeleton className="h-64 w-full rounded-2xl" />;
-  if (guide && guide.trades === 0 && !guide.hidden) return <div className="space-y-5 pb-10"><LiteHead title={t("nav.dashboard")} />{(asked || cameFor) && <div className={CARD}><QuickCheck /></div>}<Guide /></div>;
-  return <Overview />;
+  if (guide && guide.trades === 0 && !guide.hidden) return <div className="space-y-5 pb-10"><LiteHead title={t("nav.dashboard")} />{(asked || cameFor) && <div className={CARD}><QuickCheck /></div>}<Meanwhile show={<Skeleton className="h-64 rounded-2xl" />}><Guide /></Meanwhile></div>;
+  return <Overview dates={dates} setDates={setDates} />;
 }
 
-function Overview() {
-  const { t } = useI18n(), [dates, setDates] = useDates(LITE_START), { data, isError, refetch } = useReviewData(dates);
+function Overview({ dates, setDates }: { dates: DateRange; setDates: (r: DateRange) => void }) {
+  const { t } = useI18n(), { data, isError, refetch } = useReviewData(dates);
   const { data: lately } = useReviewData(datesOf("last90"));
   return (
     <div className="space-y-4 pb-10">
@@ -58,7 +71,7 @@ function Result({ data, dates, onDates }: { data: ReviewData; dates: DateRange; 
   const { totals: now } = data, before = beforeOf(dates), { data: earlier } = useReviewData(before ?? dates), was = before ? earlier?.totals : undefined, n = (x: number) => x.toLocaleString("en-US");
   const { data: balance, isPending } = useBalance(dates.from, dates.to), accounts = useNow(balance?.accounts);
   const more = now.net - (was?.net ?? 0), days = { n: before ? dayCount(before) : 0 };
-  const versus = !was?.finished || !now.finished ? null : <Fill parts={{ a: <Amount v={more} className="font-bold" /> }} text={
+  const versus = !was?.finished || !now.finished ? null : <Fill parts={{ a: <Amount v={more} said className="font-bold" /> }} text={
     dates.preset === "month" ? (more >= 0 ? say("{a} better than the same days last month") : say("{a} less than the same days last month"))
       : dates.preset === "lastMonth" ? (more >= 0 ? say("{a} better than the month before") : say("{a} less than the month before"))
       : more >= 0 ? say("{a} better than the [n|day|# days] before", days) : say("{a} less than the [n|day|# days] before", days)} />;

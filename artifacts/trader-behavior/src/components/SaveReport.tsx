@@ -5,6 +5,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Switch } from "@/components/ui/switch";
 import { amountsHidden } from "@/lib/currency";
 import type { Doc, DocTable } from "@/lib/report-files";
+import { useTheme } from "@/lib/theme-context";
 import { say } from "@/lib/say";
 import { cn } from "@/lib/utils";
 import fonts from "@/fonts.css?url";
@@ -55,7 +56,7 @@ function print(html: string): Promise<void> {
 /** Every way to take a report along. The files are made here in the browser; nothing is sent anywhere. */
 export default function SaveReport({ make, trades, link, disabled }: { make: (hide: boolean) => Doc; trades: () => DocTable; link: string; disabled: boolean }) {
   const [open, setOpen] = useState(false), [hide, setHide] = useState(amountsHidden), [busy, setBusy] = useState<How | null>(null), [said, setSaid] = useState<{ how: How; text: string; bad?: boolean } | null>(null);
-  const live = useRef(true);
+  const live = useRef(true), { gains } = useTheme();
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
   const tell = (how: How, text: string, bad?: boolean) => { if (live.current) setSaid({ how, text, bad }); };
 
@@ -63,6 +64,7 @@ export default function SaveReport({ make, trades, link, disabled }: { make: (hi
     setBusy(how); setSaid(null);
     try {
       const d = make(hide), files = await import("@/lib/report-files");
+      files.paintGains(gains);
       const file = async (body: BlobPart | Promise<Uint8Array>, ending: Ending) => { keep(await body as BlobPart, d.file, ending); tell(how, say("Saved in your downloads.")); };
       const copied = () => tell(how, say("Copied. Paste it where you want it."));
       if (how === "excel") await file(files.toExcel({ ...d, tables: [...d.tables.filter(t => t.title !== trades().title), trades()] }), "xlsx");

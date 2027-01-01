@@ -21,6 +21,8 @@ const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
 export const addDays = (day: string, n: number) => iso(ms(day) + n * 86_400_000);
 export const dayCount = (r: { from: string; to: string }) => Math.round((ms(r.to) - ms(r.from)) / 86_400_000) + 1;
 export const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+/** "2026-12-30T09:05", as a field for a date and a time wants it. */
+export const localMinute = (d: Date) => `${localDay(d)}T${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 export const isDay = (d: unknown): d is string => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(ms(d)) && iso(ms(d)) === d;
 export const FIRST_DAY = "2000-01-01";
 

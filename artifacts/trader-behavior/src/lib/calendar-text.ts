@@ -1,5 +1,5 @@
 import { useI18n } from "@/lib/i18n";
-import { fill } from "./say";
+import { fill, inWords } from "./say";
 
 /** Text of the Calendar page (pages/Calendar.tsx). Words in {braces} are filled in by the page. */
 const en = {
@@ -127,7 +127,7 @@ const TEXT = { en, ar, tr, zh, ru, es, ko };
 
 export function useCalendarText() {
   const { lang } = useI18n();
-  const text = TEXT[lang as keyof typeof TEXT] ?? en;
+  const text = TEXT[lang as keyof typeof TEXT] ?? inWords(en);
   return (key: keyof CalendarText, vars: Record<string, string | number> = {}) =>
     fill(text[key] ?? en[key], vars);
 }

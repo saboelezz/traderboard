@@ -120,7 +120,7 @@ export default function Backtest() {
                 {raw.split("{x}").map((piece, i) => (
                   <span key={i}>
                     {i > 0 && r.choices && (
-                      <select value={s.value} disabled={!s.on} onChange={e => set(r.id, { value: Number(e.target.value) })}
+                      <select value={s.value} disabled={!s.on} onChange={e => set(r.id, { value: Number(e.target.value) })} aria-label={raw.replace("{x}", String(s.value))}
                         className="mx-1 rounded-md border border-border bg-background px-1.5 py-0.5 text-sm tabular-nums disabled:opacity-60">
                         {r.choices.map(c => <option key={c} value={c}>{c}</option>)}
                       </select>
@@ -186,7 +186,7 @@ export default function Backtest() {
     <div className={cn("space-y-6", isFetching && "opacity-80 transition-opacity")}>
       {header}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         {ruleLines}
 
         <div className="space-y-4">
@@ -218,8 +218,8 @@ export default function Backtest() {
               <thead>
                 <tr className="text-muted-foreground">
                   <th className="text-start font-medium px-3 py-2" />
-                  <th className="text-end font-medium px-3 py-2 whitespace-nowrap">{tx("colActual")}</th>
-                  <th className="text-end font-medium px-3 py-2 whitespace-nowrap">{tx("colKept")}</th>
+                  <th className="text-end align-bottom font-medium px-3 py-2 sm:whitespace-nowrap">{tx("colActual")}</th>
+                  <th className="text-end align-bottom font-medium px-3 py-2 sm:whitespace-nowrap">{tx("colKept")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -311,7 +311,7 @@ export default function Backtest() {
                   <td className="card-lead px-3 py-2 whitespace-nowrap"><Link href={`/trade/${s.id}`} className="text-primary hover:underline"><CoinLogo symbol={s.symbol} size={18} className="me-2" /><bdi dir="ltr">{s.symbol}</bdi></Link> <span className="text-xs text-muted-foreground">{marketName(s.market)}</span></td>
                   <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">{tx(`shortRule_${s.rule}` as RuleKey)}</td>
                   <td className="card-net px-4 py-2 text-end whitespace-nowrap"><Money v={s.net} /></td>
-                  <td className="card-sub md:hidden">{tx(`shortRule_${s.rule}` as RuleKey)}</td>
+                  <td className="card-sub md:hidden" style={{ whiteSpace: "normal" }}>{tx(`shortRule_${s.rule}` as RuleKey)}</td>
                 </tr>
               ))}
             </tbody>

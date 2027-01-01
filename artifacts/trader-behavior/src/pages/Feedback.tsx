@@ -7,7 +7,6 @@ import { FeedbackForm, KINDS, type Kind } from "@/components/Feedback";
 import { useToast } from "@/hooks/use-toast";
 import { getJson } from "@/lib/get-json";
 import { useI18n } from "@/lib/i18n";
-import { contactEmail } from "@/lib/runtime-config";
 import { say } from "@/lib/say";
 
 interface Message { id: number; kind: Kind; message: string; page: string | null; status: "new" | "open" | "done"; reply: string | null; repliedAt: string | null; createdAt: string }
@@ -63,7 +62,6 @@ export default function Feedback() {
           </article>
         ))}
       </section>
-      {contactEmail && <p className="text-sm text-muted-foreground">{say("You can also write to")} <a href={`mailto:${contactEmail}`} className="text-primary hover:underline"><bdi dir="ltr">{contactEmail}</bdi></a></p>}
     </div>
   );
 }

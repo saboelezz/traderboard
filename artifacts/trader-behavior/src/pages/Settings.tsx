@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { Bell, CalendarDays, CalendarRange, Check, Coins, LayoutDashboard, MousePointerClick, Palette, UserRound, type LucideIcon } from "lucide-react";
 import { useLocationProperty } from "wouter/use-browser-location";
 import { AccountSection } from "@/components/AccountSection";
@@ -28,7 +28,7 @@ import { say } from "@/lib/say";
 import { setShowScores, useShowScores } from "@/lib/score-pref";
 import { openSource, PARTS, setSourcePref, useSourcePref, type Part, type SourcePref } from "@/lib/source-view";
 import { STEPS, useSpan, type Step } from "@/lib/span";
-import { useTheme, type Theme } from "@/lib/theme-context";
+import { useTheme, type Gains, type Theme, type ThemeChoice } from "@/lib/theme-context";
 import { sameDates, setSameDates } from "@/lib/use-dates";
 import { cn } from "@/lib/utils";
 
@@ -117,38 +117,68 @@ function Choice<T extends string>({ value, set, options, label }: { value: T; se
 
 // ── Look ─────────────────────────────────────────────────────────────────────
 
-/** A small drawing of each theme in its own colours, whichever one is on. */
-const THEMES: Record<Theme, { name: string; about: string; page: string; menu: string; card: string; line: string; ink: string; button: string }> = {
-  light: { name: "Light", about: "Ivory page, deep navy", page: "#EEE8DD", menu: "#080F21", card: "#FEFDFB", line: "#D3CBBB", ink: "#141D3C", button: "#14235B" },
-  dark: { name: "Dark", about: "Midnight navy, champagne gold", page: "#060911", menu: "#04050c", card: "#0b0f18", line: "#1c2232", ink: "#EFE9DA", button: "#E1C585" },
-};
-function ThemeCard({ id }: { id: Theme }) {
-  const { theme, setTheme } = useTheme(), c = THEMES[id], on = theme === id;
+/** A choice that shows itself: a small drawing, its name, and a mark on the one that is on. */
+function PictureCard({ on, pick, name, about, children }: { on: boolean; pick: () => void; name: string; about: string; children: ReactNode }) {
   return (
-    <button type="button" aria-pressed={on} onClick={() => setTheme(id)}
-      className={cn("overflow-hidden rounded-xl border-2 text-start transition-all hover:-translate-y-0.5 hover:shadow-lg", on ? "border-primary shadow-md" : "border-border")}>
-      <svg viewBox="0 0 224 112" aria-hidden className="block w-full">
-        <rect width="224" height="112" fill={c.page} /><rect width="46" height="112" fill={c.menu} />
-        <rect x="9" y="10" width="28" height="6" rx="3" fill="#F1EDE3" />
-        {[0, 1, 2, 3].map(i => <rect key={i} x="9" y={28 + i * 13} width={i === 1 ? 28 : 22} height="5" rx="2.5" fill={i === 1 ? "#E1C585" : "#343D56"} />)}
-        <rect x="58" y="12" width="48" height="8" rx="4" fill={c.ink} />
-        <rect x="170" y="10" width="42" height="13" rx="6.5" fill={c.button} />
-        {[0, 1, 2].map(i => <g key={i}><rect x={58 + i * 53} y="32" width="47" height="27" rx="5" fill={c.card} stroke={c.line} /><rect x={65 + i * 53} y="43" width="24" height="6" rx="3" fill={i === 1 ? "#CF4B45" : "#22A06B"} /></g>)}
-        <rect x="58" y="67" width="153" height="36" rx="5" fill={c.card} stroke={c.line} />
-        <path d="M66 94 88 87 108 91 130 79 152 84 176 74 203 77" fill="none" stroke={c.button} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-      <span className="flex items-center justify-between gap-2 bg-card px-3 py-2.5">
-        <span><span className="block text-sm font-semibold">{say(c.name)}</span><span className="block text-xs text-muted-foreground">{say(c.about)}</span></span>
-        {on && <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"><Check aria-hidden className="h-3 w-3" /></span>}
+    <button type="button" aria-pressed={on} onClick={pick}
+      className={cn("flex flex-col overflow-hidden rounded-xl border-2 text-start transition-all hover:-translate-y-0.5 hover:shadow-lg", on ? "border-primary shadow-md" : "border-border")}>
+      {children}
+      <span className="flex w-full flex-1 items-center justify-between gap-2 bg-card px-3 py-2.5">
+        <span><span className="block text-sm font-semibold">{say(name)}</span><span className="block text-xs text-muted-foreground">{say(about)}</span></span>
+        <span className={cn("grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground", !on && "invisible")}><Check aria-hidden className="h-3 w-3" /></span>
       </span>
     </button>
   );
 }
+
+/** The site in small, in the real colours of one theme (index.css), whichever one is on. */
+const ink = (name: string) => `hsl(var(--${name}))`;
+const SmallSite = ({ look, cut }: { look: Theme; cut?: string }) => (
+  <g className={look} clipPath={cut}>
+    <rect width="224" height="112" fill={ink("background")} /><rect width="46" height="112" fill={ink("sidebar")} />
+    <rect x="9" y="10" width="28" height="6" rx="3" fill={ink("sidebar-foreground")} />
+    {[0, 1, 2, 3].map(i => <rect key={i} x="9" y={28 + i * 13} width={i === 1 ? 28 : 22} height="5" rx="2.5" fill={ink(i === 1 ? "sidebar-primary" : "sidebar-foreground")} opacity={i === 1 ? 1 : 0.3} />)}
+    <rect x="58" y="12" width="48" height="8" rx="4" fill={ink("foreground")} />
+    <rect x="170" y="10" width="42" height="13" rx="6.5" fill={ink("primary")} />
+    {[0, 1, 2].map(i => <g key={i}><rect x={58 + i * 53} y="32" width="47" height="27" rx="5" fill={ink("card")} stroke={ink("border")} /><rect x={65 + i * 53} y="43" width="24" height="6" rx="3" fill={i === 1 ? "var(--down-500)" : "var(--up-500)"} /></g>)}
+    <rect x="58" y="67" width="153" height="36" rx="5" fill={ink("card")} stroke={ink("border")} />
+    <path d="M66 94 88 87 108 91 130 79 152 84 176 74 203 77" fill="none" stroke={ink("primary")} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+  </g>
+);
+const THEMES: { id: ThemeChoice; name: string; about: string }[] = [
+  { id: "light", name: "Light", about: "Ivory page, deep navy" }, { id: "dark", name: "Dark", about: "Midnight navy, champagne gold" }, { id: "auto", name: "Automatic", about: "Light or dark, like your device" },
+];
+
+/** The same small week in each pair of colours, so people choose with their own eyes. */
+const SmallWeek = ({ pair }: { pair: Gains }) => (
+  <svg viewBox="0 0 224 74" aria-hidden data-gains={pair} className="block w-full border-b border-border bg-card">
+    <path d="M12 41H126" stroke={ink("border")} strokeWidth="1.5" />
+    {[20, -12, 27, -19, 9, -7, 24].map((v, i) => <rect key={i} x={15 + i * 16} y={v > 0 ? 41 - v : 41} width="11" height={Math.abs(v)} rx="2" fill={v > 0 ? "var(--up-500)" : "var(--down-500)"} />)}
+    {[0.9, -0.5, 0.35, 0.7, -0.9, 0.5, -0.35, 0.6, 0.3, -0.7, 0.45, 0.8].map((v, i) => <rect key={i} x={142 + (i % 4) * 18} y={13 + Math.floor(i / 4) * 17} width="15" height="14" rx="3" fill={v > 0 ? "var(--up-500)" : "var(--down-500)"} opacity={Math.abs(v)} />)}
+  </svg>
+);
+const PAIRS: { id: Gains; name: string; about: string }[] = [{ id: "green", name: "Green and red", about: "The usual colors" }, { id: "blue", name: "Blue and orange", about: "Easier to tell apart if you are color-blind" }];
+
 function LookSettings() {
-  const { t } = useI18n();
+  const { t } = useI18n(), { choice, setChoice, gains, setGains } = useTheme(), half = useId();
   return (
     <Section id="look">
-      <Row title={say("Colors")} stacked><div className="grid max-w-lg grid-cols-2 gap-4"><ThemeCard id="light" /><ThemeCard id="dark" /></div></Row>
+      <Row title={say("Colors")} stacked>
+        <div className="grid max-w-2xl grid-cols-2 gap-4 max-md:gap-3 sm:grid-cols-3">
+          {THEMES.map(({ id, name, about }) => (
+            <PictureCard key={id} on={choice === id} pick={() => setChoice(id)} name={name} about={about}>
+              <svg viewBox="0 0 224 112" aria-hidden className="block w-full">
+                {id === "auto" ? <><clipPath id={half}><path d="M138 0H224V112H86z" /></clipPath><SmallSite look="light" /><SmallSite look="dark" cut={`url(#${half})`} /></> : <SmallSite look={id} />}
+              </svg>
+            </PictureCard>
+          ))}
+        </div>
+      </Row>
+      <Row title={say("Gains and losses")} about={say("Losses also carry a minus, so color is never the only sign.")} stacked>
+        <div className="grid max-w-lg grid-cols-2 gap-4 max-md:gap-3">
+          {PAIRS.map(({ id, name, about }) => <PictureCard key={id} on={gains === id} pick={() => setGains(id)} name={name} about={about}><SmallWeek pair={id} /></PictureCard>)}
+        </div>
+      </Row>
       <Row title={say("How much to show")} about={say("Lite shows the main things in plain words. Advanced shows every page, number and filter. Both use the same numbers.")}><ViewSwitch /></Row>
       <Row title={say("Text size")} about={say("For the whole site.")}><TextSize /></Row>
       <Row title={t("settings.language")} stacked><LanguageButtons label={t("settings.language")} /></Row>

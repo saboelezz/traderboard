@@ -1,5 +1,5 @@
 import { useI18n } from "@/lib/i18n";
-import { fill } from "./say";
+import { fill, inWords } from "./say";
 
 /**
  * Text of the review page (pages/Review.tsx). Words in {braces} are filled in by the page.
@@ -292,13 +292,13 @@ const wordOf = (text: Text, key: ReviewKey): string => text[key] ?? en[key];
 /** The raw text with its {braces}, for sentences whose blanks are page elements. */
 export function useReviewTemplate() {
   const { lang } = useI18n();
-  const text = TEXT[lang] ?? en;
+  const text = TEXT[lang as keyof typeof TEXT] ?? inWords(en);
   return (key: ReviewKey) => wordOf(text, key);
 }
 
 export function useReviewText() {
   const { lang } = useI18n();
-  const text = TEXT[lang] ?? en;
+  const text = TEXT[lang as keyof typeof TEXT] ?? inWords(en);
   return (key: ReviewKey, vars: Record<string, string | number> = {}) =>
     fill(wordOf(text, key), vars);
 }

@@ -11,6 +11,9 @@ export function usePlace() {
   return useQuery<Place>({ queryKey: PLACE, queryFn: () => getJson(`/api/invites/me?lang=${lang}`), refetchInterval: q => (q.state.data?.in === false ? 60_000 : false) });
 }
 
+/** Someone this device has seen inside (components/Languages.tsx notes who it was). A place is never taken back, so they need not wait for the answer again. */
+export const beenInside = (user: string | null | undefined): boolean => { try { return !!user && (localStorage.getItem("tb_lang_saved") ?? "").startsWith(`${user}:`); } catch { return false; } };
+
 /** The code of an invite link, kept in this browser until its reader has signed up. */
 const KEY = "tb_invite";
 export const inviteCode = {

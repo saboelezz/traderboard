@@ -101,7 +101,7 @@ export default function ReviewLines({ data, onAll }: { data: ReviewData; onAll?:
 }
 
 function whyLines({ total, sizes, held, liquidated, worst }: Answers, dates: string, page: { trades: string; risk: string }): (Line | false)[] {
-  const M = ({ v }: { v: number }): ReactNode => <Amount v={v} />;
+  const M = ({ v, said }: { v: number; said?: boolean }): ReactNode => <Amount v={v} said={said} />;
   const { avgWin, avgLoss } = sizes, rate = total.trades ? Math.round((total.wins / total.trades) * 100) : 0, need = sizes.breakEven == null ? null : Math.round(sizes.breakEven * 100);
   const trades = (more: string) => `/trades?${dates}&${more}`;
 
@@ -120,15 +120,15 @@ function whyLines({ total, sizes, held, liquidated, worst }: Answers, dates: str
     },
     used.length > 0 && {
       id: "held", icon: Clock, name: say("How long you hold"), href: trades("made=held"), to: page.trades,
-      text: s > 0 && l < 0 ? <Fill text={say("Trades closed within a day made {a}. Trades held longer lost {b}.")} parts={{ a: <M v={s} />, b: <M v={l} /> }} />
-        : s < 0 && l > 0 ? <Fill text={say("Trades held longer than a day made {b}. Shorter ones lost {a}.")} parts={{ a: <M v={s} />, b: <M v={l} /> }} />
+      text: s > 0 && l < 0 ? <Fill text={say("Trades closed within a day made {a}. Trades held longer lost {b}.")} parts={{ a: <M v={s} />, b: <M v={l} said /> }} />
+        : s < 0 && l > 0 ? <Fill text={say("Trades held longer than a day made {b}. Shorter ones lost {a}.")} parts={{ a: <M v={s} said />, b: <M v={l} /> }} />
         : used.length === 1 ? <Fill text={say("All of these trades were held for the same span: {span}.")} parts={{ span: name(best.key) }} />
         : <Fill text={say("Best: {best}, {a}. Most room to improve: {last}, {b}.")} parts={{ best: name(best.key), a: <M v={best.net} />, last: name(last.key), b: <M v={last.net} /> }} />,
       tip: () => <TipBox title={say("How long you hold")} hint={say("Click to look closer")} lines={used.map(h => ({ name: `${HELD[h.key]()} (${count(h.trades)})`, value: <><span className="font-normal text-muted-foreground">{say("{n}% won", { n: Math.round((h.wins / h.trades) * 100) })}</span> · <M v={h.net} /></> }))} />,
     },
     worst.trades > 0 && {
       id: "worst", icon: Flame, name: say("Your toughest trades"), href: trades("sort=net.asc"), to: page.trades,
-      text: <Fill text={worst.trades === 1 ? say("Your toughest trade alone lost {a}.") : total.net < 0 && worst.net < total.net ? say("Just {n} trades lost {a}, more than your whole loss.") : say("Your {n} toughest trades lost {a}.")} parts={{ n: count(worst.trades), a: <M v={worst.net} /> }} />,
+      text: <Fill text={worst.trades === 1 ? say("Your toughest trade alone lost {a}.") : total.net < 0 && worst.net < total.net ? say("Just {n} trades lost {a}, more than your whole loss.") : say("Your {n} toughest trades lost {a}.")} parts={{ n: count(worst.trades), a: <M v={worst.net} said /> }} />,
       tip: () => besideTip(say("Your toughest trades"), say("Toughest trades"), worst, total),
     },
     liquidated.trades > 0 && {

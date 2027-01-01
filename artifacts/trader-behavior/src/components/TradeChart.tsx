@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, 
 import { useQuery } from "@tanstack/react-query";
 import { CandlestickChart, LineChart, Maximize2, ZoomIn, ZoomOut } from "lucide-react";
 import { Amount } from "@/components/Amount";
-import { tinted } from "@/lib/currency";
+import { tinted, withMinus } from "@/lib/currency";
 import { say, spanText, when, percent } from "@/lib/say";
 import { SIZES, afterClose, heldAt, marks, priceTicks, resultAt, sizeFor, timeTicks, within, type Candle, type ChartData, type Mark, type TickKind, type View } from "@/lib/trade-chart";
 import { cn } from "@/lib/utils";
@@ -345,7 +345,7 @@ export default function TradeChart({ d, id, rate = 1 }: { d: ChartData; id: numb
         <Read name={now ? say("Time") : d.closeAt ? say("At the close") : say("Now")}>{when(now ? now.t : moment, s.step >= 86_400_000 && now ? { dateStyle: "medium" } : { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</Read>
         <Read name={say("Price")}>{price(shownPrice)}</Read>
         <Read name={say("Result")}>{result == null ? "–" : <Amount v={result * rate} />}</Read>
-        <Read name={say("From average entry")}>{moment < d.openAt ? "–" : <span style={{ color: away >= 0 ? "var(--up-600)" : "var(--down-500)" }}>{percent(Math.abs(away).toFixed(2))}</span>}</Read>
+        <Read name={say("From average entry")}>{moment < d.openAt ? "–" : <span style={{ color: away >= 0 ? "var(--up-600)" : "var(--down-500)" }}>{withMinus(away, percent(Math.abs(away).toFixed(2)))}</span>}</Read>
         <Read name={say("Held")}>{state?.size ? amount(state.size) : "0"}</Read>
         <Read name={now ? say("High and low") : say("Average entry")}>{now ? `${price(now.h)} · ${price(now.l)}` : price(d.entry)}</Read>
       </dl>

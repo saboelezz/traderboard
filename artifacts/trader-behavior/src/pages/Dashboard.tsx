@@ -1,12 +1,13 @@
 import { say } from "@/lib/say";
-import { Suspense, lazy, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { DENSITIES, setDensity, useDensity, type Density } from "@/lib/density";
 import { Redirect, useSearch } from "wouter";
 import { LayoutDashboard, LineChart as LineChartIcon, MousePointerClick } from "lucide-react";
-import { Guide, useGuide } from "@/components/Guide";
-import MoneyBoard from "@/components/MoneyBoard";
-import CheckIn, { useCheckInAsked } from "@/components/CheckIn";
-import { LiveWorth } from "@/components/Balance";
+import MoneyBoard, { useBoardAhead } from "@/components/MoneyBoard";
+import CheckIn, { useCheckInAsked, useCheckInData } from "@/components/CheckIn";
+import { LiveWorth, useLive } from "@/components/Balance";
+import { useGuide } from "@/lib/guide";
+import { later, Meanwhile } from "@/lib/later";
 import { useI18n } from "@/lib/i18n";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -18,8 +19,10 @@ import { useDates } from "@/lib/use-dates";
  * The P&L Statement and Trends have pages of their own; the tabs they once had here open those pages.
  */
 type DashTab = "overview" | "interactive" | "chart";
-const ChartBuilder = lazy(() => import("@/components/ChartBuilder"));
-const Interactive = lazy(() => import("@/components/Interactive"));
+const ChartBuilder = later(() => import("@/components/ChartBuilder"));
+const Interactive = later(() => import("@/components/Interactive"));
+/** For newcomers. Whoever has put it away does not load it either. */
+const Guide = later(() => import("@/components/Guide").then(m => ({ default: m.Guide })));
 
 const TABS: { key: DashTab; label: string; icon: React.ElementType }[] = [
   { key: "overview",  label: "Overview",  icon: LayoutDashboardIcon },
@@ -37,24 +40,32 @@ function LayoutDashboardIcon(props: React.SVGProps<SVGSVGElement>) {
   );
 }
 
+/** Asks for all that the overview shows while the guide's answer is on its way, which decides whether it is shown. */
+function Ahead() {
+  useBoardAhead();
+  useCheckInData();
+  useLive();
+  return null;
+}
+
 export default function Dashboard() {
-  const { t } = useI18n(), moved = MOVED[askedTab(useSearch())];
+  const { t } = useI18n(), tab = askedTab(useSearch()), moved = MOVED[tab];
   const { data: guide, isPending } = useGuide(), asked = useCheckInAsked(), [cameFor] = useState(asked);
   if (moved) return <Redirect to={moved} replace />;
-  if (isPending) return <Skeleton className="h-64 w-full rounded-xl" />;
+  if (isPending) return <>{(!tab || tab === "overview") && <Ahead />}<Skeleton className="h-64 w-full rounded-xl" /></>;
   // Before the first trade every tile would read $0, so the guide is the page.
   if (guide && guide.trades === 0 && !guide.hidden) {
     return (
       <div className="space-y-5 pb-10">
         <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight"><LayoutDashboard aria-hidden className="h-6 w-6 text-primary" />{t("nav.dashboard")}</h1>
         {(asked || cameFor) && <CheckIn />}
-        <Guide />
+        <Meanwhile show={<Skeleton className="h-64 rounded-xl" />}><Guide /></Meanwhile>
       </div>
     );
   }
   return (
     <div className="space-y-6">
-      <Guide />
+      {guide && !guide.hidden && <Meanwhile show={<Skeleton className="h-64 rounded-xl" />}><Guide /></Meanwhile>}
       <Overview />
     </div>
   );
@@ -96,7 +107,7 @@ function Overview() {
             key={key}
             onClick={() => setActiveTab(key)}
             className={cn(
-              "flex items-center gap-2 px-4 py-3 text-sm font-medium whitespace-nowrap border-b-2 transition-all shrink-0",
+              "flex items-center gap-2 px-4 max-sm:px-3 py-3 text-sm font-medium whitespace-nowrap border-b-2 transition-all shrink-0",
               activeTab === key
                 ? "border-primary text-primary"
                 : "border-transparent text-muted-foreground hover:text-foreground hover:border-border"
@@ -112,9 +123,9 @@ function Overview() {
 
       {activeTab === "overview" && <div className="space-y-5"><CheckIn /><LiveWorth /><MoneyBoard /></div>}
 
-      {activeTab === "interactive" && <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}><Interactive range={timeRange} onDates={setTimeRange} /></Suspense>}
+      {activeTab === "interactive" && <Meanwhile show={<Skeleton className="h-96 rounded-xl" />}><Interactive range={timeRange} onDates={setTimeRange} /></Meanwhile>}
 
-      {activeTab === "chart" && <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}><ChartBuilder range={timeRange} onDates={setTimeRange} /></Suspense>}
+      {activeTab === "chart" && <Meanwhile show={<Skeleton className="h-96 rounded-xl" />}><ChartBuilder range={timeRange} onDates={setTimeRange} /></Meanwhile>}
 
     </div>
   );

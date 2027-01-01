@@ -54,10 +54,12 @@ const slept = (x: string) => (x === "good" ? say("Slept well") : x === "average"
 const aDate = (x: unknown) => (typeof x === "string" ? x : null);
 const FRAME = "rounded-xl border bg-card px-4";
 
+export const useCheckInData = () => useQuery<CheckInData>({ queryKey: KEY, queryFn: read });
+
 /** Today's answers, and how to give one. */
 function useCheckIn() {
   const ax = useAlertText(), { toast } = useToast(), qc = useQueryClient();
-  const { data, isPending } = useQuery<CheckInData>({ queryKey: KEY, queryFn: read });
+  const { data, isPending } = useCheckInData();
   const save = useMutation({
     mutationFn: answer,
     onSuccess: d => { qc.setQueryData(KEY, d); if (!inExample) for (const k of ["review", "guide", "day", "behavior-deep"]) qc.invalidateQueries({ queryKey: [k] }); },

@@ -7,8 +7,11 @@ import { say } from "@/lib/say";
 
 /** The code and link a member can give to others. */
 export default function InviteFriends() {
-  const { data } = usePlace(), [copied, setCopied] = useState(false);
-  if (!data?.code) return <Skeleton className="h-64 rounded-xl" />;
+  const { data, isError, refetch } = usePlace(), [copied, setCopied] = useState(false);
+  if (!data?.code) {
+    return isError ? <div className="space-y-3 rounded-xl border border-border p-6 text-sm"><p>{say("That did not work. Please try again.")}</p><Button size="sm" variant="outline" onClick={() => refetch()}>{say("Try again")}</Button></div>
+      : <Skeleton className="h-64 rounded-xl" />;
+  }
   const { code, left } = data, link = `${window.location.origin}${import.meta.env.BASE_URL}invite/${code}`;
   return (
     <div className="mx-auto max-w-2xl space-y-6">

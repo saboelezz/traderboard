@@ -21,7 +21,7 @@ import { address, leave, leftAt, type Place, type View } from "@/lib/calendar-pl
 import { useCalendarBox } from "@/lib/results-options";
 import { useCalendarText } from "@/lib/calendar-text";
 import { coinPage } from "@/lib/coins";
-import { cellAmt, dayAmt, LEAST, tintedShort } from "@/lib/currency";
+import { cellAmt, dayAmt, dayFit, inCoins, LEAST, tintedShort } from "@/lib/currency";
 import { sumsBy } from "@/lib/explore";
 import { getJson } from "@/lib/get-json";
 import { useI18n } from "@/lib/i18n";
@@ -166,7 +166,7 @@ export default function Calendar() {
     <div className="space-y-4 pb-10">
       <PageHead icon={CalendarDays} title={t("nav.calendar")} question={tx("question")} />
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div className="flex items-center gap-2 text-sm"><span aria-hidden className="font-medium">{say("Show in each box")}</span><BoxPicker value={box} onChange={choose} /></div>
+        <div className="flex min-w-0 max-w-full max-sm:flex-wrap items-center gap-x-2 gap-y-1 text-sm"><span aria-hidden className="font-medium">{say("Show in each box")}</span><BoxPicker value={box} onChange={choose} /></div>
         <div className="flex flex-wrap items-center gap-2">
           <Switch value={view} onChange={v => go(v)} label={say("What the calendar shows")} options={[["month", tx("month")], ["year", tx("year")], ["years", say("All years")]]} />
           {view !== "years" && (
@@ -383,12 +383,15 @@ function useOpen() {
 interface Shared { byDate: Map<string, DayEntry>; names: Names; today: string; toDay: (d: string) => void; look: Look }
 const inMonth = (byDate: Shared["byDate"], y: number, m: number) => [...byDate.values()].filter(d => d.date.startsWith(`${y}-${pad(m + 1)}`));
 
+/** An amount for a box of the month. On a phone, and in Bitcoin or gold, it stands without the currency's sign, which the figures above the calendar carry. */
+const boxAmt = (room: number) => (n: number) => (window.innerWidth < 768 || inCoins() ? dayAmt(n, ROOM) : cellAmt(n, room));
+
 function MonthView({ year, month, toDay, look, byDate, names, today }: Shared & { year: number; month: number }) {
   const tx = useCalendarText(), open = useOpen(), { from, to } = monthEnds(year, month);
   const days = useMemo(() => inMonth(byDate, year, month), [byDate, year, month]), sum = sumOf(days), paint = painter(look, days.map(d => sumOf([d])));
   const peak = (d: DayEntry | null): Peak | null => d && { name: names.short(d.date), net: d.netPnl, href: `/day/${d.date}`, tip: () => <DayTip look={look} date={d.date} names={names} /> };
   const best = top(days, d => d.netPnl, 1), worst = top(days, d => d.netPnl, -1);
-  const box = "flex h-14 min-w-0 flex-col justify-between rounded-lg border p-1 sm:h-[5.25rem] sm:p-2", head = "truncate py-1 text-center text-[10px] font-medium text-muted-foreground sm:text-xs";
+  const box = "flex h-14 min-w-0 flex-col justify-between rounded-lg border p-1 sm:h-[5.25rem] sm:p-2", head = "-mx-0.5 truncate py-1 text-center text-[10px] font-medium text-muted-foreground sm:text-xs";
   return (
     <Whole list {...{ toDay, look }} from={from} to={to} days={days} averages={{ each: say("Average day"), v: sum.net / sum.days, part: say("Average trade"), w: sum.net / sum.trades }}
       bestName={tx("bestDay")} worstName={tx("worstDay")} best={peak(best)} worst={worst === best ? null : peak(worst)} empty={tx("noTradesMonth")}>
@@ -396,16 +399,16 @@ function MonthView({ year, month, toDay, look, byDate, names, today }: Shared & 
         <div className="grid grid-cols-[repeat(7,minmax(0,1fr))_2.5rem] gap-1 @xl:grid-cols-[repeat(7,minmax(0,1fr))_5.75rem]">
           {names.weekShort.map((w, i) => <div key={i} className={head}>{w}</div>)}<div className={head}>{tx("week")}</div>
           {weeksOf(year, month).flatMap(w => {
-            const ws = sumOf(w.own.map(d => byDate.get(d)));
+            const ws = sumOf(w.own.map(d => byDate.get(d))), made = said(look, ws, boxAmt(8));
             const total = (
               <>
                 <span className="text-[10px] text-muted-foreground sm:text-xs"><Num>{w.n}</Num></span>
-                {ws.days > 0 && <span className="min-w-0"><Num className={cn("block truncate text-[9px] font-bold @xl:text-sm", inkOf(look, ws))}>{said(look, ws, n => cellAmt(n, 8))}</Num><span className="hidden truncate text-[10px] text-muted-foreground @xl:block"><Small look={look} sum={ws} /></span></span>}
+                {ws.days > 0 && <span className="min-w-0"><Num className={cn("block truncate text-[9px] font-bold @xl:text-sm", dayFit(made), inkOf(look, ws))}>{made}</Num><span className="hidden truncate text-[10px] text-muted-foreground @xl:block"><Small look={look} sum={ws} /></span></span>}
               </>
             );
             return [...w.days.map((d, i) => {
               if (d == null) return <div key={`${w.n}-${i}`} />;
-              const date = `${from.slice(0, 8)}${pad(d)}`, e = byDate.get(date), hot = e && paint(sumOf([e])), now = date === today, quiet = hot ? "text-foreground/85" : "text-muted-foreground";
+              const date = `${from.slice(0, 8)}${pad(d)}`, e = byDate.get(date), hot = e && paint(sumOf([e])), now = date === today, quiet = hot ? "text-foreground/85" : "text-muted-foreground", amount = e ? said(look, sumOf([e]), boxAmt(10)) : "";
               const number = <span className={cn("text-[10px] font-medium sm:text-xs", now ? "font-bold text-primary" : quiet)}>{d}</span>;
               if (date > today && !e) return <div key={date} className={cn(box, "border-transparent bg-muted/30")}>{number}</div>;
               return (
@@ -414,7 +417,7 @@ function MonthView({ year, month, toDay, look, byDate, names, today }: Shared & 
                   <span className="flex items-baseline justify-between gap-1">{number}{e && look.kind === "pnl" && e.tradeCount > 1 && look.show !== "winRate" && <Num className={cn("hidden text-[10px] @2xl:inline", quiet)}>{percent(e.winCount, e.tradeCount)}</Num>}</span>
                   {e && (
                     <span className="min-w-0">
-                      <Num className="block truncate text-[9px] font-bold leading-tight @lg:text-[11px] @3xl:text-sm">{said(look, sumOf([e]), n => cellAmt(n, 10))}</Num>
+                      <Num className={cn("block truncate text-[9px] font-bold leading-tight @lg:text-[11px] @3xl:text-sm", dayFit(amount))}>{amount}</Num>
                       <span className={cn("hidden truncate text-[10px] @2xl:block", look.show !== "trades" && look.show !== "entries" && quiet)}><Small look={look} sum={sumOf([e])} ink={onHeat} /></span>
                     </span>
                   )}
@@ -439,7 +442,7 @@ function YearView({ year, toDay, look, byDate, names, today, onMonth }: Shared &
   const months = names.monthLong.map((name, m) => { const own = inMonth(byDate, year, m); return { m, name, own, sum: sumOf(own), ...monthEnds(year, m) }; }), traded = months.filter(x => x.sum.days);
   const tip = (x: (typeof months)[number]) => () => <PeriodTip look={look} title={`${x.name} ${year}`} from={x.from} to={x.to} sum={x.sum} seen={["net", "trades", "winRate"]} hint={tx("openMonth", { m: x.name })} lines={peaks([tx("bestDay"), tx("worstDay")], x.own.map(d => ({ name: names.short(d.date), net: d.netPnl })))} />;
   const peak = (x: (typeof months)[number] | null): Peak | null => x && { name: x.name, net: x.sum.net, href: address({ view: "month", y: year, m: x.m }), tip: tip(x) };
-  const best = top(traded, x => x.sum.net, 1), worst = top(traded, x => x.sum.net, -1), tiny = "truncate text-center text-[8px] text-muted-foreground @[18rem]:text-[10px]";
+  const best = top(traded, x => x.sum.net, 1), worst = top(traded, x => x.sum.net, -1), tiny = "whitespace-nowrap text-center text-[8px] text-muted-foreground @[18rem]:text-[10px]";
   // A day and a week are the same small box: its number, and what it made or lost when the card has room for that.
   const box = "flex min-w-0 aspect-square flex-col justify-between overflow-hidden rounded-[3px] @[18rem]:aspect-[7/6] @[18rem]:rounded-md @[18rem]:p-[3px]";
   const inside = (n: number, sum?: Sum, quiet?: string) => {
@@ -447,7 +450,7 @@ function YearView({ year, toDay, look, byDate, names, today, onMonth }: Shared &
     return <>
       <span className={cn("hidden text-[9px] leading-none @[18rem]:block", quiet)}>{n}</span>
       {amount && <Num className={cn("hidden whitespace-nowrap text-center font-bold leading-none tracking-tight @[18rem]:block",
-        amount.length > ROOM ? "-mx-[3px] text-[8px] @[20rem]:text-[9px] @[26rem]:text-[11px]" : "text-[10px] @[20rem]:text-[11px] @[21rem]:text-xs @[21rem]:leading-none")}>{amount}</Num>}
+        amount.length > ROOM ? "-mx-[3px] text-[8px] max-md:text-[9px]! @[20rem]:text-[9px] @[26rem]:text-[11px]" : "text-[10px] @[20rem]:text-[11px] @[21rem]:text-xs @[21rem]:leading-none")}>{amount}</Num>}
     </>;
   };
   return (
@@ -458,9 +461,9 @@ function YearView({ year, toDay, look, byDate, names, today, onMonth }: Shared &
           {months.map(x => (
             <div key={x.m} className="@container space-y-1 rounded-xl border border-border bg-card p-2">
               <button type="button" onClick={() => onMonth(x.m)} aria-label={tx("openMonth", { m: x.name })} {...(x.sum.days ? hover(tip(x)) : {})}
-                className="flex w-full items-baseline justify-between gap-1 rounded px-1 hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                className="flex w-full flex-wrap items-baseline justify-between gap-x-1 rounded px-1 hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                 <span className="truncate text-sm font-semibold hover:text-primary">{x.name}</span>
-                {x.sum.days > 0 && <Num className={cn("text-xs font-semibold @[18rem]:text-sm", inkOf(look, x.sum))}>{said(look, x.sum, tintedShort)}</Num>}
+                {x.sum.days > 0 && <Num className={cn("ms-auto text-xs font-semibold @[18rem]:text-sm", inkOf(look, x.sum))}>{said(look, x.sum, tintedShort)}</Num>}
               </button>
               <div className="grid grid-cols-[repeat(7,minmax(0,1fr))_1.35rem] gap-[2px] @[18rem]:grid-cols-8 @[18rem]:gap-[3px]">
                 {names.weekNarrow.map((w, i) => <span key={i} className={tiny}>{w}</span>)}<span className={cn(tiny, "self-end")}>{tx("wk")}</span>

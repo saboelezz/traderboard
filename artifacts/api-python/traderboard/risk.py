@@ -13,7 +13,7 @@ from .answers import answer
 from .auth import viewer
 from .clock import Clock, asked_period, now_ms, request_clock, request_range
 from .balance import worth_by_day
-from .currency import NoRates, asked_currency, daily_rates
+from .currency import NoRates, asked_currency, daily_rates, places
 from .money import add, split
 from .periods import add_days, days_between
 from .positions import read_parts
@@ -211,7 +211,7 @@ async def risk_page(request: Request, user: str = Depends(viewer)) -> Response:
     return answer(request, {**view, "shares": shares(done, view, clock, worth), "open": open_now(still, worth(clock.day(now_ms()))), "hasTrades": bool(trades)}, currency=currency)
 
 
-def ratios(days: list[tuple[str, float]], last: str) -> dict[str, float | None] | None:
+def ratios(days: list[tuple[str, float]], last: str, decimals: int = 2) -> dict[str, float | None] | None:
     """The usual ratios from the result of each day with a finished trade, for readers who know them. They are in
     money: without the account's balance, a percentage would be invented. A year has as many such days as the trader's
     own pace gives; counting 365 would flatter someone who trades once a week."""
@@ -224,8 +224,8 @@ def ratios(days: list[tuple[str, float]], last: str) -> dict[str, float | None] 
     year = sqrt(365 * len(nets) / (days_between(days[0][0], max(last, days[-1][0])) + 1))
     worst = sorted(nets)[:len(nets) // 20]  # so at least 95 of 100 days were better than the mildest of these
     return {"sharpeRatio": thousandths(average / swing * year) if swing else None, "sortinoRatio": thousandths(average / swing_down * year) if swing_down else None,
-            "dailySharpe": thousandths(average / swing) if swing else None, "stdDev": cents(swing),
-            "var95": cents(min(worst[-1], 0)), "cvar95": cents(min(sum(worst) / len(worst), 0))}
+            "dailySharpe": thousandths(average / swing) if swing else None, "stdDev": cents(swing, decimals),
+            "var95": cents(min(worst[-1], 0), decimals), "cvar95": cents(min(sum(worst) / len(worst), 0), decimals)}
 
 
 def thousandths(n: float) -> float:
@@ -240,4 +240,4 @@ async def risk_ratios(request: Request, user: str = Depends(viewer)) -> Response
         return answer(request, {"error": "Dates must be YYYY-MM-DD"}, 400)
     trades, currency = await load_trades(request.app.state.pool, user, *period, clock, asked_currency(request))
     _, _, days = finished_days(trades, clock)
-    return answer(request, {"days": len(days), "neededDays": MIN_DAYS, "ratios": ratios(days, last_day(request, clock))}, currency=currency)
+    return answer(request, {"days": len(days), "neededDays": MIN_DAYS, "ratios": ratios(days, last_day(request, clock), places(currency))}, currency=currency)

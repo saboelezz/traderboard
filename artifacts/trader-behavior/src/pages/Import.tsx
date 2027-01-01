@@ -1,6 +1,6 @@
 import { MyDataHead } from "@/components/MyData";
 import { spanDates } from "@/lib/span";
-import { dollars } from "@/lib/currency";
+import { dollars, withMinus } from "@/lib/currency";
 import { CoinLogo } from "@/components/CoinLogo";
 import { listed, say } from "@/lib/say";
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
@@ -19,7 +19,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useImportText, type ImportKey } from "@/lib/import-text";
 import { useI18n } from "@/lib/i18n";
-import { ExportHelp, Guide, useGuide } from "@/components/Guide";
+import { ExportHelp, Guide } from "@/components/Guide";
+import { useGuide } from "@/lib/guide";
 import { useGuideText } from "@/lib/guide-text";
 import { LINKS_KEY, useExchangeLinks } from "@/components/ExchangeLinks";
 import { CONNECTED, KeyPromise, KeySteps, WAYS, type Connected } from "@/components/KeySteps";
@@ -101,7 +102,7 @@ function downloadTemplate() {
   URL.revokeObjectURL(url);
 }
 
-const money = (n: number) => { const t = dollars(Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })); return n < 0 ? `(${t})` : t; }; // files are in dollars
+const money = (n: number) => withMinus(n, dollars(Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }))); // files are in dollars
 const amount = (n: number) => n.toLocaleString("en-US", { maximumSignificantDigits: 8 });
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-CA");
 /** Server time of most MetaTrader brokers (GMT+2, GMT+3 in summer); the server uses it by default. */
@@ -197,7 +198,7 @@ function Preview({ reply }: { reply: ImportReply }) {
     [tx("found"), String(totals.trades)],
     [tx("closed"), String(totals.closed)],
     [tx("open"), String(totals.trades - totals.closed)],
-    [tx("net"), money(Math.abs(totals.netPnl)), totals.netPnl >= 0 ? "text-green-500" : "text-red-500"],
+    [tx("net"), money(totals.netPnl), totals.netPnl >= 0 ? "text-green-500" : "text-red-500"],
   ];
   return (
     <div className="space-y-4">
@@ -232,7 +233,7 @@ function Preview({ reply }: { reply: ImportReply }) {
                   <TableCell>{tx(t.direction === "buy" ? "long" : "short")}</TableCell>
                   {cells.map((c, j) => <TableCell key={j} className="whitespace-nowrap text-end"><bdi dir="ltr">{c}</bdi></TableCell>)}
                   <TableCell className={cn("whitespace-nowrap text-end font-medium", net !== null && (net >= 0 ? "text-green-500" : "text-red-500"))}>
-                    {net === null ? <span className="text-muted-foreground">{tx("open")}</span> : <bdi dir="ltr">{money(Math.abs(net))}</bdi>}
+                    {net === null ? <span className="text-muted-foreground">{tx("open")}</span> : <bdi dir="ltr">{money(net)}</bdi>}
                   </TableCell>
                 </TableRow>
               );

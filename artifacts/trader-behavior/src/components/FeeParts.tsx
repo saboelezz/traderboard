@@ -5,12 +5,13 @@ import { hover } from "@/components/FollowTip";
 import { TipBox, type TipLine } from "@/components/Tips";
 import { feeText } from "@/components/TradeCost";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { withMinus } from "@/lib/currency";
 import { say, percent } from "@/lib/say";
 import type { FeeParts } from "@/lib/source";
 import { cn } from "@/lib/utils";
 
-/** Paid is red. An exchange can also pay a little back for an order that waited in its book: that is green. */
-const Fee = ({ v }: { v: number }) => <bdi dir="ltr" className={cn("tabular-nums", moneyTone(-v))}>{feeText(Math.abs(v))}</bdi>;
+/** Paid is red with a minus. An exchange can also pay a little back for an order that waited in its book: that is green. */
+const Fee = ({ v }: { v: number }) => <bdi dir="ltr" className={cn("tabular-nums", moneyTone(-v))}>{withMinus(-v, feeText(Math.abs(v)))}</bdi>;
 const LEAST = 0.00005;
 
 /** What the names mean, in two or three words. */

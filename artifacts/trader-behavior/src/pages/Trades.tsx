@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useSearch } from "wouter";
-import { format } from "date-fns";
+import { localDay } from "@/lib/dates";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronUp, Columns3, ListOrdered, Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import { Amount, moneyTone } from "@/components/Amount";
 import { CoinLogo } from "@/components/CoinLogo";
@@ -25,7 +25,7 @@ import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { amt, displayCurrency, settleAmount, settleText, tinted } from "@/lib/currency";
+import { amt, displayCurrency, settleAmount, settleText, tinted, withMinus } from "@/lib/currency";
 import { getJson } from "@/lib/get-json";
 import { useI18n } from "@/lib/i18n";
 import { press } from "@/lib/press";
@@ -224,7 +224,7 @@ export default function Trades() {
   const editTrade = (trade: EditableTrade) => { setEditing(trade); setFormOpen(true); };
   // A saved trade outside the chosen dates would seem to vanish, so the dates widen to take it in.
   const showSaved = (openedAt: Date) => {
-    const day = format(openedAt, "yyyy-MM-dd");
+    const day = localDay(openedAt);
     if (day >= timeRange.from && day <= timeRange.to) return;
     setTimeRange({ from: day < timeRange.from ? day : timeRange.from, to: day > timeRange.to ? day : timeRange.to, preset: "custom" });
   };
@@ -345,7 +345,7 @@ export default function Trades() {
     { key: "net", name: say("Net P&L"), always: true, by: [["net", say("Net P&L")]], look: "whitespace-nowrap leading-tight", cell: x => <Net trade={x} /> },
     { key: "return", name: say("Result in %"), look: "whitespace-nowrap", title: () => say("The result after fees, out of the amount traded."), cell: x => {
       const share = x.isOpen || x.netPnl == null || !x.positionSize || !x.entryPrice ? null : (x.netPnl / (x.positionSize * x.entryPrice)) * 100;
-      return share == null ? NONE : <bdi dir="ltr" className={cn("tabular-nums", moneyTone(x.netPnl!))}>{percent(Math.abs(share).toFixed(Math.abs(share) < 10 ? 2 : 1))}</bdi>;
+      return share == null ? NONE : <bdi dir="ltr" className={cn("tabular-nums", moneyTone(x.netPnl!))}>{withMinus(share, percent(Math.abs(share).toFixed(Math.abs(share) < 10 ? 2 : 1)))}</bdi>;
     } },
     { key: "fees", name: t("trades.fees"), by: [["fees", t("trades.fees")]], look: "whitespace-nowrap text-muted-foreground", cell: x => <><Fees fees={x.fees} parts={x.feeParts} funding={x.funding}>{amt(x.fees)}</Fees>{x.liquidated && <Liquidated className="ms-1.5" />}</> },
     { key: "habit", name: say("Habit"), look: "text-xs", cell: x => fromShared(x, m => { const h = namedHabit(m); return h && rx(h as ReviewKey); }) },
@@ -369,7 +369,7 @@ export default function Trades() {
     ["liquidated", filters.result === "liquidated" && say("Liquidated"), ["result"]],
     ["exchange", isOn(filters.exchange) && (filters.exchange === "manual" ? say("Manual") : exchangeName(filters.exchange)), ["exchange"]],
     ["plan", isOn(filters.plan) && <>{say("On plan?")} {filters.plan === "yes" ? say("Yes") : filters.plan === "no" ? say("No") : say("Not marked")}</>, ["plan"]],
-    ["mood", isOn(filters.mood) && <>{say("Mood")}: {say(filters.mood)}</>, ["mood"]],
+    ["mood", isOn(filters.mood) && <>{say("Mood")}: {t(`dayview.${filters.mood}`)}</>, ["mood"]],
     ["notes", isOn(filters.notes) && (filters.notes === "with" ? say("With a note") : say("Without a note")), ["notes"]],
     ["tagged", isOn(filters.tagged) && (filters.tagged === "yes" ? say("With a tag") : say("Without a tag")), ["tagged"]],
     ["tags", filters.tags && <>{t("trades.tags")}: <bdi>{inWords(filters.tags.split(",").map(x => say(x.trim())))}</bdi></>, ["tags"]],
@@ -411,7 +411,7 @@ export default function Trades() {
         <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
           <div className="relative min-w-40 flex-1 lg:max-w-56">
             <Search aria-hidden className="absolute start-2.5 top-2 h-4 w-4 text-muted-foreground" />
-            <Input aria-label={t("trades.asset")} placeholder={t("trades.searchAsset")} className="h-8 ps-9 text-xs" list="trade-coins" value={filters.asset} onChange={e => updateFilter("asset", e.target.value)} />
+            <Input aria-label={t("trades.asset")} placeholder={t("trades.searchAsset")} className="h-8 pe-2 ps-9 text-xs" list="trade-coins" value={filters.asset} onChange={e => updateFilter("asset", e.target.value)} />
             <datalist id="trade-coins">{overview?.coins.map(c => <option key={c.key} value={c.key}>{say("Trades: {n}", { n: c.n })}</option>)}</datalist>
           </div>
           {/* A phone starts with the search alone; "More" opens every filter. */}
@@ -446,7 +446,7 @@ export default function Trades() {
             <Pick wide label={say("On plan?")} all={say("All trades")} value={filters.plan} onChange={v => updateFilter("plan", v)}
               options={[["yes", say("Yes")], ["no", say("No")], ["none", say("Not marked")]]} />
             <Pick wide label={say("Mood")} all={say("Any mood")} value={filters.mood} onChange={v => updateFilter("mood", v)}
-              options={["focused", "confident", "neutral", "distracted", "anxious"].map(m => [m, say(m[0].toUpperCase() + m.slice(1))] as [string, string])} />
+              options={["focused", "confident", "neutral", "distracted", "anxious"].map(m => [m, t(`dayview.${m}`)] as [string, string])} />
             <Pick wide label={say("Notes")} all={say("All trades")} value={filters.notes} onChange={v => updateFilter("notes", v)}
               options={[["with", say("With a note")], ["without", say("Without a note")]]} />
             <Pick wide label={say("With a tag?")} all={say("All trades")} value={filters.tagged} onChange={v => updateFilter("tagged", v)}
@@ -578,10 +578,10 @@ export default function Trades() {
                   {[20, 50, 100, 250].map(n => <option key={n} value={n}>{n}</option>)}
                 </select>
               </label>
-              <div className="flex items-center gap-1 max-md:[&>button]:px-2">
+              <div className="flex items-center gap-1 max-md:w-full max-md:justify-between max-md:gap-0 max-md:[&>button]:px-1 max-md:[&>button]:text-[13px]">
                 <Button variant="ghost" size="sm" onClick={() => setPage(1)} disabled={page === 1}>{say("First")}</Button>
                 <Button variant="ghost" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>{t("trades.previous")}</Button>
-                <span className="whitespace-nowrap px-2 text-muted-foreground tabular-nums">{page} / {totalPages}</span>
+                <span className="whitespace-nowrap px-2 max-md:px-1 text-muted-foreground tabular-nums">{page} / {totalPages}</span>
                 <Button variant="ghost" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages}>{t("trades.next")}</Button>
                 <Button variant="ghost" size="sm" onClick={() => setPage(totalPages)} disabled={page >= totalPages}>{say("Last")}</Button>
               </div>

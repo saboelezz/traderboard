@@ -2,9 +2,10 @@ import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useSearch } from "wouter";
 import { Check, SlidersHorizontal } from "lucide-react";
+import { LanguageMenu } from "@/components/Languages";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
-import { inExample } from "@/lib/example";
+import { inExample, leaveExample } from "@/lib/example";
 import { getJson } from "@/lib/get-json";
 import { useI18n } from "@/lib/i18n";
 import { say } from "@/lib/say";
@@ -76,14 +77,22 @@ const Sketch = ({ view }: { view: View }) => (
 /** Before the first page: which view to start with. Asked once. */
 export function ChooseView() {
   const set = useSetView(), { dir } = useI18n();
+  // In braces: newer browsers answer scrollTo with a promise, which React would take for something to call when this closes.
+  useEffect(() => { window.scrollTo({ top: 0 }); }, []);
   return (
-    <main dir={dir} className="chess-bg flex min-h-[100dvh] flex-col items-center justify-center gap-7 bg-brand px-4 py-10 text-white">
-      <span className="text-brand-cream"><Logo size={34} /></span>
-      <div className="max-w-xl space-y-2 text-center">
+    <main dir={dir} className="chess-bg flex min-h-[100dvh] flex-col items-center gap-7 bg-brand px-4 pb-10 pt-4 text-white">
+      <header className="dark flex w-full max-w-3xl flex-wrap items-center justify-between gap-x-3 gap-y-2 text-white">
+        <Logo size={34} className="text-brand-cream max-sm:text-[26px]!" />
+        <nav className="flex items-center gap-1 sm:gap-3">
+          <LanguageMenu />
+          {inExample && <Button variant="outline" className="btn-clear min-h-11 px-4" onClick={() => leaveExample()}>{say("Leave the example")}</Button>}
+        </nav>
+      </header>
+      <div className="mt-auto max-w-xl space-y-2 text-center">
         <h1 className="text-3xl font-bold">{say("How much do you want to see?")}</h1>
         <p className="text-balance text-white/85">{say("Both show the same numbers. You can change this in Settings whenever you like.")}</p>
       </div>
-      <div className="grid w-full max-w-3xl gap-5 sm:grid-cols-2">
+      <div className="mb-auto grid w-full max-w-3xl gap-5 sm:grid-cols-2">
         {VIEWS.map(v => (
           <button key={v} type="button" onClick={() => { set(v); window.scrollTo({ top: 0 }); }}
             className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card text-start text-foreground shadow-xl transition hover:-translate-y-0.5 hover:ring-4 hover:ring-white/25 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/70">

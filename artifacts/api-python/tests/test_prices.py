@@ -97,6 +97,8 @@ def test_money_no_exchange_trades(places):
 def test_the_site_offers_what_the_server_can_convert():
     site = (Path(__file__).parents[2] / "trader-behavior/src/lib/currencies.ts").read_text(encoding="utf-8")
     assert sorted(re.findall(r'code: "([A-Z]{3})"', site)) == sorted(currency.CODES)
+    shown = dict(re.findall(r'code: "([A-Z]{3})".*dec: (\d)', site))
+    assert len(shown) == len(currency.CODES) and all(currency.places(code) >= int(decimals) for code, decimals in shown.items())  # never rounded to fewer than it shows
 
 
 def test_gold_by_the_gram_from_another_exchange(places):
