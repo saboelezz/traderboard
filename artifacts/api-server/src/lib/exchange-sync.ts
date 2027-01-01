@@ -147,6 +147,7 @@ export async function runDueSyncs(now = new Date()): Promise<{ checked: number; 
   const retry = new Date(now.getTime() - RETRY_AFTER_MS + 5_000);
   const due = await db.select().from(exchangeLinksTable).where(and(
     notInArray(exchangeLinksTable.status, STOPPED),
+    ne(exchangeLinksTable.exchange, "metatrader"), // it sends by itself (routes/metatrader.ts)
     // While Binance wants a rest, its customers wait and the others go on.
     restLeft("https://api.binance.com/api") ? ne(exchangeLinksTable.exchange, "binance") : undefined,
     or(

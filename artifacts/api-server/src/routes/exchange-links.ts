@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
-import { db, exchangeLinksTable, type ExchangeLink } from "@workspace/db";
+import { db, exchangeLinksTable, type ExchangeLink, type MtAccount } from "@workspace/db";
 import { currentUser } from "../middlewares/requireUser";
 import { requestClock, requestRange } from "../lib/user-time";
 import { ExchangeError, checkKeyAccess, fetchFills } from "../lib/exchange-fills";
@@ -21,6 +21,8 @@ const view = (l: ExchangeLink) => ({
   lastOkAt: l.lastOkAt, lastTryAt: l.lastTryAt, lastAdded: l.lastAdded, createdAt: l.createdAt,
   /** Set while older trades are still being collected. */
   older: olderLeft(l),
+  /** The MetaTrader accounts that send with this code, and when each last did. */
+  accounts: Object.entries(l.history ?? {}).flatMap(([k, a]) => (k.startsWith("mt:") ? [{ login: k.slice(3), at: (a as MtAccount).at }] : [])),
 });
 
 /** GET /api/exchange-links: the customer's connected exchanges, and whether this server can keep keys. */
@@ -119,8 +121,8 @@ router.post("/exchange-links/:id/sync", async (req, res): Promise<void> => {
     eq(exchangeLinksTable.id, Number(req.params.id)), eq(exchangeLinksTable.userId, currentUser(res)),
   ));
   if (!link) { res.status(404).json({ code: "failed" }); return; }
-  if (link.lastTryAt && Date.now() - link.lastTryAt.getTime() < 20_000) {
-    res.json({ link: view(link), added: 0 }); // read moments ago: nothing new to find yet
+  if (link.exchange === "metatrader" || (link.lastTryAt && Date.now() - link.lastTryAt.getTime() < 20_000)) {
+    res.json({ link: view(link), added: 0 }); // read moments ago: nothing new to find yet; and MetaTrader sends by itself
     return;
   }
   const r = await syncLink(link);

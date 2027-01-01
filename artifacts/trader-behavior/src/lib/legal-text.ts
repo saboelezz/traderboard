@@ -31,6 +31,7 @@ export const PRIVACY: Record<Lang, Doc> = {
         "If you ask us to keep your trades up to date, we store the key encrypted until you disconnect, and for such a connection we do not accept a key that can withdraw your money. We also save one balance a day and those money moves: the amount, the date and what the exchange shows about the other side, such as the name or nickname, account number, wallet address and payment method, but never an email address or phone number.",
         "If you prefer a one-time import, we save the trades themselves. The key, your balance and your money moves are not saved.",
         "If you upload a MetaTrader report, we save your account number, your trades, your deposits and withdrawals, and the balance of each day from it, so that your cash flow is complete.",
+        "MetaTrader works without a key. If you put our add-on in your own MetaTrader, it sends us your account number, your trades, your deposits and withdrawals, and your balance, together with a personal code that can do nothing but add these to your account. We never ask for your MetaTrader password. Remove the add-on or disconnect whenever you like, and nothing more is sent.",
       ]],
       ["When you write to us", [
         "Your messages on the Feedback page are always welcome. We keep the message, the page you wrote it from and our answer. The people who run TraderBoard read them together with your name and email address, so that they can help you properly.",
@@ -104,6 +105,7 @@ export const PRIVACY: Record<Lang, Doc> = {
         "وإذا طلبت تحديث صفقاتك تلقائيًا، نحفظ المفتاح مشفّرًا إلى أن تلغي الربط، ولا نقبل لهذا الربط مفتاحًا يسمح بسحب أموالك. ونحفظ كذلك رصيدًا واحدًا لكل يوم، وتلك الحركات المالية: المبلغ والتاريخ وما تعرضه المنصة عن الطرف الآخر، مثل الاسم أو الاسم المستعار ورقم الحساب وعنوان المحفظة وطريقة الدفع، ولا نحفظ أبدًا بريدًا إلكترونيًا أو رقم هاتف.",
         "أما إذا فضّلت الاستيراد لمرة واحدة، فنحفظ الصفقات نفسها، ولا نحفظ المفتاح ولا رصيدك ولا حركاتك المالية.",
         "وإذا رفعت تقرير MetaTrader، حفظنا منه رقم حسابك وصفقاتك وإيداعاتك وسحوباتك ورصيد كل يوم، لتكون تدفقاتك النقدية كاملة.",
+        "أما MetaTrader فلا يحتاج إلى مفتاح. فإذا وضعت إضافتنا في MetaTrader لديك أرسلت إلينا رقم حسابك وصفقاتك وإيداعاتك وسحوباتك ورصيدك، مع رمز شخصي لا يفعل شيئًا سوى إضافة هذه البيانات إلى حسابك. ولا نطلب كلمة مرور MetaTrader أبدًا. ويمكنك إزالة الإضافة أو إلغاء الربط متى شئت، فلا يُرسل بعدها شيء.",
       ]],
       ["عندما تراسلنا", [
         "نرحّب دائمًا برسائلك في صفحة «رأيك». ونحفظ الرسالة، والصفحة التي كتبتها منها، وإجابتنا. ويقرؤها القائمون على TraderBoard مع اسمك وبريدك الإلكتروني، ليتمكنوا من مساعدتك على أفضل وجه.",
@@ -177,6 +179,7 @@ export const PRIVACY: Record<Lang, Doc> = {
         "İşlemlerinizi güncel tutmamızı isterseniz, bağlantıyı kesene kadar anahtarı şifreli olarak saklarız; böyle bir bağlantı için paranızı çekebilen bir anahtarı kabul etmeyiz. Ayrıca günde bir bakiye ile bu para hareketlerini kaydederiz: tutar, tarih ve borsanın karşı taraf hakkında gösterdikleri; örneğin ad veya takma ad, hesap numarası, cüzdan adresi ve ödeme yöntemi, ancak asla e-posta adresi veya telefon numarası değil.",
         "Tek seferlik içe aktarmayı tercih ederseniz yalnızca işlemleri kaydederiz. Anahtar, bakiyeniz ve para hareketleriniz kaydedilmez.",
         "Bir MetaTrader raporu yüklerseniz, nakit akışınız eksiksiz olsun diye rapordaki hesap numaranızı, işlemlerinizi, yatırma ve çekme işlemlerinizi ve her günün bakiyesini kaydederiz.",
+        "MetaTrader anahtarsız çalışır. Eklentimizi kendi MetaTrader'ınıza koyarsanız hesap numaranızı, işlemlerinizi, yatırma ve çekme işlemlerinizi ve bakiyenizi, bunları hesabınıza eklemekten başka bir şey yapamayan kişisel bir kodla birlikte bize gönderir. MetaTrader şifrenizi asla istemeyiz. Eklentiyi dilediğiniz zaman kaldırabilir veya bağlantıyı kesebilirsiniz; bundan sonra hiçbir şey gönderilmez.",
       ]],
       ["Bize yazdığınızda", [
         "Görüşün sayfasından gönderdiğiniz mesajlar bizim için her zaman değerlidir. Mesajı, yazdığınız sayfayı ve yanıtımızı saklarız. TraderBoard'u yönetenler, size gereği gibi yardımcı olabilmek için bunları adınız ve e-posta adresinizle birlikte okur.",
@@ -250,6 +253,7 @@ export const PRIVACY: Record<Lang, Doc> = {
         "Si nos pides mantener tus operaciones al día, guardamos la clave cifrada hasta que desconectes, y para esa conexión no aceptamos una clave que permita retirar tu dinero. También guardamos un saldo por día y esos movimientos de dinero: el importe, la fecha y lo que el exchange muestra de la otra parte, como el nombre o apodo, el número de cuenta, la dirección de la billetera y el método de pago, pero nunca un correo ni un teléfono.",
         "Si prefieres una importación única, guardamos las operaciones. No se guardan la clave, tu saldo ni tus movimientos de dinero.",
         "Si subes un informe de MetaTrader, guardamos de él tu número de cuenta, tus operaciones, tus depósitos y retiradas y el saldo de cada día, para que tu flujo de caja esté completo.",
+        "MetaTrader funciona sin clave. Si pones nuestro complemento en tu propio MetaTrader, nos envía tu número de cuenta, tus operaciones, tus depósitos y retiradas y tu saldo, junto con un código personal que solo sirve para añadir estos datos a tu cuenta. Nunca pedimos tu contraseña de MetaTrader. Quita el complemento o desconecta cuando quieras y no se enviará nada más.",
       ]],
       ["Cuando nos escribes", [
         "Tus mensajes en la página Comentarios son siempre bienvenidos. Guardamos el mensaje, la página desde la que lo escribiste y nuestra respuesta. Quienes gestionan TraderBoard los leen junto con tu nombre y tu correo, para poder ayudarte como mereces.",
@@ -323,6 +327,7 @@ export const PRIVACY: Record<Lang, Doc> = {
         "如果你选择自动更新交易，我们会加密保存密钥，直到你断开连接；对于这类连接，我们不接受可以提取你资金的密钥。我们还会保存每天一次的余额以及上述资金变动：金额、日期和交易所显示的对方信息，例如姓名或昵称、账号、钱包地址和付款方式，但绝不包括电子邮箱或电话号码。",
         "如果你更愿意一次性导入，我们只保存交易本身，不保存密钥、余额和资金变动。",
         "如果你上传 MetaTrader 报告，我们会保存其中的账号、交易、入金和出金以及每天的余额，让你的现金流完整。",
+        "MetaTrader 不需要密钥。如果你把我们的插件放进自己的 MetaTrader，它会向我们发送你的账号、交易、入金和出金以及余额，并附带一个个人代码；这个代码只能把这些数据添加到你的账户，别无他用。我们从不索要你的 MetaTrader 密码。你可以随时移除插件或断开连接，此后不会再发送任何内容。",
       ]],
       ["当你写信给我们时", [
         "我们始终欢迎你在“反馈”页面留言。我们会保存你的消息、你撰写时所在的页面以及我们的回复。为了更好地帮助你，运营 TraderBoard 的人员会连同你的姓名和电子邮箱一起阅读。",
@@ -396,6 +401,7 @@ export const PRIVACY: Record<Lang, Doc> = {
         "Если вы просите обновлять сделки автоматически, мы храним ключ в зашифрованном виде, пока вы не отключите биржу, и не принимаем для такого подключения ключ, который позволяет выводить ваши деньги. Мы также сохраняем один баланс за день и эти движения денег: сумму, дату и то, что биржа показывает о другой стороне, например имя или никнейм, номер счёта, адрес кошелька и способ оплаты, но никогда — адрес почты или номер телефона.",
         "Если вам удобнее разовый импорт, мы сохраняем сами сделки. Ключ, ваш баланс и движения денег не сохраняются.",
         "Если вы загружаете отчёт MetaTrader, мы сохраняем из него номер счёта, сделки, пополнения и выводы, а также баланс на каждый день, чтобы ваш денежный поток был полным.",
+        "MetaTrader работает без ключа. Если вы поставите наше дополнение в свой MetaTrader, оно отправит нам номер счёта, сделки, пополнения и выводы и баланс вместе с личным кодом, который умеет только добавлять эти данные в ваш аккаунт. Мы никогда не просим пароль от MetaTrader. Удалите дополнение или отключитесь, когда захотите, и больше ничего отправляться не будет.",
       ]],
       ["Когда вы пишете нам", [
         "Мы всегда рады вашим сообщениям на странице «Отзывы». Мы храним сообщение, страницу, с которой вы его написали, и наш ответ. Команда TraderBoard читает их вместе с вашим именем и адресом почты, чтобы помочь вам как следует.",
@@ -469,6 +475,7 @@ export const PRIVACY: Record<Lang, Doc> = {
         "거래 자동 업데이트를 선택하면 연결을 끊을 때까지 키를 암호화해 보관하며, 이러한 연결에는 자금을 출금할 수 있는 키를 받지 않습니다. 또한 하루 한 번의 잔고와 위의 자금 이동을 보관합니다. 자금 이동에는 금액, 날짜, 거래소가 보여 주는 상대방 정보(이름이나 닉네임, 계좌 번호, 지갑 주소, 결제 수단 등)가 포함되지만 이메일 주소와 전화번호는 절대 보관하지 않습니다.",
         "일회성 가져오기를 원하시면 거래만 저장합니다. 키, 잔고, 자금 이동은 저장하지 않습니다.",
         "MetaTrader 보고서를 올리시면 현금 흐름이 완전하도록 보고서에 있는 계좌 번호, 거래, 입금과 출금, 날마다의 잔고를 저장합니다.",
+        "MetaTrader는 키 없이 작동합니다. 저희 애드온을 본인의 MetaTrader에 넣으면 계좌 번호, 거래, 입금과 출금, 잔고가 개인 코드와 함께 저희에게 전송됩니다. 이 코드는 해당 데이터를 이용자의 계정에 추가하는 일만 할 수 있습니다. MetaTrader 비밀번호는 절대 요구하지 않습니다. 언제든지 애드온을 제거하거나 연결을 끊으실 수 있으며, 그 뒤에는 아무것도 전송되지 않습니다.",
       ]],
       ["저희에게 글을 남기실 때", [
         "‘의견’ 페이지에 남겨 주시는 메시지는 언제나 환영합니다. 메시지, 작성한 페이지, 저희의 답변을 보관합니다. 제대로 도와드릴 수 있도록 TraderBoard 운영자가 이름, 이메일 주소와 함께 읽습니다.",
@@ -542,6 +549,7 @@ export const PRIVACY: Record<Lang, Doc> = {
         "Si vous nous demandez de garder vos trades à jour, nous conservons la clé chiffrée jusqu’à ce que vous vous déconnectiez, et pour une telle connexion nous n’acceptons pas de clé permettant de retirer votre argent. Nous enregistrons aussi un solde par jour et ces mouvements d’argent : le montant, la date et ce que la plateforme montre de l’autre partie, comme le nom ou le pseudonyme, le numéro de compte, l’adresse du portefeuille et le moyen de paiement, mais jamais une adresse e-mail ni un numéro de téléphone.",
         "Si vous préférez une importation unique, nous enregistrons les trades eux-mêmes. La clé, votre solde et vos mouvements d’argent ne sont pas enregistrés.",
         "Si vous envoyez un rapport MetaTrader, nous en enregistrons votre numéro de compte, vos trades, vos dépôts et retraits et le solde de chaque jour, afin que vos flux d’argent soient complets.",
+        "MetaTrader fonctionne sans clé. Si vous installez notre module dans votre propre MetaTrader, il nous envoie votre numéro de compte, vos trades, vos dépôts et retraits et votre solde, avec un code personnel qui ne peut rien faire d’autre qu’ajouter ces données à votre compte. Nous ne demandons jamais votre mot de passe MetaTrader. Retirez le module ou déconnectez-vous quand vous le souhaitez, et plus rien n’est envoyé.",
       ]],
       ["Quand vous nous écrivez", [
         "Vos messages sur la page Avis sont toujours les bienvenus. Nous conservons le message, la page depuis laquelle vous l’avez écrit et notre réponse. Les personnes qui gèrent TraderBoard les lisent avec votre nom et votre adresse e-mail, afin de pouvoir vous aider comme il se doit.",
@@ -615,6 +623,7 @@ export const PRIVACY: Record<Lang, Doc> = {
         "Se você nos pedir para manter seus trades atualizados, guardamos a chave criptografada até você desconectar e, para essa conexão, não aceitamos uma chave que possa sacar seu dinheiro. Também salvamos um saldo por dia e essas movimentações de dinheiro: o valor, a data e o que a exchange mostra sobre a outra parte, como nome ou apelido, número da conta, endereço da carteira e forma de pagamento, mas nunca um endereço de e-mail ou número de telefone.",
         "Se preferir uma importação única, salvamos os trades em si. A chave, seu saldo e suas movimentações de dinheiro não são salvos.",
         "Se você enviar um relatório do MetaTrader, salvamos dele o número da sua conta, seus trades, seus depósitos e saques e o saldo de cada dia, para que seu fluxo de caixa fique completo.",
+        "O MetaTrader funciona sem chave. Se você colocar nosso complemento no seu próprio MetaTrader, ele nos envia o número da sua conta, seus trades, seus depósitos e saques e seu saldo, junto com um código pessoal que só serve para adicionar esses dados à sua conta. Nunca pedimos sua senha do MetaTrader. Remova o complemento ou desconecte quando quiser, e nada mais será enviado.",
       ]],
       ["Quando você nos escreve", [
         "Suas mensagens na página Feedback são sempre bem-vindas. Guardamos a mensagem, a página de onde você a escreveu e nossa resposta. As pessoas que cuidam do TraderBoard as leem junto com seu nome e endereço de e-mail, para poder ajudar você como se deve.",

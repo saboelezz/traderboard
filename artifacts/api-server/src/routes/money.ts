@@ -1,16 +1,18 @@
 import { Router, type IRouter } from "express";
 import { desc, eq } from "drizzle-orm";
-import { balanceDaysTable, db, exchangeLinksTable } from "@workspace/db";
+import { balanceDaysTable, db, exchangeLinksTable, type MtAccount } from "@workspace/db";
 import { currentUser } from "../middlewares/requireUser";
 import { currentDisplay } from "../lib/display-currency";
 import { dailyRates } from "../lib/fx-rates";
-import { liveBalance } from "../lib/live-balance";
+import { liveBalance, type LiveAccount } from "../lib/live-balance";
 import { accountKey, accountOf } from "../lib/exchange-balance";
 import { STOPPED, syncLink, unpackSecret } from "../lib/exchange-sync";
 import { unlock } from "../lib/secret-box";
 
 const router: IRouter = Router();
 const day = (d: Date) => d.toISOString().slice(0, 10);
+/** MetaTrader tells at least once a minute how it is; after this long it is closed, or offline. */
+const MT_SILENT = 150_000;
 
 /** GET /api/tba/live: what the connected accounts are worth now. Asked every few seconds by an open page. See lib/live-balance.ts. */
 router.get("/tba/live", async (_req, res): Promise<void> => {
@@ -20,7 +22,11 @@ router.get("/tba/live", async (_req, res): Promise<void> => {
   const now = Date.now(), today = day(new Date(now)), currency = currentDisplay();
   let rate: number;
   try { rate = (await dailyRates(currency, today, today))[today]; } catch { res.status(503).json({ error: "Rates for this currency can't be read right now" }); return; }
-  const seen = new Set<string>(), answers = await Promise.all(links.map(async link => {
+  const seen = new Set<string>(), answers: { accounts: LiveAccount[]; ok: boolean }[] = await Promise.all(links.map(async link => {
+    if (link.exchange === "metatrader") {
+      const all = Object.entries(link.history ?? {}).flatMap(([k, a]) => (k.startsWith("mt:") ? [{ login: k.slice(3), ...(a as MtAccount) }] : [])), heard = all.filter(a => now - Date.parse(a.at) < MT_SILENT);
+      return { ok: heard.length === all.length, accounts: heard.map(a => ({ exchange: link.exchange, account: a.login, total: a.equity, coins: [{ coin: "USD", amount: a.equity, usd: a.equity }], unpriced: [], readAt: new Date(a.at) })) };
+    }
     const account = `${link.exchange}:${accountOf(link.exchange, link.market)}`;
     if (seen.has(account)) return { accounts: [], ok: true }; // Bybit and OKX: spot and futures are one account
     seen.add(account);

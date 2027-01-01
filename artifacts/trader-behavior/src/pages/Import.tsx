@@ -28,6 +28,7 @@ import { useDataHealth } from "@/lib/data-health";
 import { exampleKind, inExample } from "@/lib/example";
 import { sizeText } from "@/lib/forex";
 import { MetaTraderSteps } from "@/components/MetaTrader";
+import { MetaTraderLive, MetaTraderSafe } from "@/components/MetaTraderLive";
 import { oneOf, useKept } from "@/lib/use-kept";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
@@ -646,7 +647,7 @@ function WayCard({ k, on, onClick }: { k: Way; on?: boolean; onClick?: () => voi
       <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-lg", on ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}><Icon className="h-5 w-5" /></span>
       <span className="min-w-0 flex-1 space-y-0.5">
         <span className="flex flex-wrap items-center gap-2 font-semibold">{k === "mt" ? <bdi>MetaTrader 4 / 5</bdi> : tx(k === "api" ? "tabApi" : "tabFile")}{k === "api" && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">{say("Easiest")}</span>}</span>
-        <span className="block text-sm text-muted-foreground">{k === "api" ? say("New trades arrive by themselves, with a key that can only read.") : k === "mt" ? say("Upload the report MetaTrader saves for you, in three steps.") : say("You check the trades before anything is saved.")}</span>
+        <span className="block text-sm text-muted-foreground">{k === "api" ? say("New trades arrive by themselves, with a key that can only read.") : k === "mt" ? say("Every trade by itself with a small free add-on, or a report once.") : say("You check the trades before anything is saved.")}</span>
         <span className="block text-xs text-muted-foreground"><bdi>{k === "api" ? CONNECTED.map(e => WAYS[e].name).join(" · ") : k === "mt" ? `${say("Forex")} · ${say("Gold")} · ${say("Indices")}` : `${say("Any exchange")} · ${say("Spreadsheet")}`}</bdi></span>
       </span>
       {onClick && <ChevronDown aria-hidden className={cn("mt-1 h-4 w-4 shrink-0 text-muted-foreground transition-transform", on && "rotate-180")} />}
@@ -660,7 +661,16 @@ function WayCard({ k, on, onClick }: { k: Way; on?: boolean; onClick?: () => voi
 
 /** The form for one way, and beside it how to get what it asks for. */
 function AddForm({ by }: { by: Way }) {
-  const tx = useImportText(), [exchange, setExchange] = useState<Connected>("binance");
+  const tx = useImportText(), [exchange, setExchange] = useState<Connected>("binance"), [report, setReport] = useState(false);
+  if (by === "mt" && !report) return (
+    <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_19rem]">
+      <Panel title={say("Connect your MetaTrader")} note={say("Your trades, open results and balance arrive by themselves.")}><MetaTraderLive onReport={() => setReport(true)} /></Panel>
+      <div className="space-y-3">
+        <Panel title={say("Why it is safe")}><MetaTraderSafe /></Panel>
+        <Panel title={say("Rather not install anything?")} note={say("Send the report MetaTrader saves for you, whenever you like.")}><Button type="button" variant="outline" size="sm" className="gap-2" data-testid="mt-report" onClick={() => setReport(true)}><FileUp className="h-4 w-4" />{say("Send a report")}</Button></Panel>
+      </div>
+    </div>
+  );
   return (
     <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_19rem]">
       <Panel title={by === "api" ? tx("apiTitle") : by === "mt" ? say("Your MetaTrader report") : tx("tabFile")} note={by === "api" ? tx("apiDesc") : by === "mt" ? say("You check the trades before anything is saved.") : undefined}>
@@ -669,6 +679,7 @@ function AddForm({ by }: { by: Way }) {
       {by === "mt" ? (
         <Panel title={say("How to get the report")}>
           <MetaTraderSteps className="text-sm" last={say("Upload that file here.")} />
+          <Button type="button" variant="outline" size="sm" className="mt-4 gap-2" onClick={() => setReport(false)}><Link2 className="h-4 w-4" />{say("Connect it live instead")}</Button>
         </Panel>
       ) : by === "file" ? (
         <Panel title={tx("helpTitle")}>

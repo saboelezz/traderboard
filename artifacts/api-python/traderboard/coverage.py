@@ -156,7 +156,7 @@ def coverage(links: list[dict[str, Any]], stats: list[dict[str, Any]], now: int)
     for exchange in dict.fromkeys(l["exchange"] for l in links):
         own = [l for l in links if l["exchange"] == exchange]
         spot, futures = (next((l for l in own if l["market"] == m), None) for m in ("spot", "futures"))
-        read = {"binance": _binance, "okx": _okx, "kucoin": _kucoin}.get(exchange, _others)
+        read = {"binance": _binance, "okx": _okx, "kucoin": _kucoin, "metatrader": _metatrader}.get(exchange, _others)
         read(own, spot, futures, now, stat, put, trades)
         if not futures and exchange != "metatrader":
             put(exchange, "trades", "futures", "Futures trades", ("usdm", "coinm"), "none", None, says("Futures are not connected."), CONNECT)
@@ -290,6 +290,19 @@ def _others(own: list, spot: dict | None, futures: dict | None, now: int, stat: 
             days, note = (729, says("Bybit shares trades only for the last 2 years.")) if name == "bybit" else \
                 (89, says("{name} shares trades only for the last 3 months.", name=NAMES.get(name, name)))
             trades(link, link["market"], label, what, lambda since=link["created_ms"] - days * DAY_MS, note=note: ("part", since, note, UPLOAD))
+
+
+def _metatrader(own: list, spot: dict | None, futures: dict | None, now: int, stat: Callable, put: Callable, trades: Callable) -> None:
+    """The add-on sends all that MetaTrader lists, first the history and then each change (api-server routes/metatrader.ts)."""
+    accounts = [a for name, a in own[0]["history"].items() if name.startswith("mt:")]
+    if not accounts or not all(a["until"] for a in accounts):
+        state, note = "reading", says("Your trades arrive as soon as the TraderBoard add-on runs in your MetaTrader.")
+    elif any(a["mt"] == 4 for a in accounts):
+        state, note = "full", says("MetaTrader 4 sends the period chosen in its Account History tab. Choose All History there to send every trade.")
+    else:
+        state, note = "full", says("Everything your MetaTrader lists. New trades arrive by themselves while it is open.")
+    put("metatrader", "trades", "futures", "Trades", ("usdm", "coinm"), state, None, note)
+    put("metatrader", "money", "bank", "Deposits and withdrawals", ("bank",), state, None, note)
 
 
 async def read_coverage(pool: Any, user: str, now: int) -> dict[str, Any]:

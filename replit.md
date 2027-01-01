@@ -281,6 +281,11 @@ Every number of the market has at least three sources; when one stops answering,
 - Worth minus balance is what open trades stand at (`balance.py`, `positions.py`). A report that begins with the first deposit starts at 0 in the cash flow (`cash_flow.py`).
 - The forex example is made from a report too (`example-forex.ts`), so it shows what a customer's own report gives.
 
+## MetaTrader, live
+- MetaTrader has no key that can only read, so nothing here connects to it. `public/metatrader/TraderBoard.mq5` runs in the customer's own MetaTrader and sends to `routes/metatrader.ts`; `lib/metatrader-feed.ts` turns it into trades and money moves. The add-on must never get a function that trades.
+- The feed and an uploaded report make the same trades (`mtKey`), so using both adds nothing twice. `trade-store.ts` settles open, half closed and closed parts of one position together.
+- Open results and the balance are MetaTrader's own, kept in the link's history as `mt:<login>` and shown for 150 seconds after the last message.
+
 ## Languages
 - Languages shown (the user's word, 2026-12-31): English, Arabic, Turkish, Spanish, Brazilian Portuguese (`pt`), French, Chinese, Korean. New text gets all of them in the same change. Russian is hidden and does not need new text. To show it again: fill what it lacks, add it to `LANGS` in `src/lib/languages.ts`, and name it in `WhatYouGet.tsx` and `PlanCards.tsx`.
 - A first visit (`firstOf` in `src/lib/languages.ts`): the browser's own language when that is not English, else the main language of the country, else English. The country is that of the device's clock; no other service is asked. The language menu and the Settings buttons have a list of countries, and show the languages of the chosen country first. A saved choice always wins.

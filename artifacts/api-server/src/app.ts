@@ -38,6 +38,7 @@ app.use(CLERK_PROXY_PATH, clerkProxyMiddleware());
 app.use(cors({ origin: false }));
 // Trade files are larger than any other request.
 app.use("/api/trades/import", express.json({ limit: "6mb" }));
+app.use("/api/metatrader/feed", express.json({ limit: "2mb" }));
 app.use(express.json());
 
 // Only the API asks who is signed in. The pages themselves must open even when the sign-in service

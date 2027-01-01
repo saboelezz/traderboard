@@ -153,6 +153,14 @@ Customers can connect Binance or Bybit with a key that can only read. The site c
 
 **Binance futures:** Binance shows futures trades only to keys with "Enable Futures" switched on, and allows that only on keys limited to fixed IP addresses. Customers must therefore enter your server's outgoing addresses when they make the key. `SERVER_IPS` holds them, and the site shows them to customers. Your own server has one fixed address, and its setup fills it in; Render's normal plans have none (step 5). Bybit keys and Binance spot keys don't need this.
 
+## MetaTrader (automatic updates)
+
+Customers put a small add-on in their own MetaTrader. It sends their trades to `POST /api/metatrader/feed` with a personal code from My Data.
+
+- The source is `artifacts/trader-behavior/public/metatrader/TraderBoard.mq5`, one file for both versions. Customers download the compiled files beside it: `TraderBoard.ex5` (MetaEditor of MetaTrader 5) is there; `TraderBoard.ex4` is not yet (save the source as `TraderBoard.mq4`, MetaEditor of MetaTrader 4), so `MetaTraderLive.tsx` leads MetaTrader 4 customers to the report.
+- Compile again after every change of the source, and try it on a demo account.
+- It needs `EXCHANGE_KEYS_SECRET`, like the connected exchanges. No key or password of the customer is stored.
+
 ## Your own server (Hostinger VPS)
 
 For the real launch: the server has a fixed address of its own, so Binance futures can connect, and it never sleeps. `docker-compose.yml` and the folder `server/` run the website, its database and the https certificate together.

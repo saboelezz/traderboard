@@ -13,12 +13,14 @@ export interface ExchangeLinkView {
   lastOkAt: string | null; lastTryAt: string | null; lastAdded: number; createdAt: string;
   /** Set while older trades are still being collected; the percentage only for spot pairs. */
   older: { percent: number | null; waitsUntil?: string; /** OKX: history files, one for each quarter. */ files?: { read: number; total: number } } | null;
+  /** MetaTrader: the accounts that send with this code. */
+  accounts?: { login: string; at: string }[];
 }
 export interface ExchangeLinks { available: boolean; links: ExchangeLinkView[]; /** The address our requests come from, for keys limited to certain addresses. */ address: string | null }
 
 export const LINKS_KEY = ["exchange-links"];
 
-export function useExchangeLinks() {
+export function useExchangeLinks(every = 60_000) {
   return useQuery<ExchangeLinks>({
     queryKey: LINKS_KEY,
     queryFn: async () => {
@@ -26,12 +28,14 @@ export function useExchangeLinks() {
       if (!r.ok) throw new Error(String(r.status));
       return r.json();
     },
-    refetchInterval: 60_000,
+    refetchInterval: every,
     enabled: !inExample, // its trades are invented, nothing is connected
   });
 }
 
-const NAMES: Record<string, string> = { binance: "Binance", bybit: "Bybit", okx: "OKX", bitget: "Bitget", kucoin: "KuCoin" };
+const NAMES: Record<string, string> = { binance: "Binance", bybit: "Bybit", okx: "OKX", bitget: "Bitget", kucoin: "KuCoin", metatrader: "MetaTrader" };
+/** An open MetaTrader is heard at least once a minute. */
+const SILENT_MS = 5 * 60_000;
 const PROBLEMS = ["bad_key", "not_read_only", "reconnect", "needs_futures"];
 
 /** "just now", "5 min ago"… in the customer's language. */
@@ -75,7 +79,7 @@ export function ExchangeLinkRow({ link, address, children }: { link: ExchangeLin
   const stopped = PROBLEMS.includes(link.status);
   const failing = !stopped && link.status !== "ok" && link.status !== "waiting";
   const Icon = stopped || failing ? AlertCircle : link.status === "waiting" ? Clock : CheckCircle2;
-  const market = tx(link.market === "futures" ? "futures" : "spot");
+  const mt = link.exchange === "metatrader", market = tx(link.market === "futures" ? "futures" : "spot");
 
   return (
     <li className="grid gap-x-4 gap-y-3 py-3 sm:grid-cols-[minmax(0,1fr)_12rem_auto] sm:items-center">
@@ -84,10 +88,13 @@ export function ExchangeLinkRow({ link, address, children }: { link: ExchangeLin
           stopped ? "text-destructive" : failing ? "text-amber-500" : link.status === "waiting" ? "text-muted-foreground" : "text-green-500")} />
         <div className="min-w-0 space-y-0.5">
           <p className="font-medium">
-            {NAMES[link.exchange] ?? link.exchange} · {market}
-            <span className="ms-2 text-xs font-normal text-muted-foreground"><bdi dir="ltr" className="font-mono">…{link.keyEnd}</bdi></span>
+            {NAMES[link.exchange] ?? link.exchange}{!mt && <> · {market}</>}
+            <span className="ms-2 text-xs font-normal text-muted-foreground"><bdi dir="ltr" className="font-mono">{mt ? link.accounts?.map(a => a.login).join(" · ") : `…${link.keyEnd}`}</bdi></span>
           </p>
-          {link.status === "waiting" && <p className="text-sm text-muted-foreground">{tx("linkWaiting")}</p>}
+          {link.status === "waiting" && <p className="text-sm text-muted-foreground">{mt ? say("Waiting for the add-on in your MetaTrader.") : tx("linkWaiting")}</p>}
+          {mt && link.status === "ok" && link.lastOkAt && Date.now() - Date.parse(link.lastOkAt) > SILENT_MS && (
+            <p className="text-sm text-muted-foreground">{say("MetaTrader is closed right now. New trades arrive as soon as you open it.")}</p>
+          )}
           {(stopped || failing) && (
             <p className={cn("text-sm", stopped ? "text-destructive" : "text-amber-600 dark:text-amber-400")}>
               {tx(link.status as ImportKey)}{failing && <> {tx("retrySoon")}</>}
@@ -115,16 +122,16 @@ export function ExchangeLinkRow({ link, address, children }: { link: ExchangeLin
           )}
           {link.lastOkAt && (
             <p className="text-xs text-muted-foreground">
-              {tx("linkChecked", { when: ago(link.lastOkAt) })}
+              {mt ? say("Last heard from it: {when}", { when: ago(link.lastOkAt) }) : tx("linkChecked", { when: ago(link.lastOkAt) })}
               {link.lastAdded > 0 && <> · {tx("linkAdded", { n: link.lastAdded })}</>}
             </p>
           )}
         </div>
       </div>
       {children}
-      <div className="flex shrink-0 justify-end gap-2 sm:min-w-40">
+      <div className="flex shrink-0 justify-end gap-2 sm:min-w-60">
         {/* A refused key may have been corrected on the exchange since. */}
-        {(!stopped || link.status === "bad_key") && (
+        {!mt && (!stopped || link.status === "bad_key") && (
           <Button size="sm" variant="outline" className="gap-2" disabled={check.isPending} onClick={() => check.mutate()}>
             {check.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
             {tx(check.isPending ? "linkChecking" : "checkNow")}

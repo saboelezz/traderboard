@@ -1,6 +1,6 @@
 import { pgTable, serial, text, integer, timestamp, uniqueIndex, index, doublePrecision, jsonb } from "drizzle-orm/pg-core";
 
-/** What a customer's MetaTrader account last told us, in dollars. */
+/** What a customer's MetaTrader account last told us (artifacts/api-server/src/routes/metatrader.ts), in dollars. */
 export interface MtAccount {
   at: string;
   /** The broker's server time, in seconds, up to which everything has been sent. 0 while the first history is on its way. */
