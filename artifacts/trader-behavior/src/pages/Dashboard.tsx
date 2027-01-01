@@ -6,6 +6,7 @@ import { LayoutDashboard, LineChart as LineChartIcon, MousePointerClick } from "
 import MoneyBoard, { useBoardAhead } from "@/components/MoneyBoard";
 import CheckIn, { useCheckInAsked, useCheckInData } from "@/components/CheckIn";
 import { LiveWorth, useLive } from "@/components/Balance";
+import { inExample } from "@/lib/example";
 import { useGuide } from "@/lib/guide";
 import { later, Meanwhile } from "@/lib/later";
 import { useI18n } from "@/lib/i18n";
@@ -121,7 +122,8 @@ function Overview() {
 
       {/* ── TAB CONTENT ───────────────────────────────────────────────── */}
 
-      {activeTab === "overview" && <div className="space-y-5"><CheckIn /><LiveWorth /><MoneyBoard /></div>}
+      {/* Whoever looks at an example sees the cards first. */}
+      {activeTab === "overview" && <div className="space-y-5">{!inExample && <CheckIn />}<LiveWorth /><MoneyBoard />{inExample && <CheckIn />}</div>}
 
       {activeTab === "interactive" && <Meanwhile show={<Skeleton className="h-96 rounded-xl" />}><Interactive range={timeRange} onDates={setTimeRange} /></Meanwhile>}
 

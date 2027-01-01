@@ -103,8 +103,8 @@ export default function CheckIn() {
   const ax = useAlertText(), { t } = useI18n();
   const asked = useCheckInAsked(), [, go] = useLocation(), box = useRef<HTMLElement>(null);
   const { data, isPending, save } = useCheckIn();
-  // Before the answers the box is open, unless the customer likes it small (a phone starts that way); after them it is one line, unless it was opened today.
-  const [small, setSmall] = useKept("tb_checkin_small", isPhone(), x => (typeof x === "boolean" ? x : null));
+  // Before the answers the box is open, unless the customer likes it small (a phone and an example start that way, so the cards stand on the first screen); after them it is one line, unless it was opened today.
+  const [small, setSmall] = useKept("tb_checkin_small", isPhone() || inExample, x => (typeof x === "boolean" ? x : null));
   const [opened, setOpened] = useKept<string | null>("tb_checkin_opened", null, aDate);
 
   const date = data?.date, done = !!data?.mood && !!data.sleep;

@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from "react";
-import { Bitcoin, Euro, type LucideIcon } from "lucide-react";
+import { Bitcoin, Euro, Layers, type LucideIcon } from "lucide-react";
 import { SignedOut } from "@/components/SignedOut";
 import { LanguageLinks } from "@/components/Languages";
 import { Logo } from "@/components/Logo";
@@ -20,17 +20,21 @@ const big = "min-h-12 px-7 text-base";
 
 /** Not for someone who joined already and waits for a place. */
 export const Start = ({ className }: { className?: string }) => <SignedOut><Button asChild className={cn(big, className)}><a href={`${base}/sign-up`}>{say("Join the list")}</a></Button></SignedOut>;
-/** Join the list, or walk through one of the two example accounts. Made for the dark parts of the page; `light` for the others. `start`: where the first button does not stand, when it is already above. */
-export const StartOrLook = ({ className, start, light }: { className?: string; start?: string; light?: boolean }) => {
-  const look = cn(big, !light && "btn-clear", "max-sm:px-3 max-[25rem]:gap-1.5 max-[25rem]:px-2 max-[25rem]:text-sm");
-  return (
-    <div className={cn("grid grid-cols-2 gap-3 sm:flex sm:flex-wrap", className)}>
-      <Start className={cn("max-sm:col-span-2", start)} />
-      <Button variant="outline" className={look} onClick={() => enterExample()}><Bitcoin aria-hidden />{say("Crypto example")}</Button>
-      <Button variant="outline" className={look} onClick={() => enterExample("mt")}><Euro aria-hidden />{say("Forex example")}</Button>
-    </div>
-  );
-};
+/** The ways into the example accounts: coins, currencies, or one trader with both. */
+export const Looks = ({ className, last }: { className: string; last?: string }) => (
+  <>
+    <Button variant="outline" className={className} onClick={() => enterExample()}><Bitcoin aria-hidden />{say("Crypto example")}</Button>
+    <Button variant="outline" className={className} onClick={() => enterExample("mt")}><Euro aria-hidden />{say("Forex example")}</Button>
+    <Button variant="outline" className={cn(className, last)} onClick={() => enterExample("both")}><Layers aria-hidden />{say("Both in one")}</Button>
+  </>
+);
+/** Join the list, or walk through one of the examples. Made for the dark parts of the page; `light` for the others. `start`: where the first button does not stand, when it is already above. */
+export const StartOrLook = ({ className, start, light }: { className?: string; start?: string; light?: boolean }) => (
+  <div className={cn("grid grid-cols-2 gap-3 sm:flex sm:flex-wrap", className)}>
+    <Start className={cn("max-sm:col-span-2", start)} />
+    <Looks className={cn(big, !light && "btn-clear", "max-sm:px-3 max-[25rem]:gap-1.5 max-[25rem]:px-2 max-[25rem]:text-sm max-[22rem]:[&_svg]:hidden")} last="max-sm:col-span-2" />
+  </div>
+);
 /** For a visitor who doesn't want to join yet: the newsletter, quietly under the big buttons at the end of a page. Never in a file of its own (lib/later): a blocker that stops a file called "Subscribe" would take the page with it. */
 export const OrNews = ({ className }: { className?: string }) => (canWrite ? <SignedOut><div className={cn("max-w-xl border-t border-white/15 pt-6", className)}><Subscribe quiet /></div></SignedOut> : null);
 export const Heading = ({ children, className }: { children: ReactNode; className?: string }) => <h2 className={cn("max-w-[22ch] text-balance font-name text-4xl font-bold leading-[1.08] sm:text-5xl lg:text-6xl", className)}>{children}</h2>;

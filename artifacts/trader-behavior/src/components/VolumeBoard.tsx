@@ -1,3 +1,4 @@
+import { MARK, type Mark } from "@/lib/moves";
 import { say } from "@/lib/say";
 import { cn } from "@/lib/utils";
 
@@ -17,11 +18,9 @@ const COLUMNS = [
   { open: 7.1, close: 5.2, top: 4, busiest: 5, sold: [31, 45, 38, 33], bought: [80, 87, 81, 47] },
   { open: 5.2, close: 3.3, top: 2, busiest: 3, sold: [39, 44, 31, 27], bought: [78, 109, 76, 47] },
 ];
-export type Mark = "!" | "!!" | "?" | "??";
 /** Column of the board, and the mark its move gets. */
 const MOVES: [number, Mark][] = [[0, "!"], [2, "??"], [4, "??"], [5, "?"], [7, "!!"]];
 const GREEN = "#34C78A", CORAL = "#FF7A70", CREAM = "#F1EDE3", NAVY = "#0F1C37", MUTED = "#C3CEE4";
-export const MARK: Record<Mark, [string, string]> = { "!": [GREEN, NAVY], "!!": [GREEN, NAVY], "??": [CORAL, NAVY], "?": ["#F2B23E", NAVY] };
 const Q = 62, X0 = 62, Y0 = 18;
 const sum = (v: number[]) => v.reduce((a, b) => a + b, 0);
 const BUSIEST = Math.max(...COLUMNS.flatMap(c => c.sold.map((s, i) => s + c.bought[i])));

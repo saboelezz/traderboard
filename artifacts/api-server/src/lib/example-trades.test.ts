@@ -87,7 +87,10 @@ test("the example can be read, never written, and opens nothing else", () => {
   assert.equal(exampleAnswer("1", "GET", "/tba/live"), "yes");
   assert.equal(exampleAnswer("mt", "GET", "/tba/live"), "yes");
   assert.equal(exampleAnswer("mt", "POST", "/tba/live"), "read_only");
-  for (const h of ["2", "toString", "example", ["1", "mt"]]) assert.equal(exampleAnswer(h, "GET", "/data-health"), "no");
+  assert.equal(exampleAnswer("both", "GET", "/tba/live"), "yes");
+  assert.equal(exampleAnswer("both", "POST", "/tba/live"), "read_only");
+  assert.equal(exampleAnswer("both", "GET", "/exchange-links"), "sign_in");
+  for (const h of ["2", "toString", "example", "example-both", ["1", "mt"]]) assert.equal(exampleAnswer(h, "GET", "/data-health"), "no");
   for (const m of ["POST", "PUT", "PATCH", "DELETE", "HEAD"]) assert.equal(exampleAnswer("1", m, "/data-health"), "read_only");
   for (const p of ["/admin/me", "/diagnostics", "/exchange-links", "/account", "/data-healthx"]) assert.equal(exampleAnswer("1", "GET", p), "sign_in");
 });

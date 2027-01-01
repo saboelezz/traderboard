@@ -1,147 +1,131 @@
-import { memo, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
-import { Check, Hourglass, RotateCcw, Star, UserRound, Zap } from "lucide-react";
-import { at, BareBoard, Block, BOARD_BOX, Money, type FigureProps } from "@/components/HabitBoard";
-import { css, hex, LiveCanvas, mix, noMotion, rgb, type Draw } from "@/components/HeroLight";
-import { boardRook, Rook, ROOK, rookBox } from "@/components/Logo";
+import { memo, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { CalendarDays, Dna, Hourglass, Star, Zap } from "lucide-react";
+import { LIFT, TRADES } from "@/components/FeelingSea";
+import { Chip, Chips, clamp, CX, DEEP, DOWN, GOLD, HIGH, PLACES, Told, total, Under, UP, WIDE, type FigureProps } from "@/components/FigureParts";
+import { at, BareBoard, Block, BOARD_BOX, Money } from "@/components/HabitBoard";
+import { css, hex, LiveCanvas, mix, rgb, type Draw } from "@/components/HeroLight";
+import { Rook, ROOK } from "@/components/Logo";
 import { Slider } from "@/components/ui/slider";
-import { MARK, MoveMark, type Mark } from "@/components/VolumeBoard";
-import { say } from "@/lib/say";
+import { noMotion } from "@/lib/motion";
+import { MARK, MARK_MOOD, WEEK } from "@/lib/moves";
+import { say, when } from "@/lib/say";
 import { cn } from "@/lib/utils";
 
-/** The living figures beside the feelings board on the landing page: the accounts, the costs, the hours, the review, the calm and the trader. Every number in them is invented. */
-const [, , WIDE, HIGH] = BOARD_BOX.split(" ").map(Number);
-const clamp = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v));
-const SLIDE = "py-2 [&>span:first-child]:bg-white/25 [&>span:first-child>span]:bg-brand-cream";
-const Under = ({ children }: { children: ReactNode }) => <figcaption className="mt-2 space-y-3">{children}</figcaption>;
-const Told = ({ children }: { children: ReactNode }) => <p aria-live="polite" className="min-h-12 text-balance text-center leading-relaxed text-white/90">{children}</p>;
-const Chip = ({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) => (
-  <button type="button" aria-pressed={on} onClick={onClick} className={cn("inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white [&_svg]:h-4 [&_svg]:w-4", on ? "border-brand-cream bg-brand-cream text-brand" : "border-white/25 text-white hover:border-white/60")}>{children}</button>
-);
-
-/** Follows `to` smoothly instead of jumping there. `speed`: how eager it is. `round`: the number that is the same as 0 again, like 24 on a clock. */
-function useGlide(to: number, speed: number, round?: number) {
-  const [now, setNow] = useState(to), value = useRef(to);
-  useEffect(() => {
-    if (noMotion()) { value.current = to; setNow(to); return; }
-    let frame = 0, before = performance.now();
-    const goal = round ? to + Math.round((value.current - to) / round) * round : to;
-    const tick = (t: number) => {
-      value.current += (goal - value.current) * (1 - Math.exp(-(t - before) / 1000 * speed)); before = t;
-      const done = Math.abs(goal - value.current) < 0.002;
-      if (done) value.current = goal;
-      setNow(value.current);
-      if (!done) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [to, speed, round]);
-  return now;
-}
-
-/** The rook's picture, for the drawings that move all the time. */
-const rookPicture = Object.assign(new Image(), { src: boardRook }), ROOK_BOX = rookBox(0, 0, 84);
-const LIGHT_SQUARE = rgb("#4c6dae"), DARK_SQUARE = rgb("#28427c"), DEEP = rgb("#091127");
-/** One square of the board as a block: the back corner of its top at x, y, and its sides `down` long. */
-function paintBlock(ctx: CanvasRenderingContext2D, x: number, y: number, down: number, face: ReturnType<typeof rgb>) {
-  const side = (to: number, dark: number) => { ctx.fillStyle = css(mix(face, DEEP, dark)); ctx.beginPath(); ctx.moveTo(x + to, y + 21); ctx.lineTo(x, y + 42); ctx.lineTo(x, y + 42 + down); ctx.lineTo(x + to, y + 21 + down); ctx.fill(); };
-  side(-42, 0.45); side(42, 0.64);
-  ctx.fillStyle = css(face); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 42, y + 21); ctx.lineTo(x, y + 42); ctx.lineTo(x - 42, y + 21); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = "rgb(255 255 255 / .1)"; ctx.lineWidth = 0.8; ctx.stroke();
-}
-/** The rook standing with its foot at x, y. */
-function paintRook(ctx: CanvasRenderingContext2D, x: number, y: number, tilt = 0) {
-  ctx.save(); ctx.translate(x, y); ctx.rotate(tilt);
-  if (rookPicture.naturalWidth) ctx.drawImage(rookPicture, ROOK_BOX.x, ROOK_BOX.y, ROOK_BOX.width, ROOK_BOX.height);
-  ctx.restore();
-}
+/** The living figures that follow the first one (FeelingSea.tsx) on the landing page: the numbers, the DNA, the accounts and the hours. They are a file of their own, which comes while the first one plays (Hero.tsx). The trades in them are invented, and every amount is added up from them. */
 
 /* ── THE ACCOUNTS ── trades from everywhere fall onto one board. */
-const PLACES = ["Binance", "Bybit", "OKX", "KuCoin", "Bitget", "MetaTrader"] as const;
 /** Which place each of the 64 trades came from, mixed as they are in a real month, and how high it stands. */
 const CAME = Array.from({ length: 64 }, (_, i) => ({ from: Math.floor(Math.abs(Math.sin(i * 12.99 + 4) * 437.58) % 1 * 6), h: 16 + (i * 37 % 11) * 5.4 }));
 const PLACE_MOOD = ["#3f6fc4", "#3b7fc9", "#3a8fc4", "#389cba", "#36a3ac", "#34a89e"];
-
-export function AccountsBoard({ on, play, drawn, onMood }: FigureProps) {
+export function AccountsBoard({ on, live, play, onMood }: FigureProps) {
   const [here, setHere] = useState<number[]>([0, 5]);
   useEffect(() => { if (on) onMood(here.length ? PLACE_MOOD[here.length - 1] : "#4a4f8c"); }, [on, here, onMood]);
   useEffect(() => {
     if (!on || !play) return;
     let i = 0; setHere([]);
-    const next = setInterval(() => { if (i < PLACES.length) { const n = i++; setHere(h => [...h, n]); } }, 1050);
+    const next = setInterval(() => { if (i < PLACES.length) { const n = i++; setHere(h => [...h, n]); } }, 1200);
     return () => clearInterval(next);
   }, [on, play]);
   const n = CAME.filter(t => here.includes(t.from)).length;
   return (
     <figure className="min-w-0">
       <svg viewBox={BOARD_BOX} role="img" aria-label={say("A chessboard where trades from six places stand together, each place in its own color.")} className="habit-board block h-auto w-full overflow-visible">
-        {drawn && <BareBoard />}
-        {drawn && CAME.map((t, i) => {
-          const [x, y] = at(i % 8, i >> 3), landed = on && here.includes(t.from);
+        <BareBoard />
+        {CAME.map((t, i) => {
+          const [x, y] = at(i % 8, i >> 3), landed = live && here.includes(t.from);
           return <g key={i} className={`ac-trade ac-${t.from}`} data-away={!landed || undefined} style={{ transitionDelay: `${(i % 8 + (i >> 3)) * 28}ms` }}><Block x={x} y={y + 21} a={24} h={t.h} tone="gold" /></g>;
         })}
       </svg>
       <Under>
-        <div role="group" aria-label={say("Press a place to bring its trades.")} className="flex flex-wrap justify-center gap-2">
+        <Chips label={say("Press a place to bring its trades.")}>
           {PLACES.map((name, i) => <Chip key={name} on={here.includes(i)} onClick={() => setHere(h => h.includes(i) ? h.filter(x => x !== i) : [...h, i])}><span aria-hidden className={`ac-dot ac-${i}`} />{name}</Chip>)}
-        </div>
+        </Chips>
         <Told><b className="text-white">{say("Example trades on your board: {n}", { n })}.</b> {say("Press a place to bring its trades.")}</Told>
       </Under>
     </figure>
   );
 }
 
-/* ── THE REVIEW ── the week's market as a landscape. Your rook walks over it, and every trade gets its mark. */
-export const WEEK: [Mark, string, string, string][] = [
-  ["!", "Followed the plan", "Good move", "Calm. You waited for your price and kept to your limit."],
-  ["??", "Bought the top in excitement", "Blunder", "Excitement. The price had just jumped, and you jumped after it."],
-  ["??", "Doubled the size after a loss", "Blunder", "Revenge. You wanted the money back at once."],
-  ["?", "Sold the bottom in fear", "Lesson", "Fear. Your plan still had room, and you left early."],
-  ["!!", "Waited, then kept the plan", "Best move", "Patience. The same feeling came back, and you let it pass."],
+/* ── THE NUMBERS ── an example month. First the cards of the dashboard, filled day by day. Then the card of the month opens: its days are the calendar, and the same tiles stand as the weekdays and as the balance from day to day. A day with a mark opens its line of the review. */
+/** What stays of each day after all costs, four weeks from Sunday to Saturday. 0 is a day without trades. And the days of the five moves above. */
+const DAYS = [0, 60, 145, -50, 80, 40, 0, -35, 45, 90, -130, -190, 55, 0, 0, -40, 70, -85, 110, 65, -45, 0, 85, 120, 210, 65, -30, 50].map(net => ({ net })), MOVED = [2, 10, 11, 17, 24];
+const COL = 100 / 7, LINE = 60, GROUND = 95, WEEKDAYS = Array.from({ length: 7 }, (_, d) => DAYS.filter((_, i) => i % 7 === d)), BEST = WEEKDAYS.reduce((a, b) => total(b) > total(a) ? b : a);
+const won = (days: typeof DAYS) => days.filter(d => d.net > 0);
+/** The small cards beside the month, by how many of its days are over. */
+const CARDS: [string, (days: number) => number][] = [["Today", d => total(DAYS.slice(Math.max(d - 1, 0), d))], ["Yesterday", d => total(DAYS.slice(Math.max(d - 2, 0), Math.max(d - 1, 0)))], ["Last 7 days", d => total(DAYS.slice(Math.max(d - 7, 0), d))]];
+/** Three signs of our own: as icons from the collection each would be one more file to load. */
+const Sign = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
+const inMonth = (i: number) => [i % 7 * COL + 0.6, Math.floor(i / 7) * 25 + 1.5, COL - 1.2, 22];
+/** The four ways to stand, and where each day has its place: from the left, from the top, how wide and how high, in hundredths. */
+const VIEWS: { icon: ReactNode; name: string; mood: string; place: (i: number, net: number) => number[] }[] = [
+  { icon: <Sign d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z" />, name: "Dashboard", mood: "#3a8fc4", place: inMonth },
+  { icon: <CalendarDays aria-hidden />, name: "Calendar", mood: "#3f6fc4", place: inMonth },
+  // Gains stand on the line, losses hang from it.
+  { icon: <Sign d="M5 20v-6M12 20V4M19 20v-9" />, name: "Weekdays", mood: "#7d55cf", place: (i, net) => { const tall = Math.abs(net) * 0.115, before = Math.abs(total(DAYS.filter((d, j) => j < i && j % 7 === i % 7 && d.net * net > 0))) * 0.115; return [i % 7 * COL + 2, net < 0 ? LINE + before : LINE - before - tall, COL - 4, Math.max(tall - 0.7, 0)]; } },
+  // Each day begins where the one before ended.
+  { icon: <Sign d="M3 17l6-6 4 4 8-9M15 6h6v6" />, name: "Balance", mood: "#1f9a7c", place: (i, net) => [i * 100 / 28 + 0.3, GROUND - Math.max(total(DAYS.slice(0, i)), total(DAYS.slice(0, i + 1))) * 0.12, 100 / 28 - 0.6, Math.max(Math.abs(net) * 0.12, 0.8)] },
 ];
-/** The column of the board where each of them was made, and how high the price stood in every column. */
-const MADE = [0, 3, 4, 5, 7], PRICE = [22, 40, 72, 96, 58, 8, 34, 68];
-const WALK = 4;
-export const MARK_MOOD: Record<Mark, string> = { "!": "#2f8fb8", "??": "#c9404c", "?": "#f0682c", "!!": "#1f9a7c" };
-const priceAt = (c: number) => { const i = clamp(Math.floor(c), 0, 6), k = c - i; return PRICE[i] + (PRICE[i + 1] - PRICE[i]) * k * k * (3 - 2 * k); };
+type Look = readonly [view: number, move: number];
+/** What it shows by itself once the month is full, by tenths of a second: a view, and the move whose line is read. */
+const TURNS: Record<number, Look> = { 40: [1, -1], 55: [1, 1], 80: [1, 4], 105: [2, -1], 130: [3, -1] };
 
-export function MarketWalk({ on, play, onMood }: FigureProps) {
-  const [move, setMove] = useState(0), [mark, what, verdict, why] = WEEK[move];
-  useEffect(() => { if (on) onMood(MARK_MOOD[mark]); }, [on, mark, onMood]);
+/** The month in one of its views. */
+function Month({ look: [view, move], days, show, away }: { look: Look; days: number; show: (look: Look) => void; away?: boolean }) {
+  const done = DAYS.slice(0, days), rtl = document.dir === "rtl", shownAt = (v: number) => ({ opacity: +(view === v) });
+  return (
+    <div className="nm" data-view={view} data-away={away || undefined} inert={away}>
+      <div aria-hidden={view > 0} className="nm-cards">{CARDS.map(([name, of]) => <p key={name}><b>{say(name)}</b><span>{of(days) ? <Money n={of(days)} /> : "–"}</span></p>)}</div>
+      <div className="nm-page">
+        <b aria-hidden={view > 0} className="nm-head">{say("This month")}</b>
+        <dl>
+          {([["Result", <Money n={total(done)} />], ["Winning days", <bdi dir="ltr">{won(done).length}/{done.filter(d => d.net).length}</bdi>], ["Best day", <Money n={Math.max(0, ...done.map(d => d.net))} />]] as const).map(([name, n]) => <div key={name}><dt>{say(name)}</dt><dd>{n}</dd></div>)}
+        </dl>
+        <div aria-hidden className="nm-names">{WEEKDAYS.map((d, i) => <span key={i} className={cn(view === 2 && d === BEST && "text-[#efdfba]")}>{when(new Date(2023, 0, 1 + i), { weekday: "short" })}</span>)}</div>
+        <div className="nm-days">
+          <span className="nm-line" style={{ top: `${view < 3 ? LINE : GROUND}%` }} />
+          {DAYS.map(({ net }, i) => {
+            const note = MOVED.indexOf(i), [x, y, w, h] = VIEWS[view].place(i, net);
+            const look = { className: "nm-day", "data-net": Math.sign(net), "data-away": (noMotion() && i >= days) || undefined, style: { insetInlineStart: `${view > 2 && rtl ? 100 - x - w : x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%`, "--k": `${view > 1 ? 100 : 45 + Math.abs(net) / 210 * 55}%`, "--i": i } as CSSProperties };
+            const inside = <><small>{i + 1}</small>{net !== 0 && <bdi dir="ltr">{net < 0 && "−"}$&nbsp;{Math.abs(net)}</bdi>}{note >= 0 && <i style={{ background: MARK[WEEK[note][0]][0], color: MARK[WEEK[note][0]][1] }}>{WEEK[note][0]}</i>}</>;
+            return note < 0 ? <div key={i} {...look}>{inside}</div> : <button key={i} type="button" aria-label={`${i + 1}: ${say(WEEK[note][1])}`} aria-pressed={note === move} onClick={() => show([view || 1, note])} {...look}>{inside}</button>;
+          })}
+          {WEEKDAYS.map((d, i) => <b key={i} aria-hidden style={{ ...shownAt(2), insetInlineStart: `${i * COL}%`, width: `${COL}%`, top: `${LINE - total(won(d)) * 0.115 - 9}%` }}><Money n={total(d)} /></b>)}
+          <b aria-hidden style={{ ...shownAt(3), right: 0, top: "3%" }}><Money n={total(DAYS)} /></b>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function MonthNumbers({ on, live, play, onMood }: FigureProps) {
+  const [days, setDays] = useState(DAYS.length), [look, show] = useState<Look>([0, -1]), [view, move] = look;
+  useEffect(() => { if (on) onMood(move < 0 ? VIEWS[view].mood : MARK_MOOD[WEEK[move][0]]); }, [on, view, move, onMood]);
   useEffect(() => {
     if (!on || !play) return;
-    setMove(0);
-    const next = setInterval(() => setMove(m => (m + 1) % WEEK.length), 2500);
-    return () => clearInterval(next);
+    let tick = 0; setDays(0); show([0, -1]);
+    // The sums count up as soon as the squares have arrived that the days are made of. Without motion the days come one after the other.
+    const next = setInterval(() => { tick++; setDays(clamp(noMotion() ? tick : (tick - 9) * 2, 0, DAYS.length)); if (TURNS[tick]) show(TURNS[tick]); }, 100);
+    return () => { clearInterval(next); setDays(DAYS.length); };
   }, [on, play]);
-  const spot = useRef({ c: 0, rise: 0 });
-  useEffect(() => { if (!on) spot.current.rise = 0; }, [on]);
-  const draw: Draw = (ctx, _, __, t, step) => {
-    const q = spot.current;
-    q.c += (MADE[move] - q.c) * (1 - Math.exp(-step * 4.5)); q.rise += (1 - q.rise) * (1 - Math.exp(-step * 3.5));
-    const land = (c: number, r: number) => (priceAt(c) + Math.sin(r * 1.1 + c * 0.7 + (step < 1 ? t * 0.9 : 0)) * 5 * Math.min(Math.abs(r - WALK), 1)) * q.rise;
-    for (const [c, r] of SEA) {
-      const [x, y] = at(c, r), h = land(c, r), stop = r === WALK ? MADE.indexOf(c) : -1, near = clamp(1 - Math.abs(c - q.c), 0, 1);
-      const face = mix((c + r) % 2 ? DARK_SQUARE : LIGHT_SQUARE, [255, 255, 255], h / 900);
-      paintBlock(ctx, x, y - 10 - h, 32 + h, stop >= 0 ? mix(face, rgb(MARK[WEEK[stop][0]][0]), 0.35 + near * 0.65) : face);
-    }
-    const foot = (c: number) => { const [x, y] = at(c, WALK); return [x, y + 21 - 10 - priceAt(c) * q.rise] as const; }, [x, y] = foot(q.c);
-    paintRook(ctx, x, y);
-    WEEK.forEach(([m], i) => {
-      const mine = i === move, [bx, by] = foot(MADE[i]), big = mine ? 25 : 16, up = mine ? 147 : 30, [fill, ink] = MARK[m];
-      if (!mine && Math.abs(MADE[i] - q.c) < 0.8) return;
-      ctx.fillStyle = fill; ctx.strokeStyle = "#fff"; ctx.lineWidth = big / 7; ctx.beginPath(); ctx.arc(bx, by - up, big, 0, 7); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = ink; ctx.font = `700 ${big * 1.12}px "Open Sans", sans-serif`; ctx.textAlign = "center"; ctx.fillText(m, bx, by - up + big * 0.38);
-    });
-  };
+  // Once it is out of sight it goes back to its first view.
+  useEffect(() => { if (!live) show([0, -1]); }, [live]);
   return (
     <figure className="min-w-0">
-      <LiveCanvas on={on} box={[WIDE, HIGH]} draw={draw} dir="ltr" role="img" aria-label={say("A week of the market as a landscape on a chessboard. Your rook walks over it, and each trade carries a mark.")} className="habit-board block w-full cursor-pointer touch-pan-y" style={{ aspectRatio: `${WIDE} / ${HIGH}` }}
-        onClick={e => { const b = e.currentTarget.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * WIDE, far = MADE.map(c => Math.abs(at(c, WALK)[0] - x)); setMove(far.indexOf(Math.min(...far))); }} />
+      {/* Without motion the days don't travel: all four views stand here, and one fades into the next. */}
+      <div role="group" aria-label={say("An example month, every day added up.")} className="grid">
+        {noMotion() ? VIEWS.map((_, v) => <Month key={v} look={[v, v === view ? move : -1]} away={v !== view} {...{ days, show }} />) : <Month {...{ look, days, show }} />}
+      </div>
       <Under>
-        <div dir="ltr" role="group" aria-label={say("Press a mark to see the move.")} className="flex justify-center gap-2">
-          {WEEK.map(([m, name], i) => <button key={name} type="button" aria-label={say(name)} aria-pressed={i === move} onClick={() => setMove(i)} className={cn("inline-flex h-12 w-12 items-center justify-center rounded-full border-2 transition-[border-color,opacity] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white", i === move ? "border-brand-cream" : "border-transparent opacity-70 hover:opacity-100")}><MoveMark mark={m} /></button>)}
-        </div>
-        <Told><b className="text-white">{say(what)}. {say(verdict)}.</b> {say(why)}</Told>
+        <Chips label={say("What your trades can show")}>
+          {VIEWS.map(({ icon, name }, i) => <Chip key={name} on={i === view} onClick={() => show([i, -1])}>{icon}{say(name)}</Chip>)}
+        </Chips>
+        <Told at={look.join()}>
+          {move >= 0 ? <><b className="text-white">{say(WEEK[move][1])}. {say(WEEK[move][2])}.</b> {say(WEEK[move][3])}</>
+            : view === 0 ? <><b className="text-white">{say("Your dashboard: each period on its own card.")}</b> {say("An example month, every day added up.")}</>
+            : view === 1 ? <><b className="text-white">{say("Your calendar: each day with its result.")}</b> {say("Press a mark to see the move.")}</>
+            : view === 2 ? <><b className="text-white">{say("Your best weekday: {day}", { day: when(new Date(2023, 0, 1 + WEEKDAYS.indexOf(BEST)), { weekday: "long" }) })}</b> <Money n={total(BEST)} /></>
+            : <><b className="text-white">{say("This is what stays with you.")}</b> {say("Fees and funding are already taken off.")}</>}
+        </Told>
       </Under>
     </figure>
   );
@@ -151,33 +135,41 @@ export function MarketWalk({ on, play, onMood }: FigureProps) {
 const HOURS = [-160, -120, -70, 0, 0, 0, 20, 45, 90, 160, 210, 140, 60, 40, 85, 130, 110, 45, -20, 35, -60, -95, -150, -230];
 const SKY: [number, string][] = [[0, "#3a3f9e"], [4, "#4a4aa8"], [6, "#d9786a"], [9, "#4a90d9"], [14, "#3f93c4"], [17, "#e0a24a"], [19, "#d8684f"], [21, "#6a4fb5"], [24, "#3a3f9e"]];
 const skyAt = (h: number) => { const i = SKY.findIndex(([x]) => x > h), [a, from] = SKY[i - 1], [b, to] = SKY[i]; return hex(mix(rgb(from), rgb(to), (h - a) / (b - a))); };
-const CX = WIDE / 2, CY = 296, RING = 262;
+const CY = 296, RING = 262;
 /** Where an hour stands, `far` from the middle: midnight at the back, noon in front. */
 const onDial = (hour: number, far: number) => { const a = hour / 24 * 2 * Math.PI; return [CX + Math.sin(a) * far, CY - Math.cos(a) * far / 2] as const; };
 const DIAL_ORDER = HOURS.map((_, h) => h).sort((a, b) => onDial(a, 1)[1] - onDial(b, 1)[1]);
 const clockAt = (h: number) => `${String(h).padStart(2, "0")}:00`;
-
 const DialTowers = memo(function DialTowers({ hour, up, front }: { hour: number; up: boolean; front: boolean }) {
   return DIAL_ORDER.filter(h => onDial(h, 1)[1] > CY === front).map(h => {
-    const [x, y] = onDial(h, RING), v = HOURS[h];
-    return <g key={h}><Block x={x} y={y} a={h === hour ? 24 : 16} h={up ? 5 + Math.abs(v) / 230 * 104 : 1} turn={h / 2} tone={v < 0 ? "down" : v > 0 ? "up" : "gold"} />{h === hour && <text x={x} y={y - (up ? 5 + Math.abs(v) / 230 * 104 : 1) - 24} textAnchor="middle" className="fill-white text-[26px] font-bold tabular-nums">{clockAt(h)}</text>}</g>;
+    const [x, y] = onDial(h, RING), v = HOURS[h], tall = up ? 5 + Math.abs(v) / 230 * 104 : 1;
+    return <g key={h} className={cn("hd-hour", h === hour && "hd-now")} style={{ transformOrigin: `${x}px ${y}px` }}><Block x={x} y={y} a={16} h={tall} turn={h / 2} tone={v < 0 ? "down" : v > 0 ? "up" : "gold"} /><text x={x} y={y - tall - 24} textAnchor="middle" className="fill-white text-[26px] font-bold tabular-nums">{clockAt(h)}</text></g>;
   });
 });
 
-export function HoursDial({ on, play, drawn, onMood }: FigureProps) {
-  const [hour, setHour] = useState(9), svg = useRef<SVGSVGElement>(null), held = useRef(false);
+export function HoursDial({ on, live, play, onMood }: FigureProps) {
+  // The hand goes round by itself, or to the hour that someone chose.
+  const [real, setReal] = useState(9), [aim, setAim] = useState<number | null>(null), hand = useRef(9), svg = useRef<SVGSVGElement>(null), held = useRef(false), hour = Math.round(real) % 24;
+  useEffect(() => { if (on && play) { setAim(null); hand.current = 8; } }, [on, play]);
   useEffect(() => {
-    if (!on || !play) return;
-    setHour(8);
-    const next = setInterval(() => setHour(h => (h + 1) % 24), 620);
-    return () => clearInterval(next);
-  }, [on, play]);
-  const glide = useGlide(hour, 7, 24), real = ((glide % 24) + 24) % 24;
+    if (!live || (aim === null && !play)) return;
+    let frame = 0, before = performance.now();
+    const quiet = noMotion();
+    const tick = (now: number) => {
+      const step = Math.min((now - before) / 1000, 0.05); before = now;
+      const left = aim === null ? 99 : (aim - hand.current + 36) % 24 - 12, done = Math.abs(left) < 0.01;
+      hand.current = done ? aim! : (hand.current + (aim === null ? step * (quiet ? 0.8 : 1.5) : left * (1 - Math.exp(-step * (quiet ? 4 : 7)))) + 24) % 24;
+      setReal(hand.current);
+      if (!done) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [live, play, aim]);
   useEffect(() => { if (on) onMood(skyAt(real)); }, [on, real, onMood]);
 
   const reach = (e: PointerEvent) => {
     const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.current!.getScreenCTM()!.inverse());
-    setHour(Math.round(((Math.atan2(p.x - CX, (CY - p.y) * 2) / (2 * Math.PI)) * 24 + 24) % 24) % 24);
+    setAim(Math.round(((Math.atan2(p.x - CX, (CY - p.y) * 2) / (2 * Math.PI)) * 24 + 24) % 24) % 24);
   };
   const a = real / 24 * 2 * Math.PI, gx = Math.sin(a), gy = -Math.cos(a), day = clamp((Math.cos((real - 12.5) / 24 * 2 * Math.PI) + 0.35) * 1.4, 0, 1);
   const [lx, ly] = onDial(real + 12, 318), light = { x: lx, y: ly - 46 };
@@ -185,7 +177,7 @@ export function HoursDial({ on, play, drawn, onMood }: FigureProps) {
   const line = hour >= 5 && hour < 12 ? say("A fresh mind sees the board clearly.") : hour >= 12 && hour < 18 ? say("Steady, and close to your plan.") : hour >= 18 && hour < 22 ? say("A long day. Time to slow down.") : say("Tired trades. Sleep is the better move.");
   return (
     <figure className="min-w-0">
-      <svg ref={svg} viewBox={BOARD_BOX} direction="ltr" role="img" aria-label={say("A clock of 24 towers, one for each hour of the day. Green towers are gains, red towers are losses.")} className="habit-board block h-auto w-full cursor-grab overflow-visible touch-pan-y select-none active:cursor-grabbing"
+      <svg ref={svg} viewBox={BOARD_BOX} direction="ltr" role="img" aria-label={say("A clock of 24 towers, one for each hour of the day. Green towers are gains, red towers are losses.")} className="habit-board block h-auto w-full cursor-grab overflow-visible touch-pan-y select-none active:cursor-grabbing" style={{ "--hb-wait": ".8s" } as CSSProperties}
         onPointerDown={e => { held.current = true; e.currentTarget.setPointerCapture(e.pointerId); reach(e); }} onPointerMove={e => { if (held.current) reach(e); }} onPointerUp={() => { held.current = false; }} onPointerCancel={() => { held.current = false; }}>
         <defs>
           <radialGradient id="hd-disc" cx="50%" cy="42%" r="62%"><stop offset="0" stopColor="#4c6dae" /><stop offset="1" stopColor="#22396b" /></radialGradient>
@@ -195,22 +187,22 @@ export function HoursDial({ on, play, drawn, onMood }: FigureProps) {
         <path d={`M${CX - 300} ${CY}a300 150 0 0 0 600 0v16a300 150 0 0 1 -600 0z`} className="hb-slab" />
         <ellipse cx={CX} cy={CY} rx="300" ry="150" fill="url(#hd-disc)" /><ellipse cx={CX} cy={CY} rx="300" ry="150" className="hb-rim" />
         <ellipse cx={CX} cy={CY} rx="222" ry="111" fill="none" stroke="#fff" strokeOpacity=".16" />
-        {[0, 6, 12, 18].map(h => { const [x, y] = onDial(h, 176); return Math.min(Math.abs(h - hour), 24 - Math.abs(h - hour)) > 3 && <text key={h} x={x} y={y + (h === 12 ? -12 : 8)} textAnchor="middle" className="fill-white/75 text-[22px] font-bold tabular-nums">{h}</text>; })}
-        {drawn && <DialTowers hour={hour} up={on} front={false} />}
+        {[0, 6, 12, 18].map(h => { const [x, y] = onDial(h, 176); return <text key={h} x={x} y={y + (h === 12 ? -12 : 8)} textAnchor="middle" opacity={clamp(Math.min(Math.abs(h - real), 24 - Math.abs(h - real)) - 2.5, 0, 0.75)} className="fill-white text-[22px] font-bold tabular-nums">{h}</text>; })}
+        <DialTowers hour={hour} up={live} front={false} />
         <path d={ROOK} fill="#050a18" opacity={0.3 + day * 0.32} transform={`matrix(${-gy * k} ${gx * k / 2} ${-gx * k * long} ${-gy * k * long / 2} ${CX + gy * k * 16 + gx * k * long * 26.45} ${CY - gx * k * 8 + gy * k * long * 13.225})`} />
         {ly < CY && <Light {...light} day={day} />}
         {/* The light walks round it: over the rook lit from the left lies the same rook lit from the right. */}
         <Rook bare x={CX} y={CY} width={82} /><g transform={`matrix(-1 0 0 1 ${2 * CX} 0)`} opacity={clamp(0.5 + (lx - CX) / 360, 0, 1)}><Rook bare x={CX} y={CY} width={82} /></g>
-        {drawn && <DialTowers hour={hour} up={on} front />}
+        <DialTowers hour={hour} up={live} front />
         {ly >= CY && <Light {...light} day={day} />}
       </svg>
       <Under>
         <div dir="ltr" className="mx-auto flex max-w-lg items-center gap-4">
-          <bdi className="w-16 font-name text-2xl font-bold tabular-nums">{clockAt(hour)}</bdi>
-          <Slider label={say("Hour of the day")} valueText={clockAt(hour)} className={SLIDE} min={0} max={23} step={1} value={[hour]} onValueChange={([h]) => setHour(h)} />
-          <span className="w-16 text-end text-lg">{v ? <Money n={v} /> : "–"}</span>
+          <bdi className="min-w-16 whitespace-nowrap font-name text-2xl font-bold tabular-nums">{clockAt(hour)}</bdi>
+          <Slider label={say("Hour of the day")} valueText={clockAt(hour)} className="py-2 [&>span:first-child]:bg-white/25 [&>span:first-child>span]:bg-brand-cream" min={0} max={23} step={1} value={[hour]} onValueChange={([h]) => setAim(h)} />
+          <span className="min-w-16 whitespace-nowrap text-end text-lg">{v ? <Money n={v} /> : "–"}</span>
         </div>
-        <Told><b className="text-white">{line}</b> {say("An example day. Turn the shadow to any hour.")}</Told>
+        <Told at={line}><b className="text-white">{line}</b> {say("An example day. Turn the shadow to any hour.")}</Told>
       </Under>
     </figure>
   );
@@ -222,208 +214,150 @@ const Light = ({ x, y, day }: { x: number; y: number; day: number }) => (
   </g>
 );
 
-/* ── THE CALM ── the market heaves like a sea of squares; your rook decides how much of it reaches you. */
-const swell = (c: number, r: number, t: number) => Math.sin(c * 0.9 + t * 1.9) * 20 + Math.sin(r * 1.15 - t * 1.35 + c * 0.35) * 18 + Math.sin((c + r) * 0.62 + t * 2.7) * 12;
-const UP = rgb("#5fe0ab"), DOWN = rgb("#f07a6e"), GOLD = rgb("#e0c485");
-const SEA = Array.from({ length: 64 }, (_, i) => [i % 8, i >> 3] as const).sort((a, b) => a[0] + a[1] - b[0] - b[1]);
-/** The sea stands higher than the still boards, so its lowest squares have room. */
-const LIFT = -36, DEPTH = 58;
-
-export function CalmSea({ on, play, onMood }: FigureProps) {
-  const [calm, setCalm] = useState(0.15), [auto, setAuto] = useState(false), [home, setHome] = useState<[number, number]>([4, 4]);
-  useEffect(() => {
-    if (!on || !play) return;
-    setAuto(true); setCalm(0); setHome([4, 4]);
-    const settle = setTimeout(() => setCalm(1), 2400);
-    return () => { clearTimeout(settle); setAuto(false); };
-  }, [on, play]);
-  const now = useGlide(calm, auto ? 0.75 : 9);
-  useEffect(() => { if (on) onMood(hex(mix(rgb("#cc3f4a"), rgb("#2f9fb0"), now))); }, [on, now, onMood]);
-  const rook = useRef({ c: 4, r: 4, tilt: 0 }), finger = useRef<[number, number] | null>(null);
-  const square = (e: MouseEvent<HTMLCanvasElement>): [number, number] => {
-    const b = e.currentTarget.getBoundingClientRect(), x = ((e.clientX - b.left) / b.width * WIDE - at(0, 0)[0]) / 42, y = ((e.clientY - b.top) / b.height * HIGH - LIFT - at(0, 0)[1]) / 21;
-    return [(x + y) / 2 - 0.5, (y - x) / 2 - 0.5];
-  };
-  const draw: Draw = (ctx, _, __, t, step) => {
-    const q = rook.current, k = 1 - Math.exp(-step * 7);
-    // As in chess it goes along one line, then along the other.
-    if (Math.abs(home[0] - q.c) > 0.02) q.c += (home[0] - q.c) * k; else { q.c = home[0]; q.r += (home[1] - q.r) * k; }
-    const high = (c: number, r: number) => {
-      const near = clamp(1.25 - Math.hypot(c - q.c, r - q.r) / (1.5 + now * 3.1), 0, 1), f = finger.current;
-      return swell(c, r, t) * (1 - now * near * near * (3 - 2 * near)) * (1 - now * 0.25) + (f ? 26 * Math.exp(-((c - f[0]) ** 2 + (r - f[1]) ** 2) / 1.6) : 0);
-    };
-    for (const [c, r] of SEA) {
-      const [x, y0] = at(c, r), h = high(c, r), y = y0 + LIFT - h, strong = clamp(Math.abs(h) / 34, 0, 1) ** 1.3 * 0.95;
-      const mine = clamp(1 - Math.hypot(c - q.c, r - q.r) * 1.6, 0, 1) * now;
-      const face = mix(mix((c + r) % 2 ? DARK_SQUARE : LIGHT_SQUARE, h > 0 ? UP : DOWN, strong), GOLD, mine);
-      paintBlock(ctx, x, y, Math.max(DEPTH + h, 0), face);
-      if (c === Math.round(q.c) && r === Math.round(q.r)) {
-        const [rx, ry] = at(q.c, q.r), lean = (high(q.c - 1, q.r + 1) - high(q.c + 1, q.r - 1)) / 90;
-        q.tilt += (lean - q.tilt) * k;
-        paintRook(ctx, rx, ry + 21 + LIFT - high(q.c, q.r), q.tilt);
-      }
-    }
-  };
-  const pct = Math.round(calm * 100);
-  return (
-    <figure className="min-w-0">
-      <LiveCanvas on={on} box={[WIDE, HIGH]} draw={draw} role="img" aria-label={say("A chessboard that moves like the sea, with your rook on it. The calmer you are, the steadier it stands.")} className="habit-board block w-full cursor-pointer touch-pan-y" style={{ aspectRatio: `${WIDE} / ${HIGH}` }}
-        onPointerMove={e => { finger.current = square(e); }} onPointerLeave={() => { finger.current = null; }} onPointerCancel={() => { finger.current = null; }}
-        onClick={e => { const [c, r] = square(e); setHome([clamp(Math.round(c), 0, 7), clamp(Math.round(r), 0, 7)]); }} />
-      <Under>
-        <div dir="ltr" className="mx-auto flex max-w-lg items-center gap-4 text-sm font-semibold">
-          <span className="w-16 text-end">{say("Storm")}</span>
-          <Slider label={say("Your calm")} valueText={`${pct}%`} className={SLIDE} min={0} max={100} step={1} value={[pct]} onValueChange={([v]) => { setAuto(false); setCalm(v / 100); }} />
-          <span className="w-16">{say("Calm")}</span>
-        </div>
-        <Told><b className="text-white">{calm < 0.34 ? say("Every swing carries you along.") : calm < 0.72 ? say("You feel the swing, and you keep your place.") : say("The market swings. You stand.")}</b> {say("Slide to calm, or press a square to move your rook.")}</Told>
-      </Under>
-    </figure>
-  );
-}
-
-/* ── THE COSTS ── the money that came in as one tower. Lift off what it cost, and see what stays. */
-const COSTS = [
-  { name: "Losing trades", n: 420, x: 134, y: 262, look: "" },
-  { name: "Fees", n: 110, x: 554, y: 262, look: "ct-fees" },
-  { name: "Funding", n: 55, x: 226, y: 358, look: "ct-funding" },
-  { name: "Your own costs", n: 35, x: 462, y: 358, look: "ct-own" },
+/* ── THE DNA ── the trades as a chart of candles, which twists into a strand that turns. A gain is a full candle, a loss an open one, so nobody needs the colours to tell them apart. The longer, the more money. Over one candle at a time stands what its trade brought. */
+/** Dollars won or lost, the oldest first, and the habit behind it: patience, hurry, or one of the best days. */
+const RUNGS = "60P -40 85P 30 -120H -95H 45 70P 110B 130B -20B 90B -35 55P -150H 40H -60 95P 75 -110H -85H 50 -30P 65P 140B 105B -25 80P 45 -130H 35 90P -45 120B 150B 95B 70P -55H 85P 100P".split(" ").map(s => ({ net: parseInt(s), by: s.replace(/[-\d]/g, "") }));
+/** Where a candle stands in the chart: on the balance up to that trade, from -1 for the lowest to 1 for the highest. */
+const SUMS = RUNGS.map((g, i) => total(RUNGS.slice(0, i)) + g.net / 2), LOWEST = Math.min(...SUMS), LEVEL = SUMS.map(v => (v - LOWEST) / (Math.max(...SUMS) - LOWEST) * 2 - 1);
+const LONG = 296, ROUND = 98, BAND = 38, GAP = 14.4, TILT = 0.27, COS = Math.cos(TILT), SIN = -Math.sin(TILT), MID = [334, 244], alongAt = (i: number) => (i - (RUNGS.length - 1) / 2) * GAP;
+/** Where something stands on the picture: `x` along the strand, `r` from its middle, `a` how far round; and how near it is. The newer end comes a little closer. */
+const onStrand = (x: number, r: number, a: number) => { const y = -Math.cos(a) * r, near = 1300 / (1300 + Math.sin(a) * r - x * 0.16); return [MID[0] + (x * COS - y * SIN) * near, MID[1] + (x * SIN + y * COS) * near, near] as const; };
+const WHITE = rgb("#ffffff");
+const HABITS = [
+  { by: "", icon: Dna, name: "Your DNA", says: "40 example trades, one on each rung.", mood: "#4a5fd6", ink: "#f1ede3" },
+  { by: "P", icon: Hourglass, name: "Patience", says: "The trades you waited for.", mood: "#2f9fb0", ink: "#a9e4ee" },
+  { by: "H", icon: Zap, name: "Hurry", says: "The trades you jumped into.", mood: "#b8479a", ink: "#ffc2ea" },
+  { by: "B", icon: Star, name: "Best days", says: "The days you were at your best.", mood: "#f0682c", ink: "#ffe19a" },
 ] as const;
-const WON = 1000, KEPT = WON - COSTS.reduce((s, c) => s + c.n, 0), tall = (n: number) => 10 + n * 0.145, STAND = 282, WIDTH = 58;
-
-export function CostTower({ on, play, drawn, onMood }: FigureProps) {
-  const [off, setOff] = useState<number[]>([]);
-  useEffect(() => { if (on) onMood(hex(mix(rgb("#7d4cc4"), rgb("#1f9a7c"), off.length / COSTS.length))); }, [on, off, onMood]);
-  useEffect(() => {
-    if (!on || !play) return;
-    let i = 0; setOff([]);
-    const next = setInterval(() => { if (i < COSTS.length) { const n = i++; setOff(o => [...o, n]); } }, 1500);
-    return () => clearInterval(next);
-  }, [on, play]);
-  const press = (i: number) => setOff(o => o.includes(i) ? o.filter(x => x !== i) : [...o, i]);
-  const left = WON - off.reduce((s, i) => s + COSTS[i].n, 0), all = off.length === COSTS.length;
-  // Each piece rests on those below it that are still there.
-  let ground = tall(KEPT);
-  const pieces = COSTS.map((c, i) => {
-    const gone = off.includes(i), base = ground;
-    if (!gone) ground += tall(c.n);
-    return { ...c, i, gone, dx: gone ? c.x - CX : 0, dy: gone ? c.y - STAND : -base };
-  });
-  return (
-    <figure className="min-w-0">
-      <svg viewBox={BOARD_BOX} direction="ltr" role="img" aria-label={say("A tower of money on a chessboard. Each cost can be lifted off, and what stays is yours.")} className="habit-board block h-auto w-full overflow-visible">
-        {drawn && <BareBoard gold={all ? [27, 28, 35, 36] : []} />}
-        <Block x={CX} y={STAND} a={WIDTH} h={on ? tall(KEPT) : 1} tone="gold" />
-        {pieces.map(p => (
-          <g key={p.name} className={cn("ct-across", p.look)} style={{ transform: `translateX(${p.dx}px)` }}><g className="ct-down" style={{ transform: `translateY(${on ? p.dy : -2}px)`, transitionDelay: p.gone ? undefined : "80ms" }}>
-            <Block x={CX} y={STAND} a={WIDTH} h={on ? tall(p.n) : 1} tone="down" onClick={() => press(p.i)} />
-            <text x={CX} y={STAND - tall(p.n) - 38} textAnchor="middle" className="pointer-events-none fill-white text-[25px] font-bold transition-opacity duration-300" opacity={p.gone ? 1 : 0}>−$ {p.n}</text>
-          </g></g>
-        ))}
-        <g className="ct-down" style={{ transform: `translateY(${-(on ? ground : 0)}px)` }}>
-          <text x={CX} y={STAND - 46} textAnchor="middle" className={cn("font-name text-[58px] font-bold transition-[fill] duration-500", all ? "fill-[#efdfba]" : "fill-white")}>$ {left.toLocaleString("en")}</text>
-        </g>
-      </svg>
-      <Under>
-        <div role="group" aria-label={say("Press a cost to lift it off.")} className="flex flex-wrap justify-center gap-2">
-          {COSTS.map((c, i) => <Chip key={c.name} on={off.includes(i)} onClick={() => press(i)}>{off.includes(i) && <Check aria-hidden />}{say(c.name)}</Chip>)}
-        </div>
-        <Told>
-          {all ? <><b className="text-white">{say("This is what stays with you.")}</b> <button type="button" onClick={() => setOff([])} className="inline-flex min-h-11 items-center gap-1.5 rounded px-1 font-semibold text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"><RotateCcw className="h-4 w-4" aria-hidden />{say("Put it back")}</button></>
-            : <><b className="text-white">{say("The good trades of this example month.")}</b> {say("Press a cost to lift it off.")}</>}
-        </Told>
-      </Under>
-    </figure>
-  );
-}
-
-/* ── THE TRADER ── a cloud of small trades that gathers into a shape. It turns under the finger. */
-type Dot = [number, number, number];
-const N = 1700, ringed = (radius: (y: number) => number, from: number, to: number, keep: (y: number, a: number) => boolean = () => true): Dot[] => {
-  const dots: Dot[] = [];
-  for (let y = from; y <= to; y += 8.4) {
-    const r = radius(y), n = Math.max(1, Math.round(2 * Math.PI * r / 10.4));
-    for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI; if (keep(y, a)) dots.push([Math.cos(a) * r, y, Math.sin(a) * r]); }
+/** One half turn of a ribbon, from fold to fold: in front it shines, behind it lies in the shade. `run`: its points, each along the strand and how far round. `sweep`: a light that passes along it. */
+function paintRibbon(ctx: CanvasRenderingContext2D, run: number[][], tone: typeof WHITE, front: boolean, there: number, sweep: number) {
+  const [from, to] = [run[0], run[run.length - 1]].map(([x, a]) => onStrand(x, ROUND, a)), face = ctx.createLinearGradient(from[0], from[1], to[0], to[1]), rim = ctx.createLinearGradient(from[0], from[1], to[0], to[1]);
+  for (let c = 0; c <= 10; c++) {
+    const [x, a] = run[Math.round((run.length - 1) * c / 10)], lit = -Math.sin(a), seen = clamp((LONG - Math.abs(x)) / 60, 0, 1) * there, shine = Math.exp(-(((x - sweep) / 50) ** 2));
+    const color = front ? mix(mix(DEEP, tone, clamp(0.58 + lit * 0.5, 0, 1)), WHITE, clamp(lit - 0.62, 0, 0.38) + shine * lit * 0.5) : mix(DEEP, tone, 0.42 + lit * 0.2 + shine * 0.25);
+    face.addColorStop(c / 10, css(color, seen)); rim.addColorStop(c / 10, css(mix(color, WHITE, front ? 0.55 : 0.12), seen * (front ? 0.9 : 0.5)));
   }
-  return dots;
-};
-const between = (y: number, points: [number, number][]) => { const i = clamp(points.findIndex(([p]) => p >= y), 1, points.length - 1), [a, u] = points[i - 1], [b, v] = points[i]; return u + (v - u) * clamp((y - a) / (b - a), 0, 1); };
-/** A flat shape inside `edge`, four dots thick. */
-const cut = (edge: [number, number][]): Dot[] => {
-  const inside = (x: number, y: number) => edge.reduce((is, [x1, y1], i) => { const [x2, y2] = edge[(i + 1) % edge.length]; return y1 > y !== y2 > y && x < (x2 - x1) * (y - y1) / (y2 - y1) + x1 ? !is : is; }, false), dots: Dot[] = [];
-  for (let x = -156; x < 160; x += 9) for (let y = -152; y < 154; y += 9) if (inside(x, y)) for (const z of [-26, -9, 9, 26]) dots.push([x, y, z]);
-  return dots;
-};
-/** Up is minus. Each shape is about 300 high. */
-const SHAPES: Record<string, () => Dot[]> = {
-  you: () => [...ringed(y => y < -86 ? 88 : y < -62 ? 88 - (y + 86) * 1.3 : y < 92 ? between(y, [[-62, 54], [10, 56], [60, 74], [92, 84]]) : 112, -150, 150, (y, a) => y > -116 || Math.sin(a * 5) > -0.15), ...[20, 40, 60, 76].flatMap(r => ringed(() => r, -112, -112)), ...[90, 100].flatMap(r => ringed(() => r, 96, 96))],
-  patience: () => [...ringed(y => between(Math.abs(y), [[0, 7], [22, 14], [80, 74], [122, 82]]), -122, 122), ...ringed(() => 98, -146, -128), ...ringed(() => 98, 128, 146), ...ringed(y => between(y, [[56, 4], [112, 62]]), 60, 112)],
-  hurry: () => cut([[28, -150], [-78, 18], [-8, 18], [-30, 150], [84, -34], [12, -34], [64, -150]]),
-  best: () => cut(Array.from({ length: 10 }, (_, i) => { const a = i / 10 * 2 * Math.PI, r = i % 2 ? 66 : 152; return [Math.sin(a) * r, -Math.cos(a) * r + 8] as [number, number]; })),
-};
-/** The same number of dots for every shape, in an order of its own, so they swarm across. */
-const even = (dots: Dot[], seed: number) => { let s = seed; const chance = () => (s = s * 16807 % 2147483647) / 2147483647; const mixed = [...dots].sort(() => chance() - 0.5); return Array.from({ length: N }, (_, i) => mixed[i % mixed.length]); };
-const TRAITS = [
-  { id: "you", icon: UserRound, flat: false, name: "You", says: "Alone they look like noise. Together they draw you.", mood: "#4a5fd6", ink: "#f1ede3" },
-  { id: "patience", icon: Hourglass, flat: false, name: "Patience", says: "The trades you waited for.", mood: "#2f9fb0", ink: "#a9e4ee" },
-  { id: "hurry", icon: Zap, flat: true, name: "Hurry", says: "The trades you jumped into.", mood: "#b8479a", ink: "#ffc2ea" },
-  { id: "best", icon: Star, flat: true, name: "Best days", says: "The days you were at your best.", mood: "#f0682c", ink: "#ffe19a" },
-] as const;
+  const line = (points: (readonly number[])[]) => { ctx.beginPath(); for (const [x, y] of points) ctx.lineTo(x, y); }, [left, right] = [-BAND / 2, BAND / 2].map(by => run.map(([x, a]) => onStrand(x + by, ROUND, a)));
+  line([...left, ...right.slice().reverse()]); ctx.closePath(); ctx.fillStyle = ctx.strokeStyle = face; ctx.lineWidth = 3.4; ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = rim; ctx.lineWidth = 1; for (const side of [left, right]) { line(side); ctx.stroke(); }
+}
 
-export function TraderCloud({ on, play, drawn, onMood }: FigureProps) {
-  const [trait, setTrait] = useState(0), { id, says, mood, ink, flat } = TRAITS[trait];
+/** How a candle stands: its middle and half its length, from -1 to 1 between the ribbons. In the chart it stands at the height of the balance, in the strand near its middle. */
+const candle = (i: number, twist: number) => [LEVEL[i] * 0.56 * (1 - twist * 0.8), (0.12 + Math.abs(RUNGS[i].net) / 150 * 0.36) * (0.5 + 0.5 * twist)];
+
+export function TradeDna({ on, live, play, onMood }: FigureProps) {
+  const [habit, setHabit] = useState(0), { by, says, mood, ink } = HABITS[habit];
   useEffect(() => { if (on) onMood(mood); }, [on, mood, onMood]);
   useEffect(() => {
     if (!on || !play) return;
-    setTrait(0);
-    const next = setInterval(() => setTrait(t => (t + 1) % TRAITS.length), 3300);
-    return () => clearInterval(next);
+    setHabit(0);
+    const next = [1, 2, 3].map(h => setTimeout(() => setHabit(h), 4500 + h * 3500));
+    return () => next.forEach(clearTimeout);
   }, [on, play]);
-  const shapes = useMemo(() => drawn ? Object.fromEntries(TRAITS.map(({ id }, i) => [id, even(SHAPES[id](), 11 + i)])) : {}, [drawn]);
-  const q = useRef({ dots: null as Float32Array | null, turn: 0.5, spin: 0.5, held: null as number | null, finger: null as [number, number] | null, color: rgb("#f1ede3"), blow: 0 });
-  // It arrives as a storm of loose trades.
-  useEffect(() => { if (!on) q.current.dots = null; }, [on]);
+  const mine = RUNGS.flatMap((g, i) => !by || g.by === by ? i : []);
+  const q = useRef({ time: 0, turn: 0.5, spin: 0.5, held: null as number | null, finger: null as [number, number] | null, color: rgb("#f1ede3"), read: 4, told: 0, lit: RUNGS.map(() => 1) });
+  useEffect(() => { if (on) q.current.time = 0; }, [on]);
   const where = (e: PointerEvent<HTMLCanvasElement>): [number, number] => { const b = e.currentTarget.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * WIDE, (e.clientY - b.top) / b.height * HIGH]; };
-  const draw: Draw = (ctx, _, __, t, step) => {
-    const s = q.current, goal = shapes[id];
-    if (!s.dots) { s.dots = new Float32Array(N * 3); for (let i = 0; i < N; i++) { const a = Math.random() * 7, r = 180 + Math.random() * 190; s.dots.set([Math.cos(a) * r, (Math.random() - 0.5) * 420, Math.sin(a) * r], i * 3); } }
-    if (s.held === null) { s.spin += (0.5 - s.spin) * (1 - Math.exp(-step * 1.5)); if (step < 1) s.turn += s.spin * step; }
-    s.color = mix(s.color, rgb(ink), 1 - Math.exp(-step * 3)); s.blow *= Math.exp(-step * 2.2);
-    // The bolt and the star are flat: they sway, so their edge never faces the visitor.
-    const angle = flat ? Math.sin(s.turn) * 0.75 : s.turn, cos = Math.cos(angle), sin = Math.sin(angle), cx = CX, cy = 236;
-    ctx.fillStyle = "rgb(5 10 24 / .38)"; ctx.beginPath(); ctx.ellipse(cx, 420, 170, 34, 0, 0, 7); ctx.fill();
-    const seen: [number, number, number, number][] = [];
-    for (let i = 0; i < N; i++) {
-      const j = i * 3, [gx, gy, gz] = goal[i], k = 1 - Math.exp(-step * (2.4 + (i % 7) * 0.45)) , d = s.dots;
-      d[j] += (gx * (1 + s.blow) - d[j]) * k; d[j + 1] += (gy * (1 + s.blow * 0.6) - d[j + 1]) * k; d[j + 2] += (gz * (1 + s.blow) - d[j + 2]) * k;
-      const z = d[j + 2] * cos - d[j] * sin, deep = 760 / (760 + z);
-      let x = cx + (d[j] * cos + d[j + 2] * sin) * deep, y = cy + (d[j + 1] - z * 0.16 + (step < 1 ? Math.sin(t * 1.3 + i) * 1.2 : 0)) * deep;
-      if (s.finger) { const fx = x - s.finger[0], fy = y - s.finger[1], far = Math.hypot(fx, fy) || 1; if (far < 74) { const push = (74 - far) * 0.72; x += fx / far * push; y += fy / far * push; } }
-      seen.push([z, x, y, i]);
-    }
-    seen.sort((a, b) => b[0] - a[0]);
-    const shades = [s.color, UP, DOWN].map(tone => Array.from({ length: 17 }, (_, k) => css(mix(tone, [13, 26, 60], k / 16))));
-    for (const [z, x, y, i] of seen) {
-      const front = clamp((110 - z) / 200, 0, 1), size = 4.6 + front * 2.6, tone = i % 11 === 0 ? 1 : i % 17 === 0 ? 2 : 0;
-      // Lit from the start of the page: the far side stays dark.
-      ctx.fillStyle = shades[tone][Math.round((clamp(0.1 + (x - cx) / 240, 0, 0.62) * front + (1 - front) * 0.75) * 16)];
-      ctx.globalAlpha = 0.25 + front * 0.75;
-      ctx.beginPath(); ctx.moveTo(x, y - size * 0.62); ctx.lineTo(x + size * 0.8, y); ctx.lineTo(x, y + size * 0.62); ctx.lineTo(x - size * 0.8, y); ctx.fill();
-    }
-    ctx.globalAlpha = 1;
+  const draw: Draw = (ctx, _, __, ___, step, quiet) => {
+    const s = q.current, near = (speed: number) => 1 - Math.exp(-step * speed);
+    // For someone who asked for less motion the strand stands there from the start, and does not turn by itself.
+    s.time += step; s.color = mix(s.color, rgb(ink), near(3));
+    const age = quiet ? 99 : s.time, way = clamp((age - 1.9) / 1.8, 0, 1), twist = way * way * (3 - 2 * way), there = clamp(age / 0.7, 0, 1), angle = (x: number) => (x * 2.25 * Math.PI / LONG + s.turn) * twist;
+    if (s.held === null && !quiet) { s.spin += (0.5 - s.spin) * near(1.5); s.turn += s.spin * step; }
+    // The trade that is read: the one under the finger, or one after the other. Its sign fades out before the next one fades in.
+    const since = s.time - (quiet ? 0.6 : 3.5), turns = by ? mine : mine.filter(i => i % 5 === 4), f = s.finger, want = f && ((f[0] - MID[0]) * COS + (f[1] - MID[1]) * SIN) / GAP + (RUNGS.length - 1) / 2;
+    const next = want === null ? turns[Math.floor(Math.max(since, 0) * 0.9) % turns.length] : mine.reduce((a, b) => Math.abs(b - want) < Math.abs(a - want) ? b : a);
+    if (next === s.read && since > 0) s.told += (1 - s.told) * near(7); else if ((s.told -= step * 5) <= 0) { s.told = 0; s.read = next; }
+
+    const bands: [number[][], typeof WHITE][][] = [[], []];
+    [s.color, GOLD].forEach((tone, k) => {
+      let run: number[][] = [], side = -1;
+      for (let i = 0; i <= 120; i++) {
+        const x = (i / 60 - 1) * LONG, a = angle(x) + k * Math.PI, now = +(Math.sin(a) < 0.001);
+        if (now !== side) { run.push([x, a]); run = []; bands[now].push([run, tone]); side = now; }
+        run.push([x, a]);
+      }
+    });
+    const sweep = quiet ? 9999 : ((age * 0.42) % 1.9 - 0.45) * 2 * LONG - LONG, ribbons = (front: number) => { for (const [run, tone] of bands[front]) if (run.length > 1) paintRibbon(ctx, run, tone, !!front, there, sweep); };
+    ctx.lineJoin = ctx.lineCap = "round";
+    ribbons(0);
+    RUNGS.forEach(({ net, by: why }, i) => {
+      s.lit[i] += ((!by || why === by ? 1 : 0.13) - s.lit[i]) * near(4);
+      const a = angle(alongAt(i)), [x0, y0, size] = onStrand(alongAt(i), ROUND - 1, a), [x1, y1] = onStrand(alongAt(i), ROUND - 1, a + Math.PI), full = Math.hypot(x0 - x1, y0 - y1) / 2, come = clamp((age - 0.5 - i * 0.012) * 4, 0, 1);
+      const [middle, length] = candle(i, twist), half = length * come, reach = half + 0.14 + twist * 0.86, told = i === s.read ? s.told : 0;
+      // Seen from its end a candle is a small square.
+      const wide = (10 + told * 3.5) * size, tall = Math.max(half * full * 2, wide * 0.9), tone = net < 0 ? DOWN : UP, body = mix(DEEP, tone, 0.42 + 0.58 * Math.abs(Math.cos(a))), box = (by: number) => { ctx.beginPath(); ctx.roundRect(-tall / 2 - by, -wide / 2 - by, tall + 2 * by, wide + 2 * by, 2.5 + by); };
+      ctx.save(); ctx.translate((x0 + x1) / 2, (y0 + y1) / 2); ctx.rotate(full > 2 ? Math.atan2(y0 - y1, x0 - x1) : -Math.PI / 2 - TILT);
+      ctx.globalAlpha = s.lit[i] * come; ctx.strokeStyle = css(mix(tone, WHITE, 0.2), 0.75); ctx.lineWidth = 1.7 * size;
+      ctx.beginPath(); ctx.moveTo(Math.max(middle - reach, -1) * full, 0); ctx.lineTo(Math.min(middle + reach, 1) * full, 0); ctx.stroke();
+      ctx.translate(middle * full, 0);
+      if (told) { ctx.fillStyle = css(tone, 0.28 * told); box(6); ctx.fill(); }
+      if (net < 0) { ctx.fillStyle = css(mix(DEEP, tone, 0.18)); ctx.strokeStyle = css(body); ctx.lineWidth = 2.2 * size; box(-1); ctx.fill(); ctx.stroke(); }
+      else { ctx.fillStyle = css(body); box(0); ctx.fill(); ctx.fillStyle = css(WHITE, 0.24); ctx.beginPath(); ctx.roundRect(-tall / 2, -wide / 2, tall, wide * 0.36, 2.5); ctx.fill(); }
+      ctx.restore();
+    });
+    ribbons(1);
+
+    const { net } = RUNGS[s.read], tone = net < 0 ? DOWN : UP, text = `${net < 0 ? "−" : ""}$ ${Math.abs(net)}`, x = alongAt(s.read), a = angle(x), [foot, other] = [a, a + Math.PI].map(v => onStrand(x, ROUND, v)), [over, high] = onStrand(x, ROUND + 42, 0), top = foot[1] < other[1] ? foot : other;
+    ctx.globalAlpha = s.told; ctx.font = '700 25px "Open Sans", sans-serif'; ctx.textAlign = "center";
+    const half = ctx.measureText(text).width / 2 + 15, mx = clamp(over, half + 3, WIDE - half - 3), my = Math.max(high, 24);
+    ctx.strokeStyle = css(tone); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(top[0], top[1]); ctx.stroke();
+    ctx.fillStyle = css(mix(DEEP, tone, 0.14)); ctx.beginPath(); ctx.roundRect(mx - half, my - 21, half * 2, 42, 12); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = css(mix(tone, WHITE, 0.3)); ctx.fillText(text, mx, my + 9); ctx.globalAlpha = 1;
   };
   return (
     <figure className="min-w-0">
-      <LiveCanvas on={on} box={[WIDE, HIGH]} draw={draw} role="img" aria-label={say("A cloud of small example trades that gathers into a rook, an hourglass, a bolt and a star.")} className="habit-board block w-full cursor-grab touch-pan-y select-none active:cursor-grabbing" style={{ aspectRatio: `${WIDE} / ${HIGH}` }}
-        onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); q.current.held = where(e)[0]; q.current.blow = 0.9; }}
+      <LiveCanvas on={live} box={[WIDE, HIGH]} draw={draw} dir="ltr" role="img" aria-label={`${say("Your trading DNA. Yours to change.")} ${say(HABITS[0].says)}`} className="habit-board block w-full cursor-grab touch-pan-y select-none active:cursor-grabbing" style={{ aspectRatio: `${WIDE} / ${HIGH}` }}
+        onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); q.current.held = where(e)[0]; }}
         onPointerMove={e => { const s = q.current, p = where(e); if (s.held !== null) { const by = (p[0] - s.held) * 0.011; s.turn += by; s.spin = clamp(by * 40, -6, 6); s.held = p[0]; } s.finger = p; }}
         onPointerUp={e => { q.current.held = null; if (e.pointerType !== "mouse") q.current.finger = null; }} onPointerCancel={() => { q.current.held = null; q.current.finger = null; }} onPointerLeave={() => { if (q.current.held === null) q.current.finger = null; }} />
       <Under>
-        <div role="group" aria-label={say("What your trades can show")} className="flex flex-wrap justify-center gap-2">
-          {TRAITS.map(({ id, icon: Icon, name }, i) => <Chip key={id} on={i === trait} onClick={() => setTrait(i)}><Icon aria-hidden />{say(name)}</Chip>)}
-        </div>
-        <Told><b className="text-white">{say(says)}</b> {say("Touch it, and turn it.")}</Told>
+        <Chips label={say("What your trades can show")}>
+          {HABITS.map(({ by, icon: Icon, name }, i) => <Chip key={by} on={i === habit} onClick={() => setHabit(i)}><Icon aria-hidden />{say(name)}</Chip>)}
+        </Chips>
+        <Told at={habit}><b className="text-white">{say(says)}</b> <Money n={total(mine.map(i => RUNGS[i]))} /> · {say("Touch it, and turn it.")}</Told>
       </Under>
     </figure>
   );
+}
+
+/* ── FROM ONE TO THE NEXT ── the picture that leaves comes apart into its squares, and they fly to their places in the one that comes. */
+type Piece = { at: number[][]; color: typeof WHITE };
+const tint = (net: number, strong = 0.6) => mix(rgb("#35579a"), net < 0 ? DOWN : UP, strong), lying = (x: number, y: number, a: number) => [[x, y - a / 2], [x + a, y], [x, y + a / 2], [x - a, y]];
+const TINTS = ["#d2a94f", "#6fb1ec", "#a78be6", "#5cc0c4", "#e38bbb", "#d8d1c0"].map(rgb);
+/** What each figure is made of, when it comes and when it `leaves`: the corners of every piece, in the units of the board. */
+const MADE_OF: Record<string, (scene: HTMLElement, leaves: boolean) => Piece[]> = {
+  feelings: () => TRADES.map(({ c, r, net }) => { const [x, y] = at(c, r); return { at: lying(x, y + 21 + LIFT, 42), color: tint(net, 0.25) }; }),
+  numbers: scene => [...scene.querySelectorAll<HTMLElement>(".nm-day:not([data-net='0'])")].map(day => {
+    let x = 0, y = 0, el = day;
+    for (; !el.matches(".nm"); el = el.offsetParent as HTMLElement) { x += el.offsetLeft; y += el.offsetTop; }
+    const k = WIDE / el.offsetWidth, [l, t, r, b] = [x, y, x + day.offsetWidth, y + day.offsetHeight].map(v => v * k);
+    return { at: [[l, t], [r, t], [r, b], [l, b]], color: tint(Number(day.dataset.net)) };
+  }),
+  dna: (_, leaves) => RUNGS.map(({ net }, i) => {
+    const [middle, half] = candle(i, +leaves), corner = (x: number, y: number) => onStrand(alongAt(i) + x, ROUND * y, Math.PI).slice(0, 2);
+    return { at: [corner(-5, -middle - half), corner(5, -middle - half), corner(5, half - middle), corner(-5, half - middle)], color: net < 0 ? DOWN : UP };
+  }),
+  accounts: (_, leaves) => CAME.map((t, i) => { const [x, y] = at(i % 8, i >> 3); return leaves ? { at: lying(x, y + 21 - t.h, 24), color: TINTS[t.from] } : { at: lying(x, y + 21, 42), color: rgb((i + (i >> 3)) % 2 ? "#22396b" : "#4c6dae") }; }),
+  hours: (_, leaves) => HOURS.map((v, h) => { const [x, y] = onDial(h, RING); return { at: lying(x, y - (leaves ? 5 + Math.abs(v) / 230 * 104 : 0), 16), color: v ? tint(v) : GOLD }; }),
+};
+export function Flight({ from, to }: { from: string; to: string }) {
+  const pairs = useRef<[Piece, Piece][]>(null), began = useRef(0);
+  const draw: Draw = ctx => {
+    const all = pairs.current ??= (() => {
+      const [a, b] = [from, to].map((id, i) => MADE_OF[id](document.getElementById(`figure-${id}`)!, !i)), n = Math.max(a.length, b.length);
+      return Array.from({ length: n }, (_, i) => [a[Math.floor(i * a.length / n)], b[Math.floor(i * b.length / n)]]);
+    })();
+    // By the clock on the wall, as the pictures fade: a slow device shows fewer moments of it, and none too late.
+    const now = (performance.now() - (began.current ||= performance.now())) / 1000;
+    all.forEach(([a, b], i) => {
+      // One after the other they lift off, and the picture under them fades. They stay until the next one has come up where they lie.
+      const since = now - i / all.length * 0.4, t = clamp((since - 0.05) / 0.85, 0, 1), k = t * t * (3 - 2 * t), up = Math.sin(Math.PI * k), high = up * (38 + i * 29 % 50), turn = up * (i % 2 ? 0.7 : -0.7);
+      const corners = a.at.map(([x, y], c) => [x + (b.at[c][0] - x) * k, y + (b.at[c][1] - y) * k]), [mx, my] = [0, 1].map(v => corners.reduce((sum, c) => sum + c[v], 0) / 4), color = mix(a.color, b.color, k);
+      ctx.globalAlpha = clamp(since / 0.15, 0, 1) * clamp((1.7 - now) / 0.35, 0, 1);
+      const face = (down: number, fill: string) => { ctx.fillStyle = fill; ctx.beginPath(); for (const [x, y] of corners) { const dx = x - mx, dy = y - my; ctx.lineTo(mx + dx * Math.cos(turn) - dy * Math.sin(turn), my + dx * Math.sin(turn) + dy * Math.cos(turn) - high + down); } ctx.fill(); };
+      face(5, css(mix(color, DEEP, 0.55))); face(0, css(color));
+    });
+  };
+  return <LiveCanvas on box={[WIDE, HIGH]} draw={draw} dir="ltr" aria-hidden className="hero-flight" style={{ aspectRatio: `${WIDE} / ${HIGH}` }} />;
 }

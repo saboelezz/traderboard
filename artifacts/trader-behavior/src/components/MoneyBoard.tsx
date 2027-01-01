@@ -7,7 +7,10 @@ import BoardResults from "@/components/BoardResults";
 import BoardControls, { NO_FILTER, isFiltered, useBoardFilter, useCompare, type BoardFilter, type Choices, type Compare } from "@/components/BoardControls";
 import { Label as Explain } from "@/components/Info";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Link } from "wouter";
+import { inExample, openMonth, openYear } from "@/lib/example";
 import { useGuide } from "@/lib/guide";
+import { later, Meanwhile } from "@/lib/later";
 import { useEarly } from "@/components/HabitCheck";
 import { LatestTrades } from "@/components/LatestTrades";
 import { cardsUpTo } from "@/lib/dates";
@@ -20,7 +23,7 @@ import { CalendarDays, ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useI18n } from "@/lib/i18n";
-import { getJson } from "@/lib/get-json";
+import { getJson, yearOfDays } from "@/lib/get-json";
 import { useBoardTemplate, useBoardText, type BoardKey } from "@/lib/board-text";
 import { cn } from "@/lib/utils";
 import { hover } from "@/components/FollowTip";
@@ -114,6 +117,9 @@ export function useTileDates() {
   }, [lang]);
 }
 
+/** Only in an example: the calendar under the cards. */
+const ExampleMonth = later(() => import("@/components/CalendarMonth").then(m => ({ default: m.ExampleMonth })));
+
 /** The numbers of the cards. */
 function useNumbers(ids: string[], compare: Compare, filter: BoardFilter) {
   const query = new URLSearchParams({ tiles: ids.join(","), compare, ...filter }).toString();
@@ -130,11 +136,13 @@ export function useBoardAhead(): void { useNumbers(useTileChoice()[0], useCompar
 export default function MoneyBoard() {
   const tx = useBoardText();
   const [ids, setIds, visit] = useTileChoice();
-  const [open, setOpen] = useState<number | null>(() => Math.max(0, ids.indexOf("month")));
+  const [open, setOpen] = useState<number | null>(() => Math.max(0, ids.indexOf(openMonth)));
   const [filter, setFilter] = useBoardFilter();
   const [compare, setCompare] = useCompare();
   const view = useDensity();
   const { data, isLoading, isError, refetch } = useNumbers(ids, compare, filter);
+  // The days of an example's calendar are asked for together with its file, as soon as the cards are there.
+  useQuery({ ...yearOfDays(openYear), enabled: inExample && !!data });
   const choose = (i: number, id: string) => { const next = [...ids]; next[i] = id; setIds(next); setOpen(i); };
   // On a phone the tiles scroll sideways: start at the open one, not at an empty "today".
   const row = useRef<HTMLDivElement>(null);
@@ -189,6 +197,7 @@ export default function MoneyBoard() {
         ))}
       </div>
       )}
+      {inExample && <Meanwhile show={<Skeleton className="h-[26.5rem] rounded-xl sm:h-[33.5rem]" />}><ExampleMonth more={<Link href="/calendar" className="font-medium text-primary hover:underline">{say("Open the calendar")}</Link>} /></Meanwhile>}
       {view !== "compact" && selected && !filtered && <DashboardHealth from={selected.from} to={selected.to} />}
       {view !== "compact" && selected && <BoardResults tile={selected} filter={filter} />}
     </div>

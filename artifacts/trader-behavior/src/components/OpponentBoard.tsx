@@ -2,6 +2,7 @@ import { useRef, useState, type CSSProperties } from "react";
 import { Check, RotateCcw } from "lucide-react";
 import { at, B, BareBoard, BOARD_BOX, Tower } from "@/components/HabitBoard";
 import { Rook } from "@/components/Logo";
+import { noMotion } from "@/lib/motion";
 import { say } from "@/lib/say";
 import { cn } from "@/lib/utils";
 
@@ -25,7 +26,7 @@ export function OpponentBoard({ className }: { className?: string }) {
     if (met.includes(i)) return;
     const to = OPPONENTS[i].c, from = last?.c ?? HOME;
     const path = [...(last ? [[from, 0]] : []), [from, FRONT], ...(from === to ? [] : [[to, FRONT]]), [to, 0]];
-    const time = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : (path.length - 1) * LEG;
+    const time = noMotion() ? 0 : (path.length - 1) * LEG;
     rook.current?.animate(path.map(([c, r]) => ({ transform: place(c, r), easing: "ease-in-out" })), time);
     setWait(time * 0.85);
     setMet([...met, i]);

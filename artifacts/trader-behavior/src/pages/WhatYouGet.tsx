@@ -2,7 +2,6 @@ import { useState } from "react";
 import { BellRing, BookOpen, Brain, CalendarDays, ChartCandlestick, FileSpreadsheet, FileUp, HeartPulse, KeyRound, Languages, NotebookPen, PenLine, Receipt, Target, Wallet, ZoomIn } from "lucide-react";
 import { ForexWelcome } from "@/components/ForexWelcome";
 import { focus, Foot, Heading, Lead, Lines, OrNews, StartOrLook, useFront, wrap } from "@/components/Front";
-import { MARK_MOOD, WEEK } from "@/components/HeroFigures";
 import { Stage } from "@/components/HeroLight";
 import { HeroTop } from "@/components/HeroTop";
 import { LineBanners } from "@/components/LineBanners";
@@ -12,6 +11,7 @@ import { Questions, Trust } from "@/components/Questions";
 import { TryStrategy } from "@/components/TryStrategy";
 import { MoveMark, VolumeBoard } from "@/components/VolumeBoard";
 import { linkTo } from "@/lib/address";
+import { MARK_MOOD, WEEK } from "@/lib/moves";
 import { say } from "@/lib/say";
 import { cn } from "@/lib/utils";
 

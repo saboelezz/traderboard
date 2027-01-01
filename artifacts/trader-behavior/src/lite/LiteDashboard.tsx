@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Amount } from "@/components/Amount";
 import { accountName, Money, sumOf, useBalance, useLive, useNow, withMoney } from "@/components/Balance";
 import { QuickCheck, useCheckInAsked, useCheckInData } from "@/components/CheckIn";
@@ -7,6 +8,8 @@ import { LatestTrades } from "@/components/LatestTrades";
 import { Skeleton } from "@/components/ui/skeleton";
 import { amt } from "@/lib/currency";
 import { addDays, around, datesOf, dayCount, step, type DateRange } from "@/lib/dates";
+import { inExample, openYear } from "@/lib/example";
+import { yearOfDays } from "@/lib/get-json";
 import { useGuide } from "@/lib/guide";
 import { useI18n } from "@/lib/i18n";
 import { later, Meanwhile } from "@/lib/later";
@@ -19,6 +22,8 @@ import { Big, CARD, DayBars, Fact, LITE_START, LiteHead, LoadFailed, madeText, M
 soonBars();
 /** For newcomers only. */
 const Guide = later(() => import("@/components/Guide").then(m => ({ default: m.Guide })));
+/** Only in an example: what the calendar of Advanced looks like. */
+const ExampleMonth = later(() => import("@/components/CalendarMonth").then(m => ({ default: m.ExampleMonth })));
 
 /** The dashboard of Lite: what these dates gave, one thing to work on, and the latest trades. */
 export default function LiteDashboard() {
@@ -38,7 +43,7 @@ export default function LiteDashboard() {
 
 function Overview({ dates, setDates }: { dates: DateRange; setDates: (r: DateRange) => void }) {
   const { t } = useI18n(), { data, isError, refetch } = useReviewData(dates);
-  const { data: lately } = useReviewData(datesOf("last90"));
+  const { data: lately, isPending: reading } = useReviewData(datesOf("last90")), { isPending: counting } = useBalance(dates.from, dates.to);
   return (
     <div className="space-y-4 pb-10">
       <LiteHead title={t("nav.dashboard")} dates={dates} onDates={setDates} />
@@ -48,6 +53,7 @@ function Overview({ dates, setDates }: { dates: DateRange; setDates: (r: DateRan
           {!data.totals.finished && <LatestTrades dates={dates} onGo={d => setDates(around(dates, d))} />}
           <Result data={data} dates={dates} onDates={setDates} />
         </>}
+      {inExample && <ExampleCalendar ready={!reading && !counting} />}
       <div className="grid gap-4 lg:grid-cols-2">
         <section className={CARD}>
           {lately ? <OneThing data={lately} /> : <Skeleton className="h-28" />}
@@ -59,6 +65,14 @@ function Overview({ dates, setDates }: { dates: DateRange; setDates: (r: DateRan
       <MoreInAdvanced>{say("For every period, fee, filter and note:")}</MoreInAdvanced>
     </div>
   );
+}
+
+/** The month under the result. Its file and its days come once the numbers above are there, so nothing waits for them. */
+function ExampleCalendar({ ready }: { ready: boolean }) {
+  const [come, setCome] = useState(false), wait = <Skeleton className="h-[27.75rem] rounded-2xl sm:h-[33.5rem]" />;
+  if (ready && !come) setCome(true);
+  useQuery({ ...yearOfDays(openYear), enabled: come });
+  return <div className="py-3">{come ? <Meanwhile show={wait}><ExampleMonth more={<>{say("The calendar is part of Advanced.")} <More href="/settings">{say("Choose Advanced in Settings")}</More></>} /></Meanwhile> : wait}</div>;
 }
 
 /** What these dates are compared with, as on the dashboard of Advanced: a month still running with the same days of the month before. */

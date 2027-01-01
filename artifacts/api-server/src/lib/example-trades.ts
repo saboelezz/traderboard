@@ -215,8 +215,8 @@ export function exampleBalance(now: Date, days = 365): ExampleReading[] {
 const OPEN_TO_ALL = /^\/(data-health|tba)(\/|$)/;
 
 export type ExampleAnswer = "no" | "yes" | "read_only" | "sign_in";
-/** The two example accounts by what the "x-example" header asks for: coins on exchanges, or currencies and gold on MetaTrader. */
-export const EXAMPLES: Record<string, string> = { "1": "example", mt: "example-mt" };
+/** The example accounts by what the "x-example" header asks for: coins on exchanges, currencies and gold on MetaTrader, or one trader with both. */
+export const EXAMPLES: Record<string, string> = { "1": "example", mt: "example-mt", both: "example-both" };
 export const isExample = (user: string) => Object.values(EXAMPLES).includes(user);
 /** What to do with a request, from its header, method and path. */
 export function exampleAnswer(header: unknown, method: string, path: string): ExampleAnswer {

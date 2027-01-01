@@ -1,13 +1,14 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useLocation, useSearch } from "wouter";
+import { entering, exampleKind } from "@/lib/example";
 
 /**
  * Every page comes back at the height it was left at. A page opened with new dates or filters in its address starts at
- * the top. Kept until the browser tab closes.
+ * the top. Kept until the browser tab closes, for each example on its own.
  */
 interface Spot { y: number; search: string }
-const STORE = "tb_scroll";
-const spots: Map<string, Spot> = (() => { try { return new Map(Object.entries(JSON.parse(sessionStorage.getItem(STORE) ?? "{}"))) as Map<string, Spot>; } catch { return new Map(); } })();
+const STORE = `tb_scroll${exampleKind ?? ""}`;
+const spots: Map<string, Spot> = (() => { try { return new Map(Object.entries(JSON.parse((entering ? null : sessionStorage.getItem(STORE)) ?? "{}"))) as Map<string, Spot>; } catch { return new Map(); } })();
 const keep = () => { try { sessionStorage.setItem(STORE, JSON.stringify(Object.fromEntries(spots))); } catch { /* private mode */ } };
 const USER = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
 

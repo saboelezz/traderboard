@@ -1,8 +1,8 @@
 """Who is signed in: checks the sign-in token that Clerk gives the browser.
 
 The example accounts are shared sets of invented trades that anyone can look at, signed in or not, and nobody can change:
-coins on exchanges, and currencies and gold on MetaTrader. The site asks for one with the "x-example" header. Sign-in ids
-start with "user_", so no customer can have their ids.
+coins on exchanges, currencies and gold on MetaTrader, and one trader with both. The site asks for one with the "x-example"
+header. Sign-in ids start with "user_", so no customer can have their ids.
 """
 import base64
 import hashlib
@@ -17,8 +17,8 @@ from . import settings
 from .web import web
 
 SKEW_SECONDS = 5
-EXAMPLES = {"1": "example", "mt": "example-mt"}  # by header, as in api-server/src/lib/example-trades.ts
-EXAMPLE_USER = EXAMPLES["1"]
+EXAMPLES = {"1": "example", "mt": "example-mt", "both": "example-both"}  # by header, as in api-server/src/lib/example-trades.ts
+COIN_EXAMPLES = {EXAMPLES["1"], EXAMPLES["both"]}  # those with accounts on exchanges
 EXAMPLE_USERS = set(EXAMPLES.values())
 _keys: dict[str, Any] = {}
 _keys_until = 0.0

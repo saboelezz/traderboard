@@ -1,7 +1,9 @@
+import { useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { FirstMoves } from "@/components/FirstMoves";
 import { focus, Foot, Heading, Lead, Start, StartOrLook, useFront, wrap } from "@/components/Front";
 import { Hero } from "@/components/Hero";
+import { useTurns } from "@/components/HeroLight";
 import { HeroTop } from "@/components/HeroTop";
 import { PagePicture } from "@/components/PagePicture";
 import { PlaceBoard } from "@/components/PlaceBoard";
@@ -48,8 +50,16 @@ function Measured() {
   );
 }
 
-/** A real page in a picture, and the way into both examples: seeing it says more than any line about it. */
+/** What the pictures show, and what is said of each. */
+const LOOKS = [
+  ["dashboard", "Dashboard", "Your dashboard: each period on its own card."],
+  ["calendar", "Calendar", "Your calendar: each day with its result."],
+  ["result", "Your real result", "The gold ring marks what this trader’s habits cost."],
+] as const;
+/** Real pages in pictures, one flowing into the next until someone picks one, and the way into the examples: seeing them says more than any line about them. A picture is asked for when the one before it has come. */
 function LookInside() {
+  const [shown, setShown] = useState(0), [there, setThere] = useState(0), [play, setPlay] = useState(true), box = useRef<HTMLElement>(null);
+  useTurns(box, play, 5000, () => setShown(i => (i + 1) % Math.max(there, 1)));
   return (
     <section id="look" className={cn(wrap, "grid grid-cols-[minmax(0,1fr)] items-center gap-x-14 gap-y-8 py-14 sm:py-28 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]")}>
       <div>
@@ -57,12 +67,15 @@ function LookInside() {
         <Lead className={quiet}>{say("Walk through a full account with invented trades.")} {say("The examples are open to everyone, no sign-up needed.")}</Lead>
         <StartOrLook light start="hidden" className="mt-7" />
       </div>
-      <figure className="min-w-0">
-        <button type="button" onClick={() => enterExample()} className={cn("relative block w-full overflow-hidden rounded-xl border border-brand/20 text-start shadow-2xl dark:border-border sm:rounded-2xl", focus)}>
-          <PagePicture id="result" alt={say("Your real result")} />
-          <span className="absolute bottom-3 left-3 inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-4 text-sm font-semibold text-white dark:ring-1 dark:ring-white/30 sm:bottom-5 sm:left-5">{say("See the crypto example")}<ArrowRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden /></span>
+      <figure ref={box} className="min-w-0">
+        <button type="button" onClick={() => enterExample()} className={cn("relative grid w-full overflow-hidden rounded-xl border border-brand/20 text-start shadow-2xl dark:border-border sm:rounded-2xl", focus)}>
+          {LOOKS.map(([id, name], i) => (i <= there || i === shown) && <span key={id} data-on={i === shown || undefined} aria-hidden={i !== shown} className="look-scene"><PagePicture id={id} alt={say(name)} onThere={() => setThere(n => Math.max(n, i + 1))} /></span>)}
+          <span className="absolute bottom-3 left-3 z-2 inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-4 text-sm font-semibold text-white dark:ring-1 dark:ring-white/30 sm:bottom-5 sm:left-5">{say("See the crypto example")}<ArrowRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden /></span>
         </button>
-        <figcaption className={cn("mt-4 text-sm leading-relaxed", quiet)}>{say("A real page, from the crypto example. The gold ring marks what this trader’s habits cost.")}</figcaption>
+        <figcaption className={cn("mt-4 grid text-sm leading-relaxed", quiet)}>{LOOKS.map(([id, , says], i) => <span key={id} data-on={i === shown || undefined} aria-hidden={i !== shown} className="look-scene">{say("A real page, from the crypto example.")} {say(says)}</span>)}</figcaption>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {LOOKS.map(([id, name], i) => <button key={id} type="button" aria-pressed={i === shown} onClick={() => { setPlay(false); setShown(i); }} className={cn("min-h-11 rounded-full border px-4 text-sm font-semibold transition-colors", focus, i === shown ? "border-brand bg-brand text-white dark:border-white/40" : "border-brand/25 hover:bg-brand/5 dark:border-border dark:hover:bg-muted")}>{say(name)}</button>)}
+        </div>
       </figure>
       {/* A computer has this button in the top line all the time. */}
       <Start className="w-full sm:w-auto sm:justify-self-start lg:hidden" />

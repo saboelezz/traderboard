@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { ArrowRight, BookOpen, HeartPulse, Inbox, NotebookPen, Target, Wallet } from "lucide-react";
-import { noMotion, Stage, useTurns } from "@/components/HeroLight";
+import { Stage, useTurns } from "@/components/HeroLight";
 import { Rook } from "@/components/Logo";
-import { MARK, type Mark } from "@/components/VolumeBoard";
 import { linkTo } from "@/lib/address";
+import { noMotion } from "@/lib/motion";
+import { MARK, type Mark } from "@/lib/moves";
 import { say } from "@/lib/say";
 import { cn } from "@/lib/utils";
 

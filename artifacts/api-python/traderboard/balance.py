@@ -15,7 +15,7 @@ from starlette.responses import Response
 
 from .accuracy import ledger_ranges, whole_days
 from .answers import answer
-from .auth import EXAMPLE_USER, viewer
+from .auth import COIN_EXAMPLES, viewer
 from .clock import DAY_MS, iso, now_ms, parse_ms, to_ms, utc_day
 from .coverage import rebuild_since
 from .currency import NoRates, asked_currency, daily_rates
@@ -26,7 +26,7 @@ from .prices import NoPrices, daily_closes
 router = APIRouter()
 Row = dict[str, Any]
 TOP_COINS = 5
-# The example account is connected to nothing: its readings are invented, along with its trades and payments (api-server lib/example-trades.ts).
+# An example account is connected to nothing: its readings are invented, along with its trades and payments (api-server lib/example-trades.ts).
 EXAMPLE_LINKS: list[Row] = [{"exchange": exchange, "market": market, "symbols": "", "history": {}, "created_ms": 0, "synced": None} for exchange, market in (("binance", "spot"), ("bybit", "futures"))]
 
 
@@ -167,7 +167,7 @@ async def history(pool: Any, user: str, links: list[Row], readings: list[Row]) -
             seen |= {r["account"]: r for r in rows}
             rows = by_day[(exchange, day)] = list(seen.values())
         snapshots[exchange].append(reading(exchange, day, rows))
-    invented = user == EXAMPLE_USER  # every day is there already, and no real price fits
+    invented = user in COIN_EXAMPLES  # every day is there already, and no real price fits
     # MetaTrader tells its balance (the coins) and its worth (the total): what open trades stand at is the difference.
     floating = {s.ms: {("all", CASH, CASH): (up, up)} for s in snapshots.get("metatrader", ()) if (up := s.total - sum(c["usd"] for r in by_day[("metatrader", s.day)] for c in r["coins"]))}
     since, why = rebuild_since(links, now_ms()) if "binance" in snapshots and not invented else (None, "")
@@ -289,7 +289,7 @@ def steps_of(h: Row, rate: Any) -> dict[tuple[str, str], Row]:
 
 async def read_accounts(pool: Any, user: str) -> tuple[list[Row], set[str], list[Row]]:
     """The customer's connections, the accounts they cover, and every reading of those and of MetaTrader, whose reports tell the balance without one."""
-    links = EXAMPLE_LINKS if user == EXAMPLE_USER else [
+    links = EXAMPLE_LINKS if user in COIN_EXAMPLES else [
              {**r, "symbols": r["symbols"] or "", "history": r["history"] or {}, "created_ms": to_ms(r["created_at"]), "synced": r["synced_until"]}
              for r in await pool.fetch("select exchange, market, symbols, history, created_at, synced_until from exchange_links where user_id = $1", user)]
     linked = {f"{r['exchange']}:{account_of(r['exchange'], r['market'])}" for r in links}

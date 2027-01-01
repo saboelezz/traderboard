@@ -6,7 +6,7 @@ import { EXAMPLES, exampleBalance, exampleExpenses, exampleMoney, exampleYear, t
 
 /**
  * The example accounts: shared sets of invented trades, payments and balances that anyone can look at, signed in or
- * not, and nobody can change. The site asks for one with the "x-example" header, "1" or "mt"
+ * not, and nobody can change. The site asks for one with the "x-example" header, "1", "mt" or "both"
  * (middlewares/requireUser.ts). Sign-in ids start with "user_", so no customer can have these ids.
  */
 
@@ -39,9 +39,19 @@ function coins(now: Date): Example {
 }
 /** Currencies, gold and an index from a MetaTrader report, with its deposits and its balance. */
 const forex = (now: Date): Example => ({ ...forexYear(now), costs: forexExpenses(now) });
+/** One trader with all of that. A day has one note: where both wrote one, the one of whoever left the plan. What both pay for is paid once. */
+function both(now: Date): Example {
+  const a = coins(now), b = forex(now), notes = new Map<string, ExampleNote>();
+  for (const n of [...a.notes, ...b.notes]) if (!notes.has(n.date) || !n.planFollowed) notes.set(n.date, n);
+  return {
+    trades: [...a.trades, ...b.trades], notes: [...notes.values()], moves: [...a.moves, ...b.moves], readings: [...a.readings, ...b.readings],
+    costs: [...a.costs, ...b.costs.filter(c => !a.costs.some(x => x.name === c.name))],
+  };
+}
+const MAKERS: Record<string, (now: Date) => Example> = { [EXAMPLES["1"]]: coins, [EXAMPLES.mt]: forex, [EXAMPLES.both]: both };
 
 async function fill(user: string, now: Date): Promise<void> {
-  const { trades, notes, ...all } = (user === EXAMPLES.mt ? forex : coins)(now);
+  const { trades, notes, ...all } = MAKERS[user](now);
   const mine = eq(tradesTable.userId, user);
   const have = new Set((await db.select({ key: tradesTable.sourceKey }).from(tradesTable).where(mine)).map(r => r.key));
   const missing = trades.filter(t => !have.has(t.key));

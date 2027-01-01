@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
 import { ArrowRight, RotateCcw } from "lucide-react";
 import { A, at, B, BareBoard, BOARD_BOX } from "@/components/HabitBoard";
-import { noMotion, Stage } from "@/components/HeroLight";
+import { Stage } from "@/components/HeroLight";
 import { Rook } from "@/components/Logo";
+import { noMotion } from "@/lib/motion";
 import { say } from "@/lib/say";
 import { cn } from "@/lib/utils";
 

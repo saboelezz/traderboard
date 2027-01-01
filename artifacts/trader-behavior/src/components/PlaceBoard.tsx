@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
-import { OrNews, StartOrLook } from "@/components/Front";
-import { noMotion, Stage, useTurns } from "@/components/HeroLight";
+import { Lead, OrNews, StartOrLook } from "@/components/Front";
+import { Stage, useTurns } from "@/components/HeroLight";
 import { Rook } from "@/components/Logo";
+import { noMotion } from "@/lib/motion";
 import { say } from "@/lib/say";
 import { cn } from "@/lib/utils";
 
@@ -14,7 +15,8 @@ const BESIDE = [[1, -1], [-1, 1], [1, 1], [-1, -1], [1, 0], [0, 1], [-1, 0], [0,
 const inside = ([c, r]: Square) => c >= 0 && r >= 0 && c < N && r < N;
 const SEATS: Square[] = [[4, 5], [7, 2], [2, 7], [8, 8], [5, 3], [1, 2]], MOODS = ["#3f6fc4", "#1f9d78", "#7d55cf", "#c93f7c", "#2b8fae", "#f0682c"];
 
-/** The close of the landing page: the opening has 100 places, and each member brings three friends. Press a square, and your rook sits there with its friends around it. It shows no real places, and keeps none. */
+/** The close of the landing page: the opening has 100 places (BETA_PLACES on the server), and each member can give three friends one. Press a square, and your rook sits there with its friends around it. It shows no real places, and keeps none.
+    The two days are the owner's promise. When all places are taken, these words have to change. */
 export function PlaceBoard() {
   const [seat, setSeat] = useState(SEATS[0]), [turn, setTurn] = useState(0), [play, setPlay] = useState(() => !noMotion());
   const board = useRef<SVGSVGElement>(null);
@@ -23,25 +25,18 @@ export function PlaceBoard() {
   const take = (to: Square) => { setPlay(false); sit(to); };
   const friends = BESIDE.map(([c, r]) => [seat[0] + c, seat[1] + r] as const).filter(inside).slice(0, 3);
   const steps = [
-    [say("Join the list"), say("It’s free during the beta, and no card is needed.")],
-    [say("Hear from us"), say("We’ll email you as soon as your place is ready.")],
-    [say("Come in, and bring three friends"), say("Every member gets three invites.")],
+    [say("Join the list"), say("It’s free, and no card is needed.")],
+    [say("Get your place"), say("We’ll email you within two days.")],
+    [say("See your first answers"), say("You can also give three friends a place.")],
   ];
   return (
     <Stage id="join" mood={MOODS[turn % MOODS.length]} className="py-20 sm:py-28">
       <div className="mx-auto grid w-full max-w-[84rem] grid-cols-[minmax(0,1fr)] items-center gap-x-14 gap-y-8 px-5 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:grid-rows-[1fr_auto]">
-        <h2 className="max-w-[16ch] lg:self-end text-balance font-name text-4xl font-bold leading-[1.08] sm:text-5xl lg:text-6xl">{say("The first board has 100 places. One could be yours.")}</h2>
-        <div className="order-1 lg:order-none lg:col-start-1 lg:row-start-2 lg:self-start">
-          <ol className="space-y-5">
-            {steps.map(([name, text], i) => (
-              <li key={name} className="flex items-start gap-4">
-                <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#e0c485] text-lg font-bold tabular-nums text-brand">{i + 1}</span>
-                <span><span className="block font-name text-2xl font-bold leading-snug">{name}</span><span className="block text-lg leading-relaxed text-white/90">{text}</span></span>
-              </li>
-            ))}
-          </ol>
-          <StartOrLook className="mt-9" />
-          <OrNews className="mt-9" />
+        {/* On a phone the button comes right after the words, before the board. */}
+        <div className="lg:self-end">
+          <h2 className="max-w-[16ch] text-balance font-name text-4xl font-bold leading-[1.08] sm:text-5xl lg:text-6xl">{say("Be one of the first 100.")}</h2>
+          <Lead>{say("See what your own trades can teach you, free during the beta, and help shape what comes next.")}</Lead>
+          <StartOrLook className="mt-7" />
         </div>
         <figure className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <svg ref={board} viewBox={`0 0 ${2 * MID} ${FOOT + 20}`} direction="ltr" role="application" tabIndex={0} aria-label={say("A board of 100 squares. The arrow keys move your rook, and three friends sit around it.")}
@@ -64,6 +59,17 @@ export function PlaceBoard() {
           </svg>
           <figcaption className="mt-3 text-center leading-relaxed text-white/90">{say("Press a square to try a seat. Your friends sit down beside you.")}</figcaption>
         </figure>
+        <div className="lg:col-start-1 lg:row-start-2 lg:self-start">
+          <ol className="space-y-5">
+            {steps.map(([name, text], i) => (
+              <li key={name} className="flex items-start gap-4">
+                <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#e0c485] text-lg font-bold tabular-nums text-brand">{i + 1}</span>
+                <span><span className="block font-name text-2xl font-bold leading-snug">{name}</span><span className="block text-lg leading-relaxed text-white/90">{text}</span></span>
+              </li>
+            ))}
+          </ol>
+          <OrNews className="mt-9" />
+        </div>
       </div>
     </Stage>
   );

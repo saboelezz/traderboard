@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { coinTitle } from "@/lib/coin-names";
 import { longAmounts } from "@/lib/currency";
 import { datesOf, type DateKey, type DateRange } from "@/lib/dates";
+import { openMonth } from "@/lib/example";
 import { later, Meanwhile } from "@/lib/later";
 import type { ReportTrade } from "@/lib/report";
 import type { ReviewData } from "@/lib/review-data";
@@ -27,7 +28,7 @@ export const LINK = "inline-flex items-center gap-1 text-sm font-semibold text-p
 export const More = ({ href, children }: { href: string; children: ReactNode }) => <Link href={href} className={LINK}>{children}<ArrowRight aria-hidden className="h-4 w-4 rtl:rotate-180" /></Link>;
 
 /** The dates every page of Lite starts with. */
-export const LITE_START: DateKey = "month";
+export const LITE_START: DateKey = openMonth;
 const QUICK = [["today", "Today"], ["last7", "7 days"], ["month", "This month"], ["lastMonth", "Last month"]] as const satisfies readonly (readonly [DateKey, string])[];
 /** The page's name, and its dates: four to choose at once, any others from the calendar. */
 export function LiteHead({ title, dates, onDates, children }: { title: string; dates?: DateRange; onDates?: (r: DateRange) => void; children?: ReactNode }) {

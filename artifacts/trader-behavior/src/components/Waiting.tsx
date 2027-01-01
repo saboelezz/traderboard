@@ -2,16 +2,15 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { useClerk, useUser } from "@clerk/react";
-import { Bitcoin, Euro } from "lucide-react";
 import { AccountSection } from "@/components/AccountSection";
 import { Fill } from "@/components/Fill";
+import { Looks } from "@/components/Front";
 import { LanguageMenu } from "@/components/Languages";
 import { Loading } from "@/components/Loading";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { linkTo } from "@/lib/address";
-import { enterExample } from "@/lib/example";
 import { useI18n } from "@/lib/i18n";
 import { usePageTitle } from "@/lib/page-title";
 import { inviteCode, PLACE } from "@/lib/place";
@@ -67,8 +66,7 @@ export default function Waiting() {
           <p id="invite-problem" role="status" className="text-sm text-destructive empty:hidden">{problem && say(problem)}</p>
         </form>
         <div className="flex flex-wrap items-center justify-center gap-3">
-          <Button variant="outline" className="btn-clear min-h-11" onClick={() => enterExample()}><Bitcoin aria-hidden />{say("Crypto example")}</Button>
-          <Button variant="outline" className="btn-clear min-h-11" onClick={() => enterExample("mt")}><Euro aria-hidden />{say("Forex example")}</Button>
+          <Looks className="btn-clear min-h-11" />
           <Button asChild variant="outline" className="btn-clear min-h-11"><Link href="/library">{say("Library")}</Link></Button>
           {canWrite && <Button asChild variant="outline" className="btn-clear min-h-11"><a href={linkTo("/contact?about=joining")}>{say("Contact us")}</a></Button>}
         </div>

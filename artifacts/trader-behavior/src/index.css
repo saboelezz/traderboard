@@ -749,7 +749,7 @@ input:placeholder-shown { text-overflow: ellipsis; }
 
 .hero-kind { display: block; margin-bottom: .7rem; color: hsl(var(--gold)); font: 600 1rem/1.35 var(--app-font-sans); }
 @media (min-width: 64rem) { .hero-kind { font-size: 1.125rem; } }
-.hero-second { color: color-mix(in srgb, var(--mood) 38%, #fff); }
+.hero-second { color: color-mix(in srgb, var(--mood) 38%, #fff); transition: color .8s; }
 /* One tint for each place the trades come from. Green and red stay for money. */
 .ac-0 { --top: #efdfba; --l: #d2a94f; --r: #a07a35; --line: #fff3d0; } .ac-1 { --top: #bfe0ff; --l: #6fb1ec; --r: #447fb8; --line: #e3f2ff; }
 .ac-2 { --top: #ddd0ff; --l: #a78be6; --r: #7659b4; --line: #f0e9ff; } .ac-3 { --top: #b8ecec; --l: #5cc0c4; --r: #368a90; --line: #e0fbfb; }
@@ -757,23 +757,74 @@ input:placeholder-shown { text-overflow: ellipsis; }
 .ac-trade .hb-tower { --top: inherit; --l: inherit; --r: inherit; --line: inherit; }
 .ac-trade[data-away] { opacity: 0; transform: translateY(-190px); }
 .ac-dot { width: .8rem; height: .8rem; border-radius: .2rem; background: var(--l); box-shadow: 0 0 0 1px rgb(15 28 55 / .35); }
-.ct-fees .hb-tower { --top: #ffc79f; --l: #f39a63; --r: #bd6a39; }
-.ct-funding .hb-tower { --top: #fbb6cb; --l: #e37f9d; --r: #ab4f6c; }
-.ct-own .hb-tower { --top: #ffe0ae; --l: #e9b36c; --r: #b07c3d; }
+/* An example month (MonthNumbers): 28 days as tiles. data-view 0: they stand on the card of the month, beside the other cards of the dashboard; then that card opens, and they are the calendar (1), the weekdays (2) and the balance (3). A loss is striped, so nobody needs the colours to tell them apart. --k: how much of its colour a day has, --i: its place in line. */
+.nm { --soft: .9s cubic-bezier(.45, .05, .25, 1); container-type: inline-size; position: relative; grid-area: 1 / 1; aspect-ratio: 688 / 476; &[data-away] { opacity: 0; } }
+.nm-page { position: absolute; inset: 0; display: flex; flex-direction: column; border-radius: 2.2cqw; transition: inset-inline-start var(--soft), padding var(--soft), background-color var(--soft), box-shadow var(--soft);
+  & dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); text-align: center; white-space: nowrap; transition: grid-template-columns var(--soft); & > div { min-width: 0; transition: opacity .6s; } }
+  & dt { font-size: max(.72rem, 2.3cqw); } & dd { font: 700 5.6cqw/1.15 var(--font-name); } }
+.nm-head { display: block; height: 0; overflow: hidden; opacity: 0; border-radius: 2.2cqw 2.2cqw 0 0; background: #35579a; font-size: max(.72rem, 2.7cqw); line-height: 8cqw; text-align: center; transition: height var(--soft), margin var(--soft), opacity .6s; }
+.nm-cards { position: absolute; inset-block: 0; inset-inline-start: 0; width: 33%; display: grid; grid-template-rows: repeat(3, 1fr); gap: 2.4cqw; text-align: center; opacity: 0; transition: opacity .6s, transform var(--soft);
+  & p { display: flex; flex-direction: column; border-radius: 2.2cqw; overflow: hidden; background: rgb(9 17 39 / .5); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .2); }
+  & b { background: #35579a; font-size: max(.68rem, 2.5cqw); line-height: 7.4cqw; white-space: nowrap; }
+  & span { margin: auto; font: 700 6.4cqw/1 var(--font-name); } }
+.nm[data-view="0"] {
+  & .nm-cards { opacity: 1; }
+  & .nm-page { inset-inline-start: 35.4%; padding: 0 2.4cqw 2.4cqw; background: rgb(9 17 39 / .5); box-shadow: 0 0 0 .5cqw #e0c485; & dl { grid-template-columns: minmax(0, 1fr) 0fr 0fr; } & dl > div + div { opacity: 0; } }
+  & .nm-head { height: 8cqw; margin: 0 -2.4cqw 1.6cqw; opacity: 1; }
+  & .nm-day { & small, & bdi { opacity: 0; } & i { top: -1cqw; width: 4cqw; height: 4cqw; border-width: .35cqw; font: 700 2.4cqw/3.3cqw var(--app-font-sans); } }
+}
+.nm:is([data-view="0"], [data-view="3"]) .nm-names { opacity: 0; }
+.nm:is([data-view="0"], [data-view="1"]) .nm-line { opacity: 0; }
+.nm-names { display: grid; grid-template-columns: repeat(7, 1fr); margin-block: 2.2cqw 1cqw; font-size: max(.68rem, 2.2cqw); font-weight: 600; text-align: center; transition: opacity .4s; }
+.nm-line { position: absolute; inset-inline: 0; height: 1px; background: rgb(255 255 255 / .55); transition: opacity .4s; }
+.nm-days { position: relative; flex: 1; & > b { position: absolute; font-size: max(.7rem, 3cqw); text-align: center; transition: opacity .5s; } }
+.nm-day { --l: #21855f; --r: #175c46; position: absolute; display: grid; place-items: center; border-radius: 1.3cqw; font: 700 3.5cqw/1 var(--app-font-sans); font-variant-numeric: tabular-nums;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--l) var(--k), #2a4680), color-mix(in srgb, var(--r) var(--k), #1b3163)); box-shadow: inset 0 1px rgb(255 255 255 / .3), 0 .7cqw rgb(9 17 39 / .7), 0 1.6cqw 2.4cqw rgb(5 10 24 / .35); transition: opacity .4s;
+  &[data-net="-1"] { --l: #c0483f; --r: #86302b; }
+  &[data-net="-1"]::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: repeating-linear-gradient(135deg, rgb(255 255 255 / .13) 0 .4cqw, transparent 0 1.6cqw); }
+  &[data-net="0"] { background: rgb(255 255 255 / .07); box-shadow: none; }
+  &[data-away] { opacity: 0; }
+  &:is([aria-pressed="true"], :focus-visible) { outline: .55cqw solid #e0c485; outline-offset: .35cqw; z-index: 1; }
+  & small { position: absolute; top: .9cqw; inset-inline-start: 1.1cqw; font-size: max(.58rem, 2cqw); font-weight: 600; opacity: .85; }
+  & bdi { position: relative; padding-top: 1.4cqw; }
+  & i { position: absolute; top: -1.5cqw; inset-inline-end: -1.1cqw; width: 5.2cqw; height: 5.2cqw; border: .45cqw solid #fff; border-radius: 50%; font: 700 3.1cqw/4.2cqw var(--app-font-sans); text-align: center; } }
+/* As bars they carry no text, so they can be bright. */
+.nm:is([data-view="2"], [data-view="3"]) .nm-day { --l: #5fe0ab; --r: #2ba677; & small, & bdi { opacity: 0; } & i { inset: 50% auto auto 50%; margin: -2.6cqw; } &[data-net="-1"] { --l: #ff9a8f; --r: #d1574c; } &[data-net="0"] { background: rgb(255 255 255 / .5); } }
+/* The hour that the hand of the clock shows. */
+.hd-hour > .hb-tower { transform-origin: inherit; transition: transform .45s; } .hd-hour > text { opacity: 0; transition: opacity .35s; }
+.hd-now { & > .hb-tower { transform: scale(1.45, 1); } & > text { opacity: 1; } }
+/* "Look inside" (pages/Landing.tsx): the next picture comes up over the one before, which stays until it is there. */
+.look-scene { grid-area: 1 / 1; min-width: 0; opacity: 0; transition: opacity 0s 1s; &[data-on] { z-index: 1; opacity: 1; transition: opacity 1s ease-in-out; } }
+figcaption > .look-scene { transition: opacity .4s; &[data-on] { transition: opacity .6s .3s; } }
+/* The pictures of the first part flow into each other like the scenes of a film (Hero.tsx): the one that leaves comes apart into its squares (Flight in HeroFigures.tsx), and the next one comes up where they arrive. Without motion one fades into the other. */
+.hero-scene { grid-area: 1 / 1; align-self: start; visibility: hidden; opacity: 0; scale: .95; transition: opacity .5s ease-in, scale 1.6s cubic-bezier(.3, 0, .2, 1), visibility .5s;
+  &[data-on] { visibility: visible; opacity: 1; scale: 1; transition-duration: .6s, 1.6s, 0s; transition-delay: .8s, 0s, .8s; }
+  &[data-left] { scale: 1.04; } }
+.hero-flight { grid-area: 1 / 1; align-self: start; z-index: 1; width: 100%; pointer-events: none; }
+.hero-copy { visibility: hidden; &[data-left] { animation: hero-leave .45s ease-out both; } }
 .hero-word { display: inline-block; }
 .hero-time { display: block; height: 100%; background: #f1ede3; transform-origin: left; }
 [dir="rtl"] .hero-time { transform-origin: right; }
 html:has(.landing-top) { scroll-padding-top: 3.75rem; }
 @media (prefers-reduced-motion: no-preference) {
   html:has(.landing-top) { scroll-behavior: smooth; }
-  .hero-in .hero-word { animation: hero-word .7s cubic-bezier(.2, .8, .2, 1) backwards; }
-  .hero-in-text { animation: hero-word .7s cubic-bezier(.2, .8, .2, 1) .25s backwards; }
-  .hero-runs { animation: hero-time linear both; }
+  .hero-copy .hero-kind { opacity: 0; }
+  .hero-in .hero-word { animation: hero-word .9s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .hero-in-text { animation: hero-word .9s cubic-bezier(.2, .8, .2, 1) .55s backwards; }
   .ac-trade { transition: transform .8s cubic-bezier(.3, 1.25, .5, 1), opacity .35s; }
-  .ct-across { transition: transform .75s cubic-bezier(.5, 0, .2, 1); }
-  .ct-down { transition: transform .75s cubic-bezier(.3, 1.35, .5, 1); }
+  .nm-day { transition: .8s cubic-bezier(.3, 1.1, .4, 1) calc(var(--i) * 9ms); transition-property: inset-inline-start, top, width, height; }
 }
-@media (prefers-reduced-motion: reduce) { .hero-pause { display: none; } }
+/* The figures change for everyone (Hero.tsx), so the line that counts down to the next one always runs. For someone who asked for less motion nothing moves: the pictures fade. */
+.hero-runs { animation: hero-time linear both; }
+@media (prefers-reduced-motion: reduce) {
+  .hero :is(.hb-tower, .ac-trade) { transition: opacity .7s; } .hero .ac-trade { transform: none; }
+  .hero .hero-scene { scale: 1; transition: opacity .7s ease-in-out, visibility .7s; &[data-on] { transition-duration: 1s, 0s; transition-delay: .25s, .25s; } }
+  .nm, .nm .nm-cards { transition: opacity .9s ease-in-out; } .nm .nm-page, .nm .nm-head, .nm dl { transition: none; }
+  .hero-in, .hero-in-text { animation: hero-soft .9s .35s backwards; }
+}
+.hero-soft { animation: hero-soft .7s; }
+@keyframes hero-soft { from { opacity: 0; } }
+@keyframes hero-leave { from { visibility: visible; } to { visibility: hidden; opacity: 0; } }
 @keyframes hero-word { from { opacity: 0; transform: translateY(.45em) rotate(1.5deg); filter: blur(10px); } }
 @keyframes hero-time { from { transform: scaleX(0); } }
 
