@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { MailOpen, type LucideIcon } from "lucide-react";
+import { Check, type LucideIcon } from "lucide-react";
 import { Fill } from "@/components/Fill";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,8 +8,8 @@ import { useI18n } from "@/lib/i18n";
 import { say } from "@/lib/say";
 import { cn } from "@/lib/utils";
 
-export const post = (path: string, body: object) => fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
-export const Address = ({ children }: { children: string }) => <bdi dir="ltr" className="inline-block max-w-full break-words font-semibold">{children}</bdi>;
+const post = (path: string, body: object) => fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+const Address = ({ children }: { children: string }) => <bdi dir="ltr" className="inline-block max-w-full break-words font-semibold">{children}</bdi>;
 /** What just happened, read out at once by a screen reader. */
 export const Note = ({ icon: Icon, title, children }: { icon: LucideIcon; title: string; children: ReactNode }) => (
   <div role="status" tabIndex={-1} ref={el => el?.focus()} className="space-y-3 rounded-xl border border-primary/40 bg-primary/5 p-5 outline-none">
@@ -20,11 +20,11 @@ export const Note = ({ icon: Icon, title, children }: { icon: LucideIcon; title:
 
 /**
  * Where someone leaves an address for the newsletter: on its own page, and `quiet` at the end of the open pages (Front.tsx). `mine` is the
- * address we know already, `above` stands over the form until it is sent.
+ * address we know already.
  *
  * Visits to the open pages are counted and recorded (CountVisits.tsx). "rr-block" leaves out all that is in here: an address is for us alone.
  */
-export default function Subscribe({ quiet, mine = "", above }: { quiet?: boolean; mine?: string; above?: ReactNode }) {
+export default function Subscribe({ quiet, mine = "" }: { quiet?: boolean; mine?: string }) {
   const { lang } = useI18n(), id = useId(), field = useRef<HTMLInputElement>(null), trap = useRef<HTMLInputElement>(null);
   const [state, setState] = useState<"idle" | "busy" | "sent" | "often" | "failed">("idle"), [wrong, setWrong] = useState(false);
   const [typed, setTyped] = useState<string>(), email = (typed ?? mine).trim();
@@ -44,14 +44,11 @@ export default function Subscribe({ quiet, mine = "", above }: { quiet?: boolean
   return (
     <div className="rr-block space-y-6">
       {state === "sent" ? (
-        <Note icon={MailOpen} title={say("One more step")}>
-          <p><Fill text={say("We sent an email to {email}")} parts={{ email: <Address>{email}</Address> }} /></p>
-          <p>{say("Open the link in it, and you’re in.")}</p>
-          <p className="text-sm text-muted-foreground">{say("If an email from us is missing, please look in the spam folder too.")}</p>
+        <Note icon={Check} title={say("You’re in. Thank you.")}>
+          <p><Fill text={say("Our news will come to {email}")} parts={{ email: <Address>{email}</Address> }} /></p>
           <Button variant="outline" className={cn("min-h-11", quiet && "btn-clear")} onClick={() => setState("idle")}>{say("Use another address")}</Button>
         </Note>
-      ) : <>
-        {above}
+      ) : (
         <form noValidate onSubmit={send} className={cn("relative space-y-3", !quiet && "rounded-xl border border-border bg-card p-4 sm:p-5")}>
           <label htmlFor={id} className="block font-semibold">{quiet ? say("Not ready yet? Get our news by email.") : say("Email address")}</label>
           <div className="flex gap-3 max-sm:flex-col">
@@ -65,7 +62,7 @@ export default function Subscribe({ quiet, mine = "", above }: { quiet?: boolean
           {/* Nobody sees this box. Robots fill in every one, and the server refuses what comes with it. */}
           <div aria-hidden className="sr-only"><input ref={trap} name="website" tabIndex={-1} autoComplete="off" /></div>
         </form>
-      </>}
+      )}
     </div>
   );
 }

@@ -5,7 +5,7 @@
 import { COMPANY } from "@/lib/company";
 import type { Lang } from "@/lib/i18n";
 
-export const UPDATED = "2027-01-01";
+export const UPDATED = "2027-01-02";
 export interface Doc { title: string; updated: string; contact: string; back: string; sections: [string, string[]][] }
 
 export const PRIVACY: Record<Lang, Doc> = {
@@ -38,7 +38,7 @@ export const PRIVACY: Record<Lang, Doc> = {
         "You can also write to us without an account, on the Contact page. That message and the email address you give us arrive in our mailbox, which an email provider runs for us, and so does a copy of each message from the Feedback page. We use them only to help you, and delete them there whenever you ask.",
       ]],
       ["Our newsletter", [
-        "If you would like our newsletter, leave your email address and confirm it through the link we send you. Only then does your address join our list, together with the language you read in and the day you confirmed. The list is kept in the same mailbox.",
+        "If you would like our newsletter, leave your email address. It then joins our list, together with the language you read in and the day you subscribed. The list is kept in the same mailbox.",
         "We use these details only to send you the newsletter, whether you have an account or not. You can leave at any time: just answer one of our emails, and we will delete your address from the list.",
       ]],
       ["Settings, alerts and technical records", [
@@ -112,7 +112,7 @@ export const PRIVACY: Record<Lang, Doc> = {
         "ويمكنك أيضًا أن تراسلنا من دون حساب، من صفحة «تواصل معنا». وتصل رسالتك، ومعها عنوان البريد الإلكتروني الذي تعطينا إياه، إلى صندوق بريدنا، الذي يشغّله لنا مزوّد خدمة بريد إلكتروني، وتصل إليه أيضًا نسخة من كل رسالة من صفحة «رأيك». ولا نستخدمها إلا لمساعدتك، ونحذفها منه متى طلبت ذلك.",
       ]],
       ["نشرتنا البريدية", [
-        "إذا رغبت في نشرتنا البريدية، فاترك لنا عنوان بريدك الإلكتروني وأكّده من الرابط الذي نرسله إليك. وعندها فقط نضيف عنوانك إلى قائمتنا، ومعه اللغة التي تقرأ بها ويوم التأكيد. ونحفظ هذه القائمة في صندوق البريد نفسه.",
+        "إذا رغبت في نشرتنا البريدية، فاترك بريدك الإلكتروني. فيُضاف عندئذ إلى قائمتنا مع اللغة التي تقرأ بها ويوم اشتراكك. ونحفظ القائمة في صندوق البريد نفسه.",
         "ولا نستخدم هذه البيانات إلا لإرسال النشرة إليك، سواء كان لديك حساب أم لا. ويمكنك إلغاء اشتراكك في أي وقت: يكفي أن ترد على أي رسالة منّا، فنحذف عنوانك من القائمة.",
       ]],
       ["الإعدادات والتنبيهات والسجلات التقنية", [
@@ -186,7 +186,7 @@ export const PRIVACY: Record<Lang, Doc> = {
         "Hesabınız olmadan da Bize ulaş sayfasından bize yazabilirsiniz. O mesaj ve verdiğiniz e-posta adresi posta kutumuza gelir; bu kutuyu bizim için bir e-posta sağlayıcısı işletir. Görüşün sayfasından gönderilen her mesajın bir kopyası da oraya gelir. Bunları yalnızca size yardımcı olmak için kullanırız ve siz istediğinizde oradan sileriz.",
       ]],
       ["Bültenimiz", [
-        "Bültenimizi almak isterseniz e-posta adresinizi bırakır ve size gönderdiğimiz bağlantıyla onaylarsınız. Adresiniz ancak o zaman, okuduğunuz dil ve onayladığınız gün ile birlikte listemize eklenir. Bu liste aynı posta kutusunda durur.",
+        "Bültenimizi almak isterseniz e-posta adresinizi bırakın. Adresiniz, okuduğunuz dil ve abone olduğunuz günle birlikte listemize eklenir. Liste aynı posta kutusunda tutulur.",
         "Bu bilgileri, hesabınız olsun olmasın, yalnızca size bülteni göndermek için kullanırız. İstediğiniz zaman ayrılabilirsiniz: e-postalarımızdan birini yanıtlamanız yeter, adresinizi listeden sileriz.",
       ]],
       ["Ayarlar, uyarılar ve teknik kayıtlar", [
@@ -260,7 +260,7 @@ export const PRIVACY: Record<Lang, Doc> = {
         "También puedes escribirnos sin tener una cuenta, en la página Contacto. Ese mensaje y la dirección de correo que nos das llegan a nuestro buzón, que un proveedor de correo gestiona para nosotros, y también llega allí una copia de cada mensaje de la página Comentarios. Los usamos solo para ayudarte, y los borramos de allí siempre que lo pidas.",
       ]],
       ["Nuestro boletín", [
-        "Si quieres recibir nuestro boletín, déjanos tu correo y confírmalo con el enlace que te enviamos. Solo entonces tu dirección pasa a nuestra lista, junto con el idioma en el que lees y el día en que la confirmaste. La lista se guarda en el mismo buzón.",
+        "Si quieres recibir nuestro boletín, deja tu correo electrónico. Tu dirección pasa entonces a nuestra lista, junto con el idioma en que lees y el día en que te suscribiste. La lista se guarda en el mismo buzón.",
         "Usamos estos datos solo para enviarte el boletín, tengas cuenta o no. Puedes darte de baja cuando quieras: basta con responder a uno de nuestros correos, y borraremos tu dirección de la lista.",
       ]],
       ["Ajustes, alertas y registros técnicos", [
@@ -334,7 +334,7 @@ export const PRIVACY: Record<Lang, Doc> = {
         "没有账户，你也可以在“联系我们”页面给我们写信。这条消息和你留下的邮箱地址会发送到我们的邮箱，该邮箱由一家电子邮件服务商为我们运营；“反馈”页面的每条消息也会有一份副本送到那里。我们只用它们来帮助你，并会在你提出要求时从那里删除。",
       ]],
       ["我们的邮件简报", [
-        "如果你想收到我们的邮件简报，请留下邮箱地址，并通过我们发给你的链接确认。只有在你确认之后，你的地址才会加入我们的名单，同时记录你使用的语言和确认日期。这份名单保存在同一个邮箱中。",
+        "如果你想订阅我们的邮件简报，请留下你的邮箱地址。该地址会加入我们的名单，同时记录你使用的语言和订阅日期。名单保存在同一个邮箱中。",
         "无论你是否有账户，我们都只用这些信息向你发送简报。你随时可以退订：回复我们的任意一封邮件即可，我们会将你的地址从名单中删除。",
       ]],
       ["设置、提醒与技术记录", [
@@ -408,7 +408,7 @@ export const PRIVACY: Record<Lang, Doc> = {
         "Вы можете написать нам и без аккаунта, на странице «Связаться с нами». Это сообщение и указанный вами адрес почты приходят в наш почтовый ящик, который обслуживает для нас провайдер электронной почты; туда же приходит копия каждого сообщения со страницы «Отзывы». Мы используем их только для того, чтобы помочь вам, и удаляем их оттуда, как только вы попросите.",
       ]],
       ["Наша рассылка", [
-        "Если вы хотите получать нашу рассылку, оставьте адрес почты и подтвердите его по ссылке, которую мы вам пришлём. Только после этого адрес попадает в наш список вместе с языком, на котором вы читаете, и днём подтверждения. Список хранится в том же почтовом ящике.",
+        "Если вы хотите получать нашу рассылку, оставьте свой адрес электронной почты. Он попадёт в наш список вместе с языком, на котором вы читаете, и днём подписки. Список хранится в том же почтовом ящике.",
         "Мы используем эти данные только для отправки рассылки, независимо от того, есть ли у вас аккаунт. Отписаться можно в любой момент: просто ответьте на одно из наших писем, и мы удалим ваш адрес из списка.",
       ]],
       ["Настройки, уведомления и технические записи", [
@@ -482,7 +482,7 @@ export const PRIVACY: Record<Lang, Doc> = {
         "계정이 없어도 ‘문의하기’ 페이지에서 저희에게 글을 남기실 수 있습니다. 그 메시지와 알려 주신 이메일 주소는 이메일 서비스 업체가 저희를 위해 운영하는 메일함으로 들어오며, ‘의견’ 페이지에 남기신 메시지의 사본도 그곳으로 들어옵니다. 도와드리는 데에만 사용하고, 요청하시면 언제든지 그곳에서 삭제합니다.",
       ]],
       ["뉴스레터", [
-        "뉴스레터를 받고 싶으시면 이메일 주소를 남기고 저희가 보내드리는 링크로 확인해 주세요. 확인하신 뒤에만 주소가 사용하시는 언어, 확인 날짜와 함께 저희 명단에 들어갑니다. 명단은 같은 메일함에 보관합니다.",
+        "뉴스레터를 받고 싶으시면 이메일 주소를 남겨 주세요. 그러면 주소가 사용하시는 언어, 구독하신 날짜와 함께 저희 목록에 추가됩니다. 목록은 같은 메일함에 보관됩니다.",
         "계정이 있든 없든 이 정보는 뉴스레터를 보내는 데에만 사용합니다. 언제든지 그만두실 수 있습니다. 저희 메일에 답장만 해 주시면 명단에서 주소를 삭제합니다.",
       ]],
       ["설정, 알림, 기술 기록", [
@@ -556,7 +556,7 @@ export const PRIVACY: Record<Lang, Doc> = {
         "Vous pouvez aussi nous écrire sans compte, sur la page Nous contacter. Ce message et l’adresse e-mail que vous nous donnez arrivent dans notre boîte e-mail, qu’un fournisseur de messagerie gère pour nous, tout comme une copie de chaque message envoyé depuis la page Avis. Nous les utilisons uniquement pour vous aider, et nous les supprimons de cette boîte dès que vous le demandez.",
       ]],
       ["Notre newsletter", [
-        "Si vous souhaitez recevoir notre newsletter, laissez-nous votre adresse e-mail et confirmez-la grâce au lien que nous vous envoyons. Votre adresse ne rejoint notre liste qu’à ce moment-là, avec la langue dans laquelle vous lisez et le jour de votre confirmation. Cette liste est conservée dans la même boîte e-mail.",
+        "Si vous souhaitez recevoir notre newsletter, laissez-nous votre adresse e-mail. Elle rejoint alors notre liste, avec la langue dans laquelle vous lisez et le jour de votre inscription. Cette liste est conservée dans la même boîte e-mail.",
         "Nous utilisons ces informations uniquement pour vous envoyer la newsletter, que vous ayez un compte ou non. Vous pouvez vous désinscrire à tout moment : il suffit de répondre à l’un de nos e-mails, et nous supprimerons votre adresse de la liste.",
       ]],
       ["Réglages, alertes et données techniques", [
@@ -630,7 +630,7 @@ export const PRIVACY: Record<Lang, Doc> = {
         "Você também pode nos escrever sem ter uma conta, na página Fale com a gente. Essa mensagem e o endereço de e-mail que você nos der chegam à nossa caixa de e-mail, que um provedor de e-mail mantém para nós, assim como uma cópia de cada mensagem da página Feedback. Nós os usamos apenas para ajudar você, e os apagamos de lá sempre que você pedir.",
       ]],
       ["Nossa newsletter", [
-        "Se quiser receber nossa newsletter, deixe seu endereço de e-mail e confirme-o pelo link que enviamos. Só então seu endereço entra na nossa lista, junto com o idioma em que você lê e o dia da confirmação. A lista fica guardada na mesma caixa de e-mail.",
+        "Se você quiser receber nossa newsletter, deixe seu endereço de e-mail. Ele passa então a fazer parte da nossa lista, junto com o idioma em que você lê e o dia da inscrição. A lista fica guardada na mesma caixa de e-mail.",
         "Usamos esses dados apenas para enviar a newsletter, tenha você uma conta ou não. Você pode sair quando quiser: basta responder a um dos nossos e-mails, e apagaremos seu endereço da lista.",
       ]],
       ["Ajustes, alertas e registros técnicos", [
