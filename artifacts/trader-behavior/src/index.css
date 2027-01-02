@@ -408,7 +408,8 @@ main :is(select, textarea, input:not([type="checkbox"], [type="radio"], [type="r
 }
 
 /* A number that shows where it comes from when clicked (components/Sourced.tsx). Settings: a dotted line always, or under the mouse. */
-.src { font: inherit; color: inherit; letter-spacing: inherit; text-align: inherit; border-radius: 4px; cursor: pointer; text-decoration: underline dotted transparent; text-decoration-thickness: 1.5px; text-underline-offset: .22em; transition: text-decoration-color .15s ease, background-color .15s ease; }
+/* In a layer, so that a size or a weight given to one number wins. */
+@layer components { .src { font: inherit; color: inherit; letter-spacing: inherit; text-align: inherit; border-radius: 4px; cursor: pointer; text-decoration: underline dotted transparent; text-decoration-thickness: 1.5px; text-underline-offset: .22em; transition: text-decoration-color .15s ease, background-color .15s ease; } }
 [data-press] { cursor: pointer; }
 .tipped { border-radius: 4px; transition: background-color .15s ease; }
 .tipped:hover { background-color: hsl(var(--primary) / .1); box-shadow: 0 0 0 3px hsl(var(--primary) / .1); }

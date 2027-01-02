@@ -341,7 +341,7 @@ export default function Trades() {
       cell: x => <AmountSide value={x.positionSize * x.entryPrice} side={t(isLong(x.direction) ? "trades.long" : "trades.short")} leverage={x.leverage} size={x.positionSize} lots={x.lots} coin={x.asset} /> },
     { key: "margin", name: say("Margin used"), look: "whitespace-nowrap", cell: x => (x.marginUsed ? amt(x.marginUsed) : NONE) },
     { key: "prices", name: t("trades.entryExit"), look: "text-xs tabular-nums", cell: x => <><span className="block">{price(x.entryPrice)}</span>{x.exitPrice != null && <span className="block text-muted-foreground">{price(x.exitPrice)}</span>}</> },
-    { key: "gross", name: say("Before fees"), look: "whitespace-nowrap", cell: x => (x.isOpen || x.netPnl == null ? NONE : <Amount v={x.netPnl + x.fees} />) },
+    { key: "gross", name: say("Gross P&L"), look: "whitespace-nowrap", cell: x => (x.isOpen || x.netPnl == null ? NONE : <Amount v={x.netPnl + x.fees} />) },
     { key: "net", name: say("Net P&L"), always: true, by: [["net", say("Net P&L")]], look: "whitespace-nowrap leading-tight", cell: x => <Net trade={x} /> },
     { key: "return", name: say("Result in %"), look: "whitespace-nowrap", title: () => say("The result after fees, out of the amount traded."), cell: x => {
       const share = x.isOpen || x.netPnl == null || !x.positionSize || !x.entryPrice ? null : (x.netPnl / (x.positionSize * x.entryPrice)) * 100;

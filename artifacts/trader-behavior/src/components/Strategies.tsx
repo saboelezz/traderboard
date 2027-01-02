@@ -270,7 +270,7 @@ function Growth({ groups, all, steps }: { groups: Stats[]; all: Trade[]; steps: 
             <Tooltip isAnimationActive={false} cursor={CURSOR} content={tipOf<{ k: string; total: number; [s: string]: number | string }>(r => (
               <TipBox title={steps.name(r.k)} lines={[
                 ...series.map((s, j) => !!r["s" + j] && { name: s.label, value: <Amount v={Number(r["s" + j])} />, mark: <span className="h-2.5 w-2.5 rounded-sm" style={{ background: color(j) }} /> }),
-                { name: say("Running total"), value: <Amount v={r.total} />, strong: true }]} />
+                { name: say("Cumulative P&L"), value: <Amount v={r.total} />, strong: true }]} />
             ))} />
             <ReferenceLine y={0} stroke="hsl(var(--muted-foreground))" />
             {series.map((s, j) => <Bar key={s.key} dataKey={"s" + j} stackId="a" fill={color(j)} stroke="hsl(var(--card))" strokeWidth={1} maxBarSize={36} isAnimationActive={false} />)}

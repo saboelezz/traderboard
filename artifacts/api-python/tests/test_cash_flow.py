@@ -45,10 +45,12 @@ def test_columns_add_up_and_follow_each_other():
 def test_what_is_not_known_is_left_out():
     first, later = (reading("binance", day, [account("spot", n, [("USDT", n, n)], day)]) for day, n in (("2026-12-03", 100), ("2026-12-04", 130)))
     h = {"snapshots": {"binance": [first, later]}, "events": [], "opened": {}}
-    never, begins, next_ = columns(h, ("2026-12-01", "2026-12-02"), ("2026-12-03", "2026-12-04"), ("2026-12-05", "2026-12-06"))
+    never, begins, next_, whole = columns(h, ("2026-12-01", "2026-12-02"), ("2026-12-02", "2026-12-04"), ("2026-12-05", "2026-12-06"), ("2026-12-03", "2026-12-04"))
     assert (never["start"], never["end"], never["coins"], never["accounts"]) == (None, None, [], [])
     assert (begins["known"], begins["start"], begins["in"], begins["end"]) == (False, None, None, 130) and begins["coins"] == [{"coin": CASH, "end": 130, "endAmount": 130}]
     assert (next_["known"], next_["start"], next_["end"]) == (False, 130, None)  # nothing was read yet
+    # The records begin on the first day of the column: that day's balance opens it.
+    assert (whole["known"], whole["start"], whole["joined"], whole["end"]) == (True, 100, 0, 130) and adds_up(whole)
     assert columns({"snapshots": {}, "events": [], "opened": {}}, ("2026-12-01", "2026-12-02"))[0]["end"] is None
 
 

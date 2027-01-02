@@ -17,11 +17,11 @@ const own = (m: MeasureKey, name: string): Col => ({ name, unit: MEASURES[m].uni
 /** Everything a table can show about a group of trades. Those shared with the source panel are worked out there. */
 export const COLS: Record<ColId, Col> = {
   trades: own("trades", "Trades"), days: own("days", "Trading days"), perDay: own("perDay", "Trades a day"), winRate: own("winRate", "Win rate"),
-  won: own("won", "Won, before fees"), lost: own("lost", "Lost, before fees"), gross: own("gross", "Before fees"), fees: own("fees", "Fees"),
+  won: own("won", "Gross profit"), lost: own("lost", "Gross loss"), gross: own("gross", "Gross P&L"), fees: own("fees", "Fees"),
   feeTaker: own("feeTaker", "Taker fees"), feeMaker: own("feeMaker", "Maker fees"), feeRebate: own("feeRebate", "Maker rebates"), feeOther: own("feeOther", "Other trading fees"),
   feeLiquidation: own("feeLiquidation", "Liquidation clearance fees"), feeUnknown: own("feeUnknown", "Fees not split"),
   net: own("net", "Net P&L"),
-  running: { name: "Running total", unit: "money", of: () => null },
+  running: { name: "Cumulative P&L", unit: "money", of: () => null },
   avg: own("avg", "Average trade"), avgWinNet: own("avgWinNet", "Average win"), avgLossNet: own("avgLossNet", "Average loss"),
   avgWin: own("avgWin", "Average win, before fees"), avgLoss: own("avgLoss", "Average loss, before fees"),
   best: { name: "Best trade", unit: "money", of: ts => edge(ts, Math.max) }, worst: { name: "Toughest trade", unit: "money", of: ts => edge(ts, Math.min) },

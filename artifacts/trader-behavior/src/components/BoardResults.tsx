@@ -67,7 +67,7 @@ export default function BoardResults({ tile, filter, dense = false }: { tile: Ti
   return (
     <section className="rounded-xl border border-border bg-card p-4 flex flex-col gap-2 min-w-0 min-h-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">{say("Results")}: {tileName(tx, tile)} <span className="text-sm font-normal text-muted-foreground">{dates(tile.from, tile.to)}{tile.totals.open > 0 && <> · {tx("stillOpen", { n: tile.totals.open })}</>}</span></h2>
+        <h2 className="text-lg font-semibold">{say("Results")}: {tileName(tx, tile)} <span className="text-sm font-normal text-muted-foreground max-md:block">{dates(tile.from, tile.to)}{tile.totals.open > 0 && <> · {tx("stillOpen", { n: tile.totals.open })}</>}</span></h2>
         <div className="flex flex-wrap items-center gap-1" role="tablist" aria-label={tx("showBy")}>
           {GROUPS.map(g => (
             <button key={g} role="tab" aria-selected={by === g} onClick={() => pick(g)}
@@ -136,7 +136,8 @@ function Trades({ tile, filter, dense }: { tile: Tile; filter: BoardFilter; dens
   if (isError) return <div className="text-sm space-y-2"><p>{tx("failed")}</p><Button size="sm" variant="outline" onClick={() => refetch()}>{tx("retry")}</Button></div>;
   const folds = (!dense || window.innerWidth < 768) && rows.length > FEW + 2, shown = folds && !open ? FEW : steps, list = tradesLink({ name: "", measure: "net", from: tile.from, to: tile.to, where: whereOf(filter) });
   const by = (key: SortKey, label: string, names = false) => <SortButton id={key} label={label} sort={sort} onSort={setSort} names={names} />;
-  const head = (key: SortKey, label: string, start = false, names = start) => <th className={cn(HEAD, "px-1.5", start ? "text-start" : "text-end")} aria-sort={ariaSort(sort, key)}>{by(key, label, names)}</th>;
+  // A phone's rows show the coin, the date and the result, so it sorts by these.
+  const head = (key: SortKey, label: string, start = false, names = start) => <th className={cn(HEAD, "px-1.5", start ? "text-start" : "text-end", !["at", "coin", "net"].includes(key) && "max-md:hidden!")} aria-sort={ariaSort(sort, key)}>{by(key, label, names)}</th>;
   const t = tile.totals;
   return (
     <>
@@ -145,9 +146,9 @@ function Trades({ tile, filter, dense }: { tile: Tile; filter: BoardFilter; dens
           <tr>
             {head("at", say("Opened"), true, false)}
             {head("coin", tx("g_coin"), true)}
-            <th className={cn(HEAD, "px-1.5 text-start")} aria-sort={ariaSort(sort, "amount", "side")}>{by("amount", say("Amount"))} <span aria-hidden>·</span> {by("side", tx("g_side"), true)}</th>
+            <th className={cn(HEAD, "px-1.5 text-start max-md:hidden!")} aria-sort={ariaSort(sort, "amount", "side")}>{by("amount", say("Amount"))} <span aria-hidden>·</span> {by("side", tx("g_side"), true)}</th>
             {!dense && head("entry", say("Entry / exit"))}
-            {!dense && <>{head("gross", tx("gross_col"))}{head("fees", tx("fees"))}</>}{head("net", tx("net_col"))}
+            {!dense && <>{head("gross", say("Gross P&L"))}{head("fees", tx("fees"))}</>}{head("net", tx("result"))}
             {head("habit", say("Habit"), true)}{head("mood", say("Mood"), true)}{head("plan", say("On plan?"), true, false)}{head("notes", say("Notes"), true)}
           </tr>
         </thead>
@@ -186,9 +187,9 @@ function Trades({ tile, filter, dense }: { tile: Tile; filter: BoardFilter; dens
         <tfoot>
           <tr>
             <td colSpan={dense ? 3 : 4} {...total} className={cn(FOOT, "px-1.5")}>{say("Total")} · {tx("tradesN", { n: t.finished })} · {say("Win rate")} <Ltr>{pct(t.winRate)}</Ltr></td>
-            {!dense && <><td className={cn(FOOT, "px-1.5 text-end")}><Sourced m="gross" name={tx("gross_col")}><Money v={t.gross} /></Sourced></td>
+            {!dense && <><td className={cn(FOOT, "px-1.5 text-end")}><Sourced m="gross" name={say("Gross P&L")}><Money v={t.gross} /></Sourced></td>
             <td className={cn(FOOT, "px-1.5 text-end")}><Sourced m="fees" name={tx("fees")}><Money v={-t.fees} /></Sourced></td></>}
-            <td className={cn(FOOT, "px-1.5 text-end")}><Sourced m="net" name={tx("net_col")}><Money v={t.net} /></Sourced></td>
+            <td className={cn(FOOT, "px-1.5 text-end")}><Sourced m="net" name={tx("result")}><Money v={t.net} /></Sourced></td>
             <td colSpan={4} className={cn(FOOT, "px-1.5")}>{tile.habitTrades > 0 ? <>{tx("habits_col")}: <Sourced m="habits" name={tx("habits_col")}><Money v={tile.habitsNet} /></Sourced> ({tx("tradesN", { n: tile.habitTrades })})</> : null}</td>
           </tr>
         </tfoot>
@@ -225,7 +226,7 @@ function Groups({ tile, filter, by, heading }: { tile: Tile; filter: BoardFilter
     <Box>
       <thead className="text-xs text-muted-foreground">
         <tr>
-          {head("name", heading)}{head("trades", tx("trades"))}{head("winRate", tx("winRate"))}{head("gross", tx("gross_col"))}{head("fees", tx("fees"))}{head("net", tx("net_col"))}{head("habits", tx("habits_col"))}
+          {head("name", heading)}{head("trades", tx("trades"))}{head("winRate", tx("winRate"))}{head("gross", say("Gross P&L"))}{head("fees", tx("fees"))}{head("net", tx("result"))}{head("habits", tx("habits_col"))}
         </tr>
       </thead>
       <tbody>
@@ -242,9 +243,9 @@ function Groups({ tile, filter, by, heading }: { tile: Tile; filter: BoardFilter
             </td>
             <td className={cn(CELL, "px-1.5 text-end")}><Sourced {...of(c)} m="trades" name={tx("trades")}><Ltr>{c.trades}</Ltr></Sourced></td>
             <td className={cn(CELL, "px-1.5 text-end")}><Sourced {...of(c)} m="winRate" name={tx("winRate")}><Ltr>{pct(c.winRate)}</Ltr></Sourced></td>
-            <td className={cn(CELL, "px-1.5 text-end")}><Sourced {...of(c)} m="gross" name={tx("gross_col")}><Money v={c.gross} /></Sourced></td>
+            <td className={cn(CELL, "px-1.5 text-end")}><Sourced {...of(c)} m="gross" name={say("Gross P&L")}><Money v={c.gross} /></Sourced></td>
             <td className={cn(CELL, "px-1.5 text-end")}><Sourced {...of(c)} m="fees" name={tx("fees")}><Money v={-c.fees} /></Sourced></td>
-            <td className={cn(CELL, "card-net px-1.5 text-end font-semibold")}><Sourced {...of(c)} m="net" name={tx("net_col")}><Money v={c.net} /></Sourced></td>
+            <td className={cn(CELL, "card-net px-1.5 text-end font-semibold")}><Sourced {...of(c)} m="net" name={tx("result")}><Money v={c.net} /></Sourced></td>
             <td className={cn(CELL, "px-1.5 text-end")}>{c.habitTrades ? <Sourced {...of(c)} m="habits" name={tx("habits_col")}><Money v={c.habitNet} /></Sourced> : <span className="text-muted-foreground">-</span>}</td>
           </tr>
         ))}
@@ -254,9 +255,9 @@ function Groups({ tile, filter, by, heading }: { tile: Tile; filter: BoardFilter
           <td {...total} className={cn(FOOT, "px-1.5")}>{say("Total")}</td>
           <td className={cn(FOOT, "px-1.5 text-end")}><Sourced m="trades" name={tx("trades")}><Ltr>{t.finished}</Ltr></Sourced></td>
           <td className={cn(FOOT, "px-1.5 text-end")}><Sourced m="winRate" name={tx("winRate")}><Ltr>{pct(t.winRate)}</Ltr></Sourced></td>
-          <td className={cn(FOOT, "px-1.5 text-end")}><Sourced m="gross" name={tx("gross_col")}><Money v={t.gross} /></Sourced></td>
+          <td className={cn(FOOT, "px-1.5 text-end")}><Sourced m="gross" name={say("Gross P&L")}><Money v={t.gross} /></Sourced></td>
           <td className={cn(FOOT, "px-1.5 text-end")}><Sourced m="fees" name={tx("fees")}><Money v={-t.fees} /></Sourced></td>
-          <td className={cn(FOOT, "px-1.5 text-end")}><Sourced m="net" name={tx("net_col")}><Money v={t.net} /></Sourced></td>
+          <td className={cn(FOOT, "px-1.5 text-end")}><Sourced m="net" name={tx("result")}><Money v={t.net} /></Sourced></td>
           <td className={cn(FOOT, "px-1.5 text-end")}>{tile.habitTrades ? <Sourced m="habits" name={tx("habits_col")}><Money v={tile.habitsNet} /></Sourced> : "-"}</td>
         </tr>
       </tfoot>

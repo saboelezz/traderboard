@@ -186,7 +186,7 @@ export function TradeTip({ t, hint }: { t: TipTrade; hint?: string }) {
         { name: say("Opened"), value: when(t.at, { dateStyle: "medium", timeStyle: "short" }) },
         { name: say("Time held"), value: open ? say("Still open") : spanText((Date.parse(t.closedAt!) - Date.parse(t.at)) / 60_000) },
         t.entry != null && { name: say("Entry"), value: price(t.entry) }, t.exit != null && { name: say("Exit"), value: price(t.exit) }, t.size != null && { name: say("Size"), value: t.lots ? sizeText(t.size, t.lots) : price(t.size) },
-        !open && { name: say("Before fees"), value: <Amount v={t.gross} /> }, { name: say("Fees"), value: <Amount v={-t.fees} /> },
+        !open && { name: say("Gross P&L"), value: <Amount v={t.gross} /> }, { name: say("Fees"), value: <Amount v={-t.fees} /> },
         !!t.habit && { name: say("Habit"), value: names("habit", t.habit) }, !!t.mood && { name: say("Mood"), value: names("mood", t.mood) }, t.planFollowed != null && { name: say("On plan?"), value: names("plan", t.planFollowed ? "yes" : "no") },
         !open && { name: say("Net P&L"), value: <Amount v={t.net} />, strong: true },
       ]} />

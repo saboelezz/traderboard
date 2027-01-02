@@ -10,13 +10,13 @@ import { useI18n } from "@/lib/i18n";
 import { EXTRAS, STATEMENTS, keepStatement, type useStatementOptions } from "@/lib/results-options";
 import { say } from "@/lib/say";
 
-/** The head of Statements: Profit & Loss, Cash Flow and the expenses that both take off at the end. `children` is what this one can be set to. */
-export function StatementsHead({ question, children }: { question: string; children?: ReactNode }) {
+/** The head of Statements: Profit & Loss, Cash Flow and the expenses that Profit & Loss takes off at the end. `children` is what this one can be set to. */
+export function StatementsHead({ children }: { children?: ReactNode }) {
   const { t } = useI18n(), title = t("nav.statements"), [here] = useLocation();
   useEffect(() => { const s = STATEMENTS.find(x => x === here); if (s) keepStatement(s); }, [here]);
   return (
     <div className="space-y-4">
-      <PageHead icon={Receipt} title={title} question={question} />
+      <PageHead icon={Receipt} title={title} />
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <PageTabs label={title} tabs={[{ href: "/income", icon: Receipt, name: t("nav.pnl") }, { href: "/cash-flow", icon: Banknote, name: t("nav.cashFlow") }, { href: "/expenses", icon: Wallet, name: say("Expenses") }]} />
         <div className="flex flex-wrap items-center gap-2 max-md:min-w-0">{children}</div>

@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from "react";
-import { scaleAmt, scaleSum, tinted, LEAST } from "@/lib/currency";
+import { scaleAmt, scaleSum, tinted, tintedWhole, LEAST } from "@/lib/currency";
 import { cn } from "@/lib/utils";
 
 /** Money in two colours: green for money in, red for money out. The red has a minus, so nobody has to see the colour to read it. */
@@ -7,9 +7,9 @@ export const GAIN = "text-emerald-600 dark:text-emerald-400";
 export const OUT = "text-red-600 dark:text-red-400";
 export const moneyTone = (n: number) => (Math.abs(n) < LEAST && n !== 0 ? "" : n > 0 ? GAIN : n < 0 ? OUT : "");
 
-/** `said`: the words beside it already say it is a loss ("lost $ 21"), so it needs no minus. */
-export const Amount = ({ v, said, className }: { v: number; said?: boolean; className?: string }) =>
-  <bdi dir="ltr" className={cn("tabular-nums", moneyTone(v), className)}>{tinted(said ? Math.abs(v) : v)}</bdi>;
+/** `said`: the words beside it already say it is a loss ("lost $ 21"), so it needs no minus. `whole`: a main number, never shortened to K. */
+export const Amount = ({ v, said, whole, className }: { v: number; said?: boolean; whole?: boolean; className?: string }) =>
+  <bdi dir="ltr" className={cn("tabular-nums", moneyTone(v), className)}>{(whole ? tintedWhole : tinted)(said ? Math.abs(v) : v)}</bdi>;
 
 /** For a chart's hover box: the coloured amount. */
 export const tipMoney = (v: number): ReactNode => <Amount v={v} className="font-semibold" />;

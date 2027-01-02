@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Bar, CartesianGrid, Cell, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -235,7 +235,7 @@ export default function ChartBuilder({ range, onDates }: { range: DateRange; onD
               return (
                 <div key={lane.unit}>
                   <div className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                    <h3 className={grouped || lane.list.length > 1 ? "font-semibold" : "sr-only"}>{grouped ? say(look.splitStyle === "bar" ? "Net P&L" : "Running total") : say(LANE[lane.unit])}</h3>
+                    <h3 className={grouped || lane.list.length > 1 ? "font-semibold" : "sr-only"}>{grouped ? say(look.splitStyle === "bar" ? "Net P&L" : "Cumulative P&L") : say(LANE[lane.unit])}</h3>
                     {grouped ? visible.map(g => <span key={g.key} className="inline-flex items-center gap-1.5 text-muted-foreground"><Swatch c={g.colour} style={look.splitStyle} />{groupName(g.key)}</span>)
                       : lane.list.map(m => <span key={m.id} className="inline-flex items-center gap-1.5 text-muted-foreground"><Swatch c={m.colour} style={look.shown[m.id]!} sign={twoTone(m, look.shown[m.id]!)} />{say(m.name)}</span>)}
                     {ghostOf?.unit === lane.unit && <span className="inline-flex items-center gap-1.5 text-muted-foreground"><span aria-hidden className="w-4 border-t-2 border-dashed border-muted-foreground" />{say("{name}, previous period", { name: say(ghostOf.name) })}</span>}

@@ -177,7 +177,7 @@ export default function Reports() {
   // ---- The same page as a description for the files ----
   const tradeTable = (ts: ReportTrade[], title: string, most = Infinity): DocTable => ({
     title, note: ts.length > most ? say("The first {n} of {all} trades. The Excel and CSV files have them all.", { n: most.toLocaleString("en-US"), all: ts.length.toLocaleString("en-US") }) : undefined,
-    cols: [["Opened", "moment"], ["Closed", "moment"], ["Coin", "text"], ["Side", "text"], ["Market", "text"], ["Exchange", "text"], ["Size", "size"], ["Entry", "price"], ["Exit", "price"], ["Time held", "time"], ["Before fees", "money"], ["Fees", "money"], ["Net P&L", "money"], ["Habit", "text"]].map(([name, unit]) => ({ name: say(name), unit: unit as DocTable["cols"][number]["unit"] })),
+    cols: [["Opened", "moment"], ["Closed", "moment"], ["Coin", "text"], ["Side", "text"], ["Market", "text"], ["Exchange", "text"], ["Size", "size"], ["Entry", "price"], ["Exit", "price"], ["Time held", "time"], ["Gross P&L", "money"], ["Fees", "money"], ["Net P&L", "money"], ["Habit", "text"]].map(([name, unit]) => ({ name: say(name), unit: unit as DocTable["cols"][number]["unit"] })),
     rows: ts.slice(0, most).map(x => ({ cells: [x.at, x.closedAt, x.symbol, names("side", x.side), names("market", x.market.toLowerCase()), names("exchange", x.exchange.toLowerCase()), x.size, x.entry, x.exit, minutes(x), x.gross, -x.fees, x.net, x.habit ? habitName(x.habit) : null] })),
   });
   const shortTrades = (ts: ReportTrade[], title: string): DocTable => ({
@@ -293,8 +293,8 @@ export default function Reports() {
               <h3 className="mb-1 text-sm font-semibold">{say("The {n} trades behind this", { n: chosen.length.toLocaleString("en-US") })}</h3>
               <div className="overflow-x-auto"><table ref={cards} className="cards w-full text-sm">
                 <thead className="border-b border-border text-xs text-muted-foreground"><tr>
-                  {([["Opened", "at"], ["Coin"], ["Side"], ["Market"], ["Size"], ["Entry / exit"], ["Time held", "held"], ["Habit"], ["Before fees", "gross"], ["Fees", "fees"], ["Net P&L", "net"]] as [string, ListCol?][]).map(([name, c]) => {
-                    const end = ["Size", "Entry / exit", "Time held", "Before fees", "Fees", "Net P&L"].includes(name), on = list.by === c && !!c;
+                  {([["Opened", "at"], ["Coin"], ["Side"], ["Market"], ["Size"], ["Entry / exit"], ["Time held", "held"], ["Habit"], ["Gross P&L", "gross"], ["Fees", "fees"], ["Net P&L", "net"]] as [string, ListCol?][]).map(([name, c]) => {
+                    const end = ["Size", "Entry / exit", "Time held", "Gross P&L", "Fees", "Net P&L"].includes(name), on = list.by === c && !!c;
                     return <th key={name} scope="col" className={cn("whitespace-nowrap px-2 py-2 font-medium", end ? "text-end" : "text-start")} aria-sort={!c ? undefined : on ? (list.up ? "ascending" : "descending") : "none"}>
                       {c ? <button type="button" title={say("Sort")} onClick={() => setList(l => ({ ...l, by: c, up: l.by === c ? !l.up : false }))} className={cn("hover:text-foreground", on && "text-foreground")}>{say(name)}{on ? (list.up ? " ↑" : " ↓") : ""}</button> : say(name)}</th>;
                   })}<th className="w-9"><span className="sr-only">{say("Open")}</span></th></tr></thead>

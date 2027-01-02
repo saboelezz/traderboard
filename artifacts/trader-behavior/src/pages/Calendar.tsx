@@ -5,7 +5,7 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, Coins, Scale } from "lucide-react";
 import { Amount } from "@/components/Amount";
 import { BoxPicker } from "@/components/BoxPicker";
-import { pad, localToday, monthEnds, Num, percent, said, painter, inkOf, Small, placeOf, hintOf, top, weeksOf, useNames, edges, TradesDay, TradesPeriod, useOpen, inMonth, ROOM, MonthBoxes, type Look, type Names, type PeriodProps, type Shared } from "@/components/CalendarMonth";
+import { localToday, monthEnds, Num, percent, said, painter, inkOf, Small, placeOf, hintOf, top, useNames, edges, TradesDay, TradesPeriod, useOpen, inMonth, ROOM, MonthBoxes, type Look, type Names, type PeriodProps, type Shared } from "@/components/CalendarMonth";
 import { CashAside, CashFigures, CashTip, tradedIn, useCash, type Cash } from "@/components/CashDays";
 import { CoinLogo } from "@/components/CoinLogo";
 import DayList from "@/components/DayList";
@@ -17,7 +17,7 @@ import { LatestTrades } from "@/components/LatestTrades";
 import { Fig, Inside, TipBox, TradeTip, type TipLine } from "@/components/Tips";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { KINDS, isPlain, says, sumOf, type Box, type DayEntry, type Kind, type Show, type Sum } from "@/lib/calendar-days";
+import { KINDS, isPlain, says, sumOf, weeksOf, yearsIn, type Box, type DayEntry, type Kind, type Show, type Sum } from "@/lib/calendar-days";
 import { address, leave, leftAt, type Place, type View } from "@/lib/calendar-place";
 import { useCalendarBox } from "@/lib/results-options";
 import { useCalendarText } from "@/lib/calendar-text";
@@ -44,6 +44,7 @@ import { cn } from "@/lib/utils";
  * and losing days beside it (under a year, which takes the whole width), and under
  * a month or a year its days one by one, with their habits and notes. A hover
  * box tells only what is not on the page already: fees, the best and the toughest trade, the coins behind a result.
+ * A week is never cut where two months meet: it stands whole in both, with one total and one number, and the days of the other month are paler.
  * Every view reads the same days (GET /api/tba/calendar-year, or components/CashDays.tsx), so the totals always agree. The view is in the address
  * and kept on this device (lib/calendar-place.ts), so the page comes back the way it was left.
  */
@@ -85,7 +86,8 @@ export default function Calendar() {
   const money = useCash(kind === "cash", thisYear);
   const firstYear = Math.max(2009, Math.min(first.data?.year ?? thisYear, thisYear - 2, Number(money.cash?.days[0]?.date.slice(0, 4) ?? thisYear)));
   const years = Array.from({ length: thisYear - firstYear + 1 }, (_, i) => thisYear - i);
-  const needed = view !== "years" ? [year] : first.data ? years : [];
+  // A week that began in the year before, or ends in the one after, needs the days of both.
+  const needed = view !== "years" ? yearsIn(year, view === "year" ? [0, 11] : [month]).filter(n => n <= thisYear || n === year) : first.data ? years : [];
   const results = useQueries({ queries: needed.map(yearOfDays) });
   const isError = (kind === "cash" && money.isError) || results.some(r => r.isError) || (view === "years" && first.isError);
   const isLoading = !isError && ((kind === "cash" && !money.cash) || results.some(r => r.isLoading) || (view === "years" && first.isLoading));
@@ -161,7 +163,7 @@ function Whole({ from, to, days, averages, best, worst, bestName, worstName, emp
     <SourceScope from={from} to={to}>
       {sum.trades > 0 ? (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
-          <Figure label={say("Net P&L")} term="netPnl" value={<Sourced m="net" name={say("Net P&L")}><Amount v={sum.net} /></Sourced>} sub={<>{say("Fees")}: <Amount v={-sum.fees} /></>} />
+          <Figure label={say("Net P&L")} term="netPnl" value={<Sourced m="net" name={say("Net P&L")}><Amount whole v={sum.net} /></Sourced>} sub={<>{say("Fees")}: <Amount v={-sum.fees} /></>} />
           <Figure label={say("Winning days")} value={<Num>{sum.up}</Num>} sub={say("of [n|# trading day|# trading days]", { n: sum.days })} />
           <Figure label={averages.each} value={<Amount v={averages.v} />} sub={<>{averages.part}: <Amount v={averages.w} /></>} />
           <Figure label={say("Win rate")} term="winRate" value={<Sourced m="winRate" name={say("Win rate")}><Num>{percent(sum.wins, sum.trades)}</Num></Sourced>} sub={say("{a} of [b|# trade|# trades]", { a: sum.wins, b: sum.trades })} />
@@ -329,16 +331,15 @@ function YearView({ year, toDay, look, byDate, names, today, onMonth }: Shared &
               <div className="grid grid-cols-[repeat(7,minmax(0,1fr))_1.35rem] gap-[2px] @[18rem]:grid-cols-8 @[18rem]:gap-[3px]">
                 {names.weekNarrow.map((w, i) => <span key={i} className={tiny}>{w}</span>)}<span className={cn(tiny, "self-end")}>{tx("wk")}</span>
                 {weeksOf(year, x.m).flatMap(w => {
-                  const ws = sumOf(w.own.map(d => byDate.get(d)));
-                  return [...w.days.map((d, i) => {
-                    if (d == null) return <span key={`${w.n}-${i}`} />;
-                    const date = `${x.from.slice(0, 8)}${pad(d)}`, e = byDate.get(date), hot = e && paint(sumOf([e])), now = date === today, quiet = now ? "font-bold text-primary" : hot ? "text-foreground/85" : "text-muted-foreground";
-                    if (date > today && !e) return <span key={date} className={cn(box, "bg-muted/30")}>{inside(d, undefined, quiet)}</span>;
+                  const ws = sumOf(w.days.map(d => byDate.get(d)));
+                  return [...w.days.map(date => {
+                    const d = Number(date.slice(8)), pale = (date < x.from || date > x.to) && "opacity-55", e = byDate.get(date), hot = e && paint(sumOf([e])), now = date === today, quiet = now ? "font-bold text-primary" : hot ? "text-foreground/85" : "text-muted-foreground";
+                    if (date > today && !e) return <span key={date} className={cn(box, "bg-muted/30", pale)}>{inside(d, undefined, quiet)}</span>;
                     return (
                       // On a phone the squares are too small to hit one by one, so a tap opens the month.
                       <a key={date} {...open(placeOf(look, date, date))} {...(e && hover(() => <DayTip look={look} date={date} names={names} entry={e} />))} aria-label={names.day(date)} style={hot?.style}
                         onClickCapture={ev => { if (window.innerWidth < 768) { ev.preventDefault(); ev.stopPropagation(); onMonth(x.m); } }}
-                        className={cn(box, "hover:ring-2 hover:ring-primary/60", hot ? cn(hot.className, "heat-day") : e ? "bg-muted-foreground/25" : "bg-muted/70", now && "ring-2 ring-primary")}>{inside(d, e && sumOf([e]), quiet)}</a>
+                        className={cn(box, "hover:ring-2 hover:ring-primary/60", hot ? cn(hot.className, "heat-day") : e ? "bg-muted-foreground/25" : "bg-muted/70", now && "ring-2 ring-primary", pale)}>{inside(d, e && sumOf([e]), quiet)}</a>
                     );
                   }), ws.days > 0
                     ? <a key={`w${w.n}`} {...open(placeOf(look, w.from, w.to))} {...hover(() => <PeriodTip look={look} title={`${tx("weekN", { n: w.n })} · ${names.range(w.from, w.to)}`} from={w.from} to={w.to} sum={ws} seen={[]} hint={hintOf(look, false)} />)}

@@ -32,40 +32,27 @@ const DEC: CashColumn = {
 };
 const dec = entriesOf(DEC, ENTRIES), nov = entriesOf(NOV, ENTRIES), sum = (ps: { v: number }[]) => ps.reduce((a, p) => a + p.v, 0);
 
-test("the lines of the cash flow add up to the balance at the end", () => {
-  const v = (k: CashKey) => amountOf(DEC, k, dec)!;
-  assert.deepEqual([v("net"), v("futures"), v("made"), v("change"), v("bought")], [300, 80, 100, 400, 475]);
-  assert.equal(v("start") + v("change"), v("end"));
-});
-
 const CLOSED = { won: 160, lost: -60, fees: -10, net: 90, coins: [{ coin: "BTC", won: 160, lost: -20, fees: -7 }, { coin: "ETH", won: 0, lost: -40, fees: -3 }] };
-test("closed trades and what the market changed on top of them add up to what trading made", () => {
-  const c = { ...DEC, closed: CLOSED }, v = (k: CashKey) => amountOf(c, k, dec)!;
-  assert.deepEqual([v("won"), v("lost"), v("fees"), v("pnl")], [160, -60, -10, 90]);
+test("the lines of the cash flow add up to the closing balance, money that left below zero", () => {
+  const v = (k: CashKey) => amountOf({ ...DEC, closed: CLOSED }, k, dec)!;
+  assert.deepEqual([v("in"), v("out"), v("net"), v("pnl"), v("market"), v("change")], [500, -200, 300, 90, 10, 400]);
+  assert.equal(v("in") + v("out"), v("net"));
   assert.equal(v("won") + v("lost") + v("fees"), v("pnl"));
-  assert.equal(v("pnl") + v("market"), v("made"));
-  assert.equal(v("start") + v("net") + v("pnl") + v("market"), v("end"));
+  assert.equal(v("net") + v("pnl") + v("market") + v("other"), v("change"));
+  assert.equal(v("start") + v("joined") + v("change"), v("end"));
 });
 
-test("closed trades are known where the balance is not", () => {
-  const v = (k: CashKey) => amountOf({ ...NOV, closed: CLOSED }, k, nov);
-  assert.deepEqual([v("pnl"), v("both"), v("market"), v("made")], [90, 140, null, null]);
-  assert.deepEqual([amountOf(NOV, "pnl", nov), amountOf(NOV, "both", nov), amountOf(DEC, "market", dec)], [null, null, null]);
-});
-
-test("before the balance is known only money in and out are", () => {
-  const v = (k: CashKey) => amountOf(NOV, k, nov);
-  assert.deepEqual([v("in"), v("out"), v("net"), v("made"), v("change"), v("start"), v("end")], [50, 0, 50, null, null, null, 1000]);
+test("before the balance is known only deposits, withdrawals and closed trades are", () => {
+  const v = (k: CashKey, c = NOV) => amountOf(c, k, nov);
+  assert.deepEqual([v("in"), v("out"), v("net"), v("change"), v("start"), v("end")], [50, 0, 50, null, null, 1000]);
   assert.deepEqual([amountOf(NOV, "in", null), amountOf(NOV, "net", null)], [null, null]);
+  const c = { ...NOV, closed: CLOSED };
+  assert.deepEqual([v("pnl", c), v("both", c), v("market", c)], [90, 140, null]);
+  assert.deepEqual([v("pnl"), v("both"), amountOf(DEC, "market", dec)], [null, null, null]);
 });
 
 test("what a line is made of adds up to the line", () => {
   const c = { ...DEC, closed: CLOSED };
-  for (const k of Object.keys(SPLITS) as CashKey[]) for (const by of SPLITS[k]!) {
-    // Fees of spot trades belong to no coin.
-    const missing = k === "made" && by === "coin" ? -5 : 0;
-    assert.equal(sum(partsOf(c, k, by, dec)) + missing, amountOf(c, k, dec), `${k} by ${by}`);
-  }
-  assert.deepEqual(partsOf(DEC, "in", "who", dec), [{ key: "omar a", name: "Omar  A", v: 500, n: 2 }]);
-  assert.deepEqual(partsOf(DEC, "out", "kind", dec), [{ key: "crypto", name: undefined, v: 200, n: 1 }]);
+  for (const k of Object.keys(SPLITS) as CashKey[]) for (const by of SPLITS[k]!) assert.equal(sum(partsOf(c, k, by, dec)), amountOf(c, k, dec), `${k} by ${by}`);
+  assert.deepEqual(partsOf(DEC, "out", "kind", dec), [{ key: "crypto", v: -200 }]);
 });

@@ -20,8 +20,8 @@ export interface Measure { id: MeasureId; name: string; about: string; unit: Uni
 /** `colour` is a place in the chart colours of index.css (--series-1 …). It belongs to the measure, whatever else is shown. */
 export const MEASURES: Measure[] = [
   { id: "net", name: "Net P&L", about: "What you made or lost after fees", unit: "money", style: "bar", colour: 5 },
-  { id: "running", name: "Running total", about: "Running total of net P&L from the first day shown", unit: "money", style: "line", colour: 1 },
-  { id: "gross", name: "Before fees", about: "The result before fees are taken off", unit: "money", style: "line", colour: 3 },
+  { id: "running", name: "Cumulative P&L", about: "Running total of net P&L from the first day shown", unit: "money", style: "line", colour: 1 },
+  { id: "gross", name: "Gross P&L", about: "The result before fees are taken off", unit: "money", style: "line", colour: 3 },
   { id: "fees", name: "Fees", about: "What you paid, below the zero line", unit: "money", style: "bar", colour: 2 },
   { id: "habits", name: "Result of habit trades", about: "What the trades showing an emotional habit made or lost", unit: "money", style: "bar", colour: 4 },
   { id: "drop", name: "Drop from the peak", about: "How far the running total is below its best point", unit: "money", style: "line", colour: 2 },

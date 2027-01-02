@@ -19,13 +19,13 @@ import { cn } from "@/lib/utils";
 const DaysChart = later(() => import("@/components/DaysChart"));
 const dayName = (d: string) => slotName("day", { from: d, to: d });
 /** The result of each trading day as thin bars, up or down from the middle. */
-function DayBars({ tile }: { tile: Tile }) {
+export function DayBars({ tile }: { tile: Tile }) {
   const days = (tile.groups?.day ?? []).slice(-60);
   if (days.length < 2) return <div className="h-6" />;
-  const top = Math.max(...days.map(d => Math.abs(d.net)), 0.01), w = 100 / days.length;
+  const top = Math.max(...days.map(d => Math.abs(d.net)), 0.01), w = 100 / days.length, bar = Math.min(w * 0.76, 6);
   return (
     <svg viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true" className="h-6 w-full">
-      {days.map((d, i) => { const h = Math.max(0.6, (Math.abs(d.net) / top) * 11.5); return <rect key={d.key} x={i * w + w * 0.12} width={w * 0.76} y={d.net >= 0 ? 12 - h : 12} height={h} fill={d.net >= 0 ? "var(--up-600)" : "var(--down-600)"} />; })}
+      {days.map((d, i) => { const h = Math.max(0.6, (Math.abs(d.net) / top) * 11.5); return <rect key={d.key} x={i * w + (w - bar) / 2} width={bar} y={d.net >= 0 ? 12 - h : 12} height={h} fill={d.net >= 0 ? "var(--up-600)" : "var(--down-600)"} />; })}
       {days.map((d, i) => <rect key={d.key} x={i * w} width={w} y="0" height="24" fill="transparent" {...hover(() => <TradesTip title={dayName(d.key)} from={d.key} to={d.key} />)} />)}
     </svg>
   );
@@ -55,7 +55,7 @@ export function SideBySide({ filter, tiles, open, today, compare, onChoose, onOp
               <Opener open={active} onOpen={() => onOpen(i)}>
                 <span className="flex items-baseline justify-between gap-2">
                   {active ? <span className="text-xs text-muted-foreground">{tx("result")}</span> : <span className="min-w-0 truncate text-sm font-semibold">{tileName(tx, x)}</span>}
-                  {active ? <Sourced m="net" name={tx("result")} className="text-xl font-bold"><Money v={t.finished ? t.net : null} /></Sourced> : <Money v={t.finished ? t.net : null} className="font-bold" />}
+                  {active ? <span className="text-xl font-bold"><Sourced m="net" name={tx("result")}><Money v={t.finished ? t.net : null} /></Sourced></span> : <Money v={t.finished ? t.net : null} className="font-bold" />}
                 </span>
                 {!active && <span className="flex justify-between text-[11px] leading-4 text-muted-foreground"><span>{dates(x.from, x.to)}</span><Ltr>{t.finished ? `${t.finished} · ${pct(t.winRate)}` : ""}</Ltr></span>}
                 {t.finished > 0 && <DayBars tile={x} />}
@@ -66,7 +66,7 @@ export function SideBySide({ filter, tiles, open, today, compare, onChoose, onOp
                     ["trades", tx("trades"), <Sourced m="trades" name={tx("trades")}><Ltr>{t.finished}</Ltr></Sourced>],
                     ["win", tx("winRate"), <Sourced m="winRate" name={tx("winRate")}><Ltr>{pct(t.winRate)}</Ltr></Sourced>],
                     ["fees", tx("fees"), <Sourced m="fees" name={tx("fees")}><Money v={t.finished ? -t.fees : null} /></Sourced>],
-                    ["habits", early ? say("Trades with a habit") : tx("habits_col"), <Sourced m="habits" name={early ? say("Trades with a habit") : tx("habits_col")}><Money v={x.habitTrades ? x.habitsNet : null} /></Sourced>],
+                    ["habits", early ? say("Trades with a habit") : tx("habitTrades"), <Sourced m="habits" name={early ? say("Trades with a habit") : tx("habitTrades")}><Money v={x.habitTrades ? x.habitsNet : null} /></Sourced>],
                   ] as const).map(([k, label, value]) => <div key={k} className="flex justify-between gap-2"><dt className="text-muted-foreground">{label}</dt><dd className="font-medium">{value}</dd></div>)}
                   <Before tile={x} compare={compare} className="pt-1 text-[11px] leading-4" />
                 </dl>
@@ -112,7 +112,7 @@ export function OnePeriod({ filter, tiles, open, today, compare, filtered, onCho
           <div className="max-w-64"><PeriodSelect plain tile={tile} today={today} onChoose={id => onChoose(open, id)} /></div>
           <div>
             <p className="text-sm text-muted-foreground"><Explain term="netPnl">{tx("result")}</Explain></p>
-            <Sourced m="net" name={tx("result")} className="block w-fit text-5xl font-bold leading-tight"><Money v={t.finished ? t.net : null} /></Sourced>
+            <div className="text-5xl font-bold leading-tight max-sm:text-4xl"><Sourced m="net" name={tx("result")}><Money v={t.finished ? t.net : null} /></Sourced></div>
             <Before tile={tile} compare={compare} className="text-sm mt-1" />
           </div>
           <dl className="grid grid-cols-2 gap-4">
@@ -120,7 +120,7 @@ export function OnePeriod({ filter, tiles, open, today, compare, filtered, onCho
               ["trades", tx("trades"), <Sourced m="trades" name={tx("trades")}><Ltr>{t.finished}</Ltr></Sourced>],
               ["win", <Explain term="winRate">{tx("winRate")}</Explain>, <Sourced m="winRate" name={tx("winRate")}><Ltr>{pct(t.winRate)}</Ltr></Sourced>],
               ["fees", <Explain term="fees">{tx("fees")}</Explain>, <Sourced m="fees" name={tx("fees")}><Money v={t.finished ? -t.fees : null} /></Sourced>],
-              ["habits", <Explain wrap term="behaviouralCost">{early ? say("Trades with a habit") : tile.habitsNet > 0 ? tx("habitGain") : tx("habitCost")}</Explain>, <Sourced m="habits" name={early ? say("Trades with a habit") : tile.habitsNet > 0 ? tx("habitGain") : tx("habitCost")}><Money v={tile.habitTrades ? tile.habitsNet : null} /></Sourced>],
+              ["habits", <Explain wrap term="behaviouralCost">{early ? say("Trades with a habit") : tx("habitTrades")}</Explain>, <Sourced m="habits" name={early ? say("Trades with a habit") : tx("habitTrades")}><Money v={tile.habitTrades ? tile.habitsNet : null} /></Sourced>],
             ] as const).map(([k, label, value]) => (
               <div key={k}><dt className="text-xs text-muted-foreground">{label}</dt><dd className="text-xl font-semibold">{value}</dd></div>
             ))}

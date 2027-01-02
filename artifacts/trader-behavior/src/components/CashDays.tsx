@@ -1,3 +1,4 @@
+import { tintedWhole } from "@/lib/currency";
 import { useMemo, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, Tags, Users } from "lucide-react";
@@ -42,12 +43,12 @@ export function CashFigures({ sum, traded, from, to, since }: { sum: Sum; /** Of
   const unknown = since ? say("Known from {day}", { day: day(since) }) : withoutBalance() ? say("Send your report again to see it") : say("Connect your exchange to see it"), known = (v: ReactNode) => (sum.known ? v : "–");
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
-      <Figure label={say("Net money in")} value={<Amount v={sum.net} />} sub={count(sum.trades)} href={entriesPage(from, to)} />
-      <Figure label={say("Money in")} value={<Ltr>{money(sum.in)}</Ltr>} sub={"\u00a0"} href={entriesPage(from, to)} />
-      <Figure label={say("Money out")} value={<Ltr>{money(sum.out)}</Ltr>} sub={"\u00a0"} href={entriesPage(from, to)} />
-      <Figure label={say("Net P&L")} term="netPnl" value={<Amount v={traded.net} />} sub={say("[n|# trade|# trades]", { n: traded.trades })} href={`/trades?from=${from}&to=${to}`} />
-      <Figure label={say("Trading and coin prices")} value={known(<Amount v={sum.made} />)} sub={sum.known ? "\u00a0" : unknown} />
-      <Figure label={say("Balance at the end")} value={known(<Ltr>{money(sum.end)}</Ltr>)} sub={sum.known ? <>{say("Change")}: <Amount v={sum.change} /></> : unknown} href={sum.known ? `/assets?from=${from}&to=${to}` : undefined} />
+      <Figure label={say("Net deposits")} value={<Amount whole v={sum.net} />} sub={count(sum.trades)} href={entriesPage(from, to)} />
+      <Figure label={say("Deposits")} value={<Ltr>{tintedWhole(sum.in)}</Ltr>} sub={"\u00a0"} href={entriesPage(from, to)} />
+      <Figure label={say("Withdrawals")} value={<Ltr>{tintedWhole(-sum.out)}</Ltr>} sub={"\u00a0"} href={entriesPage(from, to)} />
+      <Figure label={say("Net P&L")} term="netPnl" value={<Amount whole v={traded.net} />} sub={say("[n|# trade|# trades]", { n: traded.trades })} href={`/trades?from=${from}&to=${to}`} />
+      <Figure label={say("P&L with open positions")} value={known(<Amount whole v={sum.made} />)} sub={sum.known ? "\u00a0" : unknown} />
+      <Figure label={say("Closing balance")} value={known(<Ltr>{tintedWhole(sum.end)}</Ltr>)} sub={sum.known ? <>{say("Net change")}: <Amount whole v={sum.change} /></> : unknown} href={sum.known ? `/assets?from=${from}&to=${to}` : undefined} />
     </div>
   );
 }
@@ -63,7 +64,7 @@ export function CashAside({ cash, from, to }: { cash: Cash; from: string; to: st
     return (
       <Panel icon={icon} title={title} aside={aside}>
         <table className="w-full text-sm">
-          <thead className="text-[11px] text-muted-foreground"><tr><th /><th className="px-1 pb-1 text-end font-medium">{say("Money in")}</th><th className="px-1 pb-1 text-end font-medium">{say("Money out")}</th></tr></thead>
+          <thead className="text-[11px] text-muted-foreground"><tr><th /><th className="px-1 pb-1 text-end font-medium">{say("Deposits")}</th><th className="px-1 pb-1 text-end font-medium">{say("Withdrawals")}</th></tr></thead>
           <tbody>{rows.slice(0, MOST).map(([k, s]) => (
             <tr key={k}><td className={`${cell} max-w-40 truncate`}><bdi>{k}</bdi></td>{[s.in, s.out].map((v, i) => <td key={i} className={`${cell} text-end font-medium`}>{v ? <Ltr>{money(v)}</Ltr> : <span className="text-muted-foreground">-</span>}</td>)}</tr>
           ))}</tbody>
@@ -86,10 +87,10 @@ export function CashTip({ title, cash, from, to, sum, hint }: { title: ReactNode
   const traded = tradedIn(cash, from, to), mine = within(cash.entries, from, to).sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
   return (
     <TipBox title={title} hint={hint} lines={[
-      sum.in > 0 && { name: say("Money in"), value: <Ltr>{money(sum.in)}</Ltr> }, sum.out > 0 && { name: say("Money out"), value: <Ltr>{money(sum.out)}</Ltr> },
-      sum.in > 0 && sum.out > 0 && { name: say("Net money in"), value: <Amount v={sum.net} /> },
-      traded.trades > 0 && { name: say("Net P&L"), value: <Amount v={traded.net} /> },
-      sum.known > 0 && { name: say("Trading and coin prices"), value: <Amount v={sum.made} /> }, sum.known > 0 && { name: say("Balance at the end"), value: <Ltr>{money(sum.end)}</Ltr>, strong: true }]}>
+      sum.in > 0 && { name: say("Deposits"), value: <Ltr>{tintedWhole(sum.in)}</Ltr> }, sum.out > 0 && { name: say("Withdrawals"), value: <Ltr>{tintedWhole(-sum.out)}</Ltr> },
+      sum.in > 0 && sum.out > 0 && { name: say("Net deposits"), value: <Amount whole v={sum.net} /> },
+      traded.trades > 0 && { name: say("Net P&L"), value: <Amount whole v={traded.net} /> },
+      sum.known > 0 && { name: say("P&L with open positions"), value: <Amount whole v={sum.made} /> }, sum.known > 0 && { name: say("Closing balance"), value: <Ltr>{tintedWhole(sum.end)}</Ltr>, strong: true }]}>
       {mine.length > 0 && <ul className="border-t border-border pt-1">{mine.slice(0, 4).map((e, i) => (
         <li key={i} className="flex justify-between gap-5"><span className="text-muted-foreground"><bdi>{e.who || KINDS[e.kind as Kind].name()}</bdi></span><Amount v={e.value} className="font-medium" /></li>
       ))}{mine.length > 4 && <li className="text-muted-foreground">{count(mine.length)}</li>}</ul>}

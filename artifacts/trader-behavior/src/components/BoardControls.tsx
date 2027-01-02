@@ -4,6 +4,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { CoinLogo } from "@/components/CoinLogo";
 import { useBoardText } from "@/lib/board-text";
 import { say } from "@/lib/say";
+import { EXCHANGE } from "@/lib/coverage";
 import { cn } from "@/lib/utils";
 
 /**
@@ -17,7 +18,6 @@ export interface Choices { coins: string[]; exchanges: string[]; markets: string
 export const NO_FILTER: BoardFilter = { q: "", exchange: "", market: "", side: "" };
 const KEYS = Object.keys(NO_FILTER) as (keyof BoardFilter)[];
 export const isFiltered = (f: BoardFilter) => KEYS.some(k => f[k]);
-export const EXCHANGES: Record<string, string> = { binance: "Binance", bybit: "Bybit", okx: "OKX", bitget: "Bitget", kucoin: "KuCoin", mexc: "MEXC" };
 
 /** Ready-made sets of five periods. The first is the usual one. */
 export const PERIOD_SETS: { name: string; tiles: string[] }[] = [
@@ -59,7 +59,7 @@ const BOX = "h-9 rounded-lg border border-border bg-card text-sm hover:border-pr
 /** The same rule as the server's: a coin is found by how its name starts. */
 const plain = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^10{3,}(?=[A-Z])/, "");
 
-export function CoinSearch({ value, coins, onChange }: { value: string; coins: string[]; onChange: (q: string) => void }) {
+export function CoinSearch({ value, coins, onChange, className }: { value: string; coins: string[]; onChange: (q: string) => void; className?: string }) {
   const [text, setText] = useState(value);
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState(-1);
@@ -82,7 +82,7 @@ export function CoinSearch({ value, coins, onChange }: { value: string; coins: s
   };
   const showing = open && hits.length > 0;
   return (
-    <div className="relative flex-1 min-w-44 max-w-xs">
+    <div className={cn("relative flex-1 min-w-44 max-w-xs", className)}>
       <label className={cn(BOX, "flex items-center gap-2 px-2.5 cursor-text")}>
         <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
         <input value={text} dir="auto" placeholder={say("Search a coin")} aria-label={say("Search a coin")} maxLength={30} autoComplete="off" spellCheck={false}
@@ -106,9 +106,9 @@ export function CoinSearch({ value, coins, onChange }: { value: string; coins: s
   );
 }
 
-function Picker({ icon, label, value, onChange, children }: { icon: ReactNode; label: string; value: string; onChange: (v: string) => void; children: ReactNode }) {
+function Picker({ icon, label, value, onChange, className, children }: { icon: ReactNode; label: string; value: string; onChange: (v: string) => void; className?: string; children: ReactNode }) {
   return (
-    <label className={cn(BOX, "relative flex items-center gap-2 ps-2.5 cursor-pointer max-md:order-1 max-md:h-12 max-md:flex-[1_1_40%]")}>
+    <label className={cn(BOX, "relative flex items-center gap-2 ps-2.5 cursor-pointer max-md:h-12 max-md:flex-1", className)}>
       {icon}
       <span className="text-muted-foreground whitespace-nowrap max-md:self-start max-md:pt-1.5 max-md:text-[11px] max-md:leading-4">{label}</span>
       <select value={value} onChange={e => onChange(e.target.value)} className="h-full appearance-none bg-transparent font-medium outline-none cursor-pointer pe-8 max-md:absolute max-md:inset-0 max-md:w-full max-md:truncate max-md:ps-9! max-md:pt-4!">{children}</select>
@@ -140,38 +140,46 @@ export default function BoardControls({ tiles, onTiles, filter, onFilter, compar
   const tx = useBoardText();
   const set = PERIOD_SETS.findIndex(s => s.tiles.join() === tiles.join());
   const marketLabel = (m: string) => (m === "spot" || m === "futures" || m === "options" ? tx(m) : m === "margin" ? say("Margin") : m);
-  const exchangeLabel = (x: string) => (x === "manual" ? tx("manual") : EXCHANGES[x] ?? x);
+  const exchangeLabel = (x: string) => (x === "manual" ? tx("manual") : EXCHANGE[x] ?? x);
   const chosen: [keyof BoardFilter, string][] = [];
   if (filter.exchange) chosen.push(["exchange", exchangeLabel(filter.exchange)]);
   if (filter.market) chosen.push(["market", marketLabel(filter.market)]);
   if (filter.side) chosen.push(["side", filter.side === "long" ? tx("long") : tx("short")]);
+  // On a phone the search and the comparison are inside Filter, so the numbers come sooner.
+  const search = (className: string) => <CoinSearch className={className} value={filter.q} coins={choices?.coins ?? []} onChange={q => onFilter({ ...filter, q })} />;
+  const versus = (className: string) => (
+    <Picker className={className} icon={<GitCompareArrows className="h-4 w-4 text-primary" />} label={say("Compare with")} value={compare} onChange={v => onCompare(v as Compare)}>
+      {([["before", "Previous period"], ["year", "Same dates last year"], ["none", "Nothing"]] as const).map(([v, l]) => <option key={v} value={v} className="bg-popover text-popover-foreground">{say(l)}</option>)}
+    </Picker>
+  );
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label={say("Dashboard controls")}>
-        <CoinSearch value={filter.q} coins={choices?.coins ?? []} onChange={q => onFilter({ ...filter, q })} />
+        {search("max-md:hidden")}
         <Picker icon={<CalendarDays className="h-4 w-4 text-primary" />} label={say("Periods")} value={String(set)} onChange={v => { if (v !== "-1") onTiles(PERIOD_SETS[Number(v)].tiles); }}>
           {set < 0 && <option value="-1" className="bg-popover text-popover-foreground">{say("My own")}</option>}
           {PERIOD_SETS.map((s, i) => <option key={s.name} value={i} className="bg-popover text-popover-foreground">{say(s.name)}</option>)}
         </Picker>
         <Popover>
-          <PopoverTrigger className={cn(BOX, "flex items-center gap-2 px-2.5 font-medium", chosen.length > 0 && "border-primary text-primary")}>
+          <PopoverTrigger className={cn(BOX, "flex items-center gap-2 px-2.5 font-medium max-md:h-12", chosen.length > 0 && "border-primary text-primary", filter.q && "max-md:border-primary max-md:text-primary")}>
             <SlidersHorizontal className="h-4 w-4" />{say("Filter")}
             {chosen.length > 0 && <span className="rounded-full bg-primary text-primary-foreground text-[11px] leading-4 min-w-4 px-1 text-center">{chosen.length}</span>}
           </PopoverTrigger>
           <PopoverContent align="start" className="space-y-4">
+            {search("max-w-none md:hidden")}
+            {versus("md:hidden")}
             <Choice title={tx("g_exchange")} value={filter.exchange} options={(choices?.exchanges ?? []).map(x => [x, exchangeLabel(x)])} onChange={exchange => onFilter({ ...filter, exchange })} />
             <Choice title={tx("g_market")} value={filter.market} options={(choices?.markets ?? []).map(m => [m, marketLabel(m)])} onChange={market => onFilter({ ...filter, market })} />
             <Choice title={tx("g_side")} value={filter.side} options={[["long", tx("long")], ["short", tx("short")]]} onChange={side => onFilter({ ...filter, side })} />
           </PopoverContent>
         </Popover>
-        <Picker icon={<GitCompareArrows className="h-4 w-4 text-primary" />} label={say("Compare with")} value={compare} onChange={v => onCompare(v as Compare)}>
-          {([["before", "Previous period"], ["year", "Same dates last year"], ["none", "Nothing"]] as const).map(([v, l]) => <option key={v} value={v} className="bg-popover text-popover-foreground">{say(l)}</option>)}
-        </Picker>
+        {versus("max-md:hidden")}
       </div>
-      {/* The search box shows its own coin, so this line is for the other filters. */}
-      {chosen.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+      {/* The search box shows its own coin, so on a computer this line is for the other filters. */}
+      {(chosen.length > 0 || filter.q) && (
+        <div className={cn("flex flex-wrap items-center gap-1.5 text-xs", !chosen.length && "md:hidden")}>
           <span className="text-muted-foreground">{say("Showing only")}</span>
+          {filter.q && <Chip className="md:hidden" onClear={() => onFilter({ ...filter, q: "" })}><bdi>{filter.q}</bdi></Chip>}
           {chosen.map(([k, l]) => <Chip key={k} onClear={() => onFilter({ ...filter, [k]: "" })}>{l}</Chip>)}
           <button type="button" onClick={() => onFilter(NO_FILTER)} className="text-primary hover:underline ms-1">{say("Show all trades")}</button>
         </div>
@@ -180,9 +188,9 @@ export default function BoardControls({ tiles, onTiles, filter, onFilter, compar
   );
 }
 
-function Chip({ children, onClear }: { children: ReactNode; onClear: () => void }) {
+function Chip({ children, onClear, className }: { children: ReactNode; onClear: () => void; className?: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 ps-2 pe-1 py-0.5 font-medium">
+    <span className={cn("inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 ps-2 pe-1 py-0.5 font-medium", className)}>
       {children}
       <button type="button" aria-label={say("Remove this filter")} onClick={onClear} className="rounded-full p-0.5 hover:bg-primary/20"><X className="h-3 w-3" /></button>
     </span>

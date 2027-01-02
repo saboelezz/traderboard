@@ -49,6 +49,8 @@ def flow(snapshots: dict[str, list[Snapshot]], steps: Steps, events: list[Event]
     # A MetaTrader account's report opens with 0 when its first entry is the first deposit: nothing was there before.
     if not before and now and all(e == "metatrader" and abs(l[0].total) < 0.005 for e, l in snapshots.items() if l and l[0].day <= last):
         before = {"total": 0.0, "accounts": {}, "coins": {}}
+    # Records that begin on the column's first day open it with what was there that day, so the first column adds up too.
+    before = before or held(snapshots, steps, first, first)
     found = balance_history(snapshots, steps, first, last)
     c, days = found["change"], found["days"]
     whole = before is not None and c is not None and bool(days)

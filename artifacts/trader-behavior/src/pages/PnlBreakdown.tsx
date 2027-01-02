@@ -4,12 +4,11 @@ import { Link } from "wouter";
 import { CoinLogo } from "@/components/CoinLogo";
 import { expenseRows } from "@/components/ExpenseRows";
 import { hover } from "@/components/FollowTip";
-import { useEarly } from "@/components/HabitCheck";
 import { LatestTrades } from "@/components/LatestTrades";
 import { Sourced } from "@/components/Sourced";
 import SpanPicker from "@/components/SpanPicker";
 import { StatementOptions, StatementsHead } from "@/components/Statements";
-import StatementTable, { Dash, FIRST, Ltr, leaveOut, money, opens, plainText, saveStatement, toggled, tone, type Row as TableRow } from "@/components/StatementTable";
+import StatementTable, { Dash, FIRST, Ltr, leaveOut, opens, plainText, saveStatement, toggled, tone, wholeMoney, type Row as TableRow } from "@/components/StatementTable";
 import { TradeByIdTip } from "@/components/Tips";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -27,7 +26,6 @@ import { say, when } from "@/lib/say";
 import { MEASURES, behind, partOf, type FeeParts, type MeasureKey, type Where } from "@/lib/source";
 import { spanQuery, useSpan, type SpanInfo } from "@/lib/span";
 import { useExpenses } from "@/lib/use-expenses";
-import { isPhone } from "@/lib/cards";
 import { someOf, useKept } from "@/lib/use-kept";
 import { useTrades } from "@/lib/use-trades";
 import { cn } from "@/lib/utils";
@@ -39,8 +37,8 @@ import { cn } from "@/lib/utils";
  * too, and opens into the habits it was made with.
  * Numbers come from GET /api/pnl-breakdown (api-python/traderboard/statement.py); what only single trades can tell comes from
  * the trades (lib/pnl-details.ts).
- * The trades and the trading days come first, then profit and loss up to the cumulative result. What a line is made of, its number
- * of trades and its average open right under it, smaller than the line itself. Every line, and every part of one, opens down to its
+ * The trades and the trading days come first, then profit and loss up to the cumulative result. It opens with these lines alone; what a
+ * line is made of, its number of trades and its average open right under it, smaller than the line itself. Nothing on the page explains itself. Every line, and every part of one, opens down to its
  * single trades, the biggest first. All of it is in the one table (components/StatementTable.tsx). How the balance moved is a statement of
  * its own (pages/CashFlow.tsx). What the customer pays to run their trading is taken off at the end (components/ExpenseRows.tsx). What is open and closed is kept on this device, so it comes back the way it was left.
  */
@@ -62,7 +60,7 @@ interface Column {
 }
 interface Breakdown extends SpanInfo { today: string; months: Column[]; total: Column; hasTrades: boolean }
 
-const Money = ({ v, className }: { v: number; className?: string }) => <Ltr className={cn(tone(v), className)}>{money(v)}</Ltr>;
+const Money = ({ v }: { v: number }) => <Ltr className={tone(v)}>{wholeMoney(v)}</Ltr>;
 const inCoins = (lines: CoinLine[]) => new Map(perCoin(lines, (symbol): CoinLine => ({ symbol, trades: 0, won: 0, lost: 0, fees: 0 }), (all, l) => { all.trades += l.trades; all.won += l.won; all.lost += l.lost; all.fees += l.fees; }).map(c => [c.symbol, c]));
 
 interface Row extends TableRow<Column> {
@@ -83,14 +81,13 @@ interface Held { open: { id: number; symbol: string; side: string; openedAt: str
 export default function PnlBreakdown() {
   const options = useStatementOptions();
   /** The rows that show what they are made of. */
-  const [openList, setOpen] = useKept<string[]>("tb_pnl_rows", isPhone() ? [] : ["trades", "days", "open", "win", "loss", "fees", "net", "exp"], someOf), open = new Set(openList);
+  const [openList, setOpen] = useKept<string[]>("tb_pnl_lines", [], someOf), open = new Set(openList);
   /** How many single trades a line shows, when more than the first few were asked for. */
   const [shownOf, setShownOf] = useState<Record<string, number>>({});
   const tx = usePnlText();
   const rv = useReviewText(), names = useDimNames();
   const time = useSpan("pnl"), span = time.span;
   const query = spanQuery(span);
-  const early = !!useEarly();
   const { data, isLoading, isError, refetch } = useQuery<Breakdown>({
     queryKey: ["pnl-breakdown", query],
     queryFn: () => getJson(`/api/pnl-breakdown?${query}`),
@@ -105,7 +102,7 @@ export default function PnlBreakdown() {
 
   const coins = useMemo(() => new Map([...(data?.months ?? []), ...(data ? [data.total] : [])].map(c => [c.month, inCoins(c.coins)])), [data]);
 
-  const header = <StatementsHead question={tx("question")}><SpanPicker value={time} info={data} /><StatementOptions of="pnl" options={options} /></StatementsHead>;
+  const header = <StatementsHead><SpanPicker value={time} info={data} /><StatementOptions of="pnl" options={options} /></StatementsHead>;
 
   if (isLoading) {
     return <div className="space-y-6">{header}<Skeleton className="h-24 rounded-xl" /><Skeleton className="h-[480px] rounded-xl" /></div>;
@@ -138,9 +135,7 @@ export default function PnlBreakdown() {
   const { months, total } = data;
   const columns = [...months, total];
   const empty = (c: Column) => c.finished === 0;
-  const moneyRow = (amount: (c: Column) => number | null): Pick<Row, "amount" | "cell"> => ({
-    amount, cell: c => { const v = amount(c); return v == null ? <Dash /> : <Money v={v} />; },
-  });
+  const moneyRow = (amount: (c: Column) => number | null): Pick<Row, "amount" | "whole" | "cell"> => ({ amount, whole: true, cell: (_, v) => (v == null ? <Dash /> : <Money v={v} />) });
   const whole = (pick: (c: Column) => number) => moneyRow(c => (empty(c) ? null : pick(c)));
   let sum = 0;
   const running = new Map(months.map(c => [c.month, sum += c.net]));
@@ -152,8 +147,8 @@ export default function PnlBreakdown() {
     const { plain, href, ...rest } = more;
     return {
       key, under, of: under, unit, label, name, value: v,
-      cell: c => {
-        const x = v(c), to = href?.(c);
+      cell: (c, x) => {
+        const to = href?.(c);
         if (x == null) return <Dash />;
         const text = <Ltr className={cn(!plain && x < 0 && tone(x))}>{plainText(unit, x)}</Ltr>;
         return to ? <Link href={to} title={say("Click to look closer")} className="src">{text}</Link> : text;
@@ -173,7 +168,7 @@ export default function PnlBreakdown() {
   const dayLink = (pick: (d: Detail) => { day: string } | null) => (c: Column) => { const d = details.get(c.month), top = d && pick(d); return top ? `/day/${top.day}` : null; };
   const tradeLink = (pick: (d: Detail) => { id: number } | null) => (c: Column) => { const d = details.get(c.month), top = d && pick(d); return top ? `/trade/${top.id}` : null; };
   const HOLD = say("Average time held"), TOP = say("Largest trade");
-  const counted = (pick: (c: Column) => number | null): Pick<Row, "value" | "cell"> => ({ value: pick, cell: c => { const n = pick(c); return n == null ? <Dash /> : <Ltr>{n.toLocaleString("en-US")}</Ltr>; } });
+  const counted = (pick: (c: Column) => number | null): Pick<Row, "value" | "cell"> => ({ value: pick, cell: (_, n) => (n == null ? <Dash /> : <Ltr>{n.toLocaleString("en-US")}</Ltr>) });
 
   /** A line for each coin under `of`, the biggest amounts first. With only one coin it would repeat the row above. */
   const byCoin = (every: boolean) => (line: string, name: string, m: MeasureKey, pick: (c: CoinLine) => number, show: (f: (c: Column) => number | null) => Partial<Row> & Pick<Row, "cell"> = moneyRow): Row[] => {
@@ -205,13 +200,13 @@ export default function PnlBreakdown() {
     });
   };
   const tradeRows = (coinRows: ReturnType<typeof byCoin>): Row[] => [
-    { key: "trades", label: say("All closed trades"), src: { m: "trades" }, ...counted(c => c.finished) },
+    { key: "trades", label: say("Closed trades"), src: { m: "trades" }, ...counted(c => c.finished) },
     note("trades", "winRate", "pct", say("Win rate"), tx("winRateRow"), c => c.winRate, { src: { m: "winRate" }, term: "winRate" }),
     note("trades", "factor", "ratio", say("Profit factor"), say("Profit factor"), c => over(c.winGross, -c.lossGross), { src: { m: "factor" }, term: "profitFactor" }),
-    note("trades", "payoff", "ratio", say("Payoff ratio"), say("Payoff ratio"), c => { const win = over(c.winGross, c.winTrades), loss = over(-c.lossGross, c.lossTrades); return win && loss ? win / loss : null; }, { tip: say("Your average win divided by your average loss. Above 1, a win brings more than a loss takes.") }),
+    note("trades", "payoff", "ratio", say("Payoff ratio"), say("Payoff ratio"), c => { const win = over(c.winGross, c.winTrades), loss = over(-c.lossGross, c.lossTrades); return win && loss ? win / loss : null; }),
     note("trades", "held", "time", HOLD, HOLD, more(d => d.held)),
-    note("trades", "volume", "money", say("Traded volume"), say("Traded volume"), c => some(c.volume, c), { tip: say("What all these trades were worth when they were opened.") }),
-    ...coinRows("trades", say("All closed trades"), "trades", c => c.trades, counted), ...byKind("trades", say("All closed trades"), "trades", t => t.trades, DETAIL_DIMS, counted),
+    note("trades", "volume", "money", say("Traded volume"), say("Traded volume"), c => some(c.volume, c)),
+    ...coinRows("trades", say("Closed trades"), "trades", c => c.trades, counted), ...byKind("trades", say("Closed trades"), "trades", t => t.trades, DETAIL_DIMS, counted),
     { key: "days", label: tx("daysRow"), src: { m: "days" }, ...counted(c => some(c.tradingDays, c)) },
     ...(!details.size ? [] : [
       note("days", "days-up", "count", say("Winning days"), say("Winning days"), more(d => d.upDays)),
@@ -223,7 +218,7 @@ export default function PnlBreakdown() {
       note("days", "days-best", "money", say("Best day"), say("Best day, after fees"), more(d => d.best && d.best.v), { href: dayLink(d => d.best) }),
       note("days", "days-worst", "money", say("Toughest day"), say("Toughest day, after fees"), more(d => d.worst && d.worst.v), { href: dayLink(d => d.worst) }),
     ]),
-    { key: "open", label: say("Open trades, not counted yet"), value: stillOpen, cell: c => toOpen(c, stillOpen(c)) },
+    { key: "open", label: say("Open trades"), value: stillOpen, cell: c => toOpen(c, stillOpen(c)) },
     ...(soFar(total) == null ? [] : [note("open", "open-now", "money", say("Result so far"), `${say("Open trades")} · ${say("Result so far")}`, soFar)]),
     ...(moved(total) ? [note("open", "open-moved", "count", say("Moved away without a sale"), say("Moved away without a sale"), moved, { cell: c => toOpen(c, moved(c)) })] : []),
   ];
@@ -238,11 +233,11 @@ export default function PnlBreakdown() {
     .map(([k, m, label]): Row => ({ key: m, of: "fees", label, name: `${say("Fees")} · ${label}`, src: { m }, ...moneyRow(c => (Math.abs(c.feeParts[k]) >= LEAST ? -c.feeParts[k] : null)) })));
   const feeRows = feeRowsOf([["taker", "feeTaker", say("Taker fees")], ["maker", "feeMaker", say("Maker fees")], ["rebate", "feeRebate", say("Maker rebates")], ["other", "feeOther", say("Other trading fees")],
       ["liquidation", "feeLiquidation", say("Liquidation clearance fees")], ["unknown", "feeUnknown", say("Not split")]]);
-  const cumulative: Row = { key: "running", label: say("Cumulative P&L"), tip: say("Each period is added to the ones before it, from the first one shown."), src: { m: "net", from: data.from }, ...moneyRow(c => running.get(c.month) ?? total.net), strong: true, running: true };
+  const cumulative: Row = { key: "running", label: say("Cumulative P&L"), src: { m: "net", from: data.from }, ...moneyRow(c => running.get(c.month) ?? total.net), strong: true, runs: "net" };
   /** The result by habit: every trade is counted once, so these lines add up to it as well. */
   const behaviour = (): Row[] => (!habitIds.length ? [] : [
-    { ...opens<Column>("behaviour", "net", say("By behavior")), tip: tx("noteHabits") },
-    { key: "habits", of: "behaviour", label: tx("habitsTotal"), term: "behaviouralCost", tip: early ? say("A habit showed in some of these trades. It is too early to say whether it is really your habit or just chance.") : undefined, ...moneyRow(c => (c.habitTrades ? c.habitsNet : null)) },
+    opens<Column>("behaviour", "net", say("By behavior")),
+    { key: "habits", of: "behaviour", label: tx("habitsTotal"), term: "behaviouralCost", ...moneyRow(c => (c.habitTrades ? c.habitsNet : null)) },
     note("habits", "habits-n", "count", COUNT, say("Trades with a habit"), c => some(c.habitTrades, c), { src: { m: "trades", where: { habit: "any" } } }),
     note("habits", "habits-avg", "money", EACH, `${tx("habitsTotal")} · ${EACH}`, c => over(c.habitsNet, c.habitTrades), { src: { m: "avg", where: { habit: "any" } } }),
     ...habitIds.flatMap((id): Row[] => {
@@ -259,7 +254,7 @@ export default function PnlBreakdown() {
   ]);
   const rowsOf = (parts: ReturnType<typeof byCoin>): Row[] => [
     ...tradeRows(parts),
-    { key: "win", part: true, label: tx("winRow"), name: say("Gross profit"), ...whole(c => c.winGross) },
+    { key: "win", part: true, label: say("Gross profit"), ...whole(c => c.winGross) },
     note("win", "win-n", "count", COUNT, say("Winning trades"), c => some(c.winTrades, c), { src: { m: "wonTrades" } }),
     note("win", "win-avg", "money", EACH, say("Average win, before fees"), c => over(c.winGross, c.winTrades), { src: { m: "avgWin" }, plain: true }),
     ...(!details.size ? [] : [
@@ -267,7 +262,7 @@ export default function PnlBreakdown() {
       note("win", "win-held", "time", HOLD, say("Average time a winning trade was held"), more(d => d.heldWon)),
     ]),
     ...parts("win", say("Gross profit"), "won", c => c.won), ...byKind("win", say("Gross profit"), "won", t => t.won),
-    { key: "loss", label: tx("lossRow"), name: say("Gross loss"), ...whole(c => c.lossGross) },
+    { key: "loss", label: say("Gross loss"), ...whole(c => c.lossGross) },
     note("loss", "loss-n", "count", COUNT, say("Losing trades"), c => some(c.lossTrades, c), { src: { m: "lostTrades" } }),
     note("loss", "loss-avg", "money", EACH, say("Average loss, before fees"), c => over(c.lossGross, c.lossTrades), { src: { m: "avgLoss" }, plain: true }),
     ...(!details.size ? [] : [
@@ -275,17 +270,17 @@ export default function PnlBreakdown() {
       note("loss", "loss-held", "time", HOLD, say("Average time a losing trade was held"), more(d => d.heldLost)),
     ]),
     ...parts("loss", say("Gross loss"), "lost", c => c.lost), ...byKind("loss", say("Gross loss"), "lost", t => t.lost),
-    { key: "gross", label: tx("grossRow"), term: "grossPnl", ...whole(c => c.winGross + c.lossGross), strong: true },
-    { key: "fees", part: true, label: tx("feesTotal"), term: "fees", ...whole(c => -c.feesTotal) },
+    { key: "gross", label: say("Gross P&L"), term: "grossPnl", adds: ["win", "loss"], ...whole(c => c.winGross + c.lossGross), strong: true },
+    { key: "fees", part: true, label: say("Trading fees"), term: "fees", ...whole(c => -c.feesTotal) },
     note("fees", "fees-avg", "money", EACH, say("Average fee"), c => over(-c.feesTotal, c.finished), { src: { m: "avgFee" }, plain: true }),
-    note("fees", "fees-share", "pct", say("% of total gross profit"), say("Fees out of gross profit"), c => over(c.feesTotal, c.winGross), { src: { m: "feeShare" }, tip: say("Out of everything your winning trades made, this part went to fees.") }),
+    note("fees", "fees-share", "pct", say("% of total gross profit"), say("Fees out of gross profit"), c => over(c.feesTotal, c.winGross), { src: { m: "feeShare" } }),
     ...feeRows,
     ...parts("fees", say("Fees"), "fees", c => -c.fees), ...byKind("fees", say("Fees"), "fees", t => -t.fees),
-    { key: "net", label: tx("netRow"), term: "netPnl", ...whole(c => c.net), strong: true },
+    { key: "net", label: say("Net P&L"), term: "netPnl", sum: ["win", "loss", "fees"], firm: true, ...whole(c => c.net), strong: true },
     ...parts("net", say("Net P&L"), "net", c => c.won + c.lost - c.fees), ...byKind("net", say("Net P&L"), "net", t => t.won + t.lost - t.fees),
     ...behaviour(),
     cumulative,
-    ...expenseRows({ data: costs, columns, before: c => c.net, share: say("% of net P&L"), after: { label: say("Net P&L after expenses"), tip: say("Net P&L, less your operating expenses."), running: say("Cumulative P&L after expenses") } }),
+    ...expenseRows({ data: costs, columns, net: c => c.net }),
   ];
 
   /** The single trades under a row, the biggest amounts first; the others share a row that brings the next ones. */
@@ -298,13 +293,13 @@ export default function PnlBreakdown() {
       ...shown.map((t): Row => {
         const label = `${t.symbol} · ${names("side", t.side)} · ${when(t.at, { day: "numeric", month: "short", year: long ? "numeric" : undefined })}`, tip = hover(() => <TradeByIdTip id={t.id} />);
         return {
-          key: `${of}-t${t.id}`, of, label, name: `${name} · ${label}`, value: c => (within(c, t) ? t.v : null),
+          key: `${of}-t${t.id}`, of, label, name: `${name} · ${label}`, whole: true, value: c => (within(c, t) ? t.v : null),
           look: <Link href={`/trade/${t.id}`} {...tip} className="inline-flex items-center gap-1.5 hover:text-primary hover:underline"><CoinLogo symbol={t.symbol} size={12} /><bdi>{label}</bdi></Link>,
-          cell: c => (!within(c, t) ? null : t.v == null ? <Dash /> : <Link href={`/trade/${t.id}`} {...tip} className="src"><Money v={t.v} /></Link>),
+          cell: (c, v) => (!within(c, t) ? null : v == null ? <Dash /> : <Link href={`/trade/${t.id}`} {...tip} className="src"><Money v={v} /></Link>),
         };
       }),
       ...(!rest.length ? [] : [{
-        key: `${of}-more`, of, label: say("{n} more trades", { n: rest.length }), value: sumOf, cell: (c: Column) => { const x = sumOf(c); return x == null ? null : <Money v={x} />; },
+        key: `${of}-more`, of, label: say("{n} more trades", { n: rest.length }), whole: true, value: sumOf, cell: (_: Column, v: number | null) => v != null && <Money v={v} />,
         look: <button type="button" onClick={() => setShownOf(s => ({ ...s, [of]: n + 20 }))} className="text-start text-primary hover:underline">{say("{n} more trades", { n: rest.length })}</button>,
       } as Row]),
     ];
@@ -347,8 +342,6 @@ export default function PnlBreakdown() {
       {header}
 
       <StatementTable columns={columns} by={data.by} rows={rowsFor(false)} open={open} setOpen={setOpen} heat={options.on("heat")} change={options.on("change")} onSave={download} headLink={c => `/review?from=${c.from}&to=${c.to}`} headTitle={tx("openReview")} total={tx("total")} wrap={sourced} />
-
-      <p className="text-xs text-muted-foreground">{tx("noteBefore")} {say("Net P&L is the result of your trades, the same number on every page. Your operating expenses are taken off after it.")}</p>
     </div>
   );
 }

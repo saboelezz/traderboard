@@ -138,11 +138,11 @@ const VIEWS: Record<Density, string> = {
   standard: "Your five periods as cards",
   comfortable: "One period at a time, large, with a chart of its days",
 };
-/** How the overview is laid out. The other tabs and pages look the same in every view, so it shows only here. */
+/** How the overview is laid out. The other tabs and pages look the same in every view, so it shows only here. On a phone it is in Settings only, so the numbers come first. */
 function ViewSwitch() {
   const view = useDensity();
   return (
-    <div className="seg text-xs sm:ms-auto" role="group" aria-label={say("View")}>
+    <div className="seg text-xs max-sm:hidden! sm:ms-auto" role="group" aria-label={say("View")}>
       {DENSITIES.map(x => (
         <button key={x} type="button" onClick={() => setDensity(x)} aria-pressed={view === x} title={say(VIEWS[x])} className="px-3 py-1 font-medium capitalize text-muted-foreground">{say(x)}</button>
       ))}

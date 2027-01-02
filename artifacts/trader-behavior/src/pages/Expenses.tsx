@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
 /**
  * Expenses, beside the calendar and the statement of Profit & Loss: "What does it cost me to run my trading?" A small sheet to type
  * them in, one at a time or many, also from an Excel or CSV file, and the list of what is saved. What repeats is counted by itself
- * every time it is due. Both statements take them off after the result of trading (components/ExpenseRows.tsx).
+ * every time it is due. Profit & Loss takes them off after the result of trading (components/ExpenseRows.tsx).
  * Data: /api/expenses (api-python/traderboard/expenses.py). Amounts are typed and saved in dollars.
  */
 const COLUMNS: [keyof Draft, string, string][] = [
@@ -68,7 +68,7 @@ export default function Expenses() {
   const done = () => client.invalidateQueries({ queryKey: ["expenses"] });
   return (
     <div className="space-y-6">
-      <StatementsHead question={say("What does it cost you to run your trading?")} />
+      <StatementsHead />
       <AddSheet today={today} onSaved={(added, skipped) => {
         void done();
         toast({ title: added ? say("Saved: {n}", { n: added }) : say("Nothing new to save"), description: skipped ? say("{n} were in your list already.", { n: skipped }) : say("Both statements count them now.") });
@@ -187,7 +187,7 @@ function Saved({ items, today, onDone }: { items: Expense[]; today: string; onDo
                       <AlertDialogTrigger asChild>{icon(say("Delete"), Trash2, undefined, "text-muted-foreground hover:text-destructive")}</AlertDialogTrigger>
                       <AlertDialogContent>
                         <AlertDialogHeader><AlertDialogTitle>{say("Delete this expense?")}</AlertDialogTitle>
-                          <AlertDialogDescription><bdi>{e.name}</bdi>, {dollars(e.amount.toLocaleString("en-US"))}. {say("Its past payments leave both statements too. If you only stopped paying it, edit it and set its last day.")}</AlertDialogDescription></AlertDialogHeader>
+                          <AlertDialogDescription><bdi>{e.name}</bdi>, {dollars(e.amount.toLocaleString("en-US"))}. {say("Its past payments leave the P&L statement too. If you only stopped paying it, edit it and set its last day.")}</AlertDialogDescription></AlertDialogHeader>
                         <AlertDialogFooter><AlertDialogCancel>{say("Cancel")}</AlertDialogCancel><AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => void send("DELETE", e.id)}>{say("Delete")}</AlertDialogAction></AlertDialogFooter>
                       </AlertDialogContent>
                     </AlertDialog>
@@ -198,7 +198,6 @@ function Saved({ items, today, onDone }: { items: Expense[]; today: string; onDo
           </table>
         </div>
       )}
-      <p className="mt-3 text-xs text-muted-foreground">{say("Expenses are taken off in both statements after the result of your trades. Net P&L, your trades and your balance stay as they are.")}</p>
     </Panel>
   );
 }

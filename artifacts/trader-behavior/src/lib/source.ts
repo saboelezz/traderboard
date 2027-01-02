@@ -59,7 +59,7 @@ const over = (a: number, b: number) => (b ? a / b : null);
 export interface Line { op?: "+" | "−" | "×" | "÷" | "="; label: string; v: number | null; unit: Unit }
 const line = (op: Line["op"], label: string, v: number | null, unit: Unit = "money"): Line => ({ op, label, v, unit });
 const upToNet = (ts: SourceTrade[]): Line[] => [
-  line(undefined, "Winning trades, before fees", gross(won(ts))), line("+", "Losing trades, before fees", gross(lost(ts))), line("+", "Fees paid", -fees(ts)), line("=", "After fees", net(ts)),
+  line(undefined, "Gross profit", gross(won(ts))), line("+", "Gross loss", gross(lost(ts))), line("+", "Fees paid", -fees(ts)), line("=", "Net P&L", net(ts)),
 ];
 
 const FEE_PARTS: Record<FeeMeasure, { name: string; of: (t: SourceTrade) => number }> = {
@@ -99,9 +99,9 @@ interface Measure {
 const habitual = (ts: SourceTrade[]) => ts.filter(t => t.habit);
 export const MEASURES: Record<MeasureKey, Measure> = {
   net: { unit: "money", adds: true, of: net, lines: upToNet },
-  gross: { unit: "money", adds: true, of: gross, key: "gross", lines: ts => [line(undefined, "Winning trades", gross(won(ts))), line("+", "Losing trades", gross(lost(ts))), line("=", "Before fees", gross(ts))] },
-  won: { unit: "money", adds: true, only: won, of: gross, key: "gross", lines: ts => [line(undefined, "Winning trades", ts.length, "count"), line("×", "Average, before fees", over(gross(ts), ts.length)), line("=", "Won, before fees", gross(ts))] },
-  lost: { unit: "money", adds: true, only: lost, of: gross, key: "gross", lines: ts => [line(undefined, "Losing trades", ts.length, "count"), line("×", "Average, before fees", over(gross(ts), ts.length)), line("=", "Lost, before fees", gross(ts))] },
+  gross: { unit: "money", adds: true, of: gross, key: "gross", lines: ts => [line(undefined, "Winning trades", gross(won(ts))), line("+", "Losing trades", gross(lost(ts))), line("=", "Gross P&L", gross(ts))] },
+  won: { unit: "money", adds: true, only: won, of: gross, key: "gross", lines: ts => [line(undefined, "Winning trades", ts.length, "count"), line("×", "Average, before fees", over(gross(ts), ts.length)), line("=", "Gross profit", gross(ts))] },
+  lost: { unit: "money", adds: true, only: lost, of: gross, key: "gross", lines: ts => [line(undefined, "Losing trades", ts.length, "count"), line("×", "Average, before fees", over(gross(ts), ts.length)), line("=", "Gross loss", gross(ts))] },
   fees: { unit: "money", adds: true, of: ts => -fees(ts), key: "fees", lines: feeLines },
   feeTaker: feePart("feeTaker"), feeMaker: feePart("feeMaker"), feeRebate: feePart("feeRebate"), feeOther: feePart("feeOther"), feeLiquidation: feePart("feeLiquidation"), feeUnknown: feePart("feeUnknown"),
   habits: { unit: "money", adds: true, by: "habit", only: habitual, of: ts => (ts.length ? net(ts) : null), lines: upToNet },
@@ -111,16 +111,16 @@ export const MEASURES: Record<MeasureKey, Measure> = {
   days: { unit: "count", of: days, lines: ts => [line(undefined, "Finished trades", ts.length, "count"), line("÷", "Trades on a trading day, on average", over(ts.length, days(ts)), "ratio"), line("=", "Days with a finished trade", days(ts), "count")] },
   perDay: { unit: "ratio", of: ts => over(ts.length, days(ts)), lines: ts => [line(undefined, "Finished trades", ts.length, "count"), line("÷", "Days with a finished trade", days(ts), "count"), line("=", "Trades a day", over(ts.length, days(ts)), "ratio")] },
   avg: { unit: "money", of: ts => over(net(ts), ts.length), lines: ts => [line(undefined, "Result after fees", net(ts)), line("÷", "Finished trades", ts.length, "count"), line("=", "Average trade", over(net(ts), ts.length))] },
-  avgGross: { unit: "money", of: ts => over(gross(ts), ts.length), key: "gross", lines: ts => [line(undefined, "Before fees", gross(ts)), line("÷", "Finished trades", ts.length, "count"), line("=", "Average trade, before fees", over(gross(ts), ts.length))] },
-  avgWin: { unit: "money", only: won, of: ts => over(gross(ts), ts.length), key: "gross", lines: ts => [line(undefined, "Won, before fees", gross(ts)), line("÷", "Winning trades", ts.length, "count"), line("=", "Average win", over(gross(ts), ts.length))] },
-  avgLoss: { unit: "money", only: lost, of: ts => over(gross(ts), ts.length), key: "gross", lines: ts => [line(undefined, "Lost, before fees", gross(ts)), line("÷", "Losing trades", ts.length, "count"), line("=", "Average loss", over(gross(ts), ts.length))] },
+  avgGross: { unit: "money", of: ts => over(gross(ts), ts.length), key: "gross", lines: ts => [line(undefined, "Gross P&L", gross(ts)), line("÷", "Finished trades", ts.length, "count"), line("=", "Average trade, before fees", over(gross(ts), ts.length))] },
+  avgWin: { unit: "money", only: won, of: ts => over(gross(ts), ts.length), key: "gross", lines: ts => [line(undefined, "Gross profit", gross(ts)), line("÷", "Winning trades", ts.length, "count"), line("=", "Average win", over(gross(ts), ts.length))] },
+  avgLoss: { unit: "money", only: lost, of: ts => over(gross(ts), ts.length), key: "gross", lines: ts => [line(undefined, "Gross loss", gross(ts)), line("÷", "Losing trades", ts.length, "count"), line("=", "Average loss", over(gross(ts), ts.length))] },
   avgWinNet: { unit: "money", only: ts => ts.filter(t => t.net > 0), of: ts => over(net(ts), ts.length), lines: ts => [line(undefined, "Made, after fees", net(ts)), line("÷", "Trades that made money", ts.length, "count"), line("=", "Average win", over(net(ts), ts.length))] },
   avgLossNet: { unit: "money", only: ts => ts.filter(t => t.net <= 0), of: ts => over(net(ts), ts.length), lines: ts => [line(undefined, "Lost, after fees", net(ts)), line("÷", "Trades that lost money", ts.length, "count"), line("=", "Average loss", over(net(ts), ts.length))] },
   avgFee: { unit: "money", of: ts => over(-fees(ts), ts.length), key: "fees", lines: ts => [line(undefined, "Fees paid", -fees(ts)), line("÷", "Finished trades", ts.length, "count"), line("=", "Average fee", over(-fees(ts), ts.length))] },
-  factor: { unit: "ratio", of: ts => over(gross(won(ts)), -gross(lost(ts))), key: "gross", lines: ts => [line(undefined, "Won, before fees", gross(won(ts))), line("÷", "Lost, before fees", gross(lost(ts))), line("=", "Profit factor", over(gross(won(ts)), -gross(lost(ts))), "ratio")] },
-  feeShare: { unit: "pct", of: ts => over(fees(ts), gross(won(ts))), key: "fees", lines: ts => [line(undefined, "Fees paid", -fees(ts)), line("÷", "Won, before fees", gross(won(ts))), line("=", "Share of what you won", over(fees(ts), gross(won(ts))), "pct")] },
-  lossShare: { unit: "pct", of: ts => over(-gross(lost(ts)), gross(won(ts))), key: "gross", lines: ts => [line(undefined, "Lost, before fees", gross(lost(ts))), line("÷", "Won, before fees", gross(won(ts))), line("=", "Share of what you won", over(-gross(lost(ts)), gross(won(ts))), "pct")] },
-  netShare: { unit: "pct", of: ts => over(net(ts), gross(won(ts))), lines: ts => [line(undefined, "Result after fees", net(ts)), line("÷", "Won, before fees", gross(won(ts))), line("=", "Share of what you won", over(net(ts), gross(won(ts))), "pct")] },
+  factor: { unit: "ratio", of: ts => over(gross(won(ts)), -gross(lost(ts))), key: "gross", lines: ts => [line(undefined, "Gross profit", gross(won(ts))), line("÷", "Gross loss", gross(lost(ts))), line("=", "Profit factor", over(gross(won(ts)), -gross(lost(ts))), "ratio")] },
+  feeShare: { unit: "pct", of: ts => over(fees(ts), gross(won(ts))), key: "fees", lines: ts => [line(undefined, "Fees paid", -fees(ts)), line("÷", "Gross profit", gross(won(ts))), line("=", "Share of what you won", over(fees(ts), gross(won(ts))), "pct")] },
+  lossShare: { unit: "pct", of: ts => over(-gross(lost(ts)), gross(won(ts))), key: "gross", lines: ts => [line(undefined, "Gross loss", gross(lost(ts))), line("÷", "Gross profit", gross(won(ts))), line("=", "Share of what you won", over(-gross(lost(ts)), gross(won(ts))), "pct")] },
+  netShare: { unit: "pct", of: ts => over(net(ts), gross(won(ts))), lines: ts => [line(undefined, "Result after fees", net(ts)), line("÷", "Gross profit", gross(won(ts))), line("=", "Share of what you won", over(net(ts), gross(won(ts))), "pct")] },
   netDay: { unit: "money", of: ts => over(net(ts), days(ts)), lines: ts => [line(undefined, "Result after fees", net(ts)), line("÷", "Days with a finished trade", days(ts), "count"), line("=", "Average day", over(net(ts), days(ts)))] },
 };
 

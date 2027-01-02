@@ -158,7 +158,7 @@ export default function TradeView() {
   const num = (v: number) => <bdi dir="ltr">{v.toLocaleString("en-US", { maximumSignificantDigits: 8 })}</bdi>;
   const netTip = () => t.isOpen ? <TipBox title={say("Still open")} lines={[{ name: say("Fees so far"), value: <Amount v={-t.fees} /> }]} /> : (
     <TipBox title={say("Net P&L")} lines={[
-      gross != null && { name: say("Before fees"), value: <Amount v={gross} /> }, { name: say("Fees"), value: <Amount v={-t.fees} /> }, !!funding && { name: say("Funding fee"), value: <Amount v={funding} /> },
+      gross != null && { name: say("Gross P&L"), value: <Amount v={gross} /> }, { name: say("Fees"), value: <Amount v={-t.fees} /> }, !!funding && { name: say("Funding fee"), value: <Amount v={funding} /> },
       !!gross && { name: say("Fees out of the result"), value: <bdi dir="ltr">{percent(Math.round((Math.abs(t.fees) / Math.abs(gross)) * 100))}</bdi> }, t.net != null && { name: say("Net P&L"), value: <Amount v={t.net} />, strong: true }]} />
   );
   const priceTip = () => (

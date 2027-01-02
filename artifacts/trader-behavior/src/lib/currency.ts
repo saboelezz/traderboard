@@ -121,8 +121,8 @@ export function amt(abs: number, dec: number = moneyDec()): string {
 
 /** Like amt(), but keeps one decimal up to a million ("$ 478.9K"), for amounts shown as a sum the reader may add up. */
 export const amtSum = (abs: number): string => (cash && style === "short" && abs >= 1e4 && abs < 1e6 ? wrap(`${(abs / 1e3).toFixed(1)}K`) + hide(abs) : amt(abs));
-/** For a column that adds up on screen, such as a balance and what changed it: in full up to a million, also in the short style. */
-export const amtWhole = (abs: number): string => (!cash || style !== "short" || abs < 1000 ? amt(abs) : abs < 1e6 ? wrap(fixed(abs, 0)) : abs < 1e9 ? wrap(`${(abs / 1e6).toFixed(2)}M`) + hide(abs) : amt(abs));
+/** For a column that adds up on screen, such as a balance and what changed it: in full up to a billion, also in the short style. */
+export const amtWhole = (abs: number): string => (abs < 1e9 ? wrap(fixed(abs, moneyDec())) : amt(abs));
 
 /** Gives every element showing a short amount a hover title with the full amount (several, if it has several). */
 const HIDDEN_ALL = new RegExp(HIDDEN.source, "g");
@@ -161,6 +161,8 @@ if (typeof document !== "undefined" && typeof MutationObserver !== "undefined") 
 export const signedAmt = (n: number, _plus = false): string => withMinus(n, amt(Math.abs(n)));
 /** The same, for places that colour it. */
 export const tinted = (n: number): string => signedAmt(n);
+/** In full up to a million, also in the short style: a result the reader may compare with another page, or add up. */
+export const tintedWhole = (n: number): string => (Math.abs(n) < 1e6 ? withMinus(n, amtWhole(Math.abs(n))) : tinted(n));
 export const tintedShort = (n: number): string => amtShort(n);
 /** For a sentence whose words already say it is a loss ("lost $ 21"): no minus, but an invisible mark, so <Tint> colours it. */
 export const lostAmt = (n: number): string => "\u2064" + amt(Math.abs(n));

@@ -11,12 +11,12 @@ import { cn } from "@/lib/utils";
 /** What the calendar, the statement and the Review, Risk and Fundamentals pages are built of. */
 
 /** The page's name, the one question it answers, and its dates. */
-export function PageHead({ icon: Icon, title, question, children }: { icon: LucideIcon; title: string; question: ReactNode; children?: ReactNode }) {
+export function PageHead({ icon: Icon, title, question, children }: { icon: LucideIcon; title: string; question?: ReactNode; children?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-start justify-between gap-4">
       <div>
         <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight"><Icon aria-hidden className="h-6 w-6 text-primary" />{title}</h1>
-        <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{question}</p>
+        {question && <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{question}</p>}
       </div>
       {children}
     </div>

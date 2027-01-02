@@ -12,7 +12,7 @@ export const SHOWS = {
 export type Show = (typeof SHOWS)[Kind][number];
 export const SHOW_NAMES: { [K in Kind]: Record<(typeof SHOWS)[K][number], string> } = {
   pnl: { net: "Net P&L", trades: "Trades", winRate: "Win rate", avg: "Average trade", fees: "Fees", volume: "Volume" },
-  cash: { net: "Net money in", in: "Money in", out: "Money out", entries: "Entries", made: "Trading and coin prices", change: "Change in the balance", end: "Balance" },
+  cash: { net: "Net deposits", in: "Deposits", out: "Withdrawals", entries: "Entries", made: "P&L with open positions", change: "Net change", end: "Balance" },
 };
 export const nameOf = (kind: Kind, show: Show): string => (SHOW_NAMES[kind] as Record<string, string>)[show];
 /** One number out of both groups. Each has its own "net", so the group goes with it. */
@@ -79,3 +79,20 @@ export function cashDays(entries: Entry[], balance: BalanceDay[]): DayEntry[] {
   }
   return [...by.values()].sort((a, b) => (a.date < b.date ? -1 : 1));
 }
+
+// ---- Weeks ----
+
+const DAY_MS = 86_400_000;
+export const pad = (n: number) => String(n).padStart(2, "0");
+const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
+/** The weeks that have a day in a month, each with its seven days, Sunday first. A week has one number, also where two months or two years meet in it: the week of 1 January is week 1. */
+export function weeksOf(year: number, month: number): { days: string[]; from: string; to: string; n: number }[] {
+  const first = Date.UTC(year, month, 1), last = Date.UTC(year, month + 1, 0), weeks = [];
+  for (let sunday = first - new Date(first).getUTCDay() * DAY_MS; sunday <= last; sunday += 7 * DAY_MS) {
+    const days = Array.from({ length: 7 }, (_, i) => iso(sunday + i * DAY_MS)), jan1 = Date.UTC(Number(days[6].slice(0, 4)), 0, 1);
+    weeks.push({ days, from: days[0], to: days[6], n: Math.ceil((sunday + 7 * DAY_MS - jan1) / (7 * DAY_MS)) });
+  }
+  return weeks;
+}
+/** The years that the weeks of some months reach into. */
+export const yearsIn = (year: number, months: number[]): number[] => [...new Set(months.flatMap(m => weeksOf(year, m)).flatMap(w => [w.from, w.to]).map(d => Number(d.slice(0, 4))))];

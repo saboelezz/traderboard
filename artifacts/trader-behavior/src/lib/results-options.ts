@@ -9,9 +9,8 @@ export const EXTRAS: { key: string; name: string; about: string; rows?: string[]
   { key: "heat", name: "Heat colors", about: "One color is money made, the other is money lost or paid. The stronger the color, the bigger the amount against the other periods in the same row." },
   { key: "change", name: "Change from the period before", about: "A small arrow and percentage under the main lines, between two whole periods." },
   { key: "trades", name: "Trades and trading days", about: "The first lines of Profit & Loss, with your open trades.", rows: ["trades", "days", "open"], on: "pnl" },
-  { key: "running", name: "Cumulative lines", about: "Each period added to the ones before it.", rows: ["running", "afterRunning"] },
-  { key: "expenses", name: "Operating expenses", about: "Your own costs at the end, and what is left after them.", rows: ["exp", "after", "afterRunning"] },
-  { key: "inside", name: "Moves inside your accounts", about: "Coins bought and sold and money moved to and from futures, at the end of Cash Flow.", rows: ["inside"], on: "cash" },
+  { key: "running", name: "Cumulative lines", about: "Each period added to the ones before it.", rows: ["running", "afterRunning"], on: "pnl" },
+  { key: "expenses", name: "Operating expenses", about: "Your own costs at the end, and what is left after them.", rows: ["exp", "after", "afterRunning"], on: "pnl" },
 ];
 const noHeat = () => { try { return localStorage.getItem("tb_pnl_heat") === "off" ? ["heat"] : []; } catch { return []; } };
 export function useStatementOptions() {

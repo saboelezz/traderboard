@@ -1,29 +1,27 @@
 import { Fill } from "@/components/Fill";
 import DateChooser from "@/components/DateChooser";
 import { DATE_KEYS, named } from "@/lib/dates";
-import { OnePeriod, SideBySide } from "@/components/BoardViews";
+import { DayBars, OnePeriod, SideBySide } from "@/components/BoardViews";
 import { useDensity } from "@/lib/density";
 import BoardResults from "@/components/BoardResults";
 import BoardControls, { NO_FILTER, isFiltered, useBoardFilter, useCompare, type BoardFilter, type Choices, type Compare } from "@/components/BoardControls";
 import { Label as Explain } from "@/components/Info";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link } from "wouter";
-import { inExample, openMonth, openYear } from "@/lib/example";
+import { openMonth } from "@/lib/example";
 import { useGuide } from "@/lib/guide";
-import { later, Meanwhile } from "@/lib/later";
 import { useEarly } from "@/components/HabitCheck";
 import { LatestTrades } from "@/components/LatestTrades";
 import { cardsUpTo } from "@/lib/dates";
 import { say, when, percent } from "@/lib/say";
 import DashboardHealth, { HealthChips } from "@/components/DashboardHealth";
-import { tinted, LEAST } from "@/lib/currency";
+import { tintedWhole, LEAST } from "@/lib/currency";
 import { useQuery } from "@tanstack/react-query";
 import { parseISO } from "date-fns";
-import { CalendarDays, ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useI18n } from "@/lib/i18n";
-import { getJson, yearOfDays } from "@/lib/get-json";
+import { getJson } from "@/lib/get-json";
 import { useBoardTemplate, useBoardText, type BoardKey } from "@/lib/board-text";
 import { cn } from "@/lib/utils";
 import { hover } from "@/components/FollowTip";
@@ -96,13 +94,11 @@ export function tileName(tx: (k: BoardKey) => string, tile: Tile): string {
   return tx(tile.key);
 }
 
-const money = (n: number, _sign = true) =>
-  tinted(n);
 export const pct = (r: number | null) => (r == null ? "-" : percent(Math.round(r * 100)));
 const tone = (n: number | null | undefined) => (n == null || Math.abs(n) < LEAST ? "" : n > 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400");
 export const Ltr = ({ children, className }: { children: ReactNode; className?: string }) => <bdi dir="ltr" className={cn("tabular-nums", className)}>{children}</bdi>;
 /** `said`: the words beside it already say it is a loss, so it needs no minus. */
-export const Money = ({ v, said, className }: { v: number | null; said?: boolean; className?: string }) => <Ltr className={cn(tone(v), className)}>{v == null ? "-" : money(said ? Math.abs(v) : v)}</Ltr>;
+export const Money = ({ v, said, className }: { v: number | null; said?: boolean; className?: string }) => <Ltr className={cn(tone(v), className)}>{v == null ? "-" : tintedWhole(said ? Math.abs(v) : v)}</Ltr>;
 
 const Sentence = ({ k, parts }: { k: BoardKey; parts: Record<string, ReactNode> }) => <Fill text={useBoardTemplate()(k)} parts={parts} />;
 
@@ -116,9 +112,6 @@ export function useTileDates() {
       : <><bdi>{f.format(parseISO(a))}</bdi> – <bdi>{f.format(parseISO(b))}</bdi></>);
   }, [lang]);
 }
-
-/** Only in an example: the calendar under the cards. */
-const ExampleMonth = later(() => import("@/components/CalendarMonth").then(m => ({ default: m.ExampleMonth })));
 
 /** The numbers of the cards. */
 function useNumbers(ids: string[], compare: Compare, filter: BoardFilter) {
@@ -141,8 +134,6 @@ export default function MoneyBoard() {
   const [compare, setCompare] = useCompare();
   const view = useDensity();
   const { data, isLoading, isError, refetch } = useNumbers(ids, compare, filter);
-  // The days of an example's calendar are asked for together with its file, as soon as the cards are there.
-  useQuery({ ...yearOfDays(openYear), enabled: inExample && !!data });
   const choose = (i: number, id: string) => { const next = [...ids]; next[i] = id; setIds(next); setOpen(i); };
   // On a phone the tiles scroll sideways: start at the open one, not at an empty "today".
   const row = useRef<HTMLDivElement>(null);
@@ -197,7 +188,6 @@ export default function MoneyBoard() {
         ))}
       </div>
       )}
-      {inExample && <Meanwhile show={<Skeleton className="h-[26.5rem] rounded-xl sm:h-[33.5rem]" />}><ExampleMonth more={<Link href="/calendar" className="font-medium text-primary hover:underline">{say("Open the calendar")}</Link>} /></Meanwhile>}
       {view !== "compact" && selected && !filtered && <DashboardHealth from={selected.from} to={selected.to} />}
       {view !== "compact" && selected && <BoardResults tile={selected} filter={filter} />}
     </div>
@@ -247,7 +237,7 @@ function TileCard({ tile, head, active, today, compare, filter, filtered, onChoo
   const t = tile.totals;
   // With few trades a habit may have shown, but it is too early to call it a cost of theirs.
   const early = !!useEarly();
-  const habitLabel = early ? say("Trades with a habit") : tile.habitsNet > 0 ? tx("habitGain") : tx("habitCost");
+  const habitLabel = early ? say("Trades with a habit") : tx("habitTrades");
   return (
     <SourceScope from={t.finished ? tile.from : ""} to={tile.to} where={whereOf(filter)}>
     <div data-open={active} {...hover(() => <PeriodTip tile={tile} title={tileName(tx, tile)} sub={dates(tile.from, tile.to)} filter={filter} />)} className={cn("snap-start shrink-0 w-[78%] sm:w-[46%] lg:w-[31%] xl:w-auto rounded-xl border bg-card overflow-hidden flex flex-col transition-shadow",
@@ -259,8 +249,9 @@ function TileCard({ tile, head, active, today, compare, filter, filtered, onChoo
       <div className="p-4 space-y-3 flex-1 xl:max-[1399px]:px-3">
         <div>
           <div className="text-xs text-muted-foreground"><Explain term="netPnl">{tx("result")}</Explain></div>
-          <Sourced m="net" name={tx("result")} className="block w-fit text-2xl font-bold"><Money v={t.finished ? t.net : null} /></Sourced>
+          <div className="text-2xl font-bold"><Sourced m="net" name={tx("result")}><Money v={t.finished ? t.net : null} /></Sourced></div>
           <Before tile={tile} compare={compare} className="text-[11px] leading-4 mt-0.5 min-h-8" />
+          <div className="mt-2"><DayBars tile={tile} /></div>
         </div>
         <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm border-t border-border pt-3 xl:max-[1399px]:gap-x-1.5 xl:max-[1399px]:[&_[data-info]]:p-0">
           <div><dt className="text-[11px] text-muted-foreground">{tx("trades")}</dt><dd><Sourced m="trades" name={tx("trades")}><Ltr>{t.finished}</Ltr></Sourced></dd></div>

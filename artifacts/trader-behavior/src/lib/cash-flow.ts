@@ -36,68 +36,49 @@ export interface CashColumn {
   result: number | null; fee: number | null; funding: number | null; forced: number | null; cost: number | null; price: number | null; other: number | null;
   high: number | null; low: number | null; average: number | null; toFutures: number | null; toSpot: number | null;
   accounts: { id: string; start: number; end: number }[]; coins: CashCoin[];
-  /** Left out while they are not loaded, or without any. */
+  /** Left out while they are not loaded. */
   closed?: Closed;
 }
 /** A deposit, withdrawal or payment: `value` is below zero when money left. Days are UTC, as those of the balance are. */
 export interface Entry { day: string; kind: string; who: string; coin: string; value: number }
 
-/** The lines of the statement. */
-export type CashKey = "start" | "joined" | "in" | "out" | "net" | "won" | "lost" | "fees" | "pnl" | "market" | "both" | "futures" | "price" | "cost" | "other" | "made" | "change" | "end" | "average" | "high" | "low" | "bought" | "sold" | "toFutures" | "toSpot";
+/** The lines of the statement. Money that left is below zero, so a column is added from the top down. */
+export type CashKey = "start" | "joined" | "in" | "out" | "net" | "won" | "lost" | "fees" | "pnl" | "market" | "other" | "change" | "end" | "both";
 /** What a line can be split by. */
-export type Split = "account" | "reason" | "kind" | "who" | "coin";
-export const SPLITS: Partial<Record<CashKey, Split[]>> = {
-  start: ["account", "coin"], end: ["account", "coin"], in: ["kind", "who", "coin"], out: ["kind", "who", "coin"], net: ["kind", "coin"], won: ["coin"], lost: ["coin"], fees: ["coin"], pnl: ["coin"],
-  futures: ["reason", "coin"], price: ["coin"], other: ["coin"], made: ["reason", "coin"], change: ["reason"], bought: ["coin"], sold: ["coin"],
-};
-const OF_FUTURES = ["result", "fee", "funding", "forced"] as const, OF_MADE = ["futures", "price", "cost", "other"] as const;
+export type Split = "account" | "kind" | "coin";
+export const SPLITS: Partial<Record<CashKey, Split[]>> = { start: ["account", "coin"], in: ["kind", "coin"], out: ["kind", "coin"], won: ["coin"], lost: ["coin"], fees: ["coin"], pnl: ["coin"], end: ["account", "coin"] };
+const OF_TRADING = ["result", "fee", "funding", "forced", "cost", "price"] as const, traded = (c: CashColumn) => OF_TRADING.reduce((a, x) => a + (c[x] ?? 0), 0);
 
 export const entriesOf = (c: { from: string; to: string }, entries: Entry[] | null) => entries && entries.filter(e => e.day >= c.from && e.day <= c.to);
-/** `mine` are the entries of the column; null when the exchanges do not tell them. */
+/** start + joined + change = end, and change = net + pnl + market + other. `mine` are the entries of the column; null when the exchanges do not tell them. */
 export function amountOf(c: CashColumn, k: CashKey, mine: Entry[] | null): number | null {
-  const all = (of: (key: CashKey) => number | null, keys: readonly CashKey[]) => (c.known ? keys.reduce((a, x) => a + (of(x) ?? 0), 0) : null);
   switch (k) {
-    case "in": case "out": return c.known ? c[k] : mine && mine.reduce((a, e) => a + (k === "in" ? Math.max(0, e.value) : Math.max(0, -e.value)), 0);
-    case "net": { const a = amountOf(c, "in", mine), b = amountOf(c, "out", mine); return a == null || b == null ? null : a - b; }
+    case "in": return c.known ? c.in : mine && mine.reduce((a, e) => a + Math.max(0, e.value), 0);
+    case "out": return c.known ? 0 - (c.out ?? 0) : mine && mine.reduce((a, e) => a + Math.min(0, e.value), 0);
+    case "net": { const a = amountOf(c, "in", mine), b = amountOf(c, "out", mine); return a == null || b == null ? null : a + b; }
     case "won": case "lost": case "fees": return c.closed ? c.closed[k] : null;
     case "pnl": return c.closed ? c.closed.net : null;
-    // All the balance gained or lost beyond closed trades, so the two always add up to it.
-    case "market": { const all = amountOf(c, "made", mine); return all == null || !c.closed ? null : all - c.closed.net; }
+    // All that trading and prices did to the balance beyond the closed trades. A trade counts in the period it was opened, as in Profit & Loss, so one that closed in a later period evens out here.
+    case "market": return c.known && c.closed ? traded(c) - c.closed.net : null;
+    case "change": return c.known ? (c.in ?? 0) - (c.out ?? 0) + traded(c) + (c.other ?? 0) : null;
+    // Where no balance is known, this is as near as the records come to how it changed.
     case "both": { const a = amountOf(c, "net", mine); return a == null || !c.closed ? null : a + c.closed.net; }
-    case "futures": return c.known ? OF_FUTURES.reduce((a, x) => a + (c[x] ?? 0), 0) : null;
-    case "made": return all(x => amountOf(c, x, mine), OF_MADE);
-    case "change": return c.known ? (c.in ?? 0) - (c.out ?? 0) + amountOf(c, "made", mine)! : null;
-    case "bought": case "sold": return c.known ? c.coins.reduce((a, x) => a + (x[k] ?? 0), 0) : null;
     default: return c[k];
   }
 }
 
-/** One part of a line. `n` is how many entries it is, or how much of a coin. */
-export interface Part { key: string; name?: string; v: number; n?: number }
-const plain = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase();
-/** What a line is made of, unsorted. Coins or names that no record gives are not in it, so it can add up to less than the line. */
+/** One part of a line. */
+export interface Part { key: string; v: number }
+/** What a line is made of, unsorted. Coins that no record gives are not in it, so it can add up to less than the line. */
 export function partsOf(c: CashColumn, k: CashKey, split: Split, mine: Entry[] | null): Part[] {
   const some = (parts: Part[]) => parts.filter(p => p.v);
   if (split === "account") return k === "start" || k === "end" ? some(c.accounts.map(a => ({ key: a.id, v: a[k] }))) : [];
-  if (split === "reason") {
-    if (!c.known) return [];
-    if (k === "futures") return some(OF_FUTURES.map(x => ({ key: x, v: c[x] ?? 0 })));
-    if (k === "made") return some(OF_MADE.map(x => ({ key: x, v: amountOf(c, x, mine) ?? 0 })));
-    return some([{ key: "in", v: c.in ?? 0 }, { key: "out", v: -(c.out ?? 0) }, ...OF_MADE.map(x => ({ key: x, v: amountOf(c, x, mine) ?? 0 }))]);
-  }
-  if (k === "in" || k === "out" || k === "net") {
-    const by = new Map<string, Part>();
-    for (const e of mine ?? []) {
-      if (!e.value || (k !== "net" && (e.value > 0) !== (k === "in"))) continue;
-      const key = split === "who" ? plain(e.who) : e[split === "kind" ? "kind" : "coin"], p = by.get(key) ?? { key, name: split === "who" ? e.who : undefined, v: 0, n: 0 };
-      p.v += k === "out" ? -e.value : e.value; p.n!++;
-      by.set(key, p);
-    }
-    return [...by.values()];
+  if (k === "in" || k === "out") {
+    const by = new Map<string, number>();
+    for (const e of mine ?? []) if (e.value && (e.value > 0) === (k === "in")) by.set(e[split], (by.get(e[split]) ?? 0) + e.value);
+    return [...by].map(([key, v]) => ({ key, v }));
   }
   if (k === "won" || k === "lost" || k === "fees") return some((c.closed?.coins ?? []).map(x => ({ key: x.coin, v: x[k] })));
   if (k === "pnl") return some((c.closed?.coins ?? []).map(x => ({ key: x.coin, v: x.won + x.lost + x.fees })));
-  if (k === "made") return some(c.coins.map(x => ({ key: x.coin, v: (x.price ?? 0) + (x.futures ?? 0) })));
-  if (k === "start" || k === "end") return some(c.coins.map(x => ({ key: x.coin, v: x[k] ?? 0, n: x[`${k}Amount`] ?? 0 })));
-  return k === "futures" || k === "price" || k === "other" || k === "bought" || k === "sold" ? some(c.coins.map(x => ({ key: x.coin, v: x[k] ?? 0 }))) : [];
+  return k === "start" || k === "end" ? some(c.coins.map(x => ({ key: x.coin, v: x[k] ?? 0 }))) : [];
 }

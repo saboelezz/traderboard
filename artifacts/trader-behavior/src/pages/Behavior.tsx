@@ -255,7 +255,7 @@ function Luck({ result }: { result: Evidence["result"] }) {
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         <Tile label={t("evidence.result.perTrade")} value={result.meanNetPerTrade == null ? "–" : <Amount v={result.meanNetPerTrade} />} note={result.meanRange && <>{t("evidence.likelyRange")}: <Amount v={result.meanRange[0]} /> – <Amount v={result.meanRange[1]} /></>} />
         <Tile label={say("Finished trades")} value={result.closedTrades.toLocaleString("en-US")} />
-        <Tile label={say("Before fees")} value={<Amount v={result.gross} />} />
+        <Tile label={say("Gross P&L")} value={<Amount v={result.gross} />} />
         <Tile label={say("Net P&L")} value={<Amount v={result.net} />} note={<Fill text={say("after {a} in fees")} parts={{ a: <Amount v={-result.fees} said /> }} />} />
       </div>
       {result.feesErasedProfit && <p className="text-sm">{t("evidence.result.fees")}</p>}

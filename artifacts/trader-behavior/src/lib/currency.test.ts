@@ -42,9 +42,9 @@ test("a day of the year shows its amount alone, short enough for its box", async
   try { assert.deepEqual(await day("short", [-0.0012345, 0.000284, 0.0000436, 0.0000004]), ["−0.0012", "0.00028", "0.00004", "0"]); } finally { Reflect.deleteProperty(globalThis, "document"); }
 });
 
-test("a column that adds up is written in full up to a million", async () => {
+test("a column that adds up is written in full", async () => {
   const whole = async (s: string) => { const { c } = await written({ tb_numbers: s }); return [345.6, 16873.2, 2345678].map(n => c.amtWhole(n).replace(/[\u200b\u200c\u2063]/g, "").replace(/\u00a0/g, " ")); };
-  assert.deepEqual(await whole("short"), ["$ 346", "$ 16,873", "$ 2.35M"]);
+  assert.deepEqual(await whole("short"), ["$ 346", "$ 16,873", "$ 2,345,678"]);
   assert.deepEqual(await whole("cents"), ["$ 345.60", "$ 16,873.20", "$ 2,345,678.00"]);
 });
 
