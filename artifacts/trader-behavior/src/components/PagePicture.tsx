@@ -1,7 +1,7 @@
 import { useTheme } from "@/lib/theme-context";
 
 /** Where the gold ring stands on each picture, in percent of it: left, top, width, height. */
-const RING = { dashboard: [59.7, 39.8, 18.6, 57.9], review: [66, 37.9, 31.3, 41.8], calendar: [65.8, 25.3, 15.8, 14], result: [81.6, 31.8, 15.8, 15], library: [66, 76, 31.3, 17.7] } as const;
+const RING = { dashboard: [59.7, 28.8, 18.6, 61.9], review: [66, 37.9, 31.3, 41.8], calendar: [65.8, 25.3, 15.8, 14], result: [81.6, 31.8, 15.8, 15], library: [66, 76, 31.3, 17.7] } as const;
 export type PictureOf = keyof typeof RING;
 
 /** A page of the crypto example in a picture, light or dark as the visitor has it (public/landing: 1050 by 600 pixels of the page at double size),
