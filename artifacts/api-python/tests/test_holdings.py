@@ -8,6 +8,7 @@ from traderboard.clock import DAY_MS, from_ms, parse_ms
 from traderboard.coverage import rebuild_since
 from traderboard.holdings import (CASH, asset_of, explain, flow_events, future_events, ledger_events, open_profits, proof, reading, rebuild,
                                   sides_of, spot_events, trade_events)
+from traderboard.positions import example_prices
 
 HOUR = 3_600_000
 PRICES = {"BTC": {"2026-12-01": 100, "2026-12-02": 110, "2026-12-03": 120, "2026-12-04": 90}, "ETH": {f"2026-12-0{n}": 10 for n in range(1, 5)}}
@@ -182,3 +183,11 @@ async def test_metatrader_reports_give_a_balance_without_a_connection():
     found = (await history(Pool(), "someone", links, readings))["snapshots"]["metatrader"]
     # The report of the second account ends on the 2nd. Its money is still there on the 3rd.
     assert links == [] and [(s.day, s.total) for s in found] == [("2026-12-01", 100), ("2026-12-02", 150), ("2026-12-03", 170)]
+
+
+@pytest.mark.anyio
+async def test_the_example_counts_its_open_coins_at_its_own_invented_prices():
+    class Pool:
+        async def fetch(self, *_):
+            return [{"coins": [{"coin": "XRP", "amount": 800, "usd": 1000}, {"coin": "BTC", "amount": 0, "usd": 0}]}, {"coins": None}]
+    assert await example_prices(Pool(), "example") == {"XRP": 1.25}

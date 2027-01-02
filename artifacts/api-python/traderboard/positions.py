@@ -19,7 +19,7 @@ from fastapi import APIRouter, Depends, Request
 from starlette.responses import Response
 
 from .answers import answer
-from .auth import viewer
+from .auth import EXAMPLE_USERS, viewer
 from .clock import iso, now_ms, parse_ms, request_clock, to_ms, utc_day
 from .currency import NoRates, asked_currency, daily_rates
 from .holdings import asset_of
@@ -160,6 +160,12 @@ def prices_in(market: dict[str, Any] | None) -> dict[str, float]:
     return prices
 
 
+async def example_prices(pool: Any, user: str) -> dict[str, float]:
+    """The example's coins have invented prices, which the market's would not fit: those its own newest balance is counted at."""
+    rows = await pool.fetch("""select distinct on (exchange, account) coins from balance_days where user_id = $1 and exchange <> 'metatrader' order by exchange, account, day desc""", user)
+    return {plain(c["coin"]): c["usd"] / c["amount"] for r in rows for c in r["coins"] or [] if c["amount"]}
+
+
 def moved_by(t: Trade, price: float | None) -> float | None:
     """How far a price is from the entry, as a part of it: above 0 it went the trade's way, below 0 against it."""
     return None if price is None or not t["entry_price"] else (price / t["entry_price"] - 1) * (1 if t["long"] else -1)
@@ -229,8 +235,9 @@ async def positions_page(request: Request, user: str = Depends(viewer)) -> Respo
     parts = await read_parts(pool, user, still) if still else {}
     history = await pool.fetchval("select history from exchange_links where user_id = $1 and exchange = 'metatrader'", user) if (forex := any(t["exchange"] == "metatrader" for t in still)) else None
     told = {**(await told_in_report(pool, user) if forex else {}), **told_by(history or {}, now)}
-    market = await read_market() if any(parts.get(t["id"], 1) > 0 and t["source_key"] not in told for t in still) else None
-    view = positions_view(trades, now, parts, prices_in(market), rate, told)
+    example = user in EXAMPLE_USERS
+    market = await read_market() if not example and any(parts.get(t["id"], 1) > 0 and t["source_key"] not in told for t in still) else None
+    view = positions_view(trades, now, parts, await example_prices(pool, user) if example else prices_in(market), rate, told)
     tags = await tags_of(pool, [t for t in still if parts.get(t["id"], 1) > 0])
     for r in view["open"]:
         r["tags"] = tags[r["id"]]
