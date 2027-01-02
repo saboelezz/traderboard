@@ -1,9 +1,13 @@
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { and, eq } from "drizzle-orm";
-import { db, exchangeLinksTable, pool, tradeTagsTable, tradesTable } from "@workspace/db";
+import { accountFlowsTable, balanceDaysTable, db, exchangeLinksTable, pool, tradeFillsTable, tradeTagsTable, tradesTable } from "@workspace/db";
 import { storeTrades } from "./trade-store";
 import { syncLink } from "./exchange-sync";
+import { MISSING_MS, answerLeft, closeLeft } from "./close-left";
+import { noteLeverage } from "./leverage";
+import express from "express";
+import leftCoinsRouter from "../routes/left-coins";
 import { lock } from "./secret-box";
 import type { Fill } from "./round-trips";
 
@@ -99,4 +103,93 @@ test("Nothing is missed after the server was off, also in a pair that is rarely 
     await syncLink(await linkOf("off"), new Date(NOW + 120_000));
   });
   assert.deepEqual((await tradesOf("off")).map(t => t.symbol), ["RAREUSDT"]);
+});
+
+// ── Coins that left without a sale, and the leverage of open trades ──
+const wallet = (user: string, account: string, coins: { coin: string; amount: number; usd: number }[]) =>
+  db.insert(balanceDaysTable).values({ userId: user, exchange: "binance", account, day: "2026-12-16", total: 50, coins, readAt: new Date(NOW) });
+const moved = (user: string, amount: number, via = "TRANSFER", way = "coinm") => db.insert(accountFlowsTable).values({
+  userId: user, key: `${user}${amount}`, exchange: "binance", wallet: way, at: new Date(NOW - 5 * HOUR), kind: way === "account" ? "withdrawal" : "transfer", via, coin: "BTC", amount, usd: amount * 80 });
+
+test("A coin that went to futures and was lost there closes its trade by itself, and the trade keeps its words", async () => {
+  await save("left", fill(1, "buy", 2, -20));
+  const [before] = await tradesOf("left");
+  await write(before.id);
+  await wallet("left", "spot", [{ coin: "USDT", amount: 50, usd: 50 }]);
+  await moved("left", 2);
+  assert.equal(await closeLeft("left", "binance", NOW), 0, "it could be on its way between two wallets");
+  assert.equal(await closeLeft("left", "binance", NOW + MISSING_MS), 1);
+  const [t, ...others] = await tradesOf("left");
+  assert.deepEqual([others.length, t.id, t.isOpen, t.leftTo, t.exitPrice, t.realizedPnl, +t.closedAt!], [0, before.id, false, "futures", 80, 0, NOW - 5 * HOUR]);
+  await kept(t);
+  assert.equal(await closeLeft("left", "binance", NOW + 2 * MISSING_MS), 0);
+  // A later purchase is a trade of its own, however often everything is read again.
+  await save("left", fill(1, "buy", 2, -20), fill(2, "buy", 1, 1));
+  assert.deepEqual((await tradesOf("left")).map(x => [x.isOpen, x.leftTo]), [[false, "futures"], [true, null]]);
+});
+
+test("The customer's own answer closes a trade, corrects it, and opens it again", async () => {
+  await save("ask", fill(1, "buy", 2, -20));
+  const [first] = await tradesOf("ask"), now = async () => (await tradesOf("ask")).map(t => [t.id, t.isOpen, t.leftTo, t.exitPrice, t.realizedPnl]);
+  await wallet("ask", "spot", [{ coin: "USDT", amount: 50, usd: 50 }]);
+  await moved("ask", -2, "crypto", "account");
+  await closeLeft("ask", "binance", NOW);
+  assert.equal(await closeLeft("ask", "binance", NOW + MISSING_MS), 0, "an address can be their own");
+  const answer = async (said: Parameters<typeof answerLeft>[1]) => answerLeft((await tradesOf("ask"))[0], said);
+  assert.equal(await answer({ to: "sold", at: NOW - 3 * HOUR, price: 100 }), first.id);
+  assert.deepEqual(await now(), [[first.id, false, "sold", 100, 40]]);
+  assert.equal(await answer({ to: "sent", at: NOW - 2 * HOUR, price: 90 }), first.id);
+  assert.deepEqual(await now(), [[first.id, false, "sent", 90, 20]]);
+  assert.equal(await answer({ to: "mine" }), first.id);
+  assert.deepEqual(await now(), [[first.id, true, "mine", null, null]]);
+  await save("ask", fill(2, "buy", 1, 1));
+  assert.deepEqual((await now()).map(t => t[2]), ["mine"], "the answer stays after the next purchase");
+  assert.equal((await db.select().from(tradeFillsTable).where(eq(tradeFillsTable.userId, "ask"))).length, 2);
+});
+
+test("The leverage of open and new futures trades is noted, and older ones stay unknown", async () => {
+  const f = (n: number, symbol: string, side: "buy" | "sell", hour: number): Fill => ({ ...fill(n, side, 1, hour), key: `${symbol}${n}`, market: "futures", symbol, pnl: side === "sell" ? 5 : 0 });
+  await save("lev", f(1, "BTCUSDT", "buy", -50), f(2, "BTCUSDT", "sell", -49), f(3, "BTCUSDT", "buy", -3), f(4, "ETHUSDT", "buy", -9), f(5, "ETHUSDT", "sell", -8));
+  const asked: string[] = [], answer = (async (address: string) => {
+    asked.push(new URL(address).pathname);
+    return new Response(JSON.stringify({ positions: [{ symbol: "BTCUSDT", leverage: "20" }, { symbol: "ETHUSDT", leverage: "5" }] }));
+  }) as unknown as typeof fetch;
+  const note = (exchange: "binance" | "bybit" = "binance") => noteLeverage("lev", exchange, { apiKey: "k", apiSecret: "s" }, NOW, answer);
+  assert.equal(await note(), 1);
+  assert.deepEqual((await tradesOf("lev")).map(t => [t.symbol, t.isOpen, t.leverage, t.marginUsed]).sort(), [["BTCUSDT", false, 1, null], ["BTCUSDT", true, 20, 97 / 20], ["ETHUSDT", false, 1, null]].sort());
+  assert.equal(await note(), 0);
+  assert.deepEqual(asked, ["/fapi/v2/account"], "nothing is asked when nothing is missing");
+  // Opened and closed between two looks.
+  await save("lev", f(6, "ETHUSDT", "buy", -0.1), f(7, "ETHUSDT", "sell", -0.05));
+  assert.equal(await note(), 2);
+  assert.deepEqual((await tradesOf("lev")).filter(t => t.symbol === "ETHUSDT").map(t => t.leverage), [1, 5]);
+  // An exchange that tells an order's leverage after its first trades were read.
+  await save("late", f(8, "ETHUSDT", "buy", -5));
+  await save("late", { ...f(8, "ETHUSDT", "buy", -5), leverage: 7 });
+  assert.deepEqual((await tradesOf("late")).map(t => [t.leverage, t.isOpen]), [[7, true]]);
+});
+
+test("An answer is checked before it is kept: whose trade it is, the day, and the price", async () => {
+  await save("route", fill(1, "buy", 2, -50));
+  await save("stranger", fill(1, "buy", 2, -50));
+  await save("route", { ...fill(2, "buy", 1, -50), key: "fut", market: "futures", symbol: "ETHUSDT" });
+  const [mine, futures] = await tradesOf("route"), [other] = await tradesOf("stranger");
+  const app = express().use(express.json()).use((_req, res, next) => { res.locals.userId = "route"; next(); }).use(leftCoinsRouter), server = app.listen(0);
+  const real = globalThis.fetch, { port } = server.address() as { port: number };
+  const put = async (id: number | string, body: object) => { const r = await real(`http://127.0.0.1:${port}/trades/${id}/left`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }); return [r.status, ((await r.json()) as { code?: string }).code]; };
+  try {
+    await during((async () => { throw new Error("no internet"); }) as unknown as typeof fetch, async () => {
+      assert.deepEqual(await put(other.id, { to: "mine" }), [404, "failed"]);
+      assert.deepEqual(await put(futures.id, { to: "mine" }), [409, "failed"]);
+      for (const body of [{}, { to: "futures", day: "2026-12-15" }, { to: "sold" }, { to: "sold", day: "2026-13-40" }, { to: "sold", day: "2026-12-15", price: -1 }]) assert.deepEqual(await put(mine.id, body), [400, "failed"]);
+      assert.deepEqual(await put("1e99", { to: "mine" }), [400, "failed"]);
+      assert.deepEqual(await put(mine.id, { to: "sold", day: "2026-12-01", price: 5 }), [400, "before"]);
+      assert.deepEqual(await put(mine.id, { to: "sold", day: "2099-01-01", price: 5 }), [400, "future"]);
+      assert.deepEqual(await put(mine.id, { to: "sent", day: "2026-12-15" }), [400, "no_price"]);
+      assert.deepEqual(await put(mine.id, { to: "sold", day: "2026-12-15", price: 5 }), [200, undefined]);
+    });
+  } finally { server.close(); }
+  const [t] = await tradesOf("route");
+  assert.deepEqual([t.id, t.isOpen, t.leftTo, t.exitPrice, t.closedAt!.toISOString()], [mine.id, false, "sold", 5, "2026-12-15T12:00:00.000Z"]);
+  assert.equal((await tradesOf("stranger"))[0].isOpen, true);
 });

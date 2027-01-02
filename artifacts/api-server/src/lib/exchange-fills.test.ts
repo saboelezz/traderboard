@@ -65,6 +65,22 @@ test("Bybit: follows pages, skips funding, and does not turn a lone close into a
   assert.equal(unmatched.length, 1);
 });
 
+test("Bybit: a liquidation closes the trade, its leverage is told, and a key from Turkey is found at its own address", async () => {
+  const t = NOW - 3 * DAY, asked = new Set<string>();
+  const row = (execId: string, time: number, side: string, execPrice: string, closedSize: string, execType: string) =>
+    ({ execId, orderId: "o" + execId, execTime: String(time), side, execQty: "1", execPrice, execFee: "0.1", feeCurrency: "", symbol: "ETHUSDT", closedSize, execType });
+  const r = await fetchFills({ ...base, apiKey: "turkey", exchange: "bybit", market: "futures", symbols: [], since: new Date(NOW - 5 * DAY) }, fake(u => {
+    asked.add(u.host);
+    if (u.host !== "api.bybit.tr") return json({ retCode: 10003, retMsg: "API key is invalid." });
+    if (u.pathname === "/v5/position/closed-pnl") return json({ retCode: 0, result: { list: [{ orderId: "ob", leverage: "25" }] } });
+    return json({ retCode: 0, result: { list: [row("b", t + 9000, "Sell", "80", "1", "BustTrade"), row("a", t, "Buy", "100", "0", "Trade")] } });
+  }), NOW);
+  const { trades } = buildRoundTrips(r.fills);
+  assert.deepEqual(trades.map(x => [x.isOpen, x.realizedPnl, x.leverage]), [[false, -20, 25]]);
+  assert.deepEqual(r.flows!.map(f => [f.kind, f.exchange, f.symbol]), [["liquidation", "bybit", "ETHUSDT"]]);
+  assert.deepEqual([...asked], ["api.bybit.com", "api.bybit.tr"]);
+});
+
 test("problems become clear reasons", async () => {
   const code = (status: number, body: unknown) => fetchFills(base, fake(() => json(body, status)), NOW).then(() => "none", (e: ExchangeError) => e.code);
   assert.equal(await code(401, { code: -2015, msg: "Invalid API-key" }), "bad_key");

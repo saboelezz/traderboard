@@ -1,8 +1,8 @@
 import type { DayEntry } from "./calendar-days.ts";
 
 /** GET a JSON endpoint. Throws on an error reply, so an expired login never reaches a page as data. */
-export async function getJson(url: string) {
-  const r = await fetch(url);
+export async function getJson(url: string, headers?: Record<string, string>) {
+  const r = await fetch(url, { headers });
   if (!r.ok) throw new Error(`Request failed (${r.status})`);
   return r.json();
 }

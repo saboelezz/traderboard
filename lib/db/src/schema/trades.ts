@@ -43,6 +43,8 @@ export const tradesTable = pgTable("trades", {
   leverage: real("leverage").notNull().default(1),
   marginUsed: real("margin_used"),
   isOpen: boolean("is_open").notNull().default(true),
+  /** Spot coins that were never sold here: "futures", "sent", "sold" (elsewhere), or "mine": not in the account, but the customer still has them. */
+  leftTo: text("left_to"),
   expiry: text("expiry"),
   strikePrice: real("strike_price"),
   optionType: text("option_type"),

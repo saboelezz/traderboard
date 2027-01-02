@@ -8,7 +8,7 @@ import { SIZES, afterClose, heldAt, marks, priceTicks, resultAt, sizeFor, timeTi
 import { cn } from "@/lib/utils";
 
 /**
- * The price around one trade (trade page only): candles, every buy and sell, the average entry as it moved, the best and
+ * The price around one trade, on its own page and small on the Open Trades page: candles, every buy and sell, the average entry as it moved, the best and
  * worst point, and under it the trade's own result over time. Drag across it to zoom in: finer candles load by themselves.
  * It describes a finished or open trade and gives no signal.
  */
@@ -30,16 +30,16 @@ const savedLook = (): Look => {
 const tickLabel = (at: number, kind: TickKind) => when(at, kind === "time" ? { hour: "2-digit", minute: "2-digit" } : kind === "day" ? { month: "short", day: "numeric" } : kind === "month" ? { month: "short" } : { year: "numeric" });
 
 /** Where everything sits for the part shown. */
-function useScene(d: ChartData, candles: Candle[], step: number, view: View, width: number, height: number, rate: number) {
+function useScene(d: ChartData, candles: Candle[], step: number, view: View, width: number, height: number, rate: number, result = RESULT) {
   return useMemo(() => {
-    const right = width - RIGHT, closed = d.closeAt ?? d.end;
+    const right = width - RIGHT, closed = d.closeAt ?? d.end, last = d.exit ?? (d.closeAt == null ? d.candles[d.candles.length - 1].c : null);
     const x = (t: number) => LEFT + ((t - view.from) / (view.to - view.from)) * (right - LEFT);
     const at = (px: number) => view.from + ((px - LEFT) / (right - LEFT)) * (view.to - view.from);
     const shown = candles.filter(c => c.t + step > view.from && c.t < view.to);
     const whole = view.to - view.from > (d.end - d.start) * 0.98;
     const values = shown.flatMap(c => [c.h, c.l]);
     for (const h of d.held) if (h.at >= view.from && h.at <= view.to && h.size) values.push(h.price);
-    if (whole) values.push(d.entry, ...(d.exit != null ? [d.exit] : []));
+    if (whole) values.push(d.entry, ...(last != null ? [last] : []));
     let low = Math.min(...values), high = Math.max(...values);
     const pad = (high - low) * 0.07 || high * 0.001;
     low -= pad; high += pad;
@@ -53,9 +53,9 @@ function useScene(d: ChartData, candles: Candle[], step: number, view: View, wid
     }
     const results = [0, ...line.map(p => p.v)];
     const rLow = Math.min(...results), rHigh = Math.max(...results), rPad = (rHigh - rLow) * 0.12 || 1;
-    const base = height + GAP, ry = (v: number) => base + ((rHigh + rPad - v) / (rHigh - rLow + 2 * rPad)) * RESULT;
-    return { right, x, at, y, priceAt, shown, step, line, ry, base, rLow, rHigh, closed, low, high, bar: Math.max(1, ((right - LEFT) * step) / (view.to - view.from) - (step * 0.28 * (right - LEFT)) / (view.to - view.from)) };
-  }, [d, candles, step, view, width, height, rate]);
+    const base = height + (result && GAP), ry = (v: number) => base + ((rHigh + rPad - v) / (rHigh - rLow + 2 * rPad)) * result;
+    return { last, result, bottom: base + result, right, x, at, y, priceAt, shown, step, line, ry, base, rLow, rHigh, closed, low, high, bar: Math.max(1, ((right - LEFT) * step) / (view.to - view.from) - (step * 0.28 * (right - LEFT)) / (view.to - view.from)) };
+  }, [d, candles, step, view, width, height, rate, result]);
 }
 type Scene = ReturnType<typeof useScene>;
 
@@ -83,16 +83,20 @@ const Tag = ({ x, y, w, text, tone }: { x: number; y: number; w: number; text: s
 const Drawing = memo(function Drawing({ s, d, height, look, rate, view, onMark, onPoint, clip }: {
   s: Scene; d: ChartData; height: number; look: Look; rate: number; view: View; onMark: (m: Mark) => void; onPoint: (at: number) => void; clip: string;
 }) {
-  const { x, y, right, shown, step, ry, base } = s, bottom = base + RESULT, on = (l: Layer) => !look.off.includes(l);
+  const { x, y, right, shown, step, ry, base, bottom } = s, on = (l: Layer) => !look.off.includes(l);
   const mid = (c: Candle) => x(c.t + step / 2);
   const line = shown.map((c, i) => `${i ? "L" : "M"}${mid(c).toFixed(1)} ${y(c.c).toFixed(1)}`).join("");
   const openX = Math.max(LEFT, x(d.openAt)), closeX = Math.min(right, x(s.closed));
   const steps = d.held.map((h, i) => ({ ...h, until: d.held[i + 1]?.at ?? s.closed })).filter(h => h.size && h.until > view.from && h.at < view.to);
   const grouped = useMemo(() => marks(d.fills.filter(f => f.at >= view.from && f.at <= view.to), ((view.to - view.from) * 15) / (right - LEFT)), [d.fills, view, right]);
   const biggest = Math.max(...grouped.map(m => m.quantity), 1e-12);
+  // The words beside the entry of an open trade stand on the side where the price leaves room, a line away from the words of the best or low point.
+  const under = y(d.entry) < (TOP + height) / 2;
+  let openY = under ? height - 6 : TOP + 12;
+  if (on("points") && d.extremes) for (const py of [y(d.extremes.bestPrice), y(d.extremes.worstPrice)]) if (under ? py > height - 36 : py < TOP + 33) openY = py + (under ? 2 : 7);
   const area = s.line.length > 1 ? `M${x(s.line[0].at)} ${ry(0)}` + s.line.map(p => `L${x(p.at).toFixed(1)} ${ry(p.v).toFixed(1)}`).join("") + `L${x(s.line[s.line.length - 1].at)} ${ry(0)}Z` : "";
   const curve = s.line.map((p, i) => `${i ? "L" : "M"}${x(p.at).toFixed(1)} ${ry(p.v).toFixed(1)}`).join("");
-  const tags = [{ p: d.entry, name: price(d.entry), tone: "text-primary" }, ...(d.exit != null ? [{ p: d.exit, name: price(d.exit), tone: "text-foreground" }] : [])]
+  const tags = [{ p: d.entry, name: price(d.entry), tone: "text-primary" }, ...(s.last != null ? [{ p: s.last, name: price(s.last), tone: "text-foreground" }] : [])]
     .filter(t => t.p > s.low && t.p < s.high).map(t => ({ ...t, y: y(t.p), ty: y(t.p) }));
   if (tags.length === 2 && Math.abs(tags[0].ty - tags[1].ty) < 20) {
     const m = (tags[0].ty + tags[1].ty) / 2, up = tags[0].ty <= tags[1].ty ? 0 : 1;
@@ -151,6 +155,11 @@ const Drawing = memo(function Drawing({ s, d, height, look, rate, view, onMark, 
               className="cursor-pointer stroke-card" strokeWidth={2} paintOrder="stroke" onClick={() => onMark(m)} />
           );
         })}
+        {/* an open trade: when it was taken, in words */}
+        {d.closeAt == null && d.openAt >= view.from && d.openAt <= view.to && <>
+          {!d.fills.length && <circle cx={x(d.openAt)} cy={y(d.entry)} r={5} className="fill-primary stroke-card" strokeWidth={2} />}
+          <text x={x(d.openAt) + 6} y={openY} className="fill-foreground stroke-card text-[11px] font-semibold" strokeWidth={4} paintOrder="stroke">{say("Opened")} {when(d.openAt, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</text>
+        </>}
         {on("points") && d.extremes && ([["best", d.extremes.bestAt, d.extremes.bestPrice, d.extremes.bestPnl], ["worst", d.extremes.worstAt, d.extremes.worstPrice, d.extremes.worstPnl]] as const).map(([k, t, p, v]) => {
           if (!v || t < view.from - step || t > view.to) return null;
           const cx = x(t), cy = y(p), up = p > (s.low + s.high) / 2, end = cx > right - 110;
@@ -167,7 +176,7 @@ const Drawing = memo(function Drawing({ s, d, height, look, rate, view, onMark, 
       </g>
       {tags.map(t => <Tag key={t.tone} x={right + 3} y={t.ty} w={RIGHT - 5} text={t.name} tone={t.tone} />)}
       {/* the result over time */}
-      <text x={LEFT + 2} y={base - 7} className="fill-muted-foreground text-[11px] font-semibold">{say("Result over time")}</text>
+      {s.result > 0 && <><text x={LEFT + 2} y={base - 7} className="fill-muted-foreground text-[11px] font-semibold">{say("Result over time")}</text>
       {[s.rHigh, 0, s.rLow].filter((v, i) => (v === 0 ? i === 1 : Math.abs(ry(v) - ry(0)) > 14)).map(v => (
         <g key={v}>
           <line x1={LEFT} x2={right} y1={ry(v)} y2={ry(v)} className={v === 0 ? "stroke-foreground" : "stroke-border"} strokeOpacity={v === 0 ? 0.4 : 0.55} />
@@ -180,10 +189,39 @@ const Drawing = memo(function Drawing({ s, d, height, look, rate, view, onMark, 
         <g key={k} clipPath={`url(#${clip}-${k})`}>
           <path d={area} fill={`var(--${k}-500)`} opacity={0.18} /><path d={curve} fill="none" stroke={`var(--${k}-500)`} strokeWidth={2} strokeLinejoin="round" />
         </g>
-      ))}
+      ))}</>}
     </>
   );
 });
+
+function useWidth() {
+  const box = useRef<HTMLDivElement>(null), [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    const el = box.current!, watch = new ResizeObserver(() => setWidth(el.clientWidth));
+    setWidth(el.clientWidth); watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  return [box, width] as const;
+}
+
+const BRIEF: Look = { style: "line", off: ["points"] };
+/** The price since an open trade was taken, without controls. `price`: the newest one known, which the chart then ends with. */
+export function BriefChart({ d, price: now }: { d: ChartData; price: number | null }) {
+  const clip = useId(), [box, width] = useWidth(), height = 130, view = useMemo<View>(() => ({ from: d.start, to: d.end }), [d]);
+  const live = useMemo(() => { const c = d.candles[d.candles.length - 1]; return now == null ? d : { ...d, candles: [...d.candles.slice(0, -1), { ...c, c: now, h: Math.max(c.h, now), l: Math.min(c.l, now) }] }; }, [d, now]);
+  const s = useScene(live, live.candles, d.step, view, width || 400, height, 1, 0);
+  return (
+    <div ref={box} dir="ltr" style={{ height: height + AXIS }}>
+      {width > 0 && (
+        <svg width={width} height={height + AXIS} role="img" aria-label={say("Price during the trade")} className="block">
+          <clipPath id={`${clip}-all`}><rect x={LEFT} y={0} width={s.right - LEFT} height={height} /></clipPath>
+          <Drawing s={s} d={live} height={height} look={BRIEF} rate={1} view={view} clip={clip} onMark={noop} onPoint={noop} />
+        </svg>
+      )}
+    </div>
+  );
+}
+const noop = () => {};
 
 /** The whole chart in small, with the part shown marked on it. Drag the part to move it, or its edges to widen it. */
 function Overview({ d, view, all, least, width, onView }: { d: ChartData; view: View; all: View; least: number; width: number; onView: (v: View) => void }) {
@@ -232,13 +270,7 @@ const Read = ({ name, children }: { name: string; children: ReactNode }) => (
 );
 
 export default function TradeChart({ d, id, rate = 1 }: { d: ChartData; id: number | string; rate?: number }) {
-  const clip = useId(), box = useRef<HTMLDivElement>(null), svg = useRef<SVGSVGElement>(null);
-  const [width, setWidth] = useState(0);
-  useLayoutEffect(() => {
-    const el = box.current!, watch = new ResizeObserver(() => setWidth(el.clientWidth));
-    setWidth(el.clientWidth); watch.observe(el);
-    return () => watch.disconnect();
-  }, []);
+  const clip = useId(), [box, width] = useWidth(), svg = useRef<SVGSVGElement>(null);
   const height = width < 560 ? 240 : 330, total = height + GAP + RESULT + AXIS;
   const [look, setLook] = useState<Look>(savedLook);
   useEffect(() => { try { localStorage.setItem(STORE, JSON.stringify(look)); } catch { /* private mode */ } }, [look]);
@@ -247,7 +279,9 @@ export default function TradeChart({ d, id, rate = 1 }: { d: ChartData; id: numb
   const all = useMemo<View>(() => ({ from: d.start, to: d.end }), [d]), least = Math.min(20 * 60_000, d.end - d.start);
   const [view, setView] = useState<View>(all), [size, setSize] = useState<string | null>(null), [drag, setDrag] = useState<{ a: number; b: number } | null>(null);
   const [mouse, setMouse] = useState<{ x: number; y: number | null } | null>(null);
-  useEffect(() => { setView(all); setSize(null); }, [all]);
+  // An open trade's chart grows while it is looked at. A part that was zoomed into stays.
+  const was = useRef(all);
+  useEffect(() => { const old = was.current; was.current = all; setView(v => (v.from <= old.from && v.to >= old.to ? all : within(v, all, least))); }, [all, least]);
 
   // Finer (or chosen) candles for the part shown, with room on both sides so small moves need no new ones.
   const span = view.to - view.from, auto = sizeFor(span), name = size && span / SIZES[size] <= 900 ? size : auto;

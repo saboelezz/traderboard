@@ -1,4 +1,4 @@
-import { ExchangeError, asExchangeError, getJson, sign, type ApiRequest } from "./exchange-fills.ts";
+import { ExchangeError, asExchangeError, bybitAsk, getJson, sign, type ApiRequest } from "./exchange-fills.ts";
 import { BITGET, MoreError, bitgetCheck, bitgetHeaders, call } from "./exchange-okx-bitget.ts";
 import { okxAsk } from "./okx.ts";
 import { kucoinHeld, kucoinPrices } from "./kucoin.ts";
@@ -123,17 +123,8 @@ async function binance(r: Credentials, request: Fetch): Promise<Balance> {
 }
 
 async function bybit(r: Credentials, request: Fetch): Promise<Balance> {
-  const query = "accountType=UNIFIED", ts = String(Date.now()), window = "10000";
-  const { body } = await getJson(request, `https://api.bybit.com/v5/account/wallet-balance?${query}`, {
-    "X-BAPI-API-KEY": r.apiKey, "X-BAPI-TIMESTAMP": ts, "X-BAPI-RECV-WINDOW": window,
-    "X-BAPI-SIGN": sign(r.apiSecret, ts + r.apiKey + window + query),
-  });
-  const account = body?.result?.list?.[0];
-  if (body?.retCode !== 0 || !account) {
-    if ([10003, 10004, 10005, 10010, 33004].includes(body?.retCode)) throw new ExchangeError("bad_key");
-    if (body?.retCode === 10006) throw new ExchangeError("rate_limited");
-    throw new ExchangeError("exchange_error", String(body?.retMsg ?? ""));
-  }
+  const account = (await bybitAsk(r, "/v5/account/wallet-balance", { accountType: "UNIFIED" }, request))?.list?.[0];
+  if (!account) throw new ExchangeError("exchange_error");
   return finish((account.coin ?? []).map((c: any) => ({ coin: String(c.coin), amount: Number(c.equity || 0), usd: Number(c.usdValue || 0) })), [], must(account.totalEquity));
 }
 

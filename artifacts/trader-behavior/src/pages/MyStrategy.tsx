@@ -88,7 +88,7 @@ function Edit({ s, plan, futures }: { s: Strategy; plan: Plan | null; futures: b
         <p className="text-sm text-muted-foreground">{s.from ? `${say(s.from)} ` : ""}{say("These are starting points. Change any number, or switch a rule off.")}</p>
         <ul className="mt-2 divide-y divide-border/60">{usual.map(line)}</ul>
         {others.length > 0 && <details className="mt-3 rounded-lg bg-muted/50 px-4 py-3" open={others.some(r => rules[r.id])}><summary className="cursor-pointer text-sm font-semibold">{say("Add another rule")}</summary><ul className="mt-1 divide-y divide-border/60">{others.map(line)}</ul></details>}
-        <p className="mt-4 text-sm text-muted-foreground">{say("We can't see your leverage or your stop-loss orders, so those stay with you.")}</p>
+        <p className="mt-4 text-sm text-muted-foreground">{say("We don't check your leverage or your stop-loss orders, so those stay with you.")}</p>
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <Button size="lg" disabled={!any || save.isPending} onClick={() => save.mutate({ strategy: s.id, market, rules }, { onSuccess: () => go("/my-strategy") })}>{own ? say("Save my rules") : say("Make this my strategy")}</Button>
           {!any && <p className="text-sm text-muted-foreground">{say("Switch on at least one rule.")}</p>}
@@ -192,7 +192,7 @@ function Chosen({ plan }: { plan: Plan }) {
         <Panel folds title={say("Kind reminders")} icon={BellRing}>
           <p className="text-sm leading-relaxed">{say("When a trade goes past one of your rules, the bell at the top tells you, once for each trade and rule. For open trades it needs a connected exchange, so we know they are still open.")}</p>
           <p className="mt-2 text-sm"><Link href="/settings#notifications" className="font-semibold text-primary hover:underline">{say("Get them on your phone too")}</Link></p>
-          <p className="mt-3 border-t border-border/60 pt-3 text-xs leading-relaxed text-muted-foreground">{say("We can't see your leverage or your stop-loss orders, so those stay with you.")} {say("A reminder is about your own rules. It never tells you to buy or sell.")}</p>
+          <p className="mt-3 border-t border-border/60 pt-3 text-xs leading-relaxed text-muted-foreground">{say("We don't check your leverage or your stop-loss orders, so those stay with you.")} {say("A reminder is about your own rules. It never tells you to buy or sell.")}</p>
         </Panel>
       </div>
     </div>

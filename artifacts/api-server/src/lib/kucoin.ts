@@ -1,6 +1,6 @@
 import { createHash, createHmac } from "node:crypto";
-import { MoreError, call } from "./exchange-okx-bitget.ts";
-import { politely, type Forced, type Funding, type Move } from "./okx.ts";
+import { MoreError, ORDER_WAITS, addLeverage, call, politely, type Forced } from "./exchange-okx-bitget.ts";
+import type { Funding, Move } from "./okx.ts";
 import { mapLimit } from "./dollar-price.ts";
 import type { RawFill } from "./exchange-fills.ts";
 
@@ -13,7 +13,7 @@ import type { RawFill } from "./exchange-fills.ts";
  * - The last year: /api/v1/accounts/ledgers, a day at a time. Trades that the trade list no longer has are put
  *   together from the ledger.
  * - Before that: the old trade list /api/v1/fills, a week at a time, back to when KuCoin opened.
- * - Futures: /api/v1/fills on the futures address, at most three months.
+ * - Futures: /api/v1/fills on the futures address, at most three months, and the leverage of each order, /api/v1/orders.
  * - Unified accounts have one list for everything: /api/ua/v2/unified/order/execution.
  */
 export interface KucoinKey { apiKey: string; apiSecret: string; passphrase: string }
@@ -271,11 +271,17 @@ export async function kucoinFutures(k: KucoinKey, from: number, to: number, requ
     const feeCoin = coinOf(t.feeCurrency ?? t.settleCurrency ?? ""), fee = Number(t.fee || 0), pnl = t.fillPnl === undefined || t.fillPnl === "" ? null : Number(t.fillPnl);
     const row: RawFill = {
       symbol: c.name, time, side, quantity: Number((lots * c.size).toPrecision(12)), price, fee: c.inverse ? fee * price : fee, feeCoin: c.inverse ? "USD" : feeCoin,
-      pnl: pnl !== null && c.inverse ? pnl * price : pnl, positionSide: position, closes: position !== "" && (position === "long") !== (side === "buy"), ...(c.inverse ? { inverse: true } : {}),
+      pnl: pnl !== null && c.inverse ? pnl * price : pnl, positionSide: position, closes: position !== "" && (position === "long") !== (side === "buy"), order: String(t.orderId), ...(c.inverse ? { inverse: true } : {}),
     };
     rows.push(row);
     if (/^(liquid|adl)$/i.test(String(t.tradeType))) forced.push({ id: `${t.symbol}:${t.tradeId}`, time, symbol: row.symbol, quantity: row.quantity, adl: /adl/i.test(t.tradeType) });
   }
+  await addLeverage(rows, async () => {
+    const found: [unknown, unknown][] = [], first = Math.max(from - ORDER_WAITS, now - 92 * DAY), parts: number[] = [];
+    for (let end = to; end > first; end -= WEEK) parts.push(end);
+    await mapLimit(parts, async endAt => { for (const o of await pages(k, FUTURES, "/api/v1/orders", { status: "done", startAt: Math.max(first, endAt - WEEK), endAt }, 1000, request)) found.push([o.id, o.leverage]); }, 3);
+    return found;
+  });
   return { rows, forced, symbols, unknown: [...unknown], refused: [...refused] };
 }
 

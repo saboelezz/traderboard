@@ -18,34 +18,26 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { coinPage } from "@/lib/coins";
 import { amt, dollars, longAmounts, withMinus } from "@/lib/currency";
 import { useDimNames } from "@/lib/dim-names";
+import { inExample } from "@/lib/example";
 import { getJson } from "@/lib/get-json";
 import { useI18n } from "@/lib/i18n";
+import { later, Meanwhile } from "@/lib/later";
+import { useOpenTrades, type Gone, type OpenTrade, type OpenView, type Part, type Usual } from "@/lib/open-trades";
 import { ago, listed, say, spanText, when, percent } from "@/lib/say";
 import { sorted, type SortValue } from "@/lib/sort";
+import type { ChartData } from "@/lib/trade-chart";
 import { oneOf, useKept } from "@/lib/use-kept";
 import { cards, fold } from "@/lib/cards";
 import { cn } from "@/lib/utils";
+
+const BriefChart = later(() => import("@/components/TradeChart").then(m => ({ default: m.BriefChart })));
 
 /**
  * Open Trades, in the order a trader asks: how is it going, which one deserves a look, and what has holding on brought me
  * before? Beside it: what is usual for this trader, and the coins that left the account without a sale.
  * Numbers from GET /api/positions-view (api-python/traderboard/positions.py).
  */
-interface Row {
-  id: number; openedAt: string; symbol: string; exchange: string; market: string; side: "long" | "short"; leverage: number | null; entryPrice: number; quantity: number; lots: number | null;
-  /** How much of it is still in the account, when a part has left. */
-  part: number | null; size: number; price: number | null; /** The price and result come from the customer's own MetaTrader. */ told?: boolean; /** Or from a report, saved at this moment. */ asOf?: string | null; moved: number | null; fees: number; result: number | null; hoursOpen: number;
-  /** Its column in "How long you keep a trade". */
-  step: number; timesSize: number | null; usualSize: number | null; timesLoss: number | null; status: "normal" | "longer" | "held" | "unknown";
-  note: string | null; mood: string | null; planFollowed: boolean | null; tags: string[];
-}
-interface Part { trades: number; wins: number; net: number }
-interface Usual {
-  market: string; winHours: number | null; limitHours: number | null; loseHours: number | null; size: number | null; loss: number | null; winners: number; trades: number;
-  steps: Part[]; /** Up to column `step` the trades made money together, from it on they lost it. */ turn: { step: number; before: Part; after: Part } | null;
-}
-interface Gone { id: number; openedAt: string; symbol: string; exchange: string; quantity: number; size: number; went: "futures" | "sent" | null }
-interface View { open: Row[]; size: number; result: number | null; priced: number; last: { id: number; symbol: string; net: number; closedAt: string } | null; usual: Usual[]; gone: Gone[]; by?: string; page?: string }
+type Row = OpenTrade;
 
 /** From this many times the usual on, a size or a loss is worth a look. */
 const LARGE = 1.5;
@@ -69,7 +61,7 @@ const looks = (r: Row): string[] => [
 
 export default function Positions() {
   const { t } = useI18n();
-  const { data, isLoading, isError, refetch } = useQuery<View>({ queryKey: ["positions-view"], queryFn: () => getJson("/api/positions-view"), staleTime: 5_000, refetchInterval: q => (q.state.data?.open.some(r => r.told && !r.asOf) ? 10_000 : 30_000) });
+  const { data, isLoading, isError, refetch } = useOpenTrades();
   const header = <PageHead icon={Layers} title={t("nav.positions")} question={say("How your open trades are doing, and what holding on has brought you before.")} />;
   if (isLoading) return <div className="space-y-3">{header}<Skeleton className="h-28 rounded-xl" /><Skeleton className="h-96 rounded-xl" /></div>;
   if (isError || !data) return (
@@ -103,7 +95,7 @@ export default function Positions() {
 }
 
 // ── the one number, and three beside it ─────────────────────────────────────
-function Hero({ data: { open, result, priced, size, last }, main }: { data: View; main?: Usual }) {
+function Hero({ data: { open, result, priced, size, last }, main }: { data: OpenView; main?: Usual }) {
   const n = open.length, longest = open.reduce<Row | null>((a, r) => (!a || r.hoursOpen > a.hoursOpen ? r : a), null), look = open.filter(r => looks(r).length).length;
   const side = (s: Row["side"]) => open.filter(r => r.side === s).reduce((a, r) => a + r.size, 0), sides = ([["long", say("Long")], ["short", say("Short")]] as const).filter(([s]) => side(s) > 0);
   const lastTile = last && <Tile label={say("Your last trade")} value={<Amount v={last.net} />} note={<><bdi dir="ltr">{coinOf(last.symbol)}</bdi> · {ago(last.closedAt)}</>} href={`/trade/${last.id}`} tip={() => <TipBox title={<bdi>{last.symbol}</bdi>} lines={[{ name: say("Closed"), value: when(last.closedAt, { dateStyle: "medium", timeStyle: "short" }) }]} hint={say("Click to open the trade")} />} />;
@@ -168,6 +160,7 @@ function Card({ r, u }: { r: Row; u?: Usual }) {
         {fact(say("Opened at"), <Ltr>{price(r.entryPrice)}</Ltr>, when(r.openedAt, { day: "numeric", month: "short" }))}
         {fact(say("Price now"), <Ltr>{r.price == null ? "–" : price(r.price)}</Ltr>)}
       </dl>
+      {!inExample && <SinceOpened r={r} />}
       <div>
         <p className="flex items-baseline justify-between gap-2 text-[11px] text-muted-foreground"><span>{say("Open for")} <b className="text-sm font-semibold text-foreground">{span(r.hoursOpen)}</b></span><span>{STEPS[r.step]()}</span></p>
         {u && <Strip steps={u.steps} at={r.step} />}
@@ -180,6 +173,15 @@ function Card({ r, u }: { r: Row; u?: Usual }) {
       </footer>
     </article>
   );
+}
+
+/** The price since the trade was taken; a click opens the full chart. Nothing stands here without market prices that fit the trade's own. */
+function SinceOpened({ r }: { r: Row }) {
+  const { data: d, isLoading } = useQuery<ChartData>({ queryKey: ["trade-chart", String(r.id), "brief"], queryFn: () => getJson(`/api/trade-story/${r.id}/chart?brief=1`, { "x-dollars": "1" }), staleTime: 5 * 60_000, refetchInterval: 5 * 60_000 });
+  const wait = <Skeleton className="h-[152px] rounded-lg" />;
+  if (isLoading) return wait;
+  if (!d?.matches || d.candles.length < 2) return null;
+  return <Link href={`/trade/${r.id}`} title={say("Open this trade")}><Meanwhile show={wait}><BriefChart d={d} price={r.price} /></Meanwhile></Link>;
 }
 
 /** The seven columns of "How long you keep a trade" as a line: green where such trades made money before, red where they lost it. */
@@ -281,17 +283,17 @@ function UsualCard({ usual }: { usual: Usual[] }) {
   );
 }
 
-const WENT = { futures: () => say("Moved to your futures account"), sent: () => say("Sent to somebody"), other: () => say("Swapped, or moved elsewhere") };
+const WENT = { futures: () => say("Moved to your futures account"), sent: () => say("Sent to another wallet"), other: () => say("Swapped, or moved elsewhere") };
 const FEW = 8;
 function GoneCard({ rows }: { rows: Gone[] }) {
   const [all, setAll] = useKept("tb_gone_all", false, x => (typeof x === "boolean" ? x : null)), list = sorted(rows, g => g.size, true);
   return (
     <Side title={say("Left your account")} count={rows.length}>
-      <p className="text-[11px] leading-4 text-muted-foreground">{say("Bought and never sold, but not there any more. They do not count as open.")}</p>
+      <p className="text-[11px] leading-4 text-muted-foreground">{say("Bought and never sold, but not there any more. Tell us where they went, and the trade is closed.")}</p>
       <ul>
         {list.slice(0, all ? undefined : FEW).map(g => (
           <li key={g.id}>
-            <Link href={`/trade/${g.id}`} className="flex items-center gap-2 rounded py-1.5 hover:bg-muted/50" {...hover(() => <TipBox title={<bdi>{g.symbol}</bdi>} lines={[{ name: say("Bought on"), value: when(g.openedAt, { dateStyle: "medium" }) }, { name: say("Coins"), value: <Ltr>{g.quantity.toLocaleString("en-US", { maximumSignificantDigits: 7 })}</Ltr> }]} hint={say("Know what it was sold for? Click and add the price.")} />)}>
+            <Link href={`/trade/${g.id}`} className="flex items-center gap-2 rounded py-1.5 hover:bg-muted/50" {...hover(() => <TipBox title={<bdi>{g.symbol}</bdi>} lines={[{ name: say("Bought on"), value: when(g.openedAt, { dateStyle: "medium" }) }, { name: say("Coins"), value: <Ltr>{g.quantity.toLocaleString("en-US", { maximumSignificantDigits: 7 })}</Ltr> }]} hint={say("Click to say where they went.")} />)}>
               <CoinLogo symbol={g.symbol} size={20} className="" />
               <span className="min-w-0 flex-1"><bdi dir="ltr" className="block text-xs font-semibold leading-4">{coinOf(g.symbol)}</bdi><span className="block truncate text-[11px] leading-4 text-muted-foreground">{WENT[g.went ?? "other"]()}</span></span>
               <Ltr className="text-xs font-semibold">{amt(g.size)}</Ltr>
@@ -304,7 +306,7 @@ function GoneCard({ rows }: { rows: Gone[] }) {
   );
 }
 
-function About({ data }: { data: View }) {
+function About({ data }: { data: OpenView }) {
   const saved = data.open.flatMap(r => r.asOf ?? []).sort()[0];
   const unpriced = [...new Set(data.open.filter(r => r.result == null).map(r => coinOf(r.symbol)))];
   const line = (Icon: typeof Info, good: boolean, children: ReactNode) => <p className="flex gap-2 text-xs text-muted-foreground"><Icon aria-hidden className={cn("mt-0.5 h-3.5 w-3.5 shrink-0", good && "text-emerald-600 dark:text-emerald-400")} /><span>{children}</span></p>;

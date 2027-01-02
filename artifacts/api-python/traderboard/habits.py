@@ -20,7 +20,7 @@ from .clock import DAY_MS, Clock
 from .periods import add_days
 
 # The exchanges that say which futures trades they closed by force.
-TELLS_LIQUIDATIONS = ("binance", "okx", "kucoin")
+TELLS_LIQUIDATIONS = ("binance", "okx", "kucoin", "bybit", "bitget")
 
 # A trade that shows several habits counts under the first of these: the certain fact and costliest end first,
 # then the most direct sign of emotion.

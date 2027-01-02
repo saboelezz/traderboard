@@ -114,7 +114,8 @@ def _when(t: Trade, orders: list[Order], kinds: Parts) -> Parts | None:
             count(o, share)
         return fee * rate
 
-    closing = fee_of([o for o in mine if o.side != entering])
+    # Coins that left paid nothing on the way out; a sale before that is a trade of its own.
+    closing = 0.0 if key.endswith(":left") else fee_of([o for o in mine if o.side != entering])
     if key.endswith(":close"):  # its opening is not in the data
         opening = 0.0
     else:

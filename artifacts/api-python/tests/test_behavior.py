@@ -256,7 +256,7 @@ def test_the_check_up():
 def test_too_little_to_judge_is_not_called_good():
     v = risk_view([done("2026-12-01", 5, 1000, 1, "futures"), done("2026-12-02", -5)], UTC, "2026-12-02")
     assert [check(v, k)[0] for k in ("size", "one", "leverage")] == [None] * 3 and [b["band"] for b in v["leverage"]] == ["1", "unknown"]
-    elsewhere = [{**t, "exchange": "bybit"} for t in (done("2026-12-01", 5, 1000, 1, "futures"),)]
+    elsewhere = [{**t, "exchange": "mexc"} for t in (done("2026-12-01", 5, 1000, 1, "futures"),)]
     assert check(risk_view(elsewhere, UTC, "2026-12-02"), "liquidations") == (None, 0) and risk_view([], UTC, "2026-12-02")["checks"] == []
 
 

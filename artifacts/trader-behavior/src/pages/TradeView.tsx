@@ -1,7 +1,8 @@
 import { CoinLogo, coinOf } from "@/components/CoinLogo";
 import { coinPage } from "@/lib/coins";
 import { Liquidated } from "@/components/MoneyMoves";
-import { exchangeName } from "@/lib/coverage";
+import { LeftCoins, type LeftTo } from "@/components/LeftCoins";
+import { exchangeName, noLeverage } from "@/lib/coverage";
 import { inExample } from "@/lib/example";
 import { sizeText } from "@/lib/forex";
 import { say, sayIt, spanText, when, type Said, percent } from "@/lib/say";
@@ -41,7 +42,10 @@ interface Story {
     direction: string; positionSize: number; lots?: number | null; entryPrice: number; exitPrice: number | null; fees: number; feeParts?: FeeParts | null;
     fundingRate: number | null; realizedPnl: number | null; funding: number; liquidated: boolean; leverage: number; marginUsed: number | null;
     remarks: string | null; mood: string | null; planFollowed: boolean | null; net: number | null; isOpen: boolean; usdNet?: number;
+    leftTo?: LeftTo;
   };
+  /** Ask what became of coins that were bought and never sold here. */
+  askLeft?: boolean;
   day: string; habits: string[]; tags: string[]; dayNet: number; prevId: number | null; nextId: number | null;
   why: Record<string, Said>;
   normal: {
@@ -84,7 +88,7 @@ export default function TradeView() {
   const chart = useQuery<ChartData>({
     queryKey: ["trade-chart", id],
     queryFn: async () => { const r = await fetch(`/api/trade-story/${id}/chart`, { headers: { "x-dollars": "1" } }); if (!r.ok) throw new Error(String(r.status)); return r.json(); },
-    staleTime: 5 * 60_000,
+    staleTime: 5 * 60_000, refetchInterval: q => (q.state.data && q.state.data.closeAt == null ? 60_000 : false),
   });
   const qc = useQueryClient();
   const [tags, setTags] = useState<string[]>([]);
@@ -172,10 +176,11 @@ export default function TradeView() {
       n.hold?.winners != null && { name: say("Your winners, usually"), value: hours(n.hold.winners) }, n.hold?.losers != null && { name: say("Your losers, usually"), value: hours(n.hold.losers) },
       { name: say("This trade"), value: held(t.timestamp, t.closedAt), strong: true }]} />
   );
+  const unknown = noLeverage(t);
   const sizeTip = () => (
     <TipBox title={say("Size")} lines={[
-      { name: say("Amount"), value: t.lots ? sizeText(t.positionSize, t.lots) : num(t.positionSize) }, t.leverage > 1 && { name: say("Leverage"), value: <bdi dir="ltr">{t.leverage}×</bdi> }, t.marginUsed != null && { name: say("Margin used"), value: amt(t.marginUsed) },
-      n.size != null && { name: say("Your usual size"), value: amt(n.size.usual) }, n.size != null && { name: say("This trade"), value: amt(n.size.trade), strong: true }]} />
+      { name: say("Amount"), value: t.lots ? sizeText(t.positionSize, t.lots) : num(t.positionSize) }, t.leverage > 1 && { name: say("Leverage"), value: <bdi dir="ltr">{t.leverage}×</bdi> }, !!unknown && { name: say("Leverage"), value: "–" }, t.marginUsed != null && { name: say("Margin used"), value: amt(t.marginUsed) },
+      n.size != null && { name: say("Your usual size"), value: amt(n.size.usual) }, n.size != null && { name: say("This trade"), value: amt(n.size.trade), strong: true }]} hint={unknown} />
   );
   const pointTip = () => ex && (
     <TipBox title={say("Price during the trade")} lines={[
@@ -228,6 +233,8 @@ export default function TradeView() {
         </div>
       </div>
 
+      {!inExample && (data.askLeft || t.leftTo) && <LeftCoins key={`${t.id}${t.leftTo}`} id={t.id} openedAt={t.timestamp} closedAt={t.closedAt} left={t.leftTo ?? null} />}
+
       <section className="rounded-xl border border-border bg-card p-4 space-y-2">
         <h2 className="text-sm font-semibold flex items-center gap-1.5"><Sparkles className="h-4 w-4 text-primary" />{say("What happened")}</h2>
         <ul className="space-y-1" {...hover(netTip)}>
@@ -247,7 +254,7 @@ export default function TradeView() {
         </div>
         {chart.isLoading ? <Skeleton className="h-64 rounded-lg" />
           : chart.data && chart.data.candles.length > 1 && !chart.data.matches ? <p className="text-sm text-muted-foreground py-8 text-center">{say("This trade's prices don't match the market's prices at that time, so no chart is shown. This happens with demo or hand-typed trades.")}</p>
-          : chart.data && chart.data.candles.length > 1 ? <TradeChart d={chart.data} id={id} rate={rate} />
+          : chart.data && chart.data.candles.length > 1 ? <TradeChart key={id} d={chart.data} id={id} rate={rate} />
           : <p className="text-sm text-muted-foreground py-8 text-center">{inExample ? (t.lots ? say("On your own trades, the price chart appears here when prices for the pair are available.") : say("On your own trades, the price chart appears here.")) : say("No price history is available for this coin.")}</p>}
         {ex && (
           <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4" {...hover(pointTip)}>
@@ -278,7 +285,7 @@ export default function TradeView() {
           <Field tip={priceTip} label={say("Price move")}>{move == null ? "–" : <span className={moneyTone(move)}>{withMinus(move, percent(Math.abs(move).toFixed(2)))}</span>}</Field>
           <Field tip={timeTip} label={say("Holding time")}>{held(t.timestamp, t.closedAt)}</Field>
           <Field tip={sizeTip} label={say("Size")}>{t.lots ? <bdi dir="ltr">{sizeText(t.positionSize, t.lots)}</bdi> : num(t.positionSize)}</Field>
-          <Field tip={sizeTip} label={say("Leverage")} term="leverage">{t.leverage <= 1 && /futures|margin/.test(t.instrumentType) && t.exchange !== "manual" ? <span title={say("The exchange did not give the leverage of this trade.")}>–</span> : `${t.leverage}×`}</Field>
+          <Field tip={sizeTip} label={say("Leverage")} term="leverage">{unknown ? "–" : `${t.leverage}×`}</Field>
           <Field tip={sizeTip} label={say("Margin used")} term="margin">{t.marginUsed != null ? amt(t.marginUsed) : "–"}</Field>
           <Field tip={timeTip} label={say("Closed")}>{t.closedAt ? time(t.closedAt) : "–"}</Field>
           <Field tip={netTip} label={say("Gross P&L")} term="grossPnl"><span className={tone(gross)}>{inColour(gross)}</span></Field>

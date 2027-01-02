@@ -180,7 +180,7 @@ async def history(pool: Any, user: str, links: list[Row], readings: list[Row]) -
         pool.fetch("""select exchange, wallet, at, kind, via, coin, amount, usd, symbol from account_flows
             where user_id = $1 and at >= to_timestamp($2) and kind not in ('liquidation', 'adl')""", user, start / 1000),
         pool.fetch("""select exchange, symbol, asset, side, quantity, price, fee, fee_in_coin, executed_at as at from trade_fills
-            where user_id = $1 and market <> 'futures' and executed_at >= to_timestamp($2)""", user, start / 1000),
+            where user_id = $1 and market <> 'futures' and fill_key not like 'left:%' and executed_at >= to_timestamp($2)""", user, start / 1000),  # coins that left are in the flows
         pool.fetch("""select exchange, symbol, asset, side, position_side, quantity, price, fee, pnl, executed_at as at from trade_fills
             where user_id = $1 and market = 'futures' and exchange = 'binance' order by executed_at, id""", user),
         pool.fetch("""select exchange, case when exchange = 'metatrader' then symbol else asset end as asset, realized_pnl, fees, closed_at as at from trades where user_id = $1 and not is_open and closed_at >= to_timestamp($2)
@@ -327,7 +327,7 @@ async def balance(request: Request, user: str = Depends(viewer)) -> Response:
     rate = lambda day: rates[min(max(day, oldest), newest)]
     latest = {f"{r['exchange']}:{r['account']}": r for r in readings}
     open_spot = await pool.fetch("""select id, asset, symbol, position_size from trades
-        where user_id = $1 and is_open and exchange = 'binance' and instrument_type ilike '%spot%' and asset <> '' order by timestamp, id""", user)
+        where user_id = $1 and is_open and exchange = 'binance' and instrument_type ilike '%spot%' and asset <> '' and left_to is distinct from 'mine' order by timestamp, id""", user)
     p = h["proof"]
     return answer(request, {
         "connected": True, "currency": currency, "dollar": rate(newest), "gone": coins_gone(latest, linked, open_spot),

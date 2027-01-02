@@ -9,13 +9,14 @@ from starlette.responses import Response
 
 from .answers import answer, asked_json
 from .auth import signed_in, viewer
-from .clock import Clock, iso, request_clock
+from .clock import Clock, iso, now_ms, request_clock
 from .coin_moves import add_moves
 from .currency import asked_currency
 from .fee_parts import add_fee_parts
 from .habits import HABIT_ORDER, find_habits
 from .money import HISTORY_DAYS, add
 from .periods import add_days
+from .positions import read_parts
 from .rounding import fixed, whole
 from .trades import FIELDS, STORED, Trade, load_trades, prepared, sent, tags_of, trade_number
 
@@ -94,6 +95,18 @@ def _brief(t: Trade) -> dict[str, Any]:
     return {"id": t["id"], "time": iso(t["opened_ms"]), "direction": t["direction"], "net": t["net"], "open": t["net"] is None}
 
 
+ASK_DAYS = 30  # coins no exchange tells us about are asked about after this long
+
+
+async def asks(pool: Any, user: str, me: Trade, clock: Clock, now: int) -> bool:
+    """Whether to ask what became of coins that were bought and never sold: they are not in the account, or nobody can tell."""
+    if not (me["is_open"] and me["instrument_type"] == "spot" and me["long"] and me["left_to"] is None and (me["source_key"] or "").startswith("fill:")):
+        return False
+    still, _ = await prepared(await pool.fetch(f"select {FIELDS} from trades where user_id = $1 and is_open and instrument_type = 'spot'", user), clock, "USD")
+    part = (await read_parts(pool, user, still)).get(me["id"])
+    return part == 0 or (part is None and now - me["opened_ms"] > ASK_DAYS * 86_400_000)
+
+
 @router.get("/api/trade-story/{number}")
 async def trade_story(request: Request, number: str, user: str = Depends(viewer)) -> Response:
     trade_id, pool, clock, currency = trade_number(number), request.app.state.pool, request_clock(request), asked_currency(request)
@@ -127,7 +140,7 @@ async def trade_story(request: Request, number: str, user: str = Depends(viewer)
         "coin": coin_record(me, same), "lossesBefore": losses_before,
         "trade": {**sent(me, *STORED), "net": me["net"], "feeParts": me["fee_parts"]}, "day": me["day"], "habits": habits, "tags": (await tags_of(pool, [me]))[trade_id],
         "dayTrades": [{**_brief(t), "symbol": t["symbol"]} for t in today], "dayNet": sum(t["net"] or 0 for t in today),
-        "prevId": around["before"], "nextId": around["after"],
+        "prevId": around["before"], "nextId": around["after"], "askLeft": await asks(pool, user, me, clock, now_ms()),
     }, currency=currency)
 
 

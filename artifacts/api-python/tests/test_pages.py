@@ -83,6 +83,7 @@ def test_a_coin_that_left_the_account_is_not_an_open_trade():
     assert kept_parts(ts, [Reading("binance", "futures", NOW - HOUR, {}, frozenset(), False)]) == {} and kept_parts(ts[2:3], [Reading("binance", "spot", NOW - HOUR, {}, frozenset(), True)]) == {}
     row = {"exchange": "binance", "account": "Earn", "read_at": datetime.fromtimestamp((NOW - HOUR) / 1000, timezone.utc), "total": 50, "unpriced": [], "coins": [{"coin": "LDADA", "amount": 100, "usd": 50}]}
     assert kept_parts(ts[:1], [reading_of(row)]) == {1: 1} and kept_parts(ts[:1], [reading_of({**row, "coins": []})]) == {}  # money there, but not which coins
+    assert kept_parts([{**ts[2], "left_to": "mine"}], wallets) == {}  # the customer still has it elsewhere, so it stays open
     v = positions_view(ts[:3], NOW, {1: 0.2, 2: 1, 3: 0})
     assert ([(o["id"], o["size"], o["part"]) for o in v["open"]], [g["id"] for g in v["gone"]], v["size"]) == ([(1, approx(2000), 0.2), (2, 4000, None)], [3], approx(6000))
 

@@ -1,13 +1,14 @@
 import { createHash, createHmac } from "node:crypto";
 import type { FlowInfo } from "@workspace/db";
-import { MoreError, call, okxCheck } from "./exchange-okx-bitget.ts";
+import { MoreError, ORDER_WAITS, addLeverage, call, okxCheck, politely, type Forced } from "./exchange-okx-bitget.ts";
 import { cells } from "./binance-history.ts";
 import type { RawFill } from "./exchange-fills.ts";
 
 /**
  * Everything read from OKX with a read-only key.
  *
- * - The last three months: GET /api/v5/trade/fills-history, spot, margin, perpetual and dated futures.
+ * - The last three months: GET /api/v5/trade/fills-history, spot, margin, perpetual and dated futures,
+ *   and the leverage of each futures order, GET /api/v5/trade/orders-history-archive.
  * - Before that: one file per quarter since February 2021, made on request
  *   (POST then GET /api/v5/account/bills-history-archive). It lists every change of the balance, so the
  *   trades are put together from it. OKX allows about 12 requests a day.
@@ -28,15 +29,6 @@ export function okxHeaders(k: OkxKey, path: string, body = "") {
     "OK-ACCESS-KEY": k.apiKey, "OK-ACCESS-SIGN": createHmac("sha256", k.apiSecret).update(ts + (body ? "POST" : "GET") + path + body).digest("base64"),
     "OK-ACCESS-TIMESTAMP": ts, "OK-ACCESS-PASSPHRASE": k.passphrase, ...(body ? { "Content-Type": "application/json" } : {}),
   };
-}
-
-const pause = (ms: number) => new Promise(r => setTimeout(r, ms));
-/** Tries again shortly after "too many requests". */
-export async function politely<T>(run: () => Promise<T>, wait = 1_500): Promise<T> {
-  for (let n = 0; ; n++) {
-    try { return await run(); }
-    catch (err) { if (!(err instanceof MoreError) || err.code !== "rate_limited" || n >= 3) throw err; await pause(wait * (n + 1)); }
-  }
 }
 
 /** One signed request, at the server that knows this key. With `body` it is a POST. */
@@ -101,8 +93,6 @@ const EITHER = ["100", "101", "104", "105", "112", "113", "125", "126"];
 const NO_TRADE = ["110", "111", "118", "119", "212", "213"];
 export const isForced = (kind: string) => { const n = Number(kind); return (n >= 100 && n <= 107) || (n >= 125 && n <= 128); };
 
-export interface Forced { id: string; time: number; symbol: string; quantity: number; adl: boolean }
-
 function futuresRow(instId: string, c: Contract, x: { time: number; side: "buy" | "sell"; contracts: number; price: number; fee: number; feeCoin: string; pnl: number; position: string }): RawFill {
   const coin = instId.split("-")[0], inCoin = c.inverse && (!x.feeCoin || x.feeCoin === coin);
   return {
@@ -119,6 +109,7 @@ export async function okxRecent(k: OkxKey, market: "spot" | "futures", since: nu
   const rows: RawFill[] = [], forced: Forced[] = [], unknown = new Set<string>();
   let contracts: Map<string, Contract> | null = null;
   for (const instType of market === "futures" ? ["SWAP", "FUTURES"] : ["SPOT", "MARGIN"]) {
+    const from = rows.length;
     let after = "";
     for (let page = 0; page < MAX_PAGES; page++) {
       const query = new URLSearchParams({ instType, begin: String(since), end: String(until), limit: "100", ...(after ? { after } : {}) }).toString();
@@ -137,12 +128,24 @@ export async function okxRecent(k: OkxKey, market: "spot" | "futures", since: nu
         const c = contracts.get(instId) ?? guess(instId, []);
         if (!c) { unknown.add(instId); continue; }
         const row = futuresRow(instId, c, { time, side, contracts: size, price, fee, feeCoin, pnl: Number(t.fillPnl || 0), position: t.posSide === "long" || t.posSide === "short" ? t.posSide : "" });
+        row.order = String(t.ordId);
         rows.push(row);
         if (isForced(kind)) forced.push({ id: String(t.billId), time, symbol: row.symbol, quantity: row.quantity, adl: Number(kind) >= 125 });
       }
       if (list.length < 100) break;
       after = String(list[list.length - 1].billId);
     }
+    if (market === "futures") await addLeverage(rows.slice(from), async () => {
+      const found: [unknown, unknown][] = [];
+      for (let page = 0, last = ""; page < MAX_PAGES; page++) {
+        const query = new URLSearchParams({ instType, state: "filled", begin: String(since - ORDER_WAITS), end: String(until), limit: "100", ...(last ? { after: last } : {}) });
+        const list: any[] = await politely(() => okxAsk(k, `/api/v5/trade/orders-history-archive?${query}`, request));
+        found.push(...list.map((o): [unknown, unknown] => [o.ordId, o.lever]));
+        if (list.length < 100) break;
+        last = String(list.at(-1).ordId);
+      }
+      return found;
+    });
   }
   return { rows, forced, unknown: [...unknown] };
 }

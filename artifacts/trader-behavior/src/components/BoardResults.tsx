@@ -22,6 +22,7 @@ import { useReviewText } from "@/lib/review-text";
 import { getJson } from "@/lib/get-json";
 import { press } from "@/lib/press";
 import { withMinus } from "@/lib/currency";
+import type { OpenTrade } from "@/lib/open-trades";
 import { say, spanText, when, percent } from "@/lib/say";
 import { sorted, type SortValue } from "@/lib/sort";
 import { type FeeParts, namedHabit, tradesLink, whereOf, type Where } from "@/lib/source";
@@ -33,15 +34,23 @@ import { cn } from "@/lib/utils";
  * The open card's results, trade by trade or added up by coin, market, exchange, side or day.
  * A trade has two thin lines: its details, and the trader's own mood, plan and notes, changed in
  * place. The list scrolls in its own box, with the headings and the total always
- * in view, so a busy quarter does not stretch the page.
+ * in view, so a busy quarter does not stretch the page. Trades that are still open come first, with their result so far;
+ * the total counts the finished ones only.
  */
 interface TradeRow {
   id: number; at: string; closedAt: string | null; symbol: string; market: string; exchange: string; side: "long" | "short"; leverage: number;
   /** Prices in the display currency, size in coins. */
   entry: number; exit: number | null; size: number; lots?: number | null;
-  gross: number; fees: number; feeParts?: FeeParts | null; funding?: number | null; net: number; habit: HabitId | null; habits: string[];
+  /** Still open: the price now stands in for the exit, and the results are those so far, null without a price. `amount`: what it is worth at the entry. */
+  open?: boolean; amount?: number;
+  gross: number | null; fees: number; feeParts?: FeeParts | null; funding?: number | null; net: number | null; habit: HabitId | null; habits: string[];
   mood: string | null; planFollowed: boolean | null; liquidated?: boolean; note: string | null; tags: string[];
 }
+
+const rowOf = (r: OpenTrade, rate: number): TradeRow => ({
+  ...r, open: true, at: r.openedAt, closedAt: null, leverage: r.leverage ?? 1, entry: r.entryPrice * rate, exit: r.price == null ? null : r.price * rate, size: r.quantity, amount: r.size,
+  gross: r.result == null ? null : r.result + r.fees, net: r.result, habit: null, habits: [],
+});
 
 const GROUPS: GroupBy[] = ["trade", "coin", "market", "side", "day"];
 const STORE = "tb_board_by";
@@ -54,8 +63,8 @@ const HEAD = "sticky top-0 z-10 bg-card border-b border-border py-1.5 font-mediu
 const CELL = "border-b border-border/50 py-1 whitespace-nowrap";
 const FOOT = "sticky bottom-0 z-10 bg-muted border-t border-border py-1.5 font-semibold whitespace-nowrap";
 
-/** `dense` is the compact view: one line for each trade, beside the list of periods. */
-export default function BoardResults({ tile, filter, dense = false }: { tile: Tile; filter: BoardFilter; dense?: boolean }) {
+/** `dense` is the compact view: one line for each trade, beside the list of periods. `open`: the card's open trades, whose prices are in dollars, and `rate` what a dollar is today. */
+export default function BoardResults({ tile, filter, open, rate, dense = false }: { tile: Tile; filter: BoardFilter; open: OpenTrade[]; rate: number; dense?: boolean }) {
   const tx = useBoardText();
   const dates = useTileDates();
   const [by, setBy] = useState<GroupBy>(() => {
@@ -67,7 +76,7 @@ export default function BoardResults({ tile, filter, dense = false }: { tile: Ti
   return (
     <section className="rounded-xl border border-border bg-card p-4 flex flex-col gap-2 min-w-0 min-h-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">{say("Results")}: {tileName(tx, tile)} <span className="text-sm font-normal text-muted-foreground max-md:block">{dates(tile.from, tile.to)}{tile.totals.open > 0 && <> · {tx("stillOpen", { n: tile.totals.open })}</>}</span></h2>
+        <h2 className="text-lg font-semibold">{say("Results")}: {tileName(tx, tile)} <span className="text-sm font-normal text-muted-foreground max-md:block">{dates(tile.from, tile.to)}{open.length > 0 && <> · {tx("stillOpen", { n: open.length })}</>}</span></h2>
         <div className="flex flex-wrap items-center gap-1" role="tablist" aria-label={tx("showBy")}>
           {GROUPS.map(g => (
             <button key={g} role="tab" aria-selected={by === g} onClick={() => pick(g)}
@@ -77,8 +86,8 @@ export default function BoardResults({ tile, filter, dense = false }: { tile: Ti
           ))}
         </div>
       </div>
-      {tile.totals.finished === 0 ? <p className="text-sm text-muted-foreground">{tx("noTrades")}</p>
-        : by === "trade" ? <Trades tile={tile} filter={filter} dense={dense} /> : <Groups key={by} tile={tile} filter={filter} by={by} heading={name(by)} />}
+      {tile.totals.finished === 0 && !(by === "trade" && open.length) ? <p className="text-sm text-muted-foreground">{tx("noTrades")}</p>
+        : by === "trade" ? <Trades tile={tile} filter={filter} still={open} rate={rate} dense={dense} /> : <Groups key={by} tile={tile} filter={filter} by={by} heading={name(by)} />}
     </section>
   );
 }
@@ -105,7 +114,7 @@ function useTotalTip(tile: Tile, filter: BoardFilter) {
   return hover(() => <TradesTip title={tileName(tx, tile)} sub={dates(tile.from, tile.to)} from={tile.from} to={tile.to} where={whereOf(filter)} />);
 }
 
-function Trades({ tile, filter, dense }: { tile: Tile; filter: BoardFilter; dense: boolean }) {
+function Trades({ tile, filter, still, rate, dense }: { tile: Tile; filter: BoardFilter; still: OpenTrade[]; rate: number; dense: boolean }) {
   const [, go] = useLocation(), total = useTotalTip(tile, filter);
   const tx = useBoardText();
   const rv = useReviewText();
@@ -121,11 +130,11 @@ function Trades({ tile, filter, dense }: { tile: Tile; filter: BoardFilter; dens
   useEffect(() => setSteps(STEP), [query]);
   const rows = useMemo(() => {
     const of: Record<SortKey, (r: TradeRow) => SortValue> = {
-      at: r => Date.parse(r.at), coin: r => r.symbol, amount: r => r.size * r.entry, side: r => tx(r.side), entry: r => r.entry, gross: r => r.gross, fees: r => r.fees, net: r => r.net,
+      at: r => Date.parse(r.at), coin: r => r.symbol, amount: r => r.amount ?? r.size * r.entry, side: r => tx(r.side), entry: r => r.entry, gross: r => r.gross, fees: r => r.fees, net: r => r.net,
       habit: r => namedHabit(r) && rv(namedHabit(r) as HabitId), mood: r => r.mood, plan: r => (r.planFollowed == null ? null : Number(r.planFollowed)), notes: r => r.tags[0] ?? r.note,
     };
-    return sorted(data?.trades ?? [], of[sort.key], sort.down);
-  }, [data, sort]); // eslint-disable-line react-hooks/exhaustive-deps
+    return [still.map(r => rowOf(r, rate)), data?.trades ?? []].flatMap(list => sorted(list, of[sort.key], sort.down));
+  }, [data, still, rate, sort]); // eslint-disable-line react-hooks/exhaustive-deps
   // The trader's own tags, most used first, are offered on every trade.
   const known = useMemo(() => {
     const n = new Map<string, number>();
@@ -156,19 +165,20 @@ function Trades({ tile, filter, dense }: { tile: Tile; filter: BoardFilter; dens
           {rows.slice(0, shown).map(r => {
             const move = r.exit != null && r.entry ? ((r.exit - r.entry) / r.entry) * 100 * (r.side === "long" ? 1 : -1) : null;
             return (
-              <tr key={r.id} className="group hover:bg-muted/40" {...hover(() => <TradeTip t={r} hint={say("Click to open the trade")} />)} {...press(() => go(`/trade/${r.id}`))}>
+              <tr key={r.id} className={cn("group hover:bg-muted/40", r.open && "bg-primary/5")} {...hover(() => <TradeTip t={{ ...r, exit: r.open ? null : r.exit, gross: r.gross ?? 0, net: r.net ?? 0 }} hint={say("Click to open the trade")} />)} {...press(() => go(`/trade/${r.id}`))}>
                 <td className={cn(CELL, "px-1.5")}>
                   {when(r.at, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
-                  {!dense && <Under>{r.closedAt ? say("held {time}", { time: spanText((Date.parse(r.closedAt) - Date.parse(r.at)) / 60_000) }) : "-"}</Under>}
+                  {!dense && <Under>{r.open ? say("open for {time}", { time: spanText((Date.now() - Date.parse(r.at)) / 60_000) }) : r.closedAt ? say("held {time}", { time: spanText((Date.parse(r.closedAt) - Date.parse(r.at)) / 60_000) }) : "-"}</Under>}
                 </td>
                 <td className={cn(CELL, "card-lead px-1.5")}>
                   <Link href={`/trade/${r.id}`} className="font-medium text-primary hover:underline"><CoinLogo symbol={r.symbol} size={16} className="me-1.5" /><Ltr>{r.symbol}</Ltr></Link>
+                  {r.open && <span className="ms-1.5 rounded-full bg-primary/15 px-1.5 py-px text-[10px] font-semibold text-primary">{say("Open")}</span>}
                   {!dense && <Under>{marketName(tx, r.market)}</Under>}
                 </td>
                 <td className={cn(CELL, "px-1.5")}>
-                  <AmountSide value={r.size * r.entry} side={tx(r.side)} leverage={r.leverage} size={r.size} lots={r.lots} line={dense} />
+                  <AmountSide value={r.amount ?? r.size * r.entry} side={tx(r.side)} leverage={r.leverage} size={r.size} lots={r.lots} line={dense} />
                 </td>
-                {!dense && <><td className={cn(CELL, "px-1.5 text-end")}><Ltr>{plainNumber(r.entry)}</Ltr><Under><Ltr>{r.exit == null ? "-" : plainNumber(r.exit)}</Ltr></Under></td>
+                {!dense && <><td className={cn(CELL, "px-1.5 text-end")}><Ltr>{plainNumber(r.entry)}</Ltr><Under>{r.open && r.exit != null && <>{say("Now")} </>}<Ltr>{r.exit == null ? "-" : plainNumber(r.exit)}</Ltr></Under></td>
                 <td className={cn(CELL, "px-1.5 text-end")}><Money v={r.gross} /></td>
                 <td className={cn(CELL, "px-1.5 text-end")}>{r.liquidated && <Liquidated className="me-1" />}<Fees fees={r.fees} parts={r.feeParts} funding={r.funding}><Money v={-r.fees} /></Fees></td></>}
                 <td className={cn(CELL, "card-net px-1.5 text-end")}>{dense && r.liquidated && <Liquidated className="me-1" />}<Money v={r.net} className="font-semibold" />{!dense && move != null && <Under><span title={say("How far the price moved for or against you")}><Ltr className={move < 0 ? OUT : GAIN}>{withMinus(move, percent(Math.abs(move).toFixed(1)))}</Ltr></span></Under>}</td>
@@ -176,7 +186,7 @@ function Trades({ tile, filter, dense }: { tile: Tile; filter: BoardFilter; dens
                 <td className={cn(CELL, "px-1 min-w-[6rem]")}><TradeWords short part="mood" id={r.id} symbol={r.symbol} mood={r.mood} planFollowed={r.planFollowed} /></td>
                 <td className={cn(CELL, "px-1 min-w-[4rem]")}><TradeWords short part="plan" id={r.id} symbol={r.symbol} mood={r.mood} planFollowed={r.planFollowed} /></td>
                 <td className={cn(CELL, "px-1 max-w-32 whitespace-normal")}><TradeNotes id={r.id} symbol={r.symbol} tags={r.tags} note={r.note} suggestions={known} /></td>
-                <TradeSub side={tx(r.side)} at={r.at} />
+                <TradeSub side={r.open ? `${say("Open")} · ${tx(r.side)}` : tx(r.side)} at={r.at} />
               </tr>
             );
           })}
@@ -184,7 +194,7 @@ function Trades({ tile, filter, dense }: { tile: Tile; filter: BoardFilter; dens
             <tr><td colSpan={dense ? 8 : 11} className="py-2 text-center"><button type="button" onClick={() => setSteps(n => n + STEP)} className="text-primary hover:underline">{say("Show more trades: {n} left", { n: rows.length - shown })}</button></td></tr>
           )}
         </tbody>
-        <tfoot>
+        {t.finished > 0 && <tfoot>
           <tr>
             <td colSpan={dense ? 3 : 4} {...total} className={cn(FOOT, "px-1.5")}>{say("Total")} · {tx("tradesN", { n: t.finished })} · {say("Win rate")} <Ltr>{pct(t.winRate)}</Ltr></td>
             {!dense && <><td className={cn(FOOT, "px-1.5 text-end")}><Sourced m="gross" name={say("Gross P&L")}><Money v={t.gross} /></Sourced></td>
@@ -192,7 +202,7 @@ function Trades({ tile, filter, dense }: { tile: Tile; filter: BoardFilter; dens
             <td className={cn(FOOT, "px-1.5 text-end")}><Sourced m="net" name={tx("result")}><Money v={t.net} /></Sourced></td>
             <td colSpan={4} className={cn(FOOT, "px-1.5")}>{tile.habitTrades > 0 ? <>{tx("habits_col")}: <Sourced m="habits" name={tx("habits_col")}><Money v={tile.habitsNet} /></Sourced> ({tx("tradesN", { n: tile.habitTrades })})</> : null}</td>
           </tr>
-        </tfoot>
+        </tfoot>}
       </Box>
       {folds && (
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm font-semibold text-primary">

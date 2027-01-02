@@ -37,3 +37,17 @@ test("several fills of one second that close a position and turn it around keep 
     assert.deepEqual(trades.map(t => [t.direction, Math.round(t.realizedPnl!), Math.round(t.positionSize * 100) / 100]), [["sell", 400, 0.4], ["buy", 30, 0.3]]);
   }
 });
+
+test("coins that left without a sale end their trade, apart from what was sold", () => {
+  const f = (key: string, side: "buy" | "sell", day: number, quantity: number, price: number, fee = 0) => ({
+    key, exchange: "binance" as const, market: "spot" as const, symbol: "ADAUSDT", asset: "ADA", positionSide: "",
+    executedAt: new Date(Date.UTC(2026, 0, day)), side, quantity, price, fee, feeInCoin: 0, pnl: null, closes: key.startsWith("left:"), leverage: null,
+  });
+  const told = (...fills: ReturnType<typeof f>[]) => buildRoundTrips(fills).trades.map(t => [t.key.split(":").slice(5).join(":"), t.isOpen, t.leftTo ?? null, t.positionSize, t.exitPrice, t.realizedPnl, t.fees]);
+  const bought = f("a", "buy", 1, 100, 2, 10), sold = f("b", "sell", 2, 40, 3, 4), left = f("left:futures:x", "sell", 5, 60, 1);
+  const before = told(bought, sold);
+  assert.deepEqual(before, [["a", false, null, 40, 3, 40, 8], ["a:open", true, null, 60, null, null, 6]]);
+  // The part that was sold stays exactly as it was, and a later purchase is a trade of its own.
+  assert.deepEqual(told(bought, sold, left, f("c", "buy", 9, 5, 1)), [before[0], ["a:left", false, "futures", 60, 1, -60, 6], ["c:open", true, null, 5, null, null, 0]]);
+  assert.deepEqual(told(bought, f("left:sent:x", "sell", 5, 100, 3)), [["a:left", false, "sent", 100, 3, 100, 10]]);
+});

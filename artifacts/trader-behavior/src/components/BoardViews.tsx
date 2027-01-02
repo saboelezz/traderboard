@@ -6,7 +6,8 @@ import { useEarly } from "@/components/HabitCheck";
 import { Label as Explain } from "@/components/Info";
 import { SourceScope, Sourced } from "@/components/Sourced";
 import { TradesTip } from "@/components/Tips";
-import { Before, Ltr, Money, PeriodSelect, PeriodTip, pct, tileName, useTileDates, type Tile } from "@/components/MoneyBoard";
+import { Before, Ltr, Money, OpenLine, PeriodSelect, PeriodTip, pct, tileName, useOpenFigures, useTileDates, type Tile } from "@/components/MoneyBoard";
+import type { OpenTrade } from "@/lib/open-trades";
 import { useBoardText } from "@/lib/board-text";
 import { slotName } from "@/lib/chart-names";
 import { later, Meanwhile } from "@/lib/later";
@@ -37,10 +38,10 @@ const Opener = ({ open, onOpen, children }: { open: boolean; onOpen: () => void;
   : <button type="button" onClick={onOpen} className="block w-full rounded-lg px-3 py-2 text-start hover:bg-muted/60">{children}</button>);
 
 /** Compact: the periods down one side and the open one's trades beside them, all on one screen, like a mail box. */
-export function SideBySide({ filter, tiles, open, today, compare, onChoose, onOpen, children }: {
-  filter: BoardFilter; tiles: Tile[]; open: number; today: string; compare: Compare; onChoose: (i: number, id: string) => void; onOpen: (i: number) => void; children: ReactNode;
+export function SideBySide({ filter, opens, tiles, open, today, compare, onChoose, onOpen, children }: {
+  filter: BoardFilter; opens: OpenTrade[][] | null; tiles: Tile[]; open: number; today: string; compare: Compare; onChoose: (i: number, id: string) => void; onOpen: (i: number) => void; children: ReactNode;
 }) {
-  const tx = useBoardText();
+  const tx = useBoardText(), still = useOpenFigures(opens?.[open]);
   const dates = useTileDates();
   const early = !!useEarly();
   return (
@@ -58,6 +59,7 @@ export function SideBySide({ filter, tiles, open, today, compare, onChoose, onOp
                   {active ? <span className="text-xl font-bold"><Sourced m="net" name={tx("result")}><Money v={t.finished ? t.net : null} /></Sourced></span> : <Money v={t.finished ? t.net : null} className="font-bold" />}
                 </span>
                 {!active && <span className="flex justify-between text-[11px] leading-4 text-muted-foreground"><span>{dates(x.from, x.to)}</span><Ltr>{t.finished ? `${t.finished} · ${pct(t.winRate)}` : ""}</Ltr></span>}
+                {!active && <OpenLine open={opens?.[i]} />}
                 {t.finished > 0 && <DayBars tile={x} />}
               </Opener>
               {active && (
@@ -67,6 +69,7 @@ export function SideBySide({ filter, tiles, open, today, compare, onChoose, onOp
                     ["win", tx("winRate"), <Sourced m="winRate" name={tx("winRate")}><Ltr>{pct(t.winRate)}</Ltr></Sourced>],
                     ["fees", tx("fees"), <Sourced m="fees" name={tx("fees")}><Money v={t.finished ? -t.fees : null} /></Sourced>],
                     ["habits", early ? say("Trades with a habit") : tx("habitTrades"), <Sourced m="habits" name={early ? say("Trades with a habit") : tx("habitTrades")}><Money v={x.habitTrades ? x.habitsNet : null} /></Sourced>],
+                    ...still,
                   ] as const).map(([k, label, value]) => <div key={k} className="flex justify-between gap-2"><dt className="text-muted-foreground">{label}</dt><dd className="font-medium">{value}</dd></div>)}
                   <Before tile={x} compare={compare} className="pt-1 text-[11px] leading-4" />
                 </dl>
@@ -82,12 +85,12 @@ export function SideBySide({ filter, tiles, open, today, compare, onChoose, onOp
 }
 
 /** Comfortable: the periods as large buttons, and the chosen one on its own with the result of each of its days. */
-export function OnePeriod({ filter, tiles, open, today, compare, filtered, onChoose, onOpen }: {
-  filter: BoardFilter; tiles: Tile[]; open: number; today: string; compare: Compare; filtered: boolean; onChoose: (i: number, id: string) => void; onOpen: (i: number) => void;
+export function OnePeriod({ filter, opens, tiles, open, today, compare, filtered, onChoose, onOpen }: {
+  filter: BoardFilter; opens: OpenTrade[][] | null; tiles: Tile[]; open: number; today: string; compare: Compare; filtered: boolean; onChoose: (i: number, id: string) => void; onOpen: (i: number) => void;
 }) {
   const tx = useBoardText();
   const dates = useTileDates();
-  const early = !!useEarly();
+  const early = !!useEarly(), still = useOpenFigures(opens?.[open]);
   const tile = tiles[open];
   if (!tile) return null;
   const t = tile.totals;
@@ -104,6 +107,7 @@ export function OnePeriod({ filter, tiles, open, today, compare, filtered, onCho
             <span className={cn("block text-xs truncate", i === open ? "opacity-90" : "text-muted-foreground")}>{dates(x.from, x.to)}</span>
             {/* The dark button is no background for red and green, so the open period's result is only in the panel below. */}
             {i !== open && <Money v={x.totals.finished ? x.totals.net : null} className="block mt-1 text-lg font-bold" />}
+            {i !== open && <OpenLine open={opens?.[i]} />}
           </button>
         ))}
       </div>
@@ -121,6 +125,7 @@ export function OnePeriod({ filter, tiles, open, today, compare, filtered, onCho
               ["win", <Explain term="winRate">{tx("winRate")}</Explain>, <Sourced m="winRate" name={tx("winRate")}><Ltr>{pct(t.winRate)}</Ltr></Sourced>],
               ["fees", <Explain term="fees">{tx("fees")}</Explain>, <Sourced m="fees" name={tx("fees")}><Money v={t.finished ? -t.fees : null} /></Sourced>],
               ["habits", <Explain wrap term="behaviouralCost">{early ? say("Trades with a habit") : tx("habitTrades")}</Explain>, <Sourced m="habits" name={early ? say("Trades with a habit") : tx("habitTrades")}><Money v={tile.habitTrades ? tile.habitsNet : null} /></Sourced>],
+              ...still,
             ] as const).map(([k, label, value]) => (
               <div key={k}><dt className="text-xs text-muted-foreground">{label}</dt><dd className="text-xl font-semibold">{value}</dd></div>
             ))}

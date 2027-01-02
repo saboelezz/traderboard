@@ -16,6 +16,10 @@ export const useCoverage = () => useQuery<Coverage>({ queryKey: ["coverage"], qu
 
 export const EXCHANGE: Record<string, string> = { binance: "Binance", bybit: "Bybit", okx: "OKX", bitget: "Bitget", kucoin: "KuCoin", metatrader: "MetaTrader", mexc: "MEXC", gateio: "Gate.io" };
 export const exchangeName = (e: string) => (e === "manual" ? say("Added by hand") : EXCHANGE[e] ?? e);
+/** Why a futures or margin trade shows no leverage, or undefined when it is known. Binance only tells what a pair is set to now (api-server lib/leverage.ts). */
+export const noLeverage = (t: { leverage?: number | null; instrumentType: string; exchange: string }) =>
+  (t.leverage ?? 1) > 1 || t.exchange === "manual" || !/futures|margin/.test(t.instrumentType) ? undefined
+    : t.exchange === "binance" && t.instrumentType === "futures" ? say("Binance does not tell the leverage of past trades. TraderBoard notes it while a trade is open, so new trades will have it.") : say("The exchange did not give the leverage of this trade.");
 export const dayText = (d: string) => when(`${d.slice(0, 10)}T12:00:00Z`, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 /** "Binance P2P deals", but "Binance Pay" as it is. */
 export const itemName = (i: CoverItem) => { const e = exchangeName(i.exchange), n = say(i.name); return n.startsWith(e) ? n : `${e} ${n}`; };

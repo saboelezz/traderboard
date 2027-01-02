@@ -6,6 +6,8 @@ import { LinkGone, storeTrades, type StoreResult } from "./trade-store";
 import { unlock, canStoreKeys } from "./secret-box";
 import { logger } from "./logger";
 import { readOlder } from "./exchange-older";
+import { closeLeft } from "./close-left";
+import { noteLeverage } from "./leverage";
 import { restLeft } from "./binance-pace";
 
 /**
@@ -132,6 +134,11 @@ export async function syncLink(link: ExchangeLink, now = new Date()): Promise<Sy
       status: "ok", syncedUntil: now, ...(look ? { lookedAt: now } : {}), lastOkAt: new Date(), lastAdded: stored.imported + stored.updated,
     }).where(eq(exchangeLinksTable.id, link.id));
     await saveBalance(link, { apiKey, apiSecret, passphrase });
+    // Neither may stop the trades.
+    try {
+      if ((link.exchange === "binance" || link.exchange === "bybit") && link.market === "futures") await noteLeverage(link.userId, link.exchange, { apiKey, apiSecret }, now.getTime());
+      if (link.market === "spot") await closeLeft(link.userId, link.exchange);
+    } catch (err) { logger.warn({ link: link.id, err: err instanceof ExchangeError ? err.code + " " + err.message : err }, "Leverage or coins that left: will try again"); }
     return { status: "ok", stored };
   } catch (err) {
     const status = err instanceof ExchangeError ? err.code : "exchange_error";

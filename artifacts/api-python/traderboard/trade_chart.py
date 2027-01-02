@@ -1,6 +1,7 @@
 """The price chart of one trade, on that trade's page only: candles from a little before the entry to a little after the
 exit, its fills, what was held after each of them, and the best and worst the trade stood at. Prices are exchanges' public
-candles (prices.py). Asked with "from" and "to", it gives finer candles for that part of the chart."""
+candles (prices.py). Asked with "from" and "to", it gives finer candles for that part of the chart. With "brief=1", for the
+small charts of the Open Trades page, the best and worst come from the candles shown, which saves a question to the exchange."""
 import asyncio
 from collections.abc import Iterator
 from dataclasses import dataclass, replace
@@ -192,7 +193,7 @@ async def trade_chart(request: Request, number: str, user: str = Depends(viewer)
 
     (candles, place), (close_up, _) = await asyncio.gather(
         read_candles(pair, name, start // SIZES[name] * SIZES[name], end, futures) if pair else nothing(),
-        read_candles(pair, fine, opened // FINE[fine] * FINE[fine], closed, futures) if pair and fine != name else nothing())
+        read_candles(pair, fine, opened // FINE[fine] * FINE[fine], closed, futures) if pair and fine != name and query_text(request, "brief") != "1" else nothing())
     # An entry far from the market's prices (typed by hand, demo data, another quote) gets no chart.
     matches = bool(candles) and min(c["l"] for c in candles) * 0.95 <= t["entry_price"] <= max(c["h"] for c in candles) * 1.05
     inverse = "USD_" in t["symbol"] and t["exchange"] in ("binance", "okx", "kucoin")

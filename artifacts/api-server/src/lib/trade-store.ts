@@ -33,7 +33,7 @@ export class LinkGone extends Error {}
  * With `save: false` it only works out what would happen.
  * With `link`, nothing is saved once that connection is gone.
  */
-export async function storeTrades(userId: string, source: { fills: Fill[]; trades: TradeDraft[]; flows?: Flow[]; /** The fees given are right: correct those stored. */ correct?: boolean; /** Build the trades of these again, though nothing is new. */ again?: { exchange: string; market: string; symbol: string }[] }, save: boolean, link?: { id: number }): Promise<StoreResult> {
+export async function storeTrades(userId: string, source: { fills: Fill[]; trades: TradeDraft[]; flows?: Flow[]; /** The fees given are right: correct those stored. */ correct?: boolean; /** Build the trades of these again, though nothing is new. */ again?: { exchange: string; market: string; symbol: string }[]; /** Keys of fills to take out first; `again` names their symbol. */ drop?: string[] }, save: boolean, link?: { id: number }): Promise<StoreResult> {
   return db.transaction(async tx => {
     // Two imports at once for one customer would not see each other's rows.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"import:" + userId}))`);
@@ -60,9 +60,10 @@ export async function storeTrades(userId: string, source: { fills: Fill[]; trade
       for (const t of trades) {
         const old = before.get(t.key);
         before.delete(t.key);
-        const open = t.key + ":open";
-        if (!old && !built.has(open) && before.delete(open)) {
-          renames.push({ from: open, to: t.key }); // fully closed since last time: same row, so tags stay
+        // Fully closed since last time, or its coins left the account (left-coins.ts): same row, so tags stay.
+        const was = !old && [":open", ":left"].map(end => t.key.replace(/:(open|left)$/, "") + end).find(k => !built.has(k) && before.delete(k));
+        if (was) {
+          renames.push({ from: was, to: t.key });
           add(t, "update");
         } else if (!old) add(t, "new");
         else if (!same(old, t)) add(t, "update");
@@ -95,6 +96,7 @@ export async function storeTrades(userId: string, source: { fills: Fill[]; trade
     for (const f of source.fills) wanted.set(symbolKey(f), f);
     for (const f of newFlows) if (f.symbol) { const w = { exchange: f.exchange, market: "futures", symbol: f.symbol }; wanted.set(symbolKey(w), w); }
     for (const f of source.again ?? []) wanted.set(symbolKey(f), f);
+    if (source.drop?.length && save) await tx.delete(tradeFillsTable).where(and(eq(tradeFillsTable.userId, userId), inArray(tradeFillsTable.key, source.drop)));
     if (wanted.size) {
       const stored = (await tx.select().from(tradeFillsTable).where(and(
         eq(tradeFillsTable.userId, userId),
@@ -113,6 +115,15 @@ export async function storeTrades(userId: string, source: { fills: Fill[]; trade
           corrected.push(symbolKey(f));
           await tx.update(tradeFillsTable).set({ fee }).where(eq(tradeFillsTable.id, f.id));
         }
+      }
+      // Some exchanges tell an order's leverage only once the whole order is done, a little after its first trades.
+      const told = new Map(source.fills.flatMap(f => (f.leverage ? [[f.key, f.leverage]] : [])));
+      for (const f of stored) {
+        const leverage = told.get(f.key);
+        if (!leverage || f.leverage !== null) continue;
+        f.leverage = leverage;
+        corrected.push(symbolKey(f));
+        if (save) await tx.update(tradeFillsTable).set({ leverage }).where(eq(tradeFillsTable.id, f.id));
       }
       const fresh = source.fills.filter(f => !known.has(f.key));
       result.duplicates += source.fills.length - fresh.length;
@@ -199,6 +210,8 @@ export async function storeTrades(userId: string, source: { fills: Fill[]; trade
               fees: excluded("fees"), realizedPnl: excluded("realized_pnl"), leverage: excluded("leverage"),
               marginUsed: excluded("margin_used"), isOpen: excluded("is_open"),
               funding: excluded("funding"), liquidated: excluded("liquidated"),
+              // "I still have it" was said about an open trade, and holds while it is open.
+              leftTo: sql.raw(`coalesce(excluded.left_to, case when excluded.is_open and trades.left_to = 'mine' then 'mine' end)`),
             },
           });
       }
@@ -230,6 +243,6 @@ function same(old: typeof tradesTable.$inferSelect, t: TradeDraft): boolean {
   return old.isOpen === t.isOpen && old.timestamp.getTime() === t.timestamp.getTime()
     && (old.closedAt?.getTime() ?? null) === (t.closedAt?.getTime() ?? null)
     && near(old.positionSize, t.positionSize) && near(old.entryPrice, t.entryPrice) && near(old.exitPrice, t.exitPrice)
-    && near(old.fees, t.fees) && near(old.realizedPnl, t.realizedPnl)
+    && near(old.leverage, t.leverage) && near(old.fees, t.fees) && near(old.realizedPnl, t.realizedPnl)
     && near(old.funding, t.funding ?? 0) && old.liquidated === (t.liquidated ?? false);
 }

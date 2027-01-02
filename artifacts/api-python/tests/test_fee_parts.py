@@ -87,3 +87,9 @@ def test_a_trade_opened_as_a_maker_and_closed_as_a_taker():
 def test_a_fee_its_orders_do_not_explain_is_an_other_trading_fee():
     p = all_parts(trade(0.5), [Order(100, "buy", 2, 50, 0.02), Order(900, "sell", 2, 60, 0.06)])
     assert (p["maker"], p["taker"], p["other"]) == approx((0.02, 0.06, 0.42))
+
+
+def test_coins_that_left_paid_only_when_they_were_bought():
+    # Of 2 bought, 1 was sold with a fee of its own. The other left without a sale.
+    left = [*ORDERS[:2], Order(500, "sell", 1, 60, 1.0), Order(900, "sell", 1, 55, 0)]
+    assert parts_of(trade(0.25, 1, "fill:binance:spot:BTCUSDT::abc.0:left"), left) == approx({"open": 0.25, "close": 0, "liquidation": 0})

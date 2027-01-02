@@ -12,7 +12,7 @@ from .currency import convert
 Trade = dict[str, Any]
 STORED = ("id", "user_id", "timestamp", "exchange", "instrument_type", "closed_at", "asset", "symbol", "direction", "position_size", "lots",
           "entry_price", "exit_price", "fees", "funding_rate", "funding", "liquidated", "realized_pnl", "remarks", "mood", "plan_followed",
-          "leverage", "margin_used", "is_open", "expiry", "strike_price", "option_type", "source_key", "created_at")
+          "leverage", "margin_used", "is_open", "left_to", "expiry", "strike_price", "option_type", "source_key", "created_at")
 FIELDS = ", ".join(STORED)
 SITE_NAMES = {n: re.sub("_(.)", lambda m: m[1].upper(), n) for n in STORED}  # closed_at is closedAt there
 

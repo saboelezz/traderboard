@@ -5,8 +5,9 @@ open, and their usual size. Coins on spot are often kept for months on purpose, 
 futures trades of a few hours. With too few to compare there is no verdict. Keeping losers open much longer than winners
 is the disposition effect (Shefrin & Statman 1985; Odean 1998), the "held_losers" habit of the Review page.
 
-A coin bought on spot can leave without ever being sold: as collateral for futures, sent to somebody, or swapped. Its trade
-never closes, so what the exchange says is there decides whether it is still open. The result so far is at the market's
+A coin bought on spot can leave without ever being sold: as collateral for futures, sent to somebody, or swapped. When it is
+known where it went, its trade ends there (api-server lib/close-left.ts). Until then, what the exchange says is there decides
+whether it is still open, and the page asks. The result so far is at the market's
 price (market.py), after the fees paid until now; it describes, and nothing here says to close or keep a trade.
 """
 import re
@@ -69,6 +70,9 @@ def kept_parts(trades: Iterable[Trade], readings: Iterable[Reading]) -> dict[int
         seen = at.get(t["exchange"], [])
         coin = asset_of(t["symbol"].upper())
         # A key for futures only never saw the coins; a coin bought after the reading can't be in it.
+        # The customer said they still have it, in a wallet we don't see.
+        if t.get("left_to") == "mine":
+            continue
         if (t["is_open"] and t["instrument_type"] == "spot" and t["long"] and any(r.account != "futures" for r in seen)
                 and t["opened_ms"] < min(r.ms for r in seen) and not any(coin in r.unsure or (r.blind and coin not in r.coins) for r in seen)):
             bought[(t["exchange"], coin)].append(t)
@@ -200,7 +204,7 @@ def positions_view(trades: list[Trade], now: int, parts: dict[int, float] | None
     last = max((t for t in trades if t["net"] is not None and t["closed_ms"] is not None), key=lambda t: t["closed_ms"], default=None)
     return {
         "last": last and {"id": last["id"], "symbol": last["symbol"], "net": last["net"] * last.get("then", 1), "closedAt": iso(last["closed_ms"])},
-        "open": rows, "size": sum(r["size"] for r in rows), "result": sum(known) if known else None, "priced": len(known), "usual": [{**u, **{k: u[k] and u[k] * rate for k in ("size", "loss")}} for u in usual.values()],
+        "open": rows, "rate": rate, "size": sum(r["size"] for r in rows), "result": sum(known) if known else None, "priced": len(known), "usual": [{**u, **{k: u[k] and u[k] * rate for k in ("size", "loss")}} for u in usual.values()],
         **{status: sum(r["status"] == status for r in rows) for status in ("held", "longer")},
         "gone": [{"id": t["id"], "openedAt": iso(t["opened_ms"]), "symbol": t["symbol"], "exchange": t["exchange"], "quantity": t["position_size"], "size": t["notional"] * rate} for t in gone],
     }

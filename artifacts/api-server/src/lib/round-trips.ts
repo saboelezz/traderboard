@@ -61,6 +61,8 @@ export interface TradeDraft {
   funding?: number;
   /** The exchange closed it by force, fully or partly. */
   liquidated?: boolean;
+  /** The coins left the account this way, without a sale (left-coins.ts). */
+  leftTo?: string | null;
 }
 
 export const hash = (...parts: unknown[]) =>
@@ -86,6 +88,9 @@ export const groupOf = (f: Pick<Fill, "exchange" | "market" | "symbol" | "positi
  */
 export const isCoinContract = (exchange: string | null, symbol: string) => ["binance", "okx", "kucoin"].includes(exchange ?? "") && /USD_(PERP|\d{6})$/.test(symbol);
 
+/** Where the coins went, for a "fill" that stands for coins leaving without a sale: "left:futures:…" (left-coins.ts). */
+export const leftTo = (key: string) => (key.startsWith("left:") ? key.split(":")[1] : null);
+
 /** Raise after correcting how fills become trades: the trades already stored are then built again. */
 export const BUILD_RULES = 1;
 
@@ -106,6 +111,8 @@ interface Run {
   exchangePnl: number | null;
   lastExit: Date | null;
   leverage: number;
+  /** What left without a sale is a trade of its own, so the result of what was sold stays as it was. */
+  left: { to: string; quantity: number; value: number; cost: number; last: Date } | null;
 }
 
 /** A closing fill whose opening is not in the data, though the exchange states its profit. */
@@ -203,7 +210,8 @@ function buildGroup(group: string, fills: Fill[], trades: TradeDraft[], unmatche
   const finish = (r: Run, flat: boolean) => {
     const real = spot ? r.steps.findIndex(s => s.held > r.largest * CRUMB) : 0;
     if (real > 0 && r.steps[real].fill.executedAt.getTime() - r.steps[real - 1].fill.executedAt.getTime() > CRUMB_AGE) r.steps.slice(0, real).forEach(s => crumbs.add(s.fill));
-    const closedShare = flat ? 1 : r.entered > 0 ? r.exited / r.entered : 0;
+    const leftShare = r.left ? r.left.quantity / r.entered : 0;
+    const closedShare = flat ? 1 - leftShare : r.entered > 0 ? r.exited / r.entered : 0;
     const shared = (entryPrice: number, size: number) => ({
       ...base(r.first), timestamp: r.first.executedAt,
       direction: r.sign > 0 ? "buy" as const : "sell" as const,
@@ -218,11 +226,19 @@ function buildGroup(group: string, fills: Fill[], trades: TradeDraft[], unmatche
         realizedPnl: r.exchangePnl ?? r.sign * (r.exitValue - r.exitCost), isOpen: false,
       });
     }
+    if (r.left) {
+      const { to, quantity, value, cost, last } = r.left;
+      trades.push({
+        ...shared(cost / quantity, quantity), key: `${group}${r.first.key}:left`, leftTo: to,
+        closedAt: last, positionSize: quantity, entryPrice: cost / quantity, exitPrice: value / quantity,
+        fees: r.entryFees * leftShare, realizedPnl: value - cost, isOpen: false,
+      });
+    }
     if (!flat) {
       trades.push({
         ...shared(r.averageCost, r.quantity), key: `${group}${r.first.key}:open`,
         closedAt: null, positionSize: r.quantity, entryPrice: r.averageCost, exitPrice: null,
-        fees: r.entryFees * (1 - closedShare), realizedPnl: null, isOpen: true,
+        fees: r.entryFees * (1 - closedShare - leftShare), realizedPnl: null, isOpen: true,
       });
     }
   };
@@ -233,7 +249,7 @@ function buildGroup(group: string, fills: Fill[], trades: TradeDraft[], unmatche
     if (!run) {
       run = {
         first: f, steps: [], sign, quantity: 0, averageCost: 0, largest: 0, entered: 0, entryFees: 0,
-        exited: 0, exitValue: 0, exitCost: 0, exitFees: 0, exchangePnl: 0, lastExit: null, leverage: f.leverage ?? 1,
+        exited: 0, exitValue: 0, exitCost: 0, exitFees: 0, exchangePnl: 0, lastExit: null, leverage: f.leverage ?? 1, left: null,
       };
     }
     run.averageCost = (run.averageCost * run.quantity + f.price * received) / (run.quantity + received);
@@ -290,12 +306,19 @@ function buildGroup(group: string, fills: Fill[], trades: TradeDraft[], unmatche
     const closing = Math.min(size, r.quantity);
     const share = closing / size;
     r.quantity -= closing;
-    r.exited += closing;
-    r.exitValue += closing * f.price;
-    r.exitCost += closing * r.averageCost;
-    r.exitFees += f.fee * share;
-    r.exchangePnl = r.exchangePnl == null || f.pnl == null ? null : r.exchangePnl + f.pnl;
-    r.lastExit = f.executedAt;
+    const to = leftTo(f.key);
+    if (to) {
+      r.left = { to, quantity: (r.left?.quantity ?? 0) + closing, value: (r.left?.value ?? 0) + closing * f.price, cost: (r.left?.cost ?? 0) + closing * r.averageCost, last: f.executedAt };
+    } else {
+      r.exited += closing;
+      r.exitValue += closing * f.price;
+      r.exitCost += closing * r.averageCost;
+      r.exitFees += f.fee * share;
+      r.exchangePnl = r.exchangePnl == null || f.pnl == null ? null : r.exchangePnl + f.pnl;
+      r.lastExit = f.executedAt;
+      // Some exchanges tell the leverage only with the order that closes.
+      r.leverage = Math.max(r.leverage, f.leverage ?? 1);
+    }
 
     if (r.quantity <= r.largest * dust) {
       finish(r, true);

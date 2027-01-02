@@ -29,7 +29,7 @@ import { amt, displayCurrency, settleAmount, settleText, tinted, withMinus } fro
 import { getJson } from "@/lib/get-json";
 import { useI18n } from "@/lib/i18n";
 import { press } from "@/lib/press";
-import { exchangeName } from "@/lib/coverage";
+import { exchangeName, noLeverage } from "@/lib/coverage";
 import { listed as inWords, say, spanText, when, percent } from "@/lib/say";
 import { namedHabit, type FeeParts } from "@/lib/source";
 import { useTradeFormText } from "@/lib/trade-form-text";
@@ -336,8 +336,7 @@ export default function Trades() {
         <span className="leading-tight"><Link href={`/trade/${x.id}`} className="font-semibold text-primary hover:underline"><bdi dir="ltr">{x.symbol}</bdi></Link>
           <span className="block text-[11px] text-muted-foreground">{x.exchange === "manual" ? say("Manual") : exchangeName(x.exchange)} · {say(x.instrumentType)}</span></span></span>) },
     { key: "value", name: say("Amount"), by: [["value", say("Amount")], ["side", t("trades.direction")]],
-      // Binance does not say which leverage a past trade used.
-      title: x => ((x.leverage ?? 1) <= 1 && /futures|margin/.test(x.instrumentType) && !x.addedByHand ? say("The exchange did not give the leverage of this trade.") : undefined),
+      title: x => (x.addedByHand ? undefined : noLeverage(x)),
       cell: x => <AmountSide value={x.positionSize * x.entryPrice} side={t(isLong(x.direction) ? "trades.long" : "trades.short")} leverage={x.leverage} size={x.positionSize} lots={x.lots} coin={x.asset} /> },
     { key: "margin", name: say("Margin used"), look: "whitespace-nowrap", cell: x => (x.marginUsed ? amt(x.marginUsed) : NONE) },
     { key: "prices", name: t("trades.entryExit"), look: "text-xs tabular-nums", cell: x => <><span className="block">{price(x.entryPrice)}</span>{x.exitPrice != null && <span className="block text-muted-foreground">{price(x.exitPrice)}</span>}</> },

@@ -26,7 +26,10 @@ import { useBoardTemplate, useBoardText, type BoardKey } from "@/lib/board-text"
 import { cn } from "@/lib/utils";
 import { hover } from "@/components/FollowTip";
 import { SourceScope, Sourced } from "@/components/Sourced";
-import { TradesTip, VersusTip } from "@/components/Tips";
+import { TipBox, TradesTip, VersusTip } from "@/components/Tips";
+import { coinOf } from "@/components/CoinLogo";
+import { useDimNames } from "@/lib/dim-names";
+import { openIn, soFar, useOpenTrades, type OpenTrade } from "@/lib/open-trades";
 import { whereOf } from "@/lib/source";
 
 /**
@@ -134,6 +137,9 @@ export default function MoneyBoard() {
   const [compare, setCompare] = useCompare();
   const view = useDensity();
   const { data, isLoading, isError, refetch } = useNumbers(ids, compare, filter);
+  // Asked for after the cards, so that they come first, and only when one of them has open trades.
+  const anyOpen = !!data?.tiles.some(x => x.totals.open > 0), { data: still } = useOpenTrades(anyOpen);
+  const opens = useMemo(() => data?.tiles.map(x => (anyOpen && still ? openIn(still.open, x, filter) : [])) ?? [], [data, anyOpen, still, filter]);
   const choose = (i: number, id: string) => { const next = [...ids]; next[i] = id; setIds(next); setOpen(i); };
   // On a phone the tiles scroll sideways: start at the open one, not at an empty "today".
   const row = useRef<HTMLDivElement>(null);
@@ -163,7 +169,8 @@ export default function MoneyBoard() {
     );
   }
   const filtered = isFiltered(filter);
-  const selected = data.tiles[view === "standard" ? open ?? -1 : open ?? 0] ?? null;
+  const shown = opens.some(x => x.length) ? opens : null; // on every card or on none, so their lines stay level
+  const at = view === "standard" ? open ?? -1 : open ?? 0, selected = data.tiles[at] ?? null, list = { open: opens[at] ?? [], rate: still?.rate ?? 1 };
   return (
     <div className="space-y-5">
       <BoardControls tiles={ids} onTiles={next => { setIds(next); setOpen(Math.max(0, next.indexOf("month"))); }}
@@ -175,21 +182,21 @@ export default function MoneyBoard() {
       )}
       {!filtered && data.tiles.every(x => x.totals.finished === 0) && <LatestTrades onGo={d => { visit(cardsUpTo(d, data.today)); setOpen(0); }} />}
       {view === "compact" ? (
-        <SideBySide filter={filter} tiles={data.tiles} open={open ?? 0} today={data.today} compare={compare} onChoose={choose} onOpen={setOpen}>
-          {selected && <BoardResults dense tile={selected} filter={filter} />}
+        <SideBySide filter={filter} opens={shown} tiles={data.tiles} open={open ?? 0} today={data.today} compare={compare} onChoose={choose} onOpen={setOpen}>
+          {selected && <BoardResults dense tile={selected} filter={filter} {...list} />}
         </SideBySide>
       ) : view === "comfortable" ? (
-        <OnePeriod filter={filter} tiles={data.tiles} open={open ?? 0} today={data.today} compare={compare} filtered={filtered} onChoose={choose} onOpen={setOpen} />
+        <OnePeriod filter={filter} opens={shown} tiles={data.tiles} open={open ?? 0} today={data.today} compare={compare} filtered={filtered} onChoose={choose} onOpen={setOpen} />
       ) : (
       <div ref={row} className="flex xl:grid xl:grid-cols-5 gap-3 overflow-x-auto snap-x snap-mandatory scroll-px-4 md:scroll-px-0 pb-1 -mx-4 px-4 md:mx-0 md:px-0 no-scrollbar">
         {data.tiles.map((tile, i) => (
-          <TileCard key={i} tile={tile} head={HEAD[i % HEAD.length]} active={open === i} today={data.today} compare={compare} filter={filter} filtered={filtered}
+          <TileCard key={i} open={shown?.[i]} tile={tile} head={HEAD[i % HEAD.length]} active={open === i} today={data.today} compare={compare} filter={filter} filtered={filtered}
             onChoose={id => choose(i, id)} onToggle={() => setOpen(open === i ? null : i)} />
         ))}
       </div>
       )}
       {view !== "compact" && selected && !filtered && <DashboardHealth from={selected.from} to={selected.to} />}
-      {view !== "compact" && selected && <BoardResults tile={selected} filter={filter} />}
+      {view !== "compact" && selected && <BoardResults tile={selected} filter={filter} {...list} />}
     </div>
   );
 }
@@ -230,11 +237,29 @@ export function Before({ tile, compare, className }: { tile: Tile; compare: Comp
   );
 }
 
-function TileCard({ tile, head, active, today, compare, filter, filtered, onChoose, onToggle }: {
-  tile: Tile; head: string; active: boolean; today: string; compare: Compare; filter: BoardFilter; filtered: boolean; onChoose: (id: string) => void; onToggle: () => void;
+/**
+ * The open trades of a card: how many, and how they are doing together. They stand on their own: the card's result counts finished trades only.
+ * Two lines for the card's list of figures, drawn by `line`.
+ */
+export function useOpenFigures(open: OpenTrade[] | undefined): [key: string, name: string, value: ReactNode][] {
+  const names = useDimNames();
+  if (!open) return [];
+  const sum = soFar(open), tip = open.length ? hover(() => (
+    <TipBox title={say("Open now")} hint={say("The result so far is after the fees paid until now. It joins your net P&L when the trade closes.")}
+      lines={[...open.slice(0, 8).map(r => ({ name: <><bdi>{coinOf(r.symbol)}</bdi> · {names("side", r.side)}</>, value: <Money v={r.result} /> })), open.length > 1 && { name: say("Result so far"), value: <Money v={sum} />, strong: true }]} />
+  )) : {};
+  return [["open", say("Open now"), <span {...tip}><Ltr>{open.length}</Ltr></span>], ["soFar", say("Result so far"), <span {...tip}><Money v={sum} /></span>]];
+}
+
+/** The same in one small line, for a period that is not the chosen one. */
+export const OpenLine = ({ open }: { open?: OpenTrade[] }) => (!open?.length ? null
+  : <span className="flex justify-between gap-2 text-[11px] leading-4 text-muted-foreground"><span>{say("Open now")} <Ltr>{open.length}</Ltr></span><Money v={soFar(open)} /></span>);
+
+function TileCard({ open, tile, head, active, today, compare, filter, filtered, onChoose, onToggle }: {
+  open?: OpenTrade[]; tile: Tile; head: string; active: boolean; today: string; compare: Compare; filter: BoardFilter; filtered: boolean; onChoose: (id: string) => void; onToggle: () => void;
 }) {
   const tx = useBoardText(), dates = useTileDates();
-  const t = tile.totals;
+  const t = tile.totals, still = useOpenFigures(open);
   // With few trades a habit may have shown, but it is too early to call it a cost of theirs.
   const early = !!useEarly();
   const habitLabel = early ? say("Trades with a habit") : tx("habitTrades");
@@ -258,6 +283,7 @@ function TileCard({ tile, head, active, today, compare, filter, filtered, onChoo
           <div><dt className="text-[11px] text-muted-foreground"><Explain term="winRate">{tx("winRate")}</Explain></dt><dd><Sourced m="winRate" name={tx("winRate")}><Ltr>{pct(t.winRate)}</Ltr></Sourced></dd></div>
           <div><dt className="text-[11px] text-muted-foreground"><Explain term="fees">{tx("fees")}</Explain></dt><dd><Sourced m="fees" name={tx("fees")}><Money v={t.finished ? -t.fees : null} /></Sourced></dd></div>
           <div><dt className="text-[11px] text-muted-foreground"><Explain wrap term="behaviouralCost">{habitLabel}</Explain></dt><dd><Sourced m="habits" name={habitLabel}><Money v={tile.habitTrades ? tile.habitsNet : null} /></Sourced>{early && tile.habitTrades > 0 && <span className="block text-[11px] leading-4 text-muted-foreground">{say("Too early to tell")}</span>}</dd></div>
+          {still.map(([k, name, value]) => <div key={k}><dt className="text-[11px] text-muted-foreground">{name}</dt><dd>{value}</dd></div>)}
         </dl>
         {/* Scores are worked out from every trade, so they would not match filtered cards. */}
         {!filtered && <HealthChips from={tile.from} to={tile.to} />}

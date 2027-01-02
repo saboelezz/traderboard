@@ -1,9 +1,9 @@
-import { createHmac } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { readSymbol, type Note, type RowIssue, type SymbolInfo } from "./trade-file.ts";
 import { DOLLAR_COINS, MONEY, allPairs, dollarPrices, mapLimit, type PriceAt } from "./dollar-price.ts";
 import { keyFills, type Fill, type Market } from "./round-trips.ts";
-import { MoreError, bitgetFills, bitgetKeyAccess, okxAccess } from "./exchange-okx-bitget.ts";
-import { okxAsk, okxConverts, okxRecent, type Forced } from "./okx.ts";
+import { MoreError, addLeverage, bitgetFills, bitgetKeyAccess, okxAccess, pause, politely, type Forced } from "./exchange-okx-bitget.ts";
+import { okxAsk, okxConverts, okxRecent } from "./okx.ts";
 import { kucoinFutures, kucoinKeyAccess, kucoinSpot } from "./kucoin.ts";
 import type { Flow } from "./trade-flows.ts";
 import { noteAnswer, takeTurn } from "./binance-pace.ts";
@@ -107,7 +107,7 @@ export async function priceFills(r: Pick<ApiRequest, "exchange" | "market">, raw
       positionSide: x.positionSide, executedAt: new Date(x.time), side: x.side,
       quantity: x.quantity, price, fee: x.fee * (unit ?? 0),
       feeInCoin: r.market === "spot" && x.side === "buy" && coin === s.asset ? x.fee : 0,
-      pnl: x.pnl === null ? null : x.pnl * rate, closes: x.closes, leverage: null, keyPrice: x.price,
+      pnl: x.pnl === null ? null : x.pnl * rate, closes: x.closes, leverage: x.leverage ?? null, keyPrice: x.price,
     });
   }
   const list = [...notes.values()];
@@ -123,19 +123,24 @@ export interface RawFill {
   inverse?: boolean;
   /** Where one list holds trades of two markets. */
   market?: Market;
+  /** The order's number, by which its leverage is found. */
+  order?: string;
+  leverage?: number;
 }
 interface RawResult { rows: RawFill[]; checked: string[]; limitedDays: number | null; coinToCoin?: number; flows?: Flow[]; /** Contracts whose size is not known, so their trades are left out. */ unknown?: string[] }
 
-export async function getJson(request: Fetch, url: string, headers: Record<string, string>): Promise<{ status: number; body: any }> {
+export async function getJson(request: Fetch, url: string, headers: Record<string, string>, again = true): Promise<{ status: number; body: any }> {
   if (request === fetch && !await takeTurn(url)) throw new ExchangeError("rate_limited");
-  let resp: Response;
+  let resp: Response | null = null;
   const sentAt = Date.now();
   try {
     resp = await request(url, { headers, signal: AbortSignal.timeout(15_000) });
   } catch {
-    throw new ExchangeError("exchange_error");
+    if (!again) throw new ExchangeError("exchange_error");
   }
-  if (request === fetch) noteAnswer(url, resp, sentAt);
+  if (resp && request === fetch) noteAnswer(url, resp, sentAt);
+  // A broken connection or a hiccup at the exchange: one more try, as these requests only read.
+  if (!resp || (resp.status >= 500 && again)) { await pause(500); return getJson(request, url, headers, false); }
   if (resp.status === 451 || resp.status === 403) throw new ExchangeError("region_blocked");
   if (resp.status === 429 || resp.status === 418) throw new ExchangeError("rate_limited");
   return { status: resp.status, body: await resp.json().catch(() => null) };
@@ -171,16 +176,7 @@ export async function checkKeyAccess(
     }
     return binanceAccess(body);
   }
-  const ts = String(Date.now()), window = "10000";
-  const { body } = await getJson(request, "https://api.bybit.com/v5/user/query-api", {
-    "X-BAPI-API-KEY": apiKey, "X-BAPI-TIMESTAMP": ts, "X-BAPI-RECV-WINDOW": window,
-    "X-BAPI-SIGN": sign(apiSecret, ts + apiKey + window),
-  });
-  if (body?.retCode !== 0) {
-    if ([10003, 10004, 10005, 10010, 33004].includes(body?.retCode)) throw new ExchangeError("bad_key");
-    throw new ExchangeError("exchange_error", String(body?.retMsg ?? ""));
-  }
-  return bybitAccess(body.result);
+  return bybitAccess(await bybitAsk({ apiKey, apiSecret }, "/v5/user/query-api", {}, request));
 }
 
 export function binanceAccess(r: Record<string, unknown>): KeyAccess {
@@ -246,6 +242,7 @@ export function coinContract(x: RawFill): RawFill {
 async function futuresPairs(base: string, r: ApiRequest, request: Fetch, since: number, until: number): Promise<string[]> {
   const found = new Set<string>();
   // Realized profit too: some trades are free of fees.
+  const coinPaid = base === DAPI;
   for (const incomeType of ["COMMISSION", "REALIZED_PNL"]) {
     for (let start = since, page = 0; start < until && page < MAX_PAGES; page++) {
       const query = new URLSearchParams({ incomeType, startTime: String(start), endTime: String(until), limit: "1000", recvWindow: "10000", timestamp: String(Date.now()) }).toString();
@@ -254,7 +251,8 @@ async function futuresPairs(base: string, r: ApiRequest, request: Fetch, since: 
         if (REFUSED.includes(body?.code)) throw new ExchangeError("bad_key");
         throw new ExchangeError("exchange_error", String(body?.msg ?? ""));
       }
-      for (const x of body) if (x.symbol) found.add(String(x.symbol));
+      // Either address may list both kinds of contract, so each keeps its own.
+      for (const x of body) if (x.symbol && COIN_CONTRACT.test(String(x.symbol)) === coinPaid) found.add(String(x.symbol));
       if (body.length < 1000) break;
       start = Math.max(start + 1, Number(body[body.length - 1].time));
     }
@@ -421,50 +419,69 @@ async function binanceTrades(r: ApiRequest, base: string, symbols: string[], req
 
 // ── Bybit ────────────────────────────────────────────────────────────────────
 
+/** Bybit keeps customers of these countries on addresses of their own, and a key only works at its own. */
+export const BYBIT_HOSTS = ["https://api.bybit.com", "https://api.bybit.tr", "https://api.bybit.ae", "https://api.bybit.kz", "https://api.bybit.eu", "https://api.bybitgeorgia.ge", "https://api.bybit.id"];
+const bybitHome = new Map<string, string>();
+
+/** One signed request, at the address that knows this key. */
+export async function bybitAsk(k: { apiKey: string; apiSecret: string }, path: string, params: Record<string, string>, request: Fetch = fetch): Promise<any> {
+  const query = new URLSearchParams(params).toString(), name = createHash("sha256").update(k.apiKey).digest("hex"), known = bybitHome.get(name), window = "10000";
+  for (const host of known ? [known] : BYBIT_HOSTS) {
+    const ts = String(Date.now());
+    const { body } = await getJson(request, host + path + (query ? `?${query}` : ""), {
+      "X-BAPI-API-KEY": k.apiKey, "X-BAPI-TIMESTAMP": ts, "X-BAPI-RECV-WINDOW": window, "X-BAPI-SIGN": sign(k.apiSecret, ts + k.apiKey + window + query),
+    });
+    if (body?.retCode === 10003 && !known) continue; // no such key here
+    if ([10003, 10004, 10005, 10010, 33004].includes(body?.retCode)) throw new ExchangeError("bad_key");
+    if ([10006, 10018].includes(body?.retCode)) throw new ExchangeError("rate_limited");
+    if (body?.retCode !== 0) throw new ExchangeError("exchange_error", String(body?.retMsg ?? ""));
+    bybitHome.set(name, host);
+    return body.result;
+  }
+  throw new ExchangeError("bad_key");
+}
+
+async function bybitPages(k: { apiKey: string; apiSecret: string }, path: string, params: Record<string, string>, request: Fetch): Promise<any[]> {
+  const out: any[] = [];
+  for (let page = 0, cursor = ""; page < MAX_PAGES; page++) {
+    const part = await politely(() => bybitAsk(k, path, { ...params, limit: "100", ...(cursor ? { cursor } : {}) }, request));
+    out.push(...part?.list ?? []);
+    if (!(cursor = part?.nextPageCursor ?? "")) break;
+  }
+  return out;
+}
+
 async function bybit(r: ApiRequest, request: Fetch, now: number): Promise<RawResult> {
-  const window = "10000";
   const until = Math.min(r.until?.getTime() ?? now, now);
   const oldest = now - 729 * DAY; // two years is all Bybit keeps
   const since = Math.max(r.since?.getTime() ?? oldest, oldest);
-  const rows: RawFill[] = [];
+  const futures = r.market === "futures", category = futures ? "linear" : "spot";
+  const rows: RawFill[] = [], forced: Forced[] = [];
   const seen = new Set<string>();
 
   for (const symbol of r.symbols.length ? r.symbols : [""]) {
     for (let start = since; start < until; start += WEEK) {
-      let cursor = "";
-      for (let page = 0; page < MAX_PAGES; page++) {
-        const query = new URLSearchParams({
-          category: r.market === "futures" ? "linear" : "spot", limit: "100",
-          startTime: String(start), endTime: String(Math.min(start + WEEK - 1, until)),
-          ...(symbol ? { symbol } : {}), ...(cursor ? { cursor } : {}),
-        }).toString();
-        const ts = String(Date.now());
-        const { body } = await getJson(request, `https://api.bybit.com/v5/execution/list?${query}`, {
-          "X-BAPI-API-KEY": r.apiKey, "X-BAPI-TIMESTAMP": ts, "X-BAPI-RECV-WINDOW": window,
-          "X-BAPI-SIGN": sign(r.apiSecret, ts + r.apiKey + window + query),
-        });
-        if (body?.retCode !== 0) {
-          if ([10003, 10004, 10005, 10010, 33004].includes(body?.retCode)) throw new ExchangeError("bad_key");
-          if (body?.retCode === 10006) throw new ExchangeError("rate_limited");
-          throw new ExchangeError("exchange_error", String(body?.retMsg ?? ""));
-        }
-        for (const t of body.result?.list ?? []) {
-          if (seen.has(t.execId) || (t.execType && t.execType !== "Trade")) continue; // skips funding payments
-          seen.add(t.execId);
-          rows.push({
-            symbol: t.symbol, time: Number(t.execTime), side: t.side === "Buy" ? "buy" : "sell",
-            quantity: Number(t.execQty), price: Number(t.execPrice),
-            fee: Number(t.execFee || 0), feeCoin: String(t.feeCurrency ?? ""), pnl: null, positionSide: "",
-            // One order can close a position and open the opposite one, so this is true only for a pure close.
-            closes: r.market === "futures" && Number(t.closedSize || 0) >= Number(t.execQty),
-          });
-        }
-        cursor = body.result?.nextPageCursor ?? "";
-        if (!cursor) break;
+      const part = { category, startTime: String(start), endTime: String(Math.min(start + WEEK - 1, until)), ...(symbol ? { symbol } : {}) }, closed: RawFill[] = [];
+      for (const t of await bybitPages(r, "/v5/execution/list", part, request)) {
+        // Funding and daily settlement move money and no coins. All else does, also what Bybit closed itself.
+        if (seen.has(t.execId) || /^(Funding|SessionSettlePnL)$/.test(t.execType) || !(Number(t.execQty) > 0)) continue;
+        seen.add(t.execId);
+        const row: RawFill = {
+          symbol: t.symbol, time: Number(t.execTime), side: t.side === "Buy" ? "buy" : "sell",
+          quantity: Number(t.execQty), price: Number(t.execPrice),
+          fee: Number(t.execFee || 0), feeCoin: String(t.feeCurrency ?? ""), pnl: null, positionSide: "",
+          // One order can close a position and open the opposite one, so this is true only for a pure close.
+          closes: futures && Number(t.closedSize || 0) >= Number(t.execQty), order: String(t.orderId),
+        };
+        rows.push(row);
+        if (futures && Number(t.closedSize) > 0) closed.push(row);
+        if (/^(BustTrade|AdlTrade)$/.test(t.execType)) forced.push({ id: String(t.execId), time: row.time, symbol: row.symbol, quantity: row.quantity, adl: t.execType === "AdlTrade" });
       }
+      // The leverage is told with the result of each order that closed something. Open trades: lib/leverage.ts.
+      await addLeverage(closed, async () => (await bybitPages(r, "/v5/position/closed-pnl", part, request)).map(o => [o.orderId, o.leverage]));
     }
   }
-  return { rows, checked: r.symbols, limitedDays: r.since !== null && r.since.getTime() < oldest ? 729 : null };
+  return { rows, checked: r.symbols, limitedDays: r.since !== null && r.since.getTime() < oldest ? 729 : null, flows: forcedAsFlows("bybit", forced) };
 }
 
 // ── OKX, KuCoin and Bitget ──────────────────────────────
@@ -475,7 +492,7 @@ export async function asExchangeError<T>(run: () => Promise<T>): Promise<T> {
 }
 
 /** Liquidations and auto-deleveraging, to be marked on the trades they ended. */
-export const forcedAsFlows = (exchange: "okx" | "kucoin", list: Forced[]): Flow[] => list.map(f => ({
+export const forcedAsFlows = (exchange: Exclude<ApiRequest["exchange"], "binance">, list: Forced[]): Flow[] => list.map(f => ({
   key: `${exchange}:force:${f.id}`, exchange, wallet: /USD_(PERP|\d{6})$/.test(f.symbol) ? "coinm" : "usdm", at: new Date(f.time), kind: f.adl ? "adl" : "liquidation", via: "force",
   coin: "", amount: f.quantity, usd: null, symbol: /USD_(PERP|\d{6})$/.test(f.symbol) ? f.symbol : readSymbol(f.symbol, exchange, "futures")?.symbol ?? f.symbol,
 }));
@@ -485,7 +502,7 @@ async function withPassphrase(r: ApiRequest, request: Fetch, now: number): Promi
   const k = { apiKey: r.apiKey, apiSecret: r.apiSecret, passphrase: r.passphrase };
   if (r.exchange === "bitget") {
     const got = await asExchangeError(() => bitgetFills({ ...r, exchange: "bitget", passphrase: k.passphrase }, request, now));
-    return { rows: got.rows, checked: r.symbols, limitedDays: got.limitedDays };
+    return { rows: got.rows, checked: r.symbols, limitedDays: got.limitedDays, flows: forcedAsFlows("bitget", got.forced) };
   }
   // KuCoin's spot list is read a week at a time: one week when connecting, up to eight when the server was off for a while.
   // lib/older-okx-kucoin.ts reads what is older, for OKX too.
